@@ -469,7 +469,6 @@
 - **Read first (MCP):** the accountant's membership names 16 clients, which outranks `clients.view_all`; a client added later never appeared.
 - **Built (FINANCE-FULL-REACH-001, FINANCE-CAMPAIGNS-READ-001, BUDGET-PROJECT-FIRST-001):** `funding.manage` reaches every client and project in the budgets domain, `GET /funding/options`, the dialog reads it; finance preset and a reversible migration add `campaigns.view` and `analytics.view`; board row and drawer put the project first, client second, once. IMPLEMENTED_NOT_VERIFIED.
 - **Local evidence:** `tsc -b`, vitest funding + lib + layouts 626; `php -l` only (no vendor here), CI runs `FundingFinanceFullReachTest` and `WorkspaceRolePresetsTest`. No email or report file touched.
-
 # CURRENT STATE — 2026-12-16 — the store's source parts round and interactive; the website tab's top cleaned; a whole report from any tab, on `feat/store-sources-interactive`
 
 - **#1787 merged `d0237f8`, deployed.** Owner 11:55–11:58: the source parts interactive with round charts (six reference pictures); the website tab's repeated titles and stacked bars; the report from a tab was partial.
@@ -547,20 +546,17 @@
 - **Owner 2026-12-14 17:11 (after reading the mail on his phone):** update the message professionally and creatively, to global practice and the system's nature.
 - **Built (SALLA-WELCOME-MAIL-002):** its own view inside the shared layout; benefits, next steps, the scope line (display and analytics only), validity, fallback link. The shared header and footer line («منصة إدارة الحملات المدفوعة») is the approved identity and was left alone; changing it is the Owner's call. IMPLEMENTED_NOT_VERIFIED.
 - **Local evidence:** `php -l` only (no vendor here); CI runs `StoreWelcomeMailTest`, `SallaOnboardingTest`, `EmailSystemGuardTest`.
-
 # CURRENT STATE — 2026-12-14 — the welcome mail's button no longer goes through Salla, on `fix/salla-activation-link`
 
 - **Owner 2026-12-14 (Salla review in progress):** opening the activation link from the demo store ended on Salla's «redirect_uri does not match» page; the install webhook reached us (13:52 UTC) and created no workspace, as designed: a workspace is made when the merchant activates.
 - **Built (SALLA-ACTIVATE-LINK-001):** the welcome mail carries the install's own claim; `/salla/activate` finishes the onboarding and signs in once. IMPLEMENTED_NOT_VERIFIED.
 - **Left:** read it after deploy with a new test store; the mail cannot be read on a partner test address, so the workspace appearing is the evidence. The reviewer's trial password is not on the server (`SALLA_REVIEW_PASSWORD` absent); the app's trial fields say the account is created at install.
 - **Local evidence:** `php -l` only (no vendor here); CI runs `SallaOnboardingTest`, `CommerceOAuthAndBoardTest`, `PublicSurfaceInventoryTest`.
-
 # CURRENT STATE — 2026-12-14 — the store's order-source details without text blocks, on `feat/store-sources-no-text`
 
 - **Owner 2026-12-14 15:24:** the «من أين جاءت الطلبات» section still read as text blocks.
 - **Built (STORE-SOURCES-NO-TEXT-001):** the section heading, both card subtitles and the three «فرق طريقة القياس» chips are gone; each platform gap is one chip (logo · platform → store orders) with its sentence in the tooltip. Data and exports unchanged. IMPLEMENTED_NOT_VERIFIED.
 - **Local evidence:** `tsc -b`, vitest analytics 826.
-
 # CURRENT STATE — 2026-12-14 — Salla orders no longer land with a zero value, on `fix/salla-order-amounts`
 
 - **Owner 2026-12-14 (Salla app review):** the demo store's order #306441663 (174.00 SAR) reached analytics as one order, net 0, currency USD. **Cause:** `SallaConnector::fetchOrders` read money only from the list row's `amounts` block, which list rows may lack.
@@ -691,7 +687,6 @@
 - **Built (HISTORY-BACKFILL-001, HISTORY-FLOOR-001):** `history:backfill` (dry run by default) plans windows newest first over what is older than the first stored day, `HistoricalBackfillJob` reads one window at a time on the new `backfill` queue through the ordinary sync, `unavailable` is never counted as zero, and a per-project floor keeps open budgets counting from where they always counted. Manual workflow `production-history-backfill.yml`. IMPLEMENTED_NOT_VERIFIED.
 - **Not done:** no run on any account; the Bardisi comparison with Meta, Snapchat and TikTok; internal gap detection, the coverage read over API/MCP, the UI card and the period comparison views; platform limits other than Meta's are unverified.
 - **Local evidence:** `php -l` only (no vendor here); CI runs `HistoricalBackfillTest` and `SyncQueueIsolationTest`. No report or email file is touched.
-
 # CURRENT STATE — 2026-12-13 — «تحليل الإعلان»: platform logos and objectives that follow the report, on `feat/ad-analysis-icons-objectives`
 
 - **Owner 2026-12-13 09:43:** the filters read as text; wants the platforms as logos like the live report and the objective filter limited to the report's objectives (a sales report: awareness, traffic, sales). #1720 and #1722 (fatigue floor and no double counting) are merged.
@@ -813,12 +808,10 @@
 - **Built:** NAV-SECTIONS-001 (agency rail; advertiser rail unchanged) and VOICE-STANDARD-002. IMPLEMENTED_NOT_VERIFIED. Local: vitest layouts + lib 567; backend guards run on CI.
 - **Then, on `fix/rail-guard-test`:** #1685 deployed (`d2438a9`); it left one old rail guard red on `main`, fixed here with the advertiser rail on the same shape.
 - **Left:** a page-by-page header and wording review.
-
 # CURRENT STATE — 2026-12-11 — attention badges on the phone, on `feat/phone-more-badges`
 
 - **#1672 and #1674 merged and deployed (`915bb34`, Deploy Production succeeded):** the advertiser shell's palette and badges, and the MCP tools `get_integrations` / `sync_integration` (MCP-INTEGRATIONS-001, `McpIntegrationsTest` green in CI). Read on Production 14:10 Riyadh in the Owner's browser: the agency palette and rail dot work; «مزامنة الكل» is absent because NASEL reads «0 تحتاج إجراء»; `/app` redirects to `/agency` for this login, so the advertiser shell is read from tests only.
 - **Built:** the phone bar draws the alerts and late-tasks counts on its More tiles, a dot on «More» and on a tab. IMPLEMENTED_NOT_VERIFIED. Local: vitest layouts + styles 138, `tsc -b`.
-
 # CURRENT STATE — 2026-12-11 — the advertiser portal gets the jump-and-act box and the attention badges, on `feat/app-shell-palette`
 
 - **Built (OPS-READY-AGENTS-002, 2026-12-11):** three more ready agents (budget nearly used up, budget used up, spend with no result by the campaign's own objective), each a filled-in rule in «توصية» mode, hidden where the server's catalogue lacks the metric. IMPLEMENTED_NOT_VERIFIED. Local: vitest automation 13, `tsc -b`. #1683 (NAV-PALETTE-RECENT-001) merged `97023e0`, Deploy Production succeeded on a re-run after an SSH dial timeout.
@@ -831,97 +824,81 @@
 - **#1671 merged `f7288d1`, Deploy Production succeeded; read 11:08 Riyadh in the Owner's browser (agency portal):** Ctrl+K opens the box and finds «حاسبة الميزانية» / «الميزانيات»; the alerts entry reads 21; ticking one waiting request draws the bulk bar (nothing decided).
 - **Built:** the same palette and the alerts / late-tasks badges in the `/app` shell (its «Search…» button was a drawing that did nothing). IMPLEMENTED_NOT_VERIFIED. Local: vitest layouts + shell 116, `tsc -b`.
 - **Not read:** «مزامنة الكل» did not appear on /agency/integrations (it shows only with a source that needs a sync); the late-tasks badge.
-
 # CURRENT STATE — 2026-12-11 — a jump-and-act box, rail attention badges, bulk approvals, sync-all, on `feat/command-palette-rail-attention`
 
 - **Owner 2026-12-11:** the recent work was only selects; develop the side menu, agents and integrations for real. Read on Production first: the rail had no way to search and said nothing about what waits (20 flat links); 27 requests waited on /agency/automation with one decision per card; no sync-all.
 - **Built:** NAV-PALETTE-001, NAV-ATTENTION-001, APPROVALS-BULK-001, INTEG-SYNC-ALL-001. All IMPLEMENTED_NOT_VERIFIED (frontend only; each uses the product's existing endpoints, so no migration and no new route).
 - **Local evidence:** vitest shell + layouts + agents + projects green, `tsc -b`.
 - **Next, if kept:** the advertiser shell's palette, badges on the phone More sheet, and MCP integration tools (need CI; a backend change with the generated capability doc).
-
 # CURRENT STATE — 2026-12-11 — the shared selects are pressed choices; instructions allow continuous delivery, on `feat/no-select-and-phone-batch`
 
 - **Owner 2026-12-10 23:19:** execute the whole remaining scope without stopping after each batch; one consolidated PR; GitHub protected merge when the Lander is unreachable, never a bypass. Written into `CLAUDE.md`, the guard, the contract and `CHANGE_MANAGEMENT.md`.
 - **Built:** NO-SELECT-SHARED-001 — `Select`, `FilterSelect`, `ProjectSwitcher`, rows per page, dial code, compare type and the calendars' month/year. IMPLEMENTED_NOT_VERIFIED.
 - **Local evidence:** vitest `src` all green after 16 tests moved to `chooseOption`; `tsc -b`; the e2e specs use `choose` and run in CI only.
 - **Left:** about 90 native selects on admin, settings and other pages; phone stacking of other tables; backend items that need CI (PHP/Postgres), X, LinkedIn and ChatGPT Ads write adapters (credentials), the reversible live test (an account the Owner names).
-
 # CURRENT STATE — 2026-12-10 — the rules page read on a phone on Production, on `docs/automation-phone-verified`
 
 - **#1665 merged `f7a1303`, Deploy Production succeeded; read 23:18 Riyadh at 390px in the Owner's browser: rules rows are blocks with labelled cells, no sideways scroll, page 400px. AUTOMATION-PHONE-001 VERIFIED.**
-
 # CURRENT STATE — 2026-12-10 — the rules page reads on a phone, on `fix/automation-mobile`
 
 - **Owner 23:05 («لا يوجد توافق للجوال»):** read at 390px on /agency/automation — the rules table scrolled sideways inside an 860px box and the ready-agents strip ran 1,480px.
 - **Built:** AUTOMATION-PHONE-001 — the rules and history tables stack one block per row below 768px (`.stack-rows`), the agents strip stacks. IMPLEMENTED_NOT_VERIFIED until read at phone width on Production.
-
 # CURRENT STATE — 2026-12-10 — the dashboard, budgets and automation selects read gone on Production, on `docs/no-select-pages-verified`
 
 - **#1663 merged `96e1d03`, Deploy Production succeeded; read 23:05 Riyadh in the Owner's browser: 0 selects on /agency/dashboard, /agency/budgets and /agency/automation; their choices are pills and chips. NO-SELECT-AGENCY-PAGES-001 VERIFIED.**
 - **Left:** selects in the shared `Select`, `FilterBar`, `ProjectSwitcher`, date and phone fields and the admin pages.
-
 # CURRENT STATE — 2026-12-10 — three more selects are choices you press, on `fix/remaining-selects-chips`
 
 - **Found on Production (Owner's browser, 22:52):** a select on /agency/dashboard (client picker), /agency/budgets (month) and /agency/automation (filter). **Built:** NO-SELECT-AGENCY-PAGES-001 — the first two open the page's one menu, the third is three chips. IMPLEMENTED_NOT_VERIFIED.
 - **Left:** selects in the shared `Select`, `FilterBar`, `ProjectSwitcher`, date and phone fields and the admin pages — separate batches.
-
 # CURRENT STATE — 2026-12-10 — the integrations sort chips read on Production, on `docs/integ-sort-chips-verified`
 
 - **#1661 merged `4990e77`, Deploy Production succeeded; read 22:51 Riyadh in the Owner's browser: four chips, no select, pressing «الاسم» reorders the rows. INTEG-SORT-CHIPS-001 VERIFIED.**
 - **Left:** the other selects (shared `Select`, `FilterBar`, `ProjectSwitcher`, admin pages) — a cross-product design batch; backend work needs PHP and Postgres; X, LinkedIn and ChatGPT Ads write adapters and the live test need the Owner's credentials and an account.
-
 # CURRENT STATE — 2026-12-10 — the integrations sort is chips, not a select, on `fix/integrations-sort-chips`
 
 - **Found on Production (Owner's browser, 22:43):** /agency/integrations drew a native select for the sort, against the Owner's rule of no dropdown. At 390px the page had no sideways overflow.
 - **Built:** INTEG-SORT-CHIPS-001 — four chips over the same sort. IMPLEMENTED_NOT_VERIFIED.
 - **Left:** other selects remain in the shared `Select`, `FilterBar`, `ProjectSwitcher` and the admin pages; replacing them is a cross-product design change and its own batch.
-
 # CURRENT STATE — 2026-12-10 — what the audit still needs from outside, on `docs/audit-remaining-gaps`
 
 - **#1654, #1655, #1656, #1657, #1658 merged and deployed; the mandate card is VERIFIED on Production.**
 - **Not built, by decision:** a separate emergency stop (the mandate's «سحب التفويض الآن» already halts every automatic change and the continuous cycle; a second switch would duplicate it). Written in `docs/AI_EXECUTION_AUDIT_2026-12-09.md` §7.
 - **Blocked outside the code:** write adapters for X, LinkedIn and ChatGPT Ads (official write APIs, write-scope credentials, a reversible test) and the live test of any platform (an account the Owner names). Nothing is LIVE_VERIFIED.
-
 # CURRENT STATE — 2026-12-10 — the project's budget moves are readable on the Approvals page, on `feat/rebalance-ui-018`
 
 - **#1657 merged (ledger: MANDATE-UI-016 VERIFIED, SPEND-CAPS-UI-017 PARTIAL).**
 - **Built:** REBALANCE-UI-018 — a read-only `rebalance-plans` answer and a card drawn only when a plan exists. IMPLEMENTED_NOT_VERIFIED. Starting a plan from the page is not built, on purpose: a start moves real budgets and stays a conversation step with the plan's fingerprint.
 - **Local evidence:** vitest agents 113 (2 new), `tsc -b`; `RebalancePlansReadTest` is `php -l` only here (no vendor), CI runs it.
 - **Next, in order:** emergency stop, write adapters for X, LinkedIn, ChatGPT Ads, Snapchat's reversible live test (an account the Owner names).
-
 # CURRENT STATE — 2026-12-10 — mandate and spend-cap cards read on Production, on `docs/mandate-caps-ui-verified`
 
 - **#1654 `5371144b7`, #1655 `8b7c519`, #1656 `22ae875` merged; Deploy Production succeeded on `22ae875`.** Read 22:22 Riyadh in the Owner's browser on /agency/agents/approvals: both cards render under «التنفيذ التلقائي», platform states honest (four execute, X / LinkedIn / ChatGPT Ads no write link), no select, no sideways scroll. MANDATE-UI-016 VERIFIED; SPEND-CAPS-UI-017 PARTIAL (set and lift not exercised: they change real limits).
 - **Next, in order:** rebalance plan UI, emergency stop, write adapters for X, LinkedIn, ChatGPT Ads, Snapchat's reversible live test (an account the Owner names).
-
 # CURRENT STATE — 2026-12-10 — the owner's spend caps are drawn on the Approvals page, on `feat/spend-caps-ui-017`
 
 - **#1654 merged `5371144b7` (MANDATE-UI-016); Deploy Production run 48621614183 was still running when this was written.**
 - **Built:** SPEND-CAPS-UI-017 — `SpendCapsCard`: caps with use now, set at project or platform scope, lift, over SPEND-CAPS-013's routes. IMPLEMENTED_NOT_VERIFIED.
 - **Not built:** account and campaign cap setting, plan UI, emergency stop, adapters for X, LinkedIn and ChatGPT Ads, the reversible live test.
 - **Local evidence:** vitest agents 52 (4 new), `tsc -b`; backend untouched.
-
 # CURRENT STATE — 2026-12-10 — the owner's standing mandate is drawn on the Approvals page, on `feat/mandate-ui-016`
 
 - **Owner 2026-12-10:** carry out the audit's remaining gaps (#1634) without a sign-off per batch.
 - **Built:** MANDATE-UI-016 — `MandateCard`: platforms that run today, the active mandate with use and expiry, grant and revoke by chips, over the existing routes. IMPLEMENTED_NOT_VERIFIED.
 - **Not built:** spend-cap and plan UI, emergency stop, adapters for X, LinkedIn and ChatGPT Ads, the reversible live test.
 - **Local evidence:** vitest agents 48 (6 new), `tsc -b`; backend untouched.
-
 # CURRENT STATE — 2026-12-10 — a published link can hide its campaign table, on `feat/link-edit-campaign-breakdown`
 
 - **Owner 2026-12-10 12:00 Riyadh (the الروائح الراقية live link):** remove «الحملات (3)» from the report; the edit dialog and the sections dialog had no switch for it. Read in his browser: the table is in the platforms view, «الجداول التفصيلية» is already off, and the link's own `campaign_breakdown` setting (creation path only) is what fills it.
 - **Built:** LINK-EDIT-CAMPAIGN-BREAKDOWN-001 — a switch in «تعديل الرابط», saved through the link's update route. IMPLEMENTED_NOT_VERIFIED.
 - **Not done:** the link itself is unchanged; after deploy the Owner switches it off and reads the link. The report-level sections dialog is not changed.
 - **Local evidence:** vitest 10 in `ShareEditDialog.test.tsx`, `tsc -b`; `php -l` only (no vendor here), CI runs the new `ReportShareTest` case.
-
 # CURRENT STATE — 2026-12-10 — a live link can be told to follow its ad accounts from the conversation, on `feat/mcp-link-follow-accounts`
 
 - **Owner 2026-12-10 10:38 Riyadh (the نادي الاتفاق link):** the report showed nothing for the campaigns launched on 9 Dec although the platforms' figures were synced (12 Dec match campaigns on Snapchat, X and Meta).
 - **Built:** MCP-LINK-FOLLOW-ACCOUNTS-001 — `follow_accounts` on `change_report` `update_link`. IMPLEMENTED_NOT_VERIFIED.
 - **Not done:** the link itself is unchanged; after deploy, preview and approve it on the Owner's link and read a 9 Dec campaign in it.
 - **Local evidence:** `php -l` only; CI runs the new `McpReportsTest` case.
-
 # CURRENT STATE — 2026-12-10 — a store reconnect reads the store at once, on `fix/store-sync-after-relink`
 
 - **Owner 09:37 Riyadh («تم»):** Zid reconnected from the razzahavenu card at 06:36 UTC; the connection read `connected` and the tile «متصل», nothing was read until the hourly sweep, and both cards kept «أعِد الربط» beside «زامن».
@@ -929,14 +906,12 @@
 - **Local evidence:** `ProjectLinkStoresAndGa4Test` 4 new cases (2 fail on main), `StoresPanel.test.tsx` 1 (fails on main); store suites; vitest commerce + integrations 233; `tsc -b`; pint.
 - **Still the Owner's:** whether to detach the two Zid test stores from razzahavenu; the uninstall subscription in Zid's Partner Dashboard.
 - **#1649 merged `25694848d` (06:54 UTC, CI still running; logged in `CHANGE_MANAGEMENT.md` §5) and deployed (run 48491216962).** All checks then green. Next: a store reconnect on Production shows a `queued` run on its card.
-
 # CURRENT STATE — 2026-12-10 — a refused store refresh reads as «أعِد الربط» and counts in «تحتاج إجراء», on `fix/store-relink-wording`
 
 - **#1643 merged `b6f13ec8` and deployed (run 48423766063).** Diagnostics run 48479873578 (read only): the 23:20 UTC sweep refreshed once, Zid refused (400), the connection went to `error`, nothing asked Zid since.
 - **Owner's browser 08:31 Riyadh (razzahavenu, «المنصات»):** tile «يحتاج إعادة الربط», both cards «إعادة الربط», no raw text; the card line was the generic «رفضت المنصة الطلب…» and «تحتاج إجراء» read 0.
 - **Built:** STORE-RELINK-WORDING-001. IMPLEMENTED_NOT_VERIFIED. Local: two new vitest cases fail on main; vitest 370; `tsc -b`.
 - **#1647 merged `dc20d15c` and deployed (run 48481609967). Owner's browser 08:46 Riyadh:** both cards «توقّفت المنصة عن قبول هذا التفويض. أعِد الربط…», «تحتاج إجراء» 2. STORE-AUTH-REVOKED-001 and STORE-RELINK-WORDING-001 VERIFIED; ZID-APP-EVENTS-001 waits for a real uninstall event.
-
 # CURRENT STATE — 2026-12-10 — the optimisation engine: mandate, rebalance, spend caps, one command, a continuous cycle, on `feat/continuous-015`
 
 - **Owner 2026-12-09 19:36 → 23:12:** carry out every gap of the audit (#1634) without a sign-off per batch; no merge before the required checks pass; no real client budget changed for a test.
@@ -952,7 +927,6 @@
 - **Built:** STORE-AUTH-REVOKED-001 (a 401 on the store's identity read → one refresh → the connection marked for reconnecting; not asked again; Arabic on the card with «إعادة الربط», «يحتاج إعادة الربط» on the tile, no raw text on screen) and ZID-APP-EVENTS-001 (Zid's `app.market.application.uninstall` also marks the store's connection for reconnecting, beside ZID-SUBSCRIPTION-001's record on the tenant). IMPLEMENTED_NOT_VERIFIED.
 - **Owner:** subscribe the uninstall event in Zid's Partner Dashboard (`docs/INTEGRATION_CREDENTIALS_CHECKLIST.md`).
 - **Local evidence:** `StoreAuthorisationRevokedTest` 12 (9 fail on main); store and webhook suites 355; vitest commerce + integrations 230 (6 new fail on main); `tsc -b`, oxlint, pint.
-
 # CURRENT STATE — 2026-12-10 — the project integrations page is one control centre, on `feat/integrations-control-center`
 
 - **Owner 2026-12-10:** a smart, compact, chat-controllable integrations page covering ads, Salla, Zid and the website.
@@ -965,14 +939,12 @@
 - **Zid review reply 2026-12-10:** the app needs the subscription hooks `warning`, `upgrade`, `refunded` (plus the English screenshots, the Owner's from the Partner dashboard). Found: no `app.market.*` event had any handler, and Zid names the event `event_name`.
 - **Built:** ZID-SUBSCRIPTION-001 — all documented `app.market.*` events recorded on the store's tenant, never cutting access. IMPLEMENTED_NOT_VERIFIED.
 - **Local evidence:** `php -l`; CI runs `ZidSubscriptionWebhookTest`. The webhook subscription for the three new events must also be created in Zid's Partner dashboard (Owner).
-
 # CURRENT STATE — 2026-12-09 — Meta read-back falls back, a rebalance is preflighted and restorable, on `fix/meta-readback-fallback-012`
 
 - **Owner 2026-12-09 23:12:** continue every remaining phase without a sign-off per batch; first the reliability of execution. #1635 and #1636 are merged and deployed.
 - **Built:** READBACK-META-012 (a refused Meta read is asked again with fewer fields and the refusal is logged), REBALANCE-RECOVERY-012 (preflight before the first cut, a stopped plan withdraws waiting cuts and files restore requests, owners are told, cuts held to what the raise limit can undo). IMPLEMENTED_NOT_VERIFIED.
 - **Not built, in order:** project/platform/account spend caps; lifetime and ad-set budgets in the plan; the one-command optimise and the continuous cycle; the UI; adapters for X, LinkedIn, ChatGPT Ads; Snapchat's live test (needs an account the Owner names).
 - **Local evidence:** `php -l`; the planner's arithmetic run standalone; CI is the first run of every PHPUnit test.
-
 # CURRENT STATE — 2026-12-09 — the owner's mandate over MCP and the cross-platform rebalance, on `feat/mcp-mandate-010` and `feat/rebalance-011`
 
 - **Owner 2026-12-09 19:36:** carry out every gap named in the audit (#1634) without a sign-off per batch; no merge before the required checks pass; no real client budget changed for a test.
@@ -980,14 +952,12 @@
 - **Built, batch B (stacked on A):** REBALANCE-011 — `RebalancePlanner` (cost per result inside each objective, raises never above what the cuts free), `RebalanceRunner` (cuts first, each read back, raises only after, scaled to what was verified; any bad cut ends the plan), `agents:advance-rebalances`, MCP `plan_rebalance`, `run_rebalance`, `get_rebalance`. IMPLEMENTED_NOT_VERIFIED.
 - **Not built, in order:** project/platform/account spend caps; lifetime and ad-set budgets in the plan; the one-command optimise and the continuous re-measure; the UI; adapters for X, LinkedIn, ChatGPT Ads; a reversible live test per platform.
 - **Local evidence:** `php -l`; the planner's arithmetic run standalone against the real `ObjectiveResult`; composer cannot install here, so CI is the first run of every PHPUnit test.
-
 # CURRENT STATE — 2026-12-09 — an owner's execution mandate lets the engine act without an approval on each change, on `feat/execution-mandate-009`
 
 - **Owner 2026-12-09 14:57:** #1626 added one action and kept «never autonomous»; he wants an integrated, self-managing execution engine inside the owner's authority. First bounded batch of that scope, after #1626 (MCP-LIFETIME-008).
 - **Built:** MANDATE-009 — `agent_execution_mandates` and `AgentMandateController` (`/projects/{id}/agent-mandate`): inside it a pending change runs in the granter's name; limits, expiry, daily count, platforms, permissions and every `ProposalRules` check still apply; engineering guide §4 amended to say the approval may be given in advance. IMPLEMENTED_NOT_VERIFIED.
 - **Not built, in order:** grant over MCP with a confirm token; cross-platform rebalance and project/platform/account caps; one-command optimise; the continuous cycle; the UI; write adapters for LinkedIn, X, ChatGPT Ads.
 - **Local evidence:** `php -l` only; composer could not install here. CI runs `AgentMandateTest`.
-
 # CURRENT STATE — 2026-12-09 — a budget can be corrected to zero to close it, on `fix/budget-adjust-zero`
 
 - **Owner 2026-12-09 16:55:** correcting a budget so nothing remains (closing the campaign) was refused; the accountant typed 1 riyal, as on مشوار جو.
@@ -1007,7 +977,6 @@
 - **Owner 2026-12-09 14:15:** inside the report the new export works, but the icons on /agency/reports still hand out the old file. **Found:** the list's chips download the stored export; `ExportStaleness` exempts tabular files on purpose (a stale flag would also refuse their download), so only the PDF could ever be regenerated (#1621).
 - **Built:** `ExportStaleness::listReason` — the download rule plus «regenerate» for a completed CSV or XLSX whose template version is old; the download endpoint still uses `reason()` and serves them. IMPLEMENTED_NOT_VERIFIED.
 - **Local evidence:** `php -l`; CI runs `ExportStalenessOneRuleTest` (one new case).
-
 # CURRENT STATE — 2026-12-09 — leads only in lead-generation campaigns, on `fix/report-leads-only-in-lead-campaigns`
 
 - **Owner 2026-12-09 15:17 (live report of نادي الاتفاق, sales campaigns):** the results strip read «العملاء المحتملون 14» next to 606 orders; leads belong to lead-generation campaigns only.
@@ -1029,7 +998,6 @@
 - **Local evidence:** `php -l` only; CI runs the staleness and export suites.
 
 # CURRENT STATE — 2026-12-09 — «الأتمتة» is renamed «وكلاء», on `feat/rename-automation-to-agents`
-
 # CURRENT STATE — 2026-12-09 — «الأتمتة» is renamed «الوكلاء», on `feat/rename-automation-to-agents`
 
 - **Owner 2026-12-09:** the section's marketing name is «الوكلاء» (definite article, parallel to «التنبيهات» and «المهام») / "Agents"; he chose to rename the old «الوكلاء» entry beneath it so the two do not collide.
@@ -1084,7 +1052,6 @@
 - **Production 15:30 Riyadh:** a Snapchat campaign's `provider-writes` answered 500 after 32.7 s (the control never loaded). **Built on `perf/write-options-once`:** ENTITY-CONTROL-FAST-001 — the capability table and each account's state read once per call. IMPLEMENTED_NOT_VERIFIED.
 - **Production 23:16 Riyadh (#1629, #1630 deployed; Owner's browser, ReSano, 1084px):** the four popups fit, ad set covers draw, `provider-writes` 200 in 2.0 s — ENTITY-POPUP-FITS-001, ENTITY-COVERS-ADSET-001, ENTITY-CONTROL-FAST-001 VERIFIED. Left: the accounts table 80px over its card (**built on `fix/accounts-table-fits`:** the name column 150px there), the control step scrolls inside, the limit chip and phone width not read.
 - **Production 23:36 Riyadh (#1639 `9d5b97748` deployed, run 48397757046):** the accounts table 962px in its 962px card, eleven columns and four covers — ENTITY-TABLE-FITS-001 VERIFIED (phone width not read). Left: the control step scrolls inside (the Owner's call), the limit chip under the name not read.
-
 # CURRENT STATE — 2026-12-09 — report exports start to follow the budgets export, on `feat/report-export-like-budgets`
 
 - **Owner 2026-12-09:** make the report exports (pdf, xlsx, csv) the same idea as the budgets export. Chosen: all report exports; the PDF's look only; xlsx with logo, title and four facts on every sheet; file name «اسم التقرير - الفترة»; csv a flat table with a total row.
@@ -1097,13 +1064,11 @@
 - **Owner 2026-12-09 09:11:** on the Karam Alnakhil live report «الظهور» in «الطلبات خلال الفترة» drew no line.
 - **Found (read on Production after #1598):** the link's daily series carries spend, clicks, purchases and revenue and no impressions (the link shows no impressions card), so the chip switched on nothing. The earlier reading — numbers arriving as text — was wrong as the cause here (#1598 stays, harmless).
 - **Built:** REPORT-TREND-CHIP-DATA-001 — the chip is offered only for a metric the daily series carries. IMPLEMENTED_NOT_VERIFIED. Local: vitest reportLogic + reports 960, `tsc -b`.
-
 # CURRENT STATE — 2026-12-09 — tasks: one thin column, every change a named step, no dropdowns, on `feat/tasks-thin-queue`
 
 - **Owner 2026-12-09 09:12–09:13:** the tasks page «بنفس الفكرة» as approvals; no dropdown anywhere, filters included; only clear steps (next, approve, cancel, reject, transfer).
 - **Built:** TASKS-CLICK-STEPS-001 — chip filters; one column as wide as the page (09:26, never centred) on a track with the lateness ring as node; steps under each card (start / complete / approve / send back / cancel / reopen, «تحويل» by pressing a name); the drawer and the new-task form without selects; the six-lane board view removed. IMPLEMENTED_NOT_VERIFIED.
 - **Local evidence:** vitest tasks + styles + lib 490, `tsc -b`; headless Chrome 1084 / 390 / 320px, no sideways scroll, no select.
-
 # CURRENT STATE — 2026-12-09 — approvals: one thin column on a track, smaller cards, on `fix/approvals-thin-column`
 
 - **#1595 merged `ccb47f01` and deployed (Deploy Production succeeded).** Owner 08:52–09:00: the details are approved; one thin column instead of two, creative; the card too big; the buttons under the card at its full width.
@@ -1115,28 +1080,24 @@
 
 - **Owner 2026-12-09 02:27:** automatic recommendations are instantaneous; one that stood 24 hours must be cancelled.
 - **Built:** PROPOSAL-TTL-24H-001 — `agents.proposal_ttl_hours` 72 → 24; the hourly `agents:expire-proposals` (PROPOSAL-LIFECYCLE-001) closes it. Applies to requests filed from now on; ones already pending keep their earlier `expires_at`. IMPLEMENTED_NOT_VERIFIED. No test written or run here (no Postgres).
-
 # CURRENT STATE — 2026-12-09 — the budgets card no longer reopens when the month changes, on `fix/budgets-url-live`
 
 - **Found on CI (chromium shard 3/6, every PR from #1567 to #1595):** `budgets-ledger.spec.ts:122` timed out on «أضف ميزانية» under the card's scrim.
 - **Cause, reproduced in a unit test:** the card (`?project=`) and the month (`?month=`) were written through `setSearchParams(fn)`, which hands `fn` the last render's address; closing the card and changing the month before the first navigation committed wrote `?project=` back.
 - **Built:** BUDGETS-URL-RACE-001 — the budgets board and both integrations pages write through `useLatestSearchParams` (URL-WRITE-RACE-001). IMPLEMENTED_NOT_VERIFIED.
 - **Local evidence:** the new `BudgetsPage.test.tsx` case fails on main (the card's scrim in the DOM) and passes here; vitest funding + integrations + projects + lib 811, `tsc -b`.
-
 # CURRENT STATE — 2026-12-09 — a daily figure sent as text still draws on the shared axis, on `fix/campaigns-chart-like-report`
 
 - **Owner 2026-12-09 09:11:** the campaigns chart (#1594) «غير مناسب ابدا»; he named Snapchat's chart and the live report's «الطلبات خلال الفترة» (/r/lfji…) as the references. Read on both: Snapchat draws spend and impressions on two zero-based axes with four equal steps, the lines crossing; the report draws one logarithmic axis with series chips (orders, clicks, impressions), the larger above.
 - **Found:** on the report, switching «الظهور» on drew no line and the axis stayed at 10K — the live `timeseries` is typed `unknown` and sends numbers as text; `linePlot` (#1594) read only real numbers, so the largest series fell off the shared axis.
 - **Built:** CHART-SHARED-AXIS-NUMERIC-001 — numeric strings are read as numbers. IMPLEMENTED_NOT_VERIFIED. Local: `chartPanels.test.ts` 5, vitest reportLogic + analytics, `tsc -b`.
 - **Still open, the Owner's word needed:** what on /agency/campaigns is «غير مناسب» besides this (read there after #1594: impressions above spend on a log axis, spend flat near the bottom).
-
 # CURRENT STATE — 2026-12-09 — every line chart draws its metrics on one shared axis, the larger above, on `fix/line-chart-shared-axis`
 
 - **Owner 2026-12-09 08:01 (read on Production after #1590, `/agency/campaigns?from=2026-12-01&to=2026-12-09`):** the two-axis chart (spend left, impressions right) still drew spend above impressions; he wants impressions and every other metric ABOVE spend.
 - **Built:** CHART-SHARED-AXIS-001 — one axis for all series, linear when they share a scale and logarithmic when the biggest is over 20 times the smallest (order preserved); the tooltip reads the real figure. Supersedes CHART-NO-DUAL-AXIS-001 (VERIFIED as built on Production 2026-12-09 08:00, then rejected by the Owner). IMPLEMENTED_NOT_VERIFIED.
 - **Local evidence:** `chartPanels.test.ts` 4, vitest analytics 813; `tsc -b`; rendered in headless Chrome with the page's figures (impressions > clicks > spend).
 - **Owner after deploy:** open the same page; the green impressions line sits above the yellow spend line.
-
 # CURRENT STATE — 2026-12-09 — approvals: the decision on the card, the rule under the campaign, on `fix/approvals-card-decide`
 
 - **Owner 2026-12-09 08:02–08:03:** remove «التفاصيل والقرار»; «اعتماد» / «رفض» in its place; the rule's name under the campaign; the measurements small and hidden; the decision the rule applies was not stated.
@@ -1187,14 +1148,12 @@
 - **Built:** APPROVALS-TARGET-NAMES-001 — `target` (name, campaign, ad group) on every request; cards with a level icon, the platform mark, the action's icon and large «اعتماد» / «رفض»; filters. IMPLEMENTED_NOT_VERIFIED.
 - **Also today:** Snapchat joined the executing platforms (#1585) and was read back from Snapchat on a campaign and an ad; TikTok and Google read back verified; Meta read-back answers «unverifiable» every time (own batch). LinkedIn, X and ChatGPT Ads have no write adapter; the official ChatGPT Ads API documents pause and activate.
 - **Local evidence:** `tsc -b`, vitest agents 41; the new backend case not run here.
-
 # CURRENT STATE — 2026-12-08 — a rule can read the whole budget and its end date, on `feat/rules-budget-end`
 
 - **Owner 2026-12-08:** when a budget ends the rules must stop the campaign or move budget; the existing «budget_utilization» was the platform's DAILY cap, not the budget finance recorded.
 - **Built:** RULES-BUDGET-END-001 — metrics `total_budget_utilization` and `days_to_end` through `FundingBalance::of`; «no data» (never zero) for a project with no budget, one on performance or with no planned end. IMPLEMENTED_NOT_VERIFIED. No rule was created or switched on.
 - **Not built, and why:** the 72-hour lock after a manual resume — nothing records when a campaign's status changed from paused to active, so the resume time is unknown; it needs a status-change record in the sync (a migration) and is its own batch.
 - **Local evidence:** `php -l`; the new `AutomationRulesTest` case not run here (no Postgres); CI runs it.
-
 # CURRENT STATE — 2026-12-08 — Home content and the campaign, ad-set and ad tables read only what delivered in the chosen period, on `fix/dash-content-strict`
 
 - **Owner 2026-12-08 12:35 (after #1567 on Production):** «أفضل المحتويات» still listed ads with 0 $ spend and 0 impressions (stopped X posts, a stopped TikTok app campaign); asked the same rule for all campaigns, ad groups and ads, in sync with the date filter.
@@ -1204,42 +1163,36 @@
 - **Owner after deploy:** Home «أفضل المحتويات» with no 0 $ ads; /agency/ad-groups and /agency/ads for 1–8 Dec list only what ran.
 
 # CURRENT STATE — 2026-12-08 — a rule can be scoped to the objectives it judges, on `feat/rules-objective-scope`
-
 # CURRENT STATE — 2026-12-08 — several changes are approved as one fingerprinted plan, on `feat/mcp-plans-007` (stacked on #1577)
 
 - **Owner 2026-12-08 (full scope):** sixth batch. **Built:** MCP-PLANS-007 — `preview_change_plan` (a read: every change, budget added and removed, what cannot be part of it, a `plan_hash`) and `approve_change_plan` (decide token only): it runs only while the hash still matches, under one lock per project, each change through the approval gateway; an amended budget or a request added, removed or already decided refuses the whole plan and nothing runs. IMPLEMENTED_NOT_VERIFIED.
 - **Local evidence:** `ChangePlanTest` 6; with the earlier suites 145+; pint.
 - **Limit:** the plan is a hash over existing requests, not a stored record; the lock is a cache lock, not a database reservation.
 - **Next:** atomic budget reservations; monitors; integration health; the approval wording (approve / reject / ignore).
-
 # CURRENT STATE — 2026-12-08 — an ad set and an ad can be created from the conversation, paused, on `feat/mcp-create-006` (stacked on #1575)
 
 - **Owner 2026-12-08 (full scope):** fifth batch. **Built:** MCP-CREATE-006 — `create_ad_set` (on a campaign: name, optimization goal, countries except Google, optional budget, bid, start, Page) and `create_ad` (on an ad set, bound to an existing creative; Meta and Snapchat — Google and TikTok need more and are refused with `create_ad_needs_more_for_provider`). Validated, `campaigns.update` / `campaigns.create`, never autonomous, always created PAUSED by the adapters, mirrored at once, and read back as the new object itself (a created object found active is a mismatch). IMPLEMENTED_NOT_VERIFIED.
 - **Local evidence:** `AgentCreateActionsTest` 11; with the earlier suites; pint.
 - **Not built:** creating a whole campaign from the conversation is the existing launch tools; a creation has no plain inverse here (its undo is a pause or a removal of the new object, a separate decision).
 - **Next:** hashed change plans with approval versioning; atomic budget reservations; monitors; integration health; the approval wording.
-
 # CURRENT STATE — 2026-12-08 — a change can be put back, on `feat/mcp-restore-005` (stacked on #1573, #1572, #1569)
 
 - **Owner 2026-12-08 (full scope):** fourth batch. **Built:** MCP-RESTORE-005 — each executed change keeps what it replaced (read from the mirror just before the write, in its own log); `restore_change` (MCP, a write tool, `ai.use`) files the inverse as an ordinary request: validated, waiting for a person's approval, executed through the one write path and read back. Not restorable, with the reason, when the old value is unknown (never synced, an end date that did not exist, a budget never recorded). Pause and resume restore each other. IMPLEMENTED_NOT_VERIFIED.
 - **Local evidence:** `AgentRestoreTest` 5, `McpCapabilitiesTest` 7; with the earlier suites 134 pass; pint.
 - **Limit:** the snapshot is CampaignsHub's last synced copy, not a live read, so a change made on the platform since the last sync is not seen.
 - **Next:** creating ad sets and ads from a conversation; hashed change plans with approval versioning; monitors; integration health; atomic budget reservations.
-
 # CURRENT STATE — 2026-12-08 — targeting, placements and creative binding join the approval path, on `feat/mcp-targeting-004` (stacked on #1572 and #1569)
 
 - **Owner 2026-12-08 (full scope):** third batch. **Built:** MCP-ACTIONS-004 — `set_targeting` (countries, ages 13–65, gender; ad sets only), `set_placements` (automatic or custom list; ad sets only), `set_creative` (ads only): validated payloads, permission `campaigns.update`, never autonomous, read back on Meta (countries, ages, placement list, creative id; a field the platform did not show is `unverifiable`). IMPLEMENTED_NOT_VERIFIED.
 - **Also fixed here:** Meta's read-back asked every level for every field, and Graph answers an error for a field the node's type lacks; it now asks per level (campaign `stop_time`, ad set `end_time` and `targeting`, ad `creative{id}`).
 - **Local evidence:** `AgentTargetingActionsTest` 15; with the earlier suites 106+; pint.
 - **Next:** creating ad sets and ads from a conversation, hashed change plans with approval versioning, restore, monitors, integration health, atomic budget reservations.
-
 # CURRENT STATE — 2026-12-08 — what each platform can be asked to do is read from the adapters, on `feat/mcp-capabilities-003` (stacked on `feat/mcp-actions-002`, #1569)
 
 - **Owner 2026-12-08 (full AI Campaign Management scope):** a capability registry with honest statuses, offered to the conversation before a request is made.
 - **Built:** MCP-CAPABILITIES-003 — `CapabilityMatrix` (per platform, action and level: verified / restricted / unsupported / pending_review / untested, read from the write adapters and `ExecutionGate`; `verified` stays empty until a recorded real test), the `get_capabilities` MCP tool (a read, offered to a read-only token), and `docs/AI_CAMPAIGN_CAPABILITY_MATRIX.md` (generated; also lists every MCP tool). IMPLEMENTED_NOT_VERIFIED.
 - **Local evidence:** `McpCapabilitiesTest` 5; pint.
 - **Next batches:** targeting, placements and creation through the proposal engine; hashed change plans with approval versioning; restore; monitors; integration health; atomic budget reservations.
-
 # CURRENT STATE — 2026-12-08 — one finding about one object is one alert and one task, on `fix/alert-one-identity`
 
 - **Owner 2026-12-08 (Smart Code workspace):** the «result» a rule judges must follow each campaign's own objective (sales: cost per order or ROAS; traffic: cost per visit; awareness: reach, frequency, CPM); a rule saved without a scope read «no orders» against traffic and awareness campaigns.
@@ -1248,20 +1201,17 @@
 - **Local evidence:** `php -l` on every touched file; the three new `AutomationRulesTest` cases are written but not run here (no Postgres, composer install incomplete); CI runs them.
 - **Builder:** the objectives picker sits beside the platforms in the rule builder; the new metrics come from the catalogue. vitest automation 10, `tsc -b` clean.
 - **Next batches:** per-rule currency (already a rule field; the objective-result metrics follow it), budget-end metrics, per-executed-action notices.
-
 # CURRENT STATE — 2026-12-08 — stopping a budget is said «إيقاف وأرشفة», with its reason drawn, on `fix/budget-archive-notice`
 
 - **Owner 2026-12-08 13:02 (1kcoffee, «إيقاف الميزانية وأرشفتها»; the mail «أُزيلت ميزانية … كانت 0 ر.س»):** it is an archive, not a removal; the notice must say so and carry the reason, drawn; the reason in his example is «انتهت الحملة» (a temporary exhibition).
 - **Built:** BUDGET-ARCHIVE-NOTICE-001 — wording in both languages, `BudgetArchiveReason` (kind from the dialog's ready phrases), the observer carries what the budget held, the engine mail draws chip, note quote, three figures and the approved §3 note. IMPLEMENTED_NOT_VERIFIED.
 - **Local evidence:** see the matrix row.
 - **Owner after deploy:** stop and archive a test budget with a reason and read the mail on the phone.
-
 # CURRENT STATE — 2026-12-08 — the alert-identity attempt (#1568) is reverted, on `fix/revert-alert-one-identity`
 
 - **#1568 merged with two backend shards red** (`AlertSweepCharacterisationTest`: 37 alerts instead of 53; `AlertSweepBatchedReadsTest`: statement bound and a project-bound rule). It suppressed a second rule's alert on the same object even where that rule carries another severity, channel or recipient.
 - **Done:** reverted (ALERT-ONE-IDENTITY-001 stays in the ledger as NOT_STARTED with the reason).
 - **Next:** read the real duplicate alerts and their rules on Production; then suppress only rules identical in severity, channels and recipients, or stop duplicate rules at creation.
-
 # CURRENT STATE — 2026-12-08 — Home reads only campaigns that delivered in the chosen period, on `fix/dash-period-strict`
 
 - **Owner 2026-12-08 11:48 (Home, 1kcoffee, 1–8 Dec):** stopped X campaigns with zero spend and zero results sat under «أفضل الحملات»; the columns did not say what they counted (reach in thousands, cost per thousand); «تكلفة الألف وصول» read «0 $».
@@ -1269,7 +1219,6 @@
 - **Built:** DASH-PERIOD-STRICT-001 (Home rows keep only campaigns with a positive day in the window; the panel drops no-spend, no-result rows, adds a spend column and names the result and cost columns by the objective's own words), DASH-COST-PER-THOUSAND-001. IMPLEMENTED_NOT_VERIFIED.
 - **Local evidence:** `topCampaigns.test.ts` 2 (fail on main), vitest roleDashboard 38, `tsc -b`; `php -l` only (composer not run here).
 - **Owner after deploy:** open Home on 1kcoffee, 1–8 Dec: no X rows under «أفضل الحملات», the cost card reads about 1.05 $.
-
 # CURRENT STATE — 2026-12-08 — rename, bid strategy and schedule join the one approval path, on `feat/mcp-actions-002`
 
 - **Owner 2026-12-08 (AI Campaign Management spec, full scope approved):** the closed «pause, resume, budget» vocabulary is replaced step by step by a capability-driven one; first batch of the comprehensive scope.
@@ -1277,7 +1226,6 @@
 - **Local evidence:** `AgentExtendedActionsTest` 17 (16 fail on main); agent, executor, gateway, rules, autonomy, MCP decide and write-adapter suites 106; pint. phpstan not installable here (packagist blocked).
 - **Still gated:** execution is on for meta, google only; Snapchat and TikTok wait for the Owner's reversible test.
 - **Next batches (same scope):** `get_capabilities` and the per-platform matrix, targeting/placements/creation, hashed change plans with approval versioning, restore, monitors, integration health, atomic budget reservations.
-
 # CURRENT STATE — 2026-12-08 — pending requests expire and are superseded, on `fix/proposals-expire-supersede`
 
 - **Owner 2026-12-08:** asked for a unified, self-managing alerts, tasks, automation, agents and approvals system; first review found requests piling up (54 pending, some past `expires_at`).
@@ -1285,7 +1233,6 @@
 - **Built:** PROPOSAL-LIFECYCLE-001 — hourly `agents:expire-proposals`, and a newer automatic request supersedes the older pending one. IMPLEMENTED_NOT_VERIFIED.
 - **Local evidence:** `php -l` only (composer could not download packages here); CI runs `AgentApprovalGatewayTest` and `ScheduledWorkInventoryTest`.
 - **Next:** one problem identity across alert, task and proposal; skipped rule actions not counted as success; the rule gallery.
-
 # CURRENT STATE — 2026-12-08 — the budget card's export is the monthly statement, on `fix/budget-card-export-statement`
 
 - **Owner 2026-12-08 (ملخص الشهر ← تصدير):** the card produced a bare two-sheet workbook, not the approved statement file.
@@ -1293,27 +1240,23 @@
 - **Built:** BUDGET-CARD-EXPORT-STATEMENT-001 — the card sends `month` (`YYYY-MM`, or `all` for the cumulative total) with `project_id`. IMPLEMENTED_NOT_VERIFIED. Frontend only; the workbook builder is unchanged.
 - **Local evidence:** `BudgetsPage.test.tsx` new case fails on main and passes here; vitest funding 54; `tsc -b`.
 - **Owner after deploy:** open a project's card, press «تصدير» in «ملخص الشهر» in Arabic and English, compare with the board's export.
-
 # CURRENT STATE — 2026-12-07 — the budget card follows the chosen period, on `fix/budget-card-period`
 
 - **Owner 2026-12-07:** changing the month left the drawer's budget, spend, remaining, split, chart and ledger on the budget's whole life (its own month picker); asked for every element to follow the period, a «الإجمالي التراكمي» option, one source with the statement, for all projects.
 - **Built:** BUDGET-PERIOD-CARD-001 — `FundingPeriodReader` and `GET /funding/projects/{id}?month=` (`period`), the drawer reads only `period`, run-out for the running month only, carried-in rounded once per platform-month. IMPLEMENTED_NOT_VERIFIED.
 - **Local evidence:** `tsc -b`, vitest funding 51 (the new case fails on main), oxlint no errors. **Backend suites not run here** (composer could not authenticate to GitHub); `php -l` clean; CI runs `FundingPeriodCardReconciliationTest` and the funding suites.
 - **Owner after deploy:** open a project's budget card, switch month and «الإجمالي التراكمي», compare with the board row and the monthly statement.
-
 # CURRENT STATE — 2026-12-06 — movers on what the link shows, two CTR signals named apart, on `fix/movers-fatigue-labels`
 
 - **Owner 14:12 Riyadh («نعم», defect 243):** on the Razzah link «معدل العائد» printed with no value under «الأسرع تحسنًا» and «المتراجع»; one fatigue card listed «معدل النقر» twice (−17%, +21%).
 - **Found:** movers were measured on ROAS, which the link withholds; the ads' orders went 1–3 → 0. The two CTR chips are two signals: this period against the last, and the late half of this period against its early half.
 - **Built:** REPORT-MOVERS-VISIBLE-METRIC-001 (movers on the first metric of the path's order the link shows; a still-withheld mover shows its arrow alone), FATIGUE-SIGNAL-WINDOW-001 («معدل النقر · آخر الفترة»). IMPLEMENTED_NOT_VERIFIED.
 - **Local evidence:** `SharedReportCreativesTest` 1 new (fails on main), pulse/shared/scope suites 53; `SharedCreativeSection.test.tsx` 2 cases fail on main, 27 pass here.
-
 # CURRENT STATE — 2026-12-06 — #1551 on Production and read on the Razzah link, on `docs/creative-detail-verified` (ledger only)
 
 - **#1551 merged `3800c5ccc` by the Owner before CI finished (logged in `CHANGE_MANAGEMENT.md` §5); Deploy Production run 47637610858 succeeded.**
 - **Production 13:32 Riyadh (Owner's browser, the Snapchat ad e0150372… on /r/r5w0…):** the popup draws the funnel chart, «بدء الدفع 42» wears «تعريفات مختلفة» with no rate, no cost line, no «الحملة» line, «سناب شات · المبيعات». CREATIVE-DETAIL-FUNNEL-001 and CREATIVE-DETAIL-FACTS-001 VERIFIED; defect 241 closed.
 - **Still open:** «معدل العائد» with no value under «الأسرع تحسنًا» and «المتراجع»; one fatigue card lists «معدل النقر» twice.
-
 # CURRENT STATE — 2026-12-06 — the rail's account menu fits the screen; the homepage back to its size, on `fix/rail-account-menu-fits`
 
 - **#1546 merged `c77d488` and deployed (run 47625434147).** Production 12:12 Riyadh, Owner's browser: «تبديل الحساب» opens the account chooser, still signed in; hover then click keeps the menu open. PUBLIC-SWITCH-ACCOUNT-001 VERIFIED. Owner 12:20: the dark-theme brand buttons keep the deep green ink.
@@ -1322,26 +1265,22 @@
 - **Local evidence:** `UserMenu.placement.test.tsx` 4 (all fail on main), account suites 35; `tsc -b`; oxlint.
 - **CI:** green on `0db3cd0` and `746071e`, chromium shard 4/6 included — `homepage.spec.ts` matches both baselines again, so no baseline was retaken.
 - **Owner after deploy:** collapse the rail on a window about 724px tall and open the avatar menu: «تسجيل الخروج» visible with no inner scroll.
-
 # CURRENT STATE — 2026-12-06 — the snapshot link's ad popup draws the content page's funnel, on `fix/creative-detail-funnel`
 
 - **Owner 12:49 Riyadh (Razzah link /r/r5w0…, a Snapchat ad):** «الحملة: غير مُرسَل», «سناب شات · sales», and a funnel table reading «بدء الدفع 42 · 381.8%» with «غير معروضة في هذا الرابط» in every cost row (defect 241).
 - **Built:** CREATIVE-DETAIL-FUNNEL-001 (the popup draws `ConversionFunnelChart`: «تعريفات مختلفة» and no rate over 100%, zero stages left out, a withheld cost not drawn; the content page's chart passes `ar`), CREATIVE-DETAIL-FACTS-001 (no campaign line the link withholds, the objective in words). IMPLEMENTED_NOT_VERIFIED.
 - **Local evidence:** `SharedCreativeSection.test.tsx` 3 new, `CreativeDetailPage.test.tsx` 1 new (all fail on main); vitest reports + content; `tsc -b`.
-
 # CURRENT STATE — 2026-12-06 — #1547 and #1549 on Production and read on the Razzah links, on `fix/live-baseline-and-film-route` (ledger only)
 
 - **#1549 merged `1eacfac12` by the Owner before CI finished (logged in `CHANGE_MANAGEMENT.md` §5); Deploy Production run 47633862080 succeeded.**
 - **Production 12:38–12:41 Riyadh (Owner's browser, /r/r5w0…):** «أداء المحتوى» switched off in «الأقسام» → the link's `creatives.creatives` false, `/creatives/summary` 404, no «تحليل الإعلان», the deck 13 → 11 slides; switched back on → all three content switches read on, the section returns. REPORT-SHARE-CONTENT-SWITCH-001 VERIFIED; defect 240 closed. The report is left as it was found (content on).
 - **Still open:** «معدل العائد» printed with no value under «الأسرع تحسنًا» and «المتراجع»; one fatigue card lists «معدل النقر» twice.
-
 # CURRENT STATE — 2026-12-06 — #1547 on Production and read on the Razzah link, on `fix/live-baseline-and-film-route` (ledger only)
 
 - **#1547 merged `b9c2e7bc0` by the Owner before CI finished (logged in `CHANGE_MANAGEMENT.md` §5); Deploy Production run 47623417188 succeeded.**
 - **Production 10:42–10:44 Riyadh (Owner's browser):** «تحليل الإعلان» lists 181 creatives over 22 – 28 نوفمبر 2026, the Meta card names its own best ad, the roster reads «و840 لم تعمل خلال الفترة». REPORT-SHARE-CONTENT-SCOPE-001, REPORT-PLATFORM-BEST-OWN-001, REPORT-ROSTER-NO-DELIVERY-001 VERIFIED; defect 238 closed.
 - **CI on #1547's head:** the two payload baselines and the public film route were fixed on main by #1546; this branch carries the ledger only.
 - **Still open:** the store-link guard and one count base for the content-type comparison (own PRs); the Owner corrects the Razzah report's period and unlinks the demo Salla store.
-
 # CURRENT STATE — 2026-12-06 — content switched off in the settings leaves the snapshot link, on `fix/share-settings-apply`
 
 - **Owner 12:08 Riyadh (new Razzah link /r/r5w0…, 29 Nov – 5 Dec):** unticking «تحليل الإعلان» or parts of the content in the settings changed nothing (defect 240).
@@ -1349,7 +1288,6 @@
 - **Built:** REPORT-SHARE-CONTENT-SWITCH-001 — one gate (section + content view, report then link) for the page flag and the four content endpoints; the section renders nothing on a 404. IMPLEMENTED_NOT_VERIFIED (VERIFIED on Production, see the checkpoint above).
 - **Local evidence:** `SnapshotLinkContentScopeTest` 7 (4 new fail on main), report/share suites 208, vitest reports 932 (1 new fails on main), `tsc -b`, pint.
 - **Seen on that link, not in this batch:** «الأسرع تحسنًا» and «المتراجع» print «معدل العائد» with no value; one fatigue card lists «معدل النقر» twice with opposite signs.
-
 # CURRENT STATE — 2026-12-06 — the public menu switches account; the marketing page held to 100, on `fix/public-switch-account-and-speed`
 
 - **Owner 09:44–09:49 Riyadh:** «تبديل الحساب» went to the dashboard (defect 239); the marketing page at 95+ in PageSpeed, «الصفحة 100%», phone first.
@@ -1357,7 +1295,6 @@
 - **Built:** PUBLIC-SWITCH-ACCOUNT-001, MKT-SPEED-A11Y-001, MKT-AUTHED-CTA-001. IMPLEMENTED_NOT_VERIFIED.
 - **Local evidence:** vitest 180 files / 1,347, `tsc -b`, oxlint, build; local build in headless Chrome (390 / 1350 px) — no console error, no `/auth/me`, no icon catalogue, 103 requests.
 - **After deploy:** PageSpeed on campaignshub.io (mobile and desktop), the avatar menu's «تبديل الحساب», `/robots.txt` and `/.well-known/ard.json` (404).
-
 # CURRENT STATE — 2026-12-06 — a link with no ceiling shows its report's content, on `fix/report-content-scope`
 
 - **Owner 09:59 Riyadh (Razzah Avenue link):** «كل المحتويات ليش ما تظهر؟ … او تحليل الإعلان» (defect 238). Read through the link's API: `/creatives` total 0, no platform, window clamped to 6 Nov – 6 Dec, over a report whose roster lists 227 ads that spent in 22–28 Nov.
@@ -1365,7 +1302,6 @@
 - **Local evidence:** `SnapshotLinkContentScopeTest` 2 (fail on main); share/report suites 203; vitest roster + platform ads 27 (3 new fail on main); `tsc -b`.
 - **Found, not code:** the report is titled 29 Nov – 5 Dec and saved fixed on 22–28 Nov (the Owner corrects its period); the project's Salla link is the partner demo store (7 orders, test products) while GA4 counts 95 purchases — the Owner unlinks it. TikTok and Snapchat both read 925 adds to cart that week in `daily_metrics` (the week before 615 and 801): stored as the platforms sent it, no code defect found.
 - **Next, own PRs:** a store-link guard (store domain against the GA4 stream, Salla demo stores flagged) and one count base for the content-type comparison.
-
 # CURRENT STATE — 2026-12-06 — every content film plays, on `fix/content-films-always-play`
 
 - **Owner 00:00 Riyadh (ReSano's live link):** TikTok videos show only covers; a full check so every content item from every platform plays (defect 237).
@@ -1373,20 +1309,17 @@
 - **Built:** MEDIA-FILM-FRESH-001 (our film address renews a lapsed TikTok/Meta link on play) and MEDIA-PLATFORM-EMBED-001 (TikTok's Embed Player for Spark posts, YouTube's for Google video ads; the player falls back to it). IMPLEMENTED_NOT_VERIFIED.
 - **Local evidence:** `ContentFilmsAlwaysPlayTest` 9 (fails on main); media/report/live-payload suites; vitest content 710, reports 969; `tsc -b`.
 - **After deploy:** play the lapsed TikTok films and the Spark posts on ReSano's link; a Google video ad on a link that has one.
-
 # CURRENT STATE — 2026-12-05 — a person's own AI key answers them everywhere, on `feat/assistant-personal-key`
 
 - **Owner 16:01 Riyadh:** «مساعدك» on OpenAI for him personally, every user with their own key; at 16:03 he chose: without a key the free platform agent stays, his key answers him in every workspace and on WhatsApp.
 - **Built:** AI-PERSONAL-KEY-001 — `user_ai_keys`, the person's key first (then the workspace's, then the platform's), its failure handed to the platform agent in the same turn; «مفتاحك الخاص» in the drawer. IMPLEMENTED_NOT_VERIFIED.
 - **Local evidence:** `AgentAssistantTest` 3 new (fail without the change), related suites 149; vitest 281; `tsc -b`; pint.
 - **Owner after deploy:** his OpenAI key and model in «مفتاحك الخاص», «اختبار», then a question in the product and on WhatsApp.
-
 # CURRENT STATE — 2026-12-05 — what is live after #1519, #1524 and #1527, on `docs/owner-access-evidence`
 
 - **Read on Production 13:50–13:58 Riyadh (Owner's browser, the CampaignsHub connector):** ADMIN-ACCOUNT-001 VERIFIED (/admin/account/security stays in the console; two-step on). MCP over every workspace answers `list_workspaces` (10). Phone codes: SMS offered, WhatsApp hidden until `ch_auth_code` is approved. Platform AI key: Gemini and OpenRouter «يعمل»; DeepSeek and Kimi hold no key.
 - **Overrides logged:** #1524 and #1527 were merged with checks running; all 25 required checks then passed on each head.
 - **WhatsApp code, 15:52:** payment method added; `ch_auth_code` refused (`code 10`) because the account's daily limit is 250 and authentication templates need 2,000. **Owner 15:58:** SMS only until Meta raises the limit on its own, then rerun `whatsapp:meta-auth-template`; close #1522; a DeepSeek or Kimi key, or OpenRouter credit, if he wants them (no free model of either on OpenRouter today).
-
 # CURRENT STATE — 2026-12-05 — a rule set to «auto» executes directly, on `feat/rules-direct-execution`
 
 - **Owner 2026-12-05 14:19:** rules with three logics (direct execution, approval and alert, alert), like TikTok's and Meta's automated rules; he sets a rule and wants it to run without coming back to him.
@@ -1394,14 +1327,12 @@
 - **Built:** RULES-DIRECT-001 — `auto` pauses and budget cuts run at once in the name of whoever saved the rule; a raise or a resume still waits for a person; direct runs are not counted towards the ladder. IMPLEMENTED_NOT_VERIFIED.
 - **Local evidence:** `AutomationRulesTest` 27 (three new); agent, proposal, autonomy and MCP suites 233; pint.
 - **Still gated:** `AGENTS_EXECUTE_PROVIDERS` is meta, google; Snapchat and TikTok answer `execution_not_enabled_for_provider` until the Owner's reversible test. **Next:** an MCP read of what each rule did and whether the platform confirmed it.
-
 # CURRENT STATE — 2026-12-05 — TikTok joins the platforms that execute approved changes, on `feat/enable-tiktok-execution`
 
 - **Owner 2026-12-05 14:31:** two TikTok pauses on Kaf Roasters were approved and blocked with `execution_not_enabled_for_provider`; he told me to carry it out.
 - **Built:** OPS-CONTROL-EXEC-001 — `scripts/set-agent-execution.sh` (one key, fixed values, backup, byte-for-byte proof) and a manual workflow `production-agent-execution.yml` (`enable` = meta, google, tiktok; `rollback` = meta, google). IMPLEMENTED_NOT_VERIFIED.
 - **Local evidence:** the script run on temp env files (key present, absent, no trailing newline, rollback).
 - **Owner after merge:** dispatch the workflow with `enable`; then I approve proposals 89915e80 and bb7d11f7 again and read the pause back from TikTok. Snapchat stays off.
-
 # CURRENT STATE — 2026-12-05 — campaigns launched and several changes decided from the chat (MCP), on `feat/mcp-launch-campaigns` (issue #1530)
 
 - **#1529 merged `ebc0360`** (the owner's visits in the platform trail only). The Owner's connection works from this session: `list_workspaces` returned 10 workspaces.
@@ -1411,7 +1342,6 @@
 - **Batch 3 built on `feat/mcp-workspace` (issue #1535, stacked on #1533):** MCP-WORKSPACE-001 — `list_clients`, `list_team`, `change_workspace` (15 actions on clients, projects and team through the product's own routes; previewed, token spent once, nothing deleted for good). `McpWorkspaceTest` 7. IMPLEMENTED_NOT_VERIFIED.
 - **Batch 4 built on `feat/mcp-reports` (issue #1540, stacked on #1538):** MCP-REPORTS-001 — `list_reports`, `list_report_links`, `get_report_link`, `get_report_options`, `change_report` (nine actions through the report pages' own routes; a link answers with its address, never its token or a password; nothing revoked or deleted). `McpReportsTest` 4. The preview/confirm engine is now one class, `ConfirmedRoutes`. IMPLEMENTED_NOT_VERIFIED.
 - **#1538 merged `c29b4a4` by the Owner before its backend shards finished (logged in `CHANGE_MANAGEMENT.md` §5); it carried #1531 and #1533, so batches 1–3 are on Production (Deploy Production run 47514381680).** This branch carries the engine refactor and batch 4. **Then:** Snapchat and TikTok execution after a reversible test each (the Owner names the account and the test ad).
-
 # CURRENT STATE — 2026-12-05 — a conversation learns whether a platform will execute, before approval, on `feat/ops-control-audit`
 
 - **Owner 2026-12-05:** audit CampaignsHub and MCP against all seven platforms so ads run from one conversation; handle `execution_not_enabled_for_provider`; real execution and read-back.
@@ -1420,14 +1350,12 @@
 - **Local evidence:** `ExecutionGateTest` 3, MCP decide, server, rules and executor suites 35 pass; ledger guards 29; pint on touched files.
 - **Next PRs:** MCP-ACTIONS-002 (rename, bid strategy, schedule), MCP-OPS-READ-003 (integration state, reports), MCP-BATCH-004.
 - **Owner:** one reversible test per platform on a real Snapchat and TikTok account, then `AGENTS_EXECUTE_PROVIDERS`; which account and test ad is his to name.
-
 # CURRENT STATE — 2026-12-05 — the platform owner's visits are recorded for the platform only, on `feat/owner-visit-platform-trail` (issue #1528)
 
 - **Deployed:** #1524 `6d7bb72b6` (run 47508729712) carried #1522: «اختر المساحة» at /admin/workspaces and the full visit are on Production; #1522 is left open with nothing new, to be closed.
 - **Owner 2026-12-05 13:15:** «يُسجَّل عندي فقط» — what he does inside a workspace is recorded in the platform's trail, not the workspace's. **Built:** `audit_logs.platform_only` (migration), marked on every row of a full visit or an owner connector call; tenant-scoped reads never see it. IMPLEMENTED_NOT_VERIFIED.
 - **Local evidence:** `PlatformOwnerFullAccessTest` 7 (the new case fails without the change), `SupportAccessTest`, audit/access/activity suites (failures identical on main here: PHP 8.3, bcmath).
 - **Owner after deploy:** enter a workspace from «دخول المساحات», change one thing, read it in /admin «سجل التدقيق» and not in the workspace.
-
 # CURRENT STATE — 2026-12-05 — a phone code over WhatsApp leaves through Meta, on `fix/phone-code-whatsapp`
 
 - **Owner 12:30 Riyadh:** phone codes do not arrive. Read on Production: the SMS code reached Twilio and Twilio accepted it; it expired while his phone was off (Twilio Verify log: earlier Saudi codes `Approved`). The WhatsApp choice read «مفعّلة» and sent nothing (`awaiting_provider_credentials`).
@@ -1435,7 +1363,6 @@
 - **Local evidence:** `PhoneCodeWhatsAppTest` 6 (three fail on main); related suites 321; vitest 17; `tsc -b`.
 - **Twilio account, read only:** pay-as-you-go, $19 with auto-recharge, Verify service «CampaignsHub» (SMS, 6 digits), Fraud Guard standard, no blocked attempt in 30 days, SMS and voice open to all 249 countries, «do not share» line off. Narrowing the countries and that line: proposed, not approved, not changed.
 - **Owner after deploy:** submit the template, wait for Meta's approval, send a code by WhatsApp.
-
 # CURRENT STATE — 2026-12-05 — the platform owner runs every workspace from the chat (MCP), on `feat/mcp-platform-owner`
 
 - **Owner 2026-12-05 04:16 Riyadh:** MCP with full control of every workspace, project and client from the chat, approvals in the chat; «نفذ مباشرة على جيت هب».
@@ -1443,54 +1370,46 @@
 - **Local evidence:** `McpPlatformOwnerTest` 6 (revoke case fail-first); MCP/support/proposal/executor/automation/WhatsApp suites 131; vitest 106 files / 723; `tsc -b`; pint.
 - **Order to merge:** #1519 merged as `dabe766`; this PR carries #1522, so merging it lands both (#1522 can then be closed).
 - **Owner after deploy:** authenticator on, add `https://mcp.campaignshub.io` in Claude, type the code at «سماح», ask for the workspaces, approve one pending proposal in the chat.
-
 # CURRENT STATE — 2026-12-05 — the platform owner enters every workspace as its owner, on `feat/platform-owner-full-access`
 
 - **Owner 2026-12-05 04:16 Riyadh:** the admin account signs in to every workspace without exception, active in all, with a choose-the-workspace step after sign-in; then «نفذ مباشرة على جيت هب».
 - **Built:** PLATFORM-OWNER-ACCESS-001 — support access gains `mode: full` (8 h, writes allowed, secrets/money/permanent deletion refused, every write in the tenant's audit), authenticator app required, one password per 8 h; «اختر المساحة» at /admin/workspaces after sign-in. IMPLEMENTED_NOT_VERIFIED.
 - **Local evidence:** `PlatformOwnerFullAccessTest` 5, `SupportAccessTest`; vitest 99 files / 687 incl. the new page test; `tsc -b`; pint. Failures in `DigestsVisualV2Test`, `Membership*`, `RegistrationOnboardingTest` are identical on main here (PHP 8.3).
 - **Next:** MCP-PLATFORM-SCOPE-001 — MCP for the platform owner over every workspace, approvals in the chat, its own PR.
-
 # CURRENT STATE — 2026-12-05 — #1525, #1519 and #1521 on Production, on `docs/1521-evidence`
 
 - **Deployed:** #1525 `2f43789ac` (run 47502379155), #1519 `dabe76675` (run 47503365200), #1521 `ea76b7b59` (run 47505103567; merged before CI finished, logged in `CHANGE_MANAGEMENT.md` §5; CI then green on its head).
 - **CI after #1525:** chromium shard 6 green on two heads; the PDF specs no longer fail. PDF-WEBSITE-FUNNEL-PAGE-001 stays IMPLEMENTED_NOT_VERIFIED until a client PDF with the website parts is read on Production.
 - **Owner:** read /admin/settings/ai with the browser's saved sign-in (SECRET-FIELD-AUTOFILL-001); keys for DeepSeek and Kimi if wanted (paid per use; Kimi gives a trial credit).
 - **Next:** AI layer batch 2 (a light and a strong model per request, order set from the admin page).
-
 # CURRENT STATE — 2026-12-05 — #1516 and #1518 on Production; secret fields keep the browser's sign-in out, on `fix/secret-fields-autofill` (issue #1520)
 
 - **Deployed:** #1516 `2897b42` (run 47467201637), #1518 `bf0ffdd` (run 47467932928; merged before CI finished, logged in `CHANGE_MANAGEMENT.md` §5).
 - **Production 05:34 Riyadh, Owner's browser, /admin/settings/ai:** «سيرفر خاص» row present; «اختبار» on Gemini and OpenRouter answers «يعمل». AI-KEY-PROBE-001 VERIFIED.
 - **Found there:** Chrome filled the saved admin sign-in into the own-server address and key. **Built:** SECRET-FIELD-AUTOFILL-001 (one helper, every key field). IMPLEMENTED_NOT_VERIFIED.
 - **Found on `main`'s CI:** client PDF export refused by the print layout gate when the GA4 acquisition page needs a scale under 0.85 (shard 6). Fixed by #1525 (`2f43789ac`, Deploy Production run 47502379155); this branch carries it.
-
 # CURRENT STATE — 2026-12-05 — the platform owner's own password and security inside /admin, on `fix/admin-account-pages`
 
 - **Owner 2026-12-05 04:11 Riyadh:** every personal item of the admin avatar menu sent him back to the console home; he could not change his password. Read in his browser: the menu pushed `/app/account/*`, the `/app` guard replaced it with `/admin`.
 - **Built:** ADMIN-ACCOUNT-001 — `/admin/account/{profile,password,security,preferences}`, the menu and tabs resolve personal links inside the console; backend unchanged. IMPLEMENTED_NOT_VERIFIED.
 - **Local evidence:** `portalPath.test.ts` new cases; vitest `src/app` + `src/features/account` 149; `tsc -b`; oxlint.
 - **Owner after deploy:** change the admin password, turn on two-step and sign out other sessions from /admin/account/security.
-
 # CURRENT STATE — 2026-12-05 — a client PDF with the website parts prints again, on `fix/pdf-website-funnel-page` (issue #1523)
 
 - **Found on `main`'s CI (chromium shard 6, every run today):** the client PDF export refused by the layout gate — `__ga4_acquisition` needed fit 0.836 (floor 0.85). Reproduced locally on the store project's client report (page 6, 0.836).
 - **Built:** PDF-WEBSITE-FUNNEL-PAGE-001 — on paper the website funnel has its own page; its bars count as chart ink so the page is not read as blank. IMPLEMENTED_NOT_VERIFIED.
 - **Next:** AI layer batch 2 (a light and a strong model per request, order set from the admin page).
-
 # CURRENT STATE — 2026-12-05 — AI layer batch 1: own server, key test, fallback in the same turn, on `feat/ai-self-hosted-fallback` (issue #1517)
 
 - **Owner 04:13:** a unified AI layer on what exists. Compared first (`docs/AI_SELF_HOSTING.md`): API now, a GPU server only when volume justifies it.
 - **Built:** AI-SELF-HOSTED-001 («سيرفر خاص»: address, generated key shown once, tried first), AI-FALLBACK-ANY-001 (a provider's failure hands the same turn to the next key), AI-KEY-PROBE-001 («اختبار» reads each provider's model list). IMPLEMENTED_NOT_VERIFIED.
 - **Next batches:** per-request routing (a light and a strong model) with an order set from the admin page; cost per provider and per workspace.
-
 # CURRENT STATE — 2026-12-05 — a project question reads the project's totals, on `fix/assistant-project-totals` (issue #1515)
 
 - **#1514 merged `c0dd3db` by the Owner before CI finished (logged in `CHANGE_MANAGEMENT.md` §5); Deploy Production run 47457028093 succeeded.** One chromium spec failed after it (the removed key field); fixed here.
 - **Production 2026-12-05 04:03 Riyadh (read in the Owner's browser):** /admin/settings/ai holds Gemini `gemini-3.8-flash` (active) and OpenRouter `nvidia/nemotron-3.5-super-vl:free`, both on. 04:06: the assistant answers, but long and from one campaign.
 - **Built:** AI-ASSISTANT-PROJECT-TOTALS-001 — `list_campaigns` carries project and per-platform totals with their change; one answer shape for a project question; WhatsApp about 600 characters, at most 2 messages. IMPLEMENTED_NOT_VERIFIED.
 - **Next (Owner 04:13, unified AI layer):** self-hosted open-weight endpoint as a provider, per-request routing and fallback on any failure, cost per provider, after the self-hosting vs API cost comparison.
-
 # CURRENT STATE — 2026-12-05 — «مساعدك» on one platform key, no key asked of anyone, on `feat/platform-agent-no-keys` (issue #1513)
 
 - **#1512 merged `6c56c99` and deployed (run 47453449610).** Then the Owner, 03:22–03:36 Riyadh: no user adds a key; the assistant in the product and on WhatsApp free, like TikTok's Ad Assistant (read in his browser: a floating «Ask anything», a side panel, a first line on the account's state, three suggested questions, history, support).
@@ -1498,26 +1417,22 @@
 - **Local evidence:** four new backend cases fail on main; agent/AI/WhatsApp suites 437 (failures identical on main); vitest agents + admin + settings 423, `tsc -b`.
 - **Owner after deploy:** one free key and its model in /admin/settings/ai, switch it on, ask on WhatsApp.
 - **Next batch (Owner agreed the order):** the floating «اسأل مساعدك» and side panel on every page, TikTok-style.
-
 # CURRENT STATE — 2026-12-05 — «مساعدك» on DeepSeek, Kimi or OpenRouter, on `feat/ai-compatible-providers` (issue #1511)
 
 - **Owner 2026-12-05:** after the WhatsApp number answered «لا يوجد مفتاح ذكاء اصطناعي», he asked for DeepSeek, Kimi and free models.
 - **Built:** AI-COMPAT-PROVIDERS-001 — three OpenAI-compatible providers through the existing OpenAI client (own address, `max_tokens`, reasoning kept across tool rounds), listed in the settings drawer with an example model name. IMPLEMENTED_NOT_VERIFIED.
 - **Local evidence:** `AgentOpenAiClientTest` 10 (three fail on main), agent/AI/WhatsApp suites 173, `AIBYOKTest` 5; vitest agents 39, `tsc -b`.
 - **Owner after deploy:** add the key and model in «مساعدك» ← الإعدادات, press «اختبار», ask on WhatsApp.
-
 # CURRENT STATE — 2026-12-05 — Meta videos play on 1kcoffee's links, on `docs/meta-video-verified`
 
 - **Production 2026-12-05 02:20 Riyadh (#1509 `8ee9626`, sweep run 47441962014):** `video_files` wanted 36, with_source 36; the two Meta videos play (20 s, 15 s, 720×1280) in the shared links' content tab, read in the Owner's browser on all four active links. META-VIDEO-FILES-DIAG-001 and META-VIDEO-NO-SOURCE-001 VERIFIED.
 - **Found:** two links had «تشغيل الفيديو» off (link settings) and showed «شاهد الإعلان على ميتا»; both switched on by the Owner's word. Open: `act_628943503215859` (older connection, code 10) needs a reconnect with the work account.
-
 # CURRENT STATE — 2026-12-05 — what Meta returned for each video is counted, on `fix/meta-video-files-diag`
 
 - **Owner 2026-12-05:** after reconnecting every Smart Code connection with the work account the Page list is 65 and no video is left unasked, yet 1kcoffee's Meta videos have no `video_url`.
 - **Built:** META-VIDEO-FILES-DIAG-001 — `media.video_files` counts videos wanted, answered with a file, with a picture only, not answered. IMPLEMENTED_NOT_VERIFIED.
 - **Found (structure-shapes probe):** the library returns `source` for 11 of 12 videos; every ad video node answers `{id, picture}` without `source`, was counted answered, so the Page-token route never ran. **Built:** META-VIDEO-NO-SOURCE-001 — only a file counts as an answer. IMPLEMENTED_NOT_VERIFIED.
 - **After deploy:** one Meta structure pass, then read `video_url` and `media.page_films` for act_724261185969080.
-
 # CURRENT STATE — 2026-12-05 — «مساعدك» on WhatsApp over Meta's Cloud API, on `feat/1506-whatsapp-agent` (issue #1506)
 
 - **Owner 2026-12-04:** run «مساعدك» on WhatsApp for CampaignsHub; Meta set up in the browser, code by issue → branch → PR.
@@ -1527,76 +1442,64 @@
 - **Local evidence:** `WhatsAppAgentTest` 22 (two fail without their fix); related suites — every failure also fails on main here (bcmath and PHP 8.4 mail render); vitest settings + agents 187, `tsc -b`.
 - **Owner:** token and app secret on the server, `whatsapp:meta-register`, `whatsapp:meta-status`, callback + `messages`, app Live, payment method.
 - **After Meta decides the templates:** edit each Arabic one to name the product «كامبينز هب» (BRAND-LANG-001); Meta locks them while in review.
-
 # CURRENT STATE — 2026-12-04 — a Page shared as a partner is asked for its token through the business, on `fix/meta-partner-pages`
 
 - **Production read (#1504 deployed, sweep and diagnostics 2026-12-04 22:50 Riyadh):** act_724261185969080 — 36 videos unanswered, all name a Page, the user's list returns 9 Pages and none of them is theirs (`page_not_listed 36`). The Owner: the Pages reach the agency as a partner share. The launcher's page list (read in his browser, nothing sent) shows the same 9.
 - **Built:** META-PARTNER-PAGES-001 — the missing Pages are asked for a token through `owned_pages` and `client_pages` of each business, then by their own node. IMPLEMENTED_NOT_VERIFIED.
 - **Local evidence:** `MetaStructureResilienceTest` 26 (the partner case is new).
 - **After deploy:** one Meta structure sweep, then read `media.page_films.partner_pages` for act_724261185969080.
-
 # CURRENT STATE — 2026-12-04 — planner and tools verified on Production, on `docs/planner-tools-verified`
 
 - **Production 2026-12-04 11:30 Riyadh (#1483 `0346b3e62`, run 47284407369), read in the Owner's browser:** `/b` opens the planner with the homepage header and footer and `noindex`; the planner chunk carries ChatGPT; `/me/access` holds `tools`. TOOLS-FOR-ALL-001, TOOLS-SHORT-LINK-001, PLANNER-CHATGPT-001, SITE-CHROME-001 VERIFIED. Not exercised: switching `tools` off on a real member.
-
 # CURRENT STATE — 2026-12-04 — two goals in the planner verified on Production, on `docs/two-goals-verified`
 
 - **Production 2026-12-04 12:30 Riyadh (#1493 `2c27ca25f`, run 47305467945), read in the Owner's browser on /b:** sales + offline branches, total 30,000 ر.س split 21,000 / 9,000, one table per goal. BUDGET-PLANNER-TWO-GOALS-001 VERIFIED. CI note: `report-pdf-download.spec.ts` failed once on shard 6 (not planner code) and passed on its one re-run.
-
 # CURRENT STATE — 2026-12-04 — why a Meta film is still missing is counted in the sweep's outcome, on `fix/meta-video-page-diag`
 
 - **#1503 merged `01de5e8d2` and deployed (run 47394731734).** Owner reconnected 1kcoffee's Meta; a structure sweep ran (run 47396050203): that account `asked 98, resolved 67, stopped_by null`, and the two Meta videos still have no `video_url` (7 of 7 carry `watch_url`).
 - **Found in Meta Developers (read only, nothing saved):** the Live app is «كامبينز هب» 2522024788304349 (the Owner is its administrator); 4655623471339675 is its configuration's id, not an app. The configuration holds five permissions and offers no Instagram permission, so `instagram_basic` cannot be added without adding the Instagram product.
 - **Built:** META-VIDEO-PAGE-DIAG-001 — the Page-film route records counts (no Page named, Page not in the user's list, reads, refusals by kind) in the media outcome that `integrations:diagnose` prints. IMPLEMENTED_NOT_VERIFIED.
 - **After deploy:** one Meta structure sweep, then read `media.page_films` for act_724261185969080.
-
 # CURRENT STATE — 2026-12-04 — a Meta film a Page posted is read with the Page's own token, on `fix/meta-video-page-token`
 
 - **Owner 2026-12-04 20:40 Riyadh:** the fb.me link needs a Meta sign-in, so he asked for the radical fix so all content appears, and approved the Page-token read and `instagram_basic`.
 - **Built:** META-VIDEO-PAGE-TOKEN-001 — a video the library and the user token did not return is asked with the token of the Page its ad names (`/me/accounts`); never another Page's token. IMPLEMENTED_NOT_VERIFIED.
 - **Local evidence:** two new `MetaStructureResilienceTest` cases (the first fails on main); Meta suites 344 pass, two failures identical on main; ledger guards 35; pint.
 - **Still open:** adding `instagram_basic` to the Live app's configuration (Meta Developers) then one reconnect; after deploy a Meta structure pass on 1kcoffee and a read of how many Meta videos carry a `video_url`.
-
 # CURRENT STATE — 2026-12-04 — read-back on every platform, a mismatch notified, rules managed over MCP, on `feat/verify-all-platforms`
 
 - **Owner 2026-12-04 13:58:** finish the MCP items without coming back; he also had every alert and task older than a day closed (19 alerts resolved, 7 tasks cancelled, through the app's own API).
 - **Built:** AGENTS-VERIFY-ALL-001 (Google Ads and TikTok read-back, an owner notice on a final mismatch, `verification` on the approvals page, `list_proposals` and the proposals endpoint) and MCP-RULES-001 (`save_rule`, `set_rule_enabled`, behind the token's own `mcp:rules` tick, through the rules page's validation and permission answer). IMPLEMENTED_NOT_VERIFIED.
 - **Local evidence:** 72 backend tests across executor, MCP, automation, notification-policy and token suites pass; vitest agents 37 and `aiConnectToken` 3; `tsc -b`.
 - **Still the Owner's:** the 24 pending requests (expire 5–7 Dec), the reversible test per platform then `AGENTS_EXECUTE_PROVIDERS` for Snapchat and TikTok, autonomy grants, and the weekly pause rule's weekday and minimum spend (10 or 20 USD).
-
 # CURRENT STATE — 2026-12-04 — an open budget «على الأداء», on `feat/budget-on-performance` (NO-BUDGET-REMINDER-CAP-001 merged as #1500 `42a7033`)
 
 - **Owner 2026-12-04 15:17 Riyadh:** his own clients (Razzah Avenue, ReSano, SADA, Tamayoz) run on performance with no total budget, some with a daily cap on the platforms only.
 - **Built:** BUDGET-PERFORMANCE-OPEN-001 — payment mode `performance`: no amount, spend counted, no remaining, no budget notice, counts as a budget. IMPLEMENTED_NOT_VERIFIED.
 - **Local evidence:** `BudgetOnPerformanceTest` 2 (fail on main), `FinanceChaseTest` 15; vitest funding/projects/clients 220, `tsc -b`.
 - **Owner after deploy:** record those four as «على الأداء» from «أضف ميزانية».
-
 # CURRENT STATE — 2026-12-04 — the planner PDF's issue date reads in order, on `fix/planner-pdf-date-order`
 
 - **Owner 2026-12-04 15:21:** the date at the foot of the PDF was reversed.
 - **Built:** BUDGET-PLANNER-PDF-DATE-ORDER-001 — the date takes the page's direction, the time alone is left to right. VERIFIED on Production 2026-12-04 20:36 Riyadh (#1499 `63759cc`): the print block on /b carries the date right to left and the time left to right (the printed file itself was not opened).
 - **Local evidence:** vitest planner 21, `tsc -b`, oxlint.
-
 # CURRENT STATE — 2026-12-04 — the no-budget reminder: today's spend, three then one, then silence, on `fix/no-budget-reminder-cap`
 
 - **Owner 2026-12-04 15:17 Riyadh (inbox open):** «صرف بدون ميزانية: Tamayoz» 51 mails since 1 Dec with the campaigns stopped four days; three then one the next day then none; today's spend only. Owner defect 236.
 - **Found:** three producers for one fact — `unfunded()` (7-day window, hourly because its daily key only held 60 minutes), the scan's daily «مشروع يصرف بلا ميزانية» (7-day window), and the uncapped chase.
 - **Built:** NO-BUDGET-REMINDER-CAP-001 — the chase is the one message, capped per episode (3 + 1); `unfunded()` retired; the scan opens the task without a mail. IMPLEMENTED_NOT_VERIFIED.
 - **Next:** BUDGET-PERFORMANCE-OPEN-001 — an open budget «على الأداء» (no amount) for Razzah Avenue, ReSano, SADA, Tamayoz, its own PR.
-
 # CURRENT STATE — 2026-12-04 — a Meta ad that has no film of ours offers «شاهد الإعلان على ميتا», on `feat/meta-watch-on-meta`
 
 - **Owner 2026-12-04:** the reconnect through #1487 worked (the ad account ending 9080 stays linked) but the token still holds `ads_read, business_management, public_profile`, so Meta keeps refusing video nodes; the Page-permission route is parked and the fallback is a link.
 - **Built:** META-WATCH-ON-PLATFORM-001 — Meta's own shareable preview, offered as one link where we hold no film. IMPLEMENTED_NOT_VERIFIED.
 - **Local evidence:** `MetaWatchOnPlatformTest` 3, presenter suites, vitest 38, `tsc -b`.
 - **Owner decision still open:** add `pages_show_list` and `pages_read_engagement` to the live app's Configuration, then one more reconnect.
-
 # CURRENT STATE — 2026-12-04 — two goals read as one table in the budget planner, on `feat/planner-one-table`
 
 - **Owner 2026-12-04 13:55:** one table per goal was a poor design; merge both goals into one clear table, impressions and clicks from the budget for every goal, an extra column only for goals that need results (sales, leads, installs).
 - **Built:** BUDGET-PLANNER-ONE-TABLE-001 — one table per platform across both goals (screen and PDF); a result goal adds its cost and result columns, the branches goal none. VERIFIED on Production 2026-12-04 15:20 Riyadh (#1496 `c38b018`): /b with sales + branches reads one table, total 30,000 ر.س, 558 orders.
 - **Local evidence:** vitest planner 20, `tsc -b`, oxlint.
-
 # CURRENT STATE — 2026-12-04 — an executed change is read back from the platform, on `feat/self-managed-verify`
 
 - **Owner 2026-12-04 11:28:** «ابني أساس قوي وبدون مراجعتي لكي أتحقق من تفعيلها 100% لأني أحتاج إدارة ذاتية».
@@ -1604,7 +1507,6 @@
 - **Built:** AGENTS-VERIFY-001 — read-back after every execution (Meta, Snapchat), `verified` / `mismatch` / `unverifiable` in the proposal's log, a mismatch counted against the trust ladder. IMPLEMENTED_NOT_VERIFIED.
 - **Local evidence:** `AgentExecutorTest` 13, `AgentAutonomyTest` 7; agent/proposal/MCP/automation/write/ledger suites 639 pass, 6 fail the same on main (PHP 8.3 render, PDF, VAT review).
 - **Not done, the Owner's:** enabling Snapchat and TikTok execution (`AGENTS_EXECUTE_PROVIDERS`) after one reversible test each, autonomy grants, the 21 pending requests (deadline 7 Dec). **Next:** Google Ads and TikTok read-back.
-
 # CURRENT STATE — 2026-12-03 (night) — one balance reads its spend rows in two statements, on `perf/funding-balance-grouped`
 
 - **Owner 2026-12-03 23:00:** «صفحة الميزانيات ثقيلة». Timed from his browser at 22:59 Riyadh: `/funding` 2.0–2.5 s (1.3–1.5 s when quiet).
@@ -1617,13 +1519,11 @@
 - **Owner 2026-12-04 11:30–11:31:** a campaign has several paths (offline branches, sales), so the goal step takes two goals; the branches path is impressions and landing-page visits only.
 - **Built:** BUDGET-PLANNER-TWO-GOALS-001 — goal «زيارات الفروع (أوفلاين)», an optional second goal with its share of the budget, one table per goal in the outputs and the PDF. IMPLEMENTED_NOT_VERIFIED.
 - **Local evidence:** vitest planner + components + lib + app (125 files, 909), `tsc -b`.
-
 # CURRENT STATE — 2026-12-03 — planner and tracking links for every role, /b, ChatGPT in the planner, on `feat/planner-for-everyone`
 
 - **Owner 2026-12-03 22:12–22:20:** the planner and tracking links for finance, project management and every role, switchable per member in the settings; the public planner on a short hidden address; ChatGPT among the platforms.
 - **Built:** TOOLS-FOR-ALL-001 (section `tools`, held by everyone, switched off per member), TOOLS-SHORT-LINK-001 (`/b`, noindex), PLANNER-CHATGPT-001. IMPLEMENTED_NOT_VERIFIED.
 - **Local evidence:** vitest lib + planner + components (155 files), `tsc -b`; backend `php -l` only (Composer could not reach GitHub), CI runs `AccessSectionsTest` and `ShortLinkTest`.
-
 # CURRENT STATE — 2026-12-03 (night) — a Meta reconnect also looks at the businesses' accounts, on `fix/meta-reconnect-business-edge`
 
 - **Owner 2026-12-03 23:05:** the reconnect of one client's Meta connection was refused a fourth time with the same account chosen.
@@ -1631,13 +1531,11 @@
 - **Built:** META-RECONNECT-BUSINESS-EDGE-001 — verification also reads the token's business edges, as discovery does. IMPLEMENTED_NOT_VERIFIED.
 - **Local evidence:** `MetaMultiAppTest` 25 pass (the new case is the shared-in account).
 - **After deploy:** one more reconnect by the Owner; then a read-only probe for the new permissions.
-
 # CURRENT STATE — 2026-12-03 — one header and one footer on every public page, on `feat/site-chrome-unified`
 
 - **Owner 2026-12-03 22:38:** the homepage's header and footer on every marketing page, starting with the public planner.
 - **Built:** SITE-CHROME-001 — `SiteHeader` / `SiteFooter` in `PublicPageShell`, the services page and the homepage. IMPLEMENTED_NOT_VERIFIED.
 - **Local evidence:** vitest 134 files / 978, `tsc -b`; headless Chrome of the planner.
-
 # CURRENT STATE — 2026-12-03 — rules judge complete days, an ad's own age, active days, weekly runs, on `fix/rules-complete-days`
 
 - **Owner 2026-12-03 22:22–22:24 (before a manual run of Karam's ad rule, which was not made):** a period long enough to judge; last 7 complete days; the ad active and older than 7 days itself; then the goal metric and a minimum spend; weekly on a chosen day. Owner defect 235.
@@ -1656,7 +1554,6 @@
 - **Found, the Owner's to decide:** Handover's queue and scheduler have not run for two weeks (exited 137); a stopped `vps` stack; 24 volumes attached to nothing, among them `crmv2_postgres_data`; how the server accepts sign-in (HOST-PROTECTION-001).
 - **Also:** #1480 — RUNS-LATEST-PROBE-001's plan test failed CI on two branches that evening; it asserts what the indexes guarantee.
 - **Next:** the working-hours window of 2026-12-04; DB-STATEMENT-COST-001 in its own PR (the switch, then the whole suite with it on); `/funding`'s grouped read.
-
 # CURRENT STATE — 2026-12-03 (night) — every Meta video is asked and Meta refuses them, on `docs/meta-video-each-asked-evidence`
 
 - **#1474 merged `4c2c8dd0b` by the Owner before CI finished (logged in `CHANGE_MANAGEMENT.md` §5); Deploy Production run 47175690753.**
@@ -1664,7 +1561,6 @@
 - **Cause, established:** Meta refuses the video nodes. Access probe run 47179879680: the 13 connections in use hold `ads_read, business_management, public_profile`; one connection of the second app also holds the two Page permissions; no Instagram permission anywhere.
 - **Not known:** whether those videos are Page or Instagram media (the creative's post identity is not read); whether the two unfinished accounts close on the next pass.
 - **Owner decision pending:** Page and Instagram permissions on the app in use and one reconnect, or a «watch on Meta» link, or covers only. META-VIDEO-EACH-ASKED-001 stays IMPLEMENTED_NOT_VERIFIED; defect 232 open.
-
 # CURRENT STATE — 2026-12-03 — a campaign budget held on its ad sets is moved there, on `fix/rules-squad-budget` (stacked on `fix/rules-pause-ads`)
 
 - **Built:** AUTO-RULES-SQUAD-BUDGET-001 — a budget rule on a campaign whose money sits on its ad sets (Snapchat ad squads; Karam had 19 `skipped_no_budget`) files one request per active ad set by the rule's percent; each has its own cooldown and gateway checks. IMPLEMENTED_NOT_VERIFIED.
@@ -1684,20 +1580,17 @@
 - **Built:** AUTO-RULES-AD-EXEC-001 — the engine asks for the ad itself, the executor carries `ad` targets, `propose_change` accepts ads and `list_creatives` names their platform ids. IMPLEMENTED_NOT_VERIFIED.
 - **Owner:** one reversible test per platform, then `AGENTS_EXECUTE_PROVIDERS=meta,google,snapchat,tiktok`; autonomy grants if `auto` rules are to act alone; the four pending Karam proposals.
 - **Next batches:** MCP-DECIDE-001, AUTO-RULES-SQUAD-BUDGET-001, MCP-VERIFY-001.
-
 # CURRENT STATE — 2026-12-03 — the budget planner: thin line, small cards, PDF-plain outputs, no green, on `fix/planner-form-look`
 
 - **Owner 2026-12-03 21:42–21:47:** thin top line, small cards for choosing, a form with «التالي», no green, outputs as plain as the PDF; preview approved 21:53.
 - **Built:** BUDGET-PLANNER-FORM-LOOK-001. IMPLEMENTED_NOT_VERIFIED. Frontend only. Also folds the duplicated BUDGET-PLANNER-STEPS-001 row (the stale IMPLEMENTED_NOT_VERIFIED copy).
 - **Local evidence:** vitest planner + components + lib + styles (110 files, 806), `tsc -b`; headless Chrome dark and light.
 - **Production 2026-12-03 22:08 Riyadh (#1477 `b25e8ec`, Deploy Production run 47180080989):** read in the Owner's browser on /agency/planner. BUDGET-PLANNER-FORM-LOOK-001 VERIFIED.
-
 # CURRENT STATE — 2026-12-03 — money added after a budget's end reopens it, on `fix/budget-end-superseded`
 
 - **Owner 2026-12-03 18:50 (Fursato):** «انتهت الفترة المخططة والصرف مستمر» mailed right after finance added the budget; Production read: approved 25,000, remaining 18,290.83, `period_end` 2026-11-30. Owner defect 233.
 - **Built:** BUDGET-END-SUPERSEDED-001 — a passed planned end that money was added after reads open everywhere (one method); the notice needs the re-read budget and real spend after the end; the next addition closes an open one. IMPLEMENTED_NOT_VERIFIED.
 - **Local evidence:** `php -l` only (Composer could not reach GitHub here); CI runs the two new `FundingNotificationsTest` cases.
-
 # CURRENT STATE — 2026-12-03 — every Meta video node is asked, on `fix/meta-video-reads-not-cut`
 
 - **Owner 2026-12-03 21:12 Riyadh:** «كانت تشتغل فيديوهات ميتا ليش واقفه!», after being told a Meta film needed a new Meta permission. Owner defect 232.
@@ -1706,7 +1599,6 @@
 - **Corrected:** the earlier conclusion «a Meta film needs a Meta permission» (defect 231, META-VIDEO-LIBRARY-001) rested on the ten nodes that were asked. It is not established.
 - **Not known until Production:** how many of the unasked videos answer. After deploy: the structure probe on that account, one Meta structure pass, the link's content tab.
 - **Local evidence:** the new test fails on main and passes here; `MetaStructureResilienceTest` 23/23, neighbouring suites 53 (PHP 8.3, Postgres 16; phpstan not installed here).
-
 # CURRENT STATE — 2026-12-03 (night) — host upgraded to 4 cores / 16 GB; database sized for it, on `perf/db-sized-for-host`
 
 - **Host:** the Owner upgraded the VPS (KVM 1 → KVM 4) at 21:05 Riyadh after a snapshot (20:53). Read-only, run 47170992457 at 18:13 UTC: 4 cores, 15,992 MB, 23 MB swap, 193 GB disk, 22 containers up (CampaignsHub, LeadFlow, Platform, Handover, Caddy).
@@ -1714,27 +1606,23 @@
 - **Timed from the Owner's browser, one request at a time, quiet server:** before the upgrade (20:37 Riyadh) `/me/dashboard` 0.29–0.34 s, `/funding` 1.03–1.12 s; after it (21:16, caches cold after the restart) `/me/dashboard` 0.31–0.43 s, `/funding` 1.68–1.93 s. More cores do not shorten a single quiet request; the morning's `/funding` 10.9 s was contention. The working-hours window of 2026-12-04 is the comparison that counts.
 - **Built:** DB-SIZED-FOR-HOST-001 — Postgres memory settings, statement statistics, `shm_size`. IMPLEMENTED_NOT_VERIFIED. #1468 is merged (`e10325a`); stacked on #1469, merge that one first.
 - **Next:** read 2026-12-04's working-hours window; then `/funding`'s remaining reads (about 32 statements a budget) if it is still over a second.
-
 # CURRENT STATE — 2026-12-03 — the budgets board reads each budget's window once, on `perf/funding-window-once`
 
 - **#1467 (`ecc3d30`, deployed, run 47169683030) and #1468 (`e10325a`) are merged; this branch carries main.**
 - **Built:** FUNDING-WINDOW-ONCE-001 — `/funding` cost 52 statements a budget, 24 of them the same two repeated; the window is read once per figure. Six budgets locally: 312 statements → 192. No figure changes. IMPLEMENTED_NOT_VERIFIED.
 - **Left on the board, not in this batch:** one balance still makes about 20 reads of its own rows that could be one grouped read; roles and permissions are read once per budget.
-
 # CURRENT STATE — 2026-12-03 — the budget planner walks steps and ends on an outputs table, on `feat/planner-simple`
 
 - **Owner 2026-12-03 20:22 / 20:34 (after #1463 on Production):** inputs and answers were mixed; keep the step-by-step questions, mark inputs and required ones, end on the outputs as a table like his «Total Paid Media Plan» sheet.
 - **Built:** BUDGET-PLANNER-STEPS-001 — stepper with «مدخل · إلزامي/اختياري», an «المخرجات» page (answer box, tiles, the plan table with CPA and CPM, the note), his own cost per result taken as typed, a click ceiling on default costs. IMPLEMENTED_NOT_VERIFIED.
 - **Local evidence:** vitest 152 files / 1,109, `tsc -b`, oxlint; headless Chrome 1280 / 390 px.
 - **Production 2026-12-03 21:40 Riyadh (#1472 `b10042a`, Deploy Production run 47172996086):** read in the Owner's browser on /agency/planner — steps, «إلزامي/اختياري», outputs page and plan table as built. BUDGET-PLANNER-STEPS-001 VERIFIED.
-
 # CURRENT STATE — 2026-12-03 — the scheduler's commands start from compiled scripts, on `perf/scheduler-cli-opcache`
 
 - **#1467 (`perf/background-load`) merged `ecc3d30`; this branch carries main.**
 - **Built:** SCHED-CLI-OPCACHE-001 — CLI OPcache (files only, timestamps checked) for the scheduler service alone, through a second ini directory named in its environment. IMPLEMENTED_NOT_VERIFIED.
 - **Local evidence:** an artisan start 224 ms → 87 ms (best of six); `SchedulerCliCodeCacheTest` 3/3; the CI `image` job proves it in the image that ships.
 - **Rollback:** remove `PHP_INI_SCAN_DIR` from the scheduler service and recreate the container.
-
 # CURRENT STATE — 2026-12-03 — background load: run probes, held Home board, prune walk, on `perf/background-load`
 
 - **Owner 2026-12-03:** «جميع النظام بطيء جدًا … أحتاج حل جذري»; agreed order: code and scheduler fixes, then the server upgrade (KVM 1 → KVM 4, the Owner pays), then measure.
@@ -1742,14 +1630,12 @@
 - **Built:** RUNS-LATEST-PROBE-001 (newest run per provider by index probes; new index on `metric_sync_runs`), DASH-GEN-PERSON-ONLY-001 (only a person's edit drops the held Home board), RAW-PRUNE-INDEX-WALK-001. IMPLEMENTED_NOT_VERIFIED. `production-perf.yml` no longer exits 1 on an env key that is absent.
 - **Local evidence:** PHP 8.3, Postgres 16: the new cases fail on main and pass here; figures in the matrix row.
 - **Next, separate PRs:** CLI OPcache for the scheduler's commands (an artisan boot measured here 224 ms → 87 ms); `/funding` statement count; then the upgrade and Postgres settings for the new size.
-
 # CURRENT STATE — 2026-12-03 — Meta video covers read at full size on the link, on `docs/meta-cover-evidence`
 
 - **Read in the Owner's browser 2026-12-03 19:41 Riyadh (after the hourly cover run of 15:40 UTC):** the link's Meta video cover is 1080×1080 (was 64×64), drawn whole in the viewer; no Meta video cover in that project is 64px any more (8 before). META-VIDEO-STOP-SCOPE-001, COVER-FOLLOWS-FULL-STILL-001 and COVER-ADDRESS-FOLLOWS-PICTURE-001 VERIFIED.
 - **#1464 (COVER-JOB-AFTER-COMMIT-001) merged `cc85586c2` by the Owner with checks green; Deploy Production run 47153426920 succeeded.** Stays IMPLEMENTED_NOT_VERIFIED until a pass is seen with its cover copied before :40.
 - **Open, Owner:** no Meta film on that account (its ads' videos are not in the account's library; their nodes answer code 10) — a Meta permission in Meta Developers. META-VIDEO-LIBRARY-001 stays IMPLEMENTED_NOT_VERIFIED.
 - **Seen, not read further:** every Meta video cover on that project is square (1080, 608 or 360 a side); whether Meta cuts a vertical film to the asked 1080×1080 box is not read.
-
 # CURRENT STATE — 2026-12-03 — the cover job waits for the import's commit, on `fix/cover-job-after-commit`
 
 - **Production after #1461 (merged `3105a5c08`, Deploy Production run 47133168795), read-only:** probe run 47133785727 — `advideos` HTTP 200 (12 videos, 11 with `source`), ten video nodes HTTP 400 code 10, then 38 creative stills at 1080 all HTTP 200. Meta structure pass run 47134890797 (14 accounts, finished 15:18 UTC); diagnostics run 47137178145 — that account's media outcome resolved 67 (was 29), not asked 26 (was 64).
@@ -1757,14 +1643,12 @@
 - **Built:** COVER-JOB-AFTER-COMMIT-001 — `CacheCreativeCoverJob` is handed to the queue after the commit. IMPLEMENTED_NOT_VERIFIED. Owner defect 231.
 - **Not seen yet:** the cover's size on the link in a browser (the Owner's browser did not answer; the probe names a cover's file, not its size). No Meta film on that account: its ads' videos are not in the account's library and their nodes answer code 10 — a Meta permission (Owner, Meta Developers).
 - **Local evidence:** the new test fails on main and passes here; cover and structure suites 109 pass (PHP 8.3, Postgres 16; phpstan not installed here).
-
 # CURRENT STATE — 2026-12-03 — the budget planner in every workspace and on hidden public tools, on `feat/budget-planner`
 
 - **Owner 2026-12-03:** a budget calculator under «روابط التتبع» for every workspace, SAR/USD, five objectives plus leads, three levels with a risk margin, visual, PDF with the workspace logo, the exporter and the English note; a hidden public copy under /tools with marketing and e-commerce calculators.
 - **Built:** BUDGET-PLANNER-001, BUDGET-PLANNER-PDF-001, TOOLS-PUBLIC-001. IMPLEMENTED_NOT_VERIFIED. Frontend only; default costs read from the Smart Code workspace's synced data (90 days, 11 projects).
 - **Found while reading the data, not fixed here:** TikTok (Fursato) 69,406 conversions against 10 purchases, LinkedIn conversions equal to clicks, Meta clicks on Bardisi at 0.03 USD — event mappings to check.
 - **Local evidence:** vitest planner + lib + layouts + app (673), `tsc -b`, build; headless Chrome 1280 / 390 px and a printed PDF.
-
 # CURRENT STATE — 2026-12-03 — Meta video covers at full size, films asked from the account's library, on `fix/meta-video-media`
 
 - **Owner 2026-12-03 (a client's live link, content tab, Meta):** «معاينة ميتا ما تظهر ولا حتى الفيديوهات». Owner defect 231.
@@ -1773,13 +1657,11 @@
 - **Not known until Production:** whether the library edge returns `source` to this app. If not, a playable Meta film needs a Meta permission (Owner, Meta Developers); the cover is fixed either way.
 - **Local evidence:** new tests fail on main and pass here; 1,072 tests across the 67 files that touch Meta and video pass (PHP 8.3, Postgres 16; phpstan not installed here).
 - **After deploy:** one Meta structure sync of the account, the structure probe (the library call's status and key names), then the link's content tab. PR #1461.
-
 # CURRENT STATE — 2026-12-03 — a grouped budget mail names the addition, on `fix/budget-group-says-addition`
 
 - **Owner 2026-12-03 17:17 (Fursato):** the accountant corrected, undid and then added a budget within ten minutes; the one grouped mail said «عُدّلت ميزانية … 69 ← 69. السبب: undo:adjustment. (3 حالات)».
 - **Built:** BUDGET-GROUP-ADD-001 — a grouped `budget.changed` tells the net story (first before, last after; an addition outranks a correction; additions summed); «undo:…» reads in words. Owner defect 230. IMPLEMENTED_NOT_VERIFIED.
 - **Local evidence:** `php -l`; merge logic run standalone; CI runs the two new `InternalNotificationsCenterTest` cases (vendor not installable here).
-
 # CURRENT STATE — 2026-12-03 — a shared account's project reads as synced, on `fix/shared-account-freshness`
 
 - **Owner 2026-12-03 13:59 (two clients' live links over one shared agency TikTok account):** both printed «الأرقام في هذا التقرير لا تشمل: تيك توك» and «الفترة السابقة غير مكتملة (تيك توك)» over figures that matched the platform.
@@ -1788,27 +1670,23 @@
 - **Found, Owner decision:** the link picker shows an account as «مشترك» and then answers 409 «مرتبط بمشروع آخر» when the first project linked it through its own sign-in (the row carries that project's client). Sharing across clients works only from a workspace-wide sign-in today.
 - **Local evidence:** `SharedAccountFreshnessTest` 4/4 fail-first; 168 tests of the touched suites pass (PHP 8.3, Postgres 16).
 - **Production after #1459 (merged `86a1fdbf3` by the Owner's override with `backend (tests 4/8)` red, Deploy Production run 47095687402; payload read 2026-12-03 14:30 Riyadh):** both links answer `freshness.state: synced`, `data_status: fresh`, `comparison.comparable: true`; opened in the Owner's browser at 14:33, neither line is drawn. SHARED-ACCOUNT-FRESHNESS-001 VERIFIED. `fix/live-budget-shared-read` records the one statement the change adds to a live build (137 → 138) and logs the override in `CHANGE_MANAGEMENT.md` §5.
-
 # CURRENT STATE — 2026-12-03 — the project manager sees only the budgets he shares with finance, on `fix/pm-brief-budget-only`
 
 - **Owner 2026-12-03:** improvement recommendations (Karam Alnakhil) are not the project manager's; show him only what finance and project management share.
 - **Built:** PM-BRIEF-BUDGET-ONLY-001 — Home brief, morning brief and follow-up list carry budget items only for «مدير مشروع». IMPLEMENTED_NOT_VERIFIED.
 - **Also (Owner 2026-12-03, Karam spend limit fixed, Home still showed the note):** DASH-FRESH-AFTER-EDIT-001 / BRIEF-LIVE-001 — an edit refreshes the held Home board and drops what was fixed from the brief. IMPLEMENTED_NOT_VERIFIED.
 - **Local evidence:** `tsc -b`, vitest roleDashboard + notifications + funding + budget (203); backend `php -l`, CI runs the new `FollowupBriefAndRerouteTest` case.
-
 # CURRENT STATE — 2026-12-03 — a late bar says what is asked, on `fix/brief-late-says-task`
 
 - **Owner 2026-12-03 02:03 Riyadh:** «أيام التأخير … كرم النخيل 15 يوم، ما فهمت وش المطلوب». Production read: Karam's bar is an open `decide_recommendation` follow-up due 2026-11-17 (a pending improvement recommendation).
 - **Built:** BRIEF-LATE-SAYS-TASK-001 — each bar names the task and opens where it is done. IMPLEMENTED_NOT_VERIFIED.
 - **Local evidence:** `tsc -b`, vitest roleDashboard + notifications + guards (15 files, 112).
-
 # CURRENT STATE — 2026-12-03 — reach complete on live links, tables back to plain, on `fix/reach-complete`
 
 - **Built (Owner 2026-12-03, 1kcoffee link):** REACH-COMPLETE-001 (summed reach where no single provider answer covers the scope; a never-asked window fetched on the first open), REPORT-TABLES-PLAIN-001 (tables restored to their shape before #1440). IMPLEMENTED_NOT_VERIFIED.
 - **Production read 2026-12-03 00:31 Riyadh:** /r/L79OZ… to 2 Dec: TikTok reach 60,306 (freq 4.08), Meta 53,556 (1.99) once the queued fetch finished; to 3 Dec null (never asked); Snapchat and totals null (no single answer).
 - **Found, not code:** the Snapchat branch campaigns carry an ad squad «Makkah 5% ــ Branches» targeting the whole Makkah region (no 20 km radius); Makkah read 41% of Snapchat impressions. Owner decision pending.
 - **Local evidence:** `tsc -b`, vitest reports (154 files, 937); backend `php -l` (no vendor here), CI runs `PeriodReachOnTheCardsTest`.
-
 # CURRENT STATE — 2026-12-03 — the finance brief says what to do, on `fix/finance-brief-clear`
 
 - **Production read 2026-12-03 00:48 Riyadh after #1443 (deploy 30e861b86):** with 1kcoffee chosen the brief request carries `client` and `project` and nothing of another project shows (1kcoffee owes nothing, so no box); under «كل العملاء» the three tiles read 1 · 2 · 2 with chips, strips and «الأقدم: 17 يوم» / «الأقرب: تنتهي اليوم», the list three rows with dates. Three rows left a blank fourth cell → `fix/finance-list-odd-row` (an odd last row spans both columns).
@@ -1817,25 +1695,21 @@
 - **Built (Owner 2026-12-02):** FINANCE-BRIEF-CLEAR-001 — three even tiles and one «المطلوب منك» list, a row per project with its action, days and a link to its budget. IMPLEMENTED_NOT_VERIFIED.
 - **Then (Owner 2026-12-03):** FINANCE-BRIEF-FULL-001 (tiles with project chips, urgency strip and one fact; two-column list with dates) and HOME-BRIEF-SCOPE-001 (the brief follows the client and project chosen on Home — it showed الهاجري and فورساتو under 1kcoffee). IMPLEMENTED_NOT_VERIFIED.
 - **Local evidence:** `tsc -b`, oxlint, vitest roleDashboard + notifications + guards (15 files, 112); backend `php -l` (no vendor here), CI runs the new `FollowupBriefAndRerouteTest` case.
-
 # CURRENT STATE — 2026-12-02 — the audience read by campaign objective, ROAS as the report's standard, professional tables, on `feat/report-audience-by-objective`
 
 - **Built (Owner 2026-12-02, 1kcoffee and Bardisi links):** REPORT-AUDIENCE-OBJECTIVE-001, REPORT-AUDIENCE-LABELS-001, REPORT-ROAS-STANDARD-001, REPORT-FREQUENCY-KPI-001, REPORT-TABLES-PRO-001. IMPLEMENTED_NOT_VERIFIED.
 - **Found, not a code defect:** the new 1kcoffee link (/r/RbKX…) read 0 orders because its result events were saved as `snapchat: {lead_form: purchases}` only (set through the builder by index); the link is to be recreated with Snapchat «كل المسارات» → purchases.
 - **Local evidence:** `tsc -b`, oxlint, vitest reports + audience + reportLogic (153 files, 950); backend `php -l` (no vendor here), CI runs `AudienceCenterTest` with the new case.
-
 # CURRENT STATE — 2026-12-02 — one shown Cc, each manager on his own copy, recording a budget alerts nobody, on `fix/mail-cc-one-manager`
 
 - **Built (Owner 2026-12-02, after the first 1kcoffee reminder):** MAIL-CC-PRIVATE-001 (finance's copy shows the workspace manager alone, delivered to finance alone; every manager receives his own copy naming nobody else), MAIL-LINES-WHOLE-001 (no «…» in mail lines; the budget note always whole), FIN-ADD-QUIET-001 (the opening of a recorded amount triggers no «قرّبت تخلص», step or reminder). Owner defects 223–225. IMPLEMENTED_NOT_VERIFIED.
 - **Production read 2026-12-02:** #1425 merged 08:14Z, Deploy Production run 46839530662 succeeded (its served-asset check passed). The Smart Code workspace has three owner accounts (digital@smartcode.sa, agency+demo@campaignshub.io, al2020harbidm@gmail.com) and two finance accounts; the mail From in production is no-reply@campaignshub.io (mail diagnose, 2026-10-22).
 - **Local evidence:** `FinanceChaseTest` 12/12 (after main #1441: a role named from the head of projects is a manager too — his own copy, never a Cc; fail-first), `FundingNotificationsTest`, `SpendLimitsBecomeBudgetTest`, `NovBudgetZeroSpendTest` pass; the wide mail/notification/funding filter fails the same 238 tests on main and on this branch (PHP 8.3 `Dom\HTMLDocument`, the PDF browser).
-
 # CURRENT STATE — 2026-12-02 — the morning brief on Home, by permission, on `feat/dashboard-brief-board`
 
 - **Production read 2026-12-02 11:40 Riyadh after #1426 (deploy d930a85e9):** /agency/followup?brief=2026-12-02 draws the tiles (3 · 2 · 1 · 5), the ring 92% (34/3/0), gauges فورساتو «اليوم» and برديسي «3 أيام», late bars 17/15/13 and the task cards with workspace chips (dark, desktop). FOLLOWUP-BRIEF-VISUAL-001 page read; email not yet read (next brief).
 - **Built (Owner 2026-12-02):** HOME-BRIEF-001 — the brief on the project-manager and finance Home, scoped to the member's pages; finance keeps budgets only. IMPLEMENTED_NOT_VERIFIED.
 - **Local evidence:** `tsc -b`, oxlint, vitest roleDashboard + notifications + guards (19 files, 133).
-
 # CURRENT STATE — 2026-12-02 — roles the workspace names itself, on `feat/named-roles`
 
 - **Production after #1439 (deploy b2a147089):** team tab of /agency/team printed role slugs («tenant-owner», «project-manager»); roles were ten long cards of area chips; a ready-made role could only be copied.
@@ -1843,36 +1717,30 @@
 - **Decision taken on «كمل»:** a made role inherits its base role's budget notices, summary defaults and home board; what it opens is its own boxes.
 - **Production read after #1439 (deploy b2a147089), 2026-12-02 19:40 Riyadh:** «من يصله ماذا» on the workspace notifications team tab: 7 members, 49 switch groups, one card per member at the Owner's card width (710px, no sideways scroll), «نسخة» on the three administrators, «مطالبة» on the two finance members; «سجل الإرسال» carries the search box. The roles there still read «Tenant Owner» (the stored English name) — this branch names them. No switch was pressed (it changes a real member's notices).
 - **Local evidence:** `NamedRolesTest` 8/8, `FundingNotificationsTest` new case fail-first; access/team/digest suites green except the PHP 8.4 mail render here; vitest 307.
-
 # CURRENT STATE — 2026-12-02 — alerts, tasks and automation drawn like the brief, on `feat/ops-pages-visual`
 
 - **Built (Owner 2026-12-02):** OPS-PAGES-VISUAL-001 — shared board parts; alerts tiles that switch the queue + status ring + open by kind/project; tasks tiles + lateness rings; automation tiles + rules ring + actions by kind/outcome. IMPLEMENTED_NOT_VERIFIED.
 - **Open alongside:** #1427 HOME-BRIEF-001 (the brief on the PM and finance Home, by permission).
 - **Local evidence:** `tsc -b`, oxlint, vitest alerts/tasks/automation/notifications/roleDashboard + guards (30 files, 215).
-
 # CURRENT STATE — 2026-12-02 — the team's reach is editable, fits, and the log searches, on `fix/team-reach-fit`
 
 - **Built (Owner 2026-12-02 after #1438):** TEAM-REACH-EDIT-001 (each bell, envelope and summary in «من يصله ماذا» switches that member's notice, audited), TEAM-REACH-FIT-001 (fits its card; one role chip; «نسخة» for the cc'd administrator; one card per member under 820px), DELIVERY-LOG-SEARCH-001. IMPLEMENTED_NOT_VERIFIED.
 - **Local evidence:** `TeamNotificationsTest` 19/19; vitest settings + notifications 215; headless Chrome at 1084 / 760 / 390 px.
 - **Waiting on the Owner:** whether a role the agency names itself starts from a ready-made role and keeps its budget-notice routing (`FundingNotifier::audience` routes by preset slug).
-
 # CURRENT STATE — 2026-12-02 — who receives what, per member, on `feat/team-notification-reach`
 
 - **Built (Owner 2026-12-02):** TEAM-REACH-001 — the team tab of the workspace notifications shows each member's reach by kind and channel, their summaries, and the role that brings budget notices. IMPLEMENTED_NOT_VERIFIED.
 - **Local evidence:** `TeamNotificationsTest` 14/14 (2 new, fail-first); vitest settings + notifications 210.
 - **Next (same request):** workspace roles the agency names itself with chosen permissions (presets as defaults); note that budget notices route by preset slug (`FundingNotifier::audience`), so a custom role must carry its preset's routing.
-
 # CURRENT STATE — 2026-12-02 — personal notifications on one screen, on `feat/notifications-one-page`
 
 - **Built (Owner 2026-12-02, defect 222):** NOTIF-ONE-PAGE-001 — four tabs, checkbox matrix, settings rows, auto-save; quiet hours and projects once. IMPLEMENTED_NOT_VERIFIED.
 - **Local evidence:** vitest 85 files / 567; Playwright chromium on system Chrome 66/66 + 33/33.
 - **Production read after #1436 (deploy 46900527019):** the page is one screen (scroll height 668 = window) in the system font; at his card width the side list squeezed the timing selects → `fix/notif-centre-narrow` (also: the product's pill bar with the choice filled, phone lists, switches keep their shape on touch; Playwright chromium 81/81; Firefox and WebKit through the `full-gate` label).
 - **Next (same request):** the admin view of what each member receives; workspace roles the agency names itself with chosen permissions, the current presets as defaults.
-
 # CURRENT STATE — 2026-12-02 — the mail pages' tab icon is the app's own open mark, on `fix/mail-pages-favicon-svg`
 
 - **Owner 2026-12-02 after #1432 (deploy 099a9bca6), comparing two tabs:** «لوقو النظام مفرغ ولو الصفحة الحالية لا» — the page showed the mark inside a dark square. PAGE-BRAND-001 follow-up: `/favicon.svg` and `apple-touch-icon.png` on the API host are byte copies of the app's (test-guarded), the same tags as `frontend/index.html`; `favicon.ico` redrawn from the SVG, transparent; the square PNGs removed. IMPLEMENTED_NOT_VERIFIED.
-
 # CURRENT STATE — 2026-12-02 — content groups switch, pick mode on a phone, on `fix/content-groups-setting-and-pick`
 
 - **Built (Owner 2026-12-02, Karam Alnakhil link):** CONTENT-GROUPS-SETTING-001 («المحتوى في كل المنصات» is a report section under «المحتوى», on by default) and CONTENT-PICK-LAYOUT-001 (pick mode no longer pushes the grid off screen; the total shows its figures at once and never cuts one). Owner defect 226. IMPLEMENTED_NOT_VERIFIED.
@@ -1889,151 +1757,124 @@
 - **Budget status on the Karam link:** it appeared at 02:25 with #1450 (the platforms' own lifetime limits gave the section, on by default for a detailed link, its first rows). The Owner switched «الميزانية ووتيرة الصرف» off for this report himself at 02:44; Production read: `report_sections` without `budget_pacing`, the dashboard draws no «حالة الميزانية». He also switched «المحتوى في كل المنصات» off and on again (the list followed both times).
 - **Main's guards:** `kpiConsolidation.test.ts` named `ClientAttention.tsx` after #1450 (fixed on main by #1454); the ledger carried twelve 14-cell rows and five requirements twice (folded to nine cells in #1456, duplicates dropped). `live-shared-report.spec.ts:223` kept asking for a table inside the budget block that #1450 made cards (chromium shard 4/6 red on every head since); on `fix/tables-tab-usual` it reads the cards: each figure under its own label, both directions.
 - **Local evidence:** vitest content + reports + guards (288 files, 2,080), `tsc -b`, build (/r/ 1,315,996 B); backend: the 31 suites that touch report sections (412 tests) on PHP 8.3 + Postgres 16 (phpstan not installable here); e2e `live-content-pick.spec.ts` on chromium at 390px and 1280px — fails on main (sideways scroll, cut total), passes here.
-
 # CURRENT STATE — 2026-12-02 — one content across platforms, on `feat/content-group-aggregate`
 
 - **Built (Owner 2026-12-02, «كيف أداء مقاطع ابوبلال» in every platform):** CONTENT-GROUP-AGGREGATE-001 — ads grouped by the creator in the agency name and by hand; totals and the same scorecard graded on paired sums; live link cards «المحتوى في كل المنصات» + «تحديد للإجمالي»; library «الإجمالي». IMPLEMENTED_NOT_VERIFIED.
 - **Also:** CONTENT-CREATIVE-SIDE-001 read on Production (#1431, deploy 46866286187) on the Karam link; the library page is left.
 - **Local evidence:** `tsc -b`, oxlint, vitest content + reports (232 files, 1,613).
-
 # CURRENT STATE — 2026-12-02 — the mail pages wear the official lockup and the system faces, on `fix/unsubscribe-page-brand`
 
 - **Production read 2026-12-02 13:05 Riyadh after #1430 (deploy d89df1b1e, migration `mail_deliveries_mandatory` DONE):** the Owner's own link opens on «إيقاف تنبيهات ميزانية المشروع؟» with SMARTCODE, the http link redirects to https, the form posts to a path; his earlier click had recorded nothing (state confirm).
 - **Built (Owner 2026-12-02, defect 221):** PAGE-BRAND-001 (official lockups, the tab icon — `favicon.ico` on the API host was empty — and IBM Plex Sans Arabic / Inter from the API host on `/mail/unsubscribe`, `/n/u`, `/n/confirm`; the last two also posted to http) and UNSUBSCRIBE-HTTPS-002 (`MailLinks::api()` for every mail link on the API host). IMPLEMENTED_NOT_VERIFIED.
 - **Local evidence:** `MailPagesBrandTest` 4/4, `MailUnsubscribeTest` 15/16 and the consent test (the 16th is the PHP 8.4 render); NotificationsV2 + external recipients: the same 28 failures on `main` and on this branch in this PHP 8.3 container, none new; headless Chrome of all three pages, light and dark, with the fonts and lockups served from `public/`.
-
 # CURRENT STATE — 2026-12-02 — the content scorecard's creative side, on `feat/content-creative-side`
 
 - **Built (Owner 2026-12-02, Karam Alnakhil «أبو بلال»):** CONTENT-CREATIVE-SIDE-001 — one figures/creative toggle on the scorecard (report and library popup) and on the ad's page; same score and colours, each tile named as a part of the ad with its action, a timeline strip, one creative verdict. IMPLEMENTED_NOT_VERIFIED.
 - **Local evidence:** `tsc -b`, oxlint, vitest content + reports (230 files, 1,604). Not in this batch: MCP `analytics_content` (no backend scorer) and the PDF.
-
 # CURRENT STATE — 2026-12-02 — unsubscribe asks first, undoes, never silences a mandatory notice, on `fix/unsubscribe-confirm-undo`
 
 - **Built (Owner 2026-12-02, «إلغاء الاشتراك» on a budget mail opened Chrome's «النموذج غير آمن»):** UNSUBSCRIBE-PAGE-001 (confirm page naming the alert and workspace, no auto-submit, form posts to its own origin), UNSUBSCRIBE-UNDO-001 («تراجع», audited), UNSUBSCRIBE-MANDATORY-001 (urgent budget mail — the finance chase — is held back by no switch or earlier click and carries no way out; migration `mail_deliveries.mandatory`), UNSUBSCRIBE-HTTPS-001. Owner defect 220. IMPLEMENTED_NOT_VERIFIED.
 - **Owner's own click:** Chrome stopped the auto-submitted POST on its warning page; unless «إرسال على أي حال» was pressed, nothing was recorded. After deploy read `mail_unsubscribes` for his address hash and scope `project_budget` (read-only).
-
 # CURRENT STATE — 2026-12-02 — the morning brief drawn, page and email, on `feat/followup-brief-visual`
 
 - **Built (Owner 2026-12-02):** FOLLOWUP-BRIEF-VISUAL-001 — /followup: tiles, follow-up status ring, budget gauges, days-late bars, task cards with lateness rings; the email draws the same (no SVG); an empty brief is not emailed. IMPLEMENTED_NOT_VERIFIED.
 - **Local evidence:** `tsc -b`, oxlint, vitest notifications (11 files, 74). Backend `php -l` only (composer could not reach GitHub here); CI runs the two new `FollowupBriefAndRerouteTest` cases.
-
 # CURRENT STATE — 2026-12-02 — the chase starts when a day of spend is not covered, on `fix/finance-chase-day-of-spend`
 
 - **Production read 2026-12-02 10:35 Riyadh after #1424 (deploy e7d5198b2):** 1kcoffee `delivering:true, reason:running`, today 80.92 ر.س, remaining −32.46; first on the budgets board (`margin`, running); the panel shows «حتى 10:37» under today's spend. Fursato: no spend 1–2 December (all four campaigns last delivered 30 Nov), 68.96 ر.س left of 6,708.
 - **Built (Owner 2026-12-02):** FINANCE-CHASE-DAY-001 — a relaunch on a nearly spent budget reaches finance with its first riyal. IMPLEMENTED_NOT_VERIFIED.
 - **Local evidence:** `FinanceChaseTest` 6/6 (the new case fails with the old zero rule); funding suites 56 tests pass.
-
 # CURRENT STATE — 2026-12-02 — finance chase, spending is running, replies to the workspace, on `fix/finance-chase-running-state`
 
 - **Built (Owner 2026-12-02):** RUNNING-BEATS-BUDGET-001 (1kcoffee spending today read «واقفة — انتهت الميزانية» and fell off the board), ORDER-DESC-001, FINANCE-CHASE-001 («مهم: أضف ميزانية للعميل …» to finance every two hours while money goes out today past the recorded budget or with none, CC the administrator, until recorded), QUIET-7D-BUDGET-001, MAIL-REPLY-WORKSPACE-001, NOTIFY-SCENARIOS-001 (`docs/rules/notification-scenarios.md`). Owner defects 217–219. IMPLEMENTED_NOT_VERIFIED.
 - **Production read 2026-12-02 09:42 Riyadh (before this branch):** `/me/dashboard` delivery row 1kcoffee `delivering:false, reason:budget_spent`, platforms meta/snapchat/tiktok running, budget 3,899, spent 3,931.46, remaining −32.46 (status `margin`), today 73.5 ر.س; 12 rows, the panel showed 10 with stopped-with-money first.
 - **Local evidence:** PHP 8.3 + Postgres 16 here (composer from source, phpstan left out: dist-only download refused); `FinanceChaseTest` 5/5 (fails without the chase), `FundingNotificationsTest`, `DeliveryStateTest`, `RoleDashboardTest`, `NotificationsRoleLinksBudgetsTest`, funding and digest suites — every failure is the known PHP 8.4 `Dom\HTMLDocument` mail render or the PDF browser; vitest roleDashboard + funding (76), `tsc -b`, oxlint, pint.
 - **Owner after deploy:** the dashboard shows 1kcoffee running with «خلصت الميزانية والصرف مستمر»; finance receives the first reminder (administrator in CC) while it stays unrecorded; to give existing members the new defaults: `notifications:enrol-members --role-defaults` (dry run), then `--apply`.
-
 # CURRENT STATE — 2026-12-02 — a corrected still replaces the cached cover, on `fix/cover-follows-new-still`
 
 - **Built (Owner 2026-12-02):** COVER-FOLLOWS-NEW-STILL-001. IMPLEMENTED_NOT_VERIFIED; `php -l` only here.
 - **Production read 2026-12-02 00:18 Riyadh (after #1422, deploy 2dfcb9435):** Riwaq link videos — Snapchat 6/6 film + 540×960 covers; Meta 6/6 no film and the 400×400 logo cover, unchanged: the earlier copy is kept (this PR) and no Meta sync had run since the deploy.
-
 # CURRENT STATE — 2026-12-02 — Meta flexible-format video media, on `fix/meta-flexible-video-media`
 
 - **Built (Owner 2026-12-01, Riwaq link):** META-FLEXIBLE-MEDIA-001 — asset-feed creatives give their video id, poster and image hash to the media reads. IMPLEMENTED_NOT_VERIFIED; `php -l` only here.
 - **Production read 2026-12-02:** REPORT-COPY-LINK-BACKFILL-001 (#1421, deploy 39aa04359) — after one open of /r/y5i0…, «نسخ الرابط» on the Riwaq row reports the link copied. Snapchat videos carry a film (6/6) after the link's «تشغيل الفيديو» was switched on; Meta videos 0/6 (this PR covers the cover; the film needs Meta's `source` read).
-
 # CURRENT STATE — 2026-12-01 — older links become copyable once opened, on `fix/report-copy-link-backfill`
 
 - **Built (Owner 2026-12-01):** REPORT-COPY-LINK-BACKFILL-001. IMPLEMENTED_NOT_VERIFIED; `php -l` only here, CI runs the new `ReportLifecycleTest` case.
 - **Production read after #1420 (deploy 259f1224a):** «أداء أنواع المحتوى» gone from summary/dashboard/content on /r/y5i0…; copy now picks the one live link but answers «created before copy support» (this PR).
 - **Riwaq link settings changed by the Owner's request (2026-12-01):** «الإعلان» options turned on — تشغيل الفيديو، تكبير الصور، مقارنة الإعلانات، النص الأساسي، العنوان، زر الإجراء، الإنفاق، التحليلات، فرص التحسين (download, destination link, revenue, cost per order, ROAS left off). Snapchat videos now carry a playable film (6/6).
 - **Open, not in this batch:** Meta creatives on the link have no `video_url` (0/6 videos) and the Meta video cover is a 4 KB still (the page logo) — the `/{video_id}?fields=source,picture` read in `MetaConnector` likely refused; needs a Production media probe. Content tab opened on one platform in one read.
-
 # CURRENT STATE — 2026-12-01 — NASEL Meta content and report period, on `fix/nasel-meta-content-sync`
 
 - **Built (Owner 2026-12-01, NASEL Riwaq /r/y5i0…):** META-AD-GRAIN-FORM-LEADS-001 (ad-grain `form_leads` column; Meta content «غير متاح» → its leads), META-CONTENT-AD-NAME-001 (Meta content named by its ad), COVER-THUMB-001 (`?w=640` JPEG covers on report tiles). The rolling-link start the Owner asked for the same evening landed separately as REPORT-ROLLING-FROM-START-001 (#1419); this branch's duplicate was dropped when main was merged in. IMPLEMENTED_NOT_VERIFIED.
 - **Found on Production the same evening:** the Meta binding had been revoked (no entry in the audit log), relinked by the Owner 21:24; Meta 2 Nov – 1 Dec now equals Ads Manager (920.15 USD, 87 form leads, 85,9xx impressions); CampaignsHub lacks Meta 25 Oct – 1 Nov (996.93 vs 1,273.53 USD). The NASEL Snapchat account also carries the separate «Nasel Aqiq» test campaign (40 leads, 264.93 USD) inside the Riwaq report — an Owner decision (separate project), not touched.
 - **Local evidence:** frontend `tsc -b`, vitest content + reports/live + live report suites (116 files, 900) and `sizedCover.test.ts`; backend `php -l` only (composer could not reach GitHub here); CI runs `CoverThumbTest`, `EntityDailyMetricsTest`.
 - **Owner after deploy:** run `production-scope-cleanup.yml` → resync-window for the NASEL Meta account from 2026-10-25 to today (dry run, then apply); one structure sync; consider `REPORTS_LIVE_CACHE_ENABLED=true` (the live build measured ~7 s cold).
-
 # CURRENT STATE — 2026-12-01 — the project chooser beside the rail, on `fix/e2e-rail-under-chooser`
 
 - **Built:** RAIL-CHOOSER-BESIDE-001 — supersedes the layer of RAIL-CHOOSER-ABOVE-001 (#1414): the chooser goes back under the rail (z-40) so the rail's client/project control is usable again (four chromium specs timed out on it), and on md+ it is centred beside the rail (inline-start padding = 264px open / 76px collapsed), so the open rail no longer covers it. IMPLEMENTED_NOT_VERIFIED.
 - **Local evidence:** vitest projects (20 files, 100), `tsc -b`.
-
 # CURRENT STATE — 2026-12-01 — copy link copies, empty format heading removed, on `fix/report-copy-link-and-format-heading`
 
 - **Built (Owner 2026-12-01, Riwaq report):** REPORT-COPY-LINK-ACTIVE-001 (only links that answer today are counted; one live link beside paused ones is copied; refused clipboard shows the address) and REPORT-FORMAT-HEADING-REMOVED-001. IMPLEMENTED_NOT_VERIFIED.
 - **Production read 2026-12-01 after #1419 (deploy c30e547cd):** REPORT-ROLLING-FROM-START-001 — platforms, content and tables on /r/y5i0… read «25 أكتوبر – 1 ديسمبر 2026». Budget status turned off for this report by the Owner's request (report sections, «الميزانية ووتيرة الصرف»).
 - **Local evidence:** new vitest cases failed before, pass after; vitest reports (148 files, 909), `tsc -b`, oxlint.
-
 # CURRENT STATE — 2026-12-01 — a rolling link opens on its own start, on `fix/live-rolling-from-start`
 
 - **Built (Owner 2026-12-01, Nasel Riwaq link «من 25 اكتوبر يتحدث تلقائي»):** REPORT-ROLLING-FROM-START-001 — every view of a rolling link reads from the report's own start to today until the reader picks a range (was: last 30 days on platforms/content/tables). IMPLEMENTED_NOT_VERIFIED.
 - **Local evidence:** new vitest failed 3/4 before, passes after; vitest reports (148 files, 906), `tsc -b`, oxlint.
 - **Found on the same link, not in this batch:** a «Nasel Aqiq» ad inside the Riwaq report; Meta LeadForm and TikTok/Google landing results «غير متاح»; budget status Snapchat 267 USD only; the dashboard view blank; the scope editor opens empty for a live-builder report (its scope lives on the share).
-
 # CURRENT STATE — 2026-12-01 — the budget pop-up removed, dialogs on the page body, on `fix/header-dialog-portal`
 
 - **Built (Owner 2026-12-01, «مزعج جدا… احذفه»):** BUDGET-FIX-POPUP-REMOVED-001 — the budget pop-up that opened by itself on every staff page is gone (`FixPopup`, `WherePanel`; the notice link no longer carries `fix=1`), superseding BUDGET-FIX-POPUP-001. MODAL-PORTAL-001 — every `Modal` renders on `<body>`, so a dialog opened from the blurred top bar is centred on the screen instead of cut at its top. IMPLEMENTED_NOT_VERIFIED.
 - **Local evidence:** `tsc -b`, oxlint, vitest layouts/funding/components (72 files, 487); backend `php -l`.
-
 # CURRENT STATE — 2026-12-01 — content page all visual, on `feat/content-detail-visual`
 
 - **Built (Owner 2026-12-01):** CONTENT-DETAIL-VISUAL-001 — the content page keeps its first screen (media, ad card, figures, verdict) and below it only the rating ring, funnel, watch-through and daily charts; tabs and text sections removed; CTA tokens read as words. IMPLEMENTED_NOT_VERIFIED.
 - **Local evidence:** vitest content (79 files), `tsc -b`, oxlint.
-
 # CURRENT STATE — 2026-12-01 — the project chooser above the open rail, on `fix/project-chooser-over-rail`
 
 - **Built (Owner 2026-12-01, «القائمة الجانبية لم يتم حلها»):** RAIL-CHOOSER-ABOVE-001 — `ProjectChooser` z-40 → z-[60], above the side rail. IMPLEMENTED_NOT_VERIFIED.
 - **Local evidence:** vitest projects (20 files, 99), `tsc -b`.
-
 # CURRENT STATE — 2026-12-01 — project-manager review batch, on `fix/pm-review-batch`
 
 - **Built (Owner 2026-12-01, signed in as a project manager):** DASH-EVEN-001, RAIL-PICKER-FIT-001, ADS-MANAGER-CAMPAIGN-LINK-001, ADS-SETS-VISUAL-001, CONTENT-LIBRARY-LIGHT-001 (measured: 547 KB / 3.4 s per page of 25, 310 KB of it the ad picker), CONTENT-AD-CARD-001. IMPLEMENTED_NOT_VERIFIED.
 - **Local evidence:** `tsc -b`, oxlint, vitest content/campaigns/roleDashboard/agency/layouts; backend `php -l` (composer not run here).
-
 # CURRENT STATE — 2026-12-01 — downloads named «اسم الملف - الفترة», on `feat/export-file-names`
 
 - **Built (Owner 2026-12-01):** EXPORT-FILE-NAME-001 — «البيان المالي - نوفمبر 2026», «ميزانيات المشاريع - …», «ميزانية {المشروع} - …»; the server's UTF-8 file name matches. IMPLEMENTED_NOT_VERIFIED.
 - **Local evidence:** vitest funding (6 files, 49), `tsc -b`, oxlint; backend `php -l` (CI runs `FundingFinanceStatementTest`).
-
 # CURRENT STATE — 2026-12-01 — sign-out on the public site, on `feat/public-account-menu`
 
 - **Built (Owner 2026-12-01, «الصفحة التسويقية ليش ما فيها تسجيل الخروج»):** PUBLIC-ACCOUNT-MENU-001 — a signed-in reader gets an account avatar in the public header: name, email, workspace, «الرئيسية», «تبديل الحساب», «تسجيل الخروج» (complete sign-out, back to `/` as a visitor). Visitors unchanged. IMPLEMENTED_NOT_VERIFIED.
 - **Local evidence:** vitest marketing (9 files, 77), `tsc -b`, oxlint.
-
 # CURRENT STATE — 2026-12-01 — a statement for the accountant, apart from the projects team's, on `feat/finance-statement-for-accountant`
 
 - **Built (Owner 2026-12-01, the accountant needs the month's spend only):** FINANCE-STATEMENT-001 — `audience=finance` export (PDF, XLSX, CSV): spend per client × platform and each ad account in its invoice currency, same header and footer; the export menu names who each file is for. PROJECTS-STATEMENT-DELIVERY-001 — the projects PDF says whether campaigns run and how long the rest lasts, and names «ضمن الهامش». Owner defect 216. IMPLEMENTED_NOT_VERIFIED.
 - **Local evidence:** vitest funding (5 files, 46 + the menu case), `tsc -b`, oxlint; backend `php -l` only (composer could not reach GitHub here); CI runs `FundingFinanceStatementTest`.
-
 # CURRENT STATE — 2026-12-01 — a used-up budget says it ended, not 90%, on `fix/budget-alert-highest-threshold`
 
 - **Built (Owner 2026-12-01, Experts Live alert mail «وصل الإنفاق 90%» with nothing remaining):** BUDGET-ALERT-USED-UP-001 — percentage steps never speak at or past 100%; «انتهت الميزانية» inside the tolerance with the spend stopped, closing the earlier step; the home board counts «تجاوز» only past the tolerance, like the budgets board. Owner defect 215. IMPLEMENTED_NOT_VERIFIED.
 - **Local evidence:** vitest colors + roleDashboard (2 files, 31), `tsc -b`; backend `php -l` only (composer could not reach GitHub here); CI runs `FundingNotificationsTest` with two new cases.
-
 # CURRENT STATE — 2026-12-01 — the riyal is 3.75 exactly and each platform is rounded once, on `fix/budget-sar-from-account-total`
 
 - **Built (Owner 2026-12-01, November statement for the accountant):** FX-PEG-EXACT-001 (a pegged pair answers with `OfficialPegs` exactly, never the inverse of a stored decimal) and FUNDING-SAR-PRECISION-001 (`funding_spend_days.amount_sar` keeps 6 places; board, board list and monthly statement add each platform's figure rounded once; the file's state reads «ضمن الهامش» inside the tolerance). Owner defect 214. IMPLEMENTED_NOT_VERIFIED.
 - **Local evidence:** the new board SQL and the migration's rollback run on Postgres 16 here; a standalone script reproduces the drift (old 5,230.14 vs exact 5,230.16) and the fix; `php -l`. Composer could not reach GitHub here; CI runs `FundingSarPrecisionTest`.
 - **Owner after deploy:** wait for one `funding:refresh` (:20/:50), then export November: every platform row = USD × 3.75, total 111,832.03 ر.س.
-
 # CURRENT STATE — 2026-12-01 — share card: date order served, start date on rolling links, on `fix/share-card-dates`
 
 - **Built (Owner 2026-12-01, Tamayoz and Buzz cards in WhatsApp):** SHARE-CARD-CACHE-BUMP-001 — PERIOD-RTL-001 (#1394) fixed the card template but not `ShareCardRenderer::DESIGN_VERSION`, so cached PNGs and the versioned image URL kept serving the reversed date («نوفمبر – 26 نوفمبر 2026 18»); bumped to `v3-period-rtl-start-date`. SHARE-CARD-START-DATE-001 (supersedes the dateless label of SHARE-CARD-ROLLING-001) — a rolling link states its start and that it moves: «1 ديسمبر 2026 – يتحدث عند كل فتح»; monthly or unstarted → first of the current month. IMPLEMENTED_NOT_VERIFIED.
 - **Local evidence:** `php -l` only (no vendor here); CI runs `ShareCardRollingPeriodTest`.
 - **Owner after deploy:** send a rolling and a fixed link in WhatsApp (a new message; the chat keeps cards it already fetched).
-
 # CURRENT STATE — 2026-12-01 — a budget's month follows its date, on `fix/budget-month-follows-date`
 
 - **Built (Owner 2026-12-01, Experts Live November budget):** BUDGET-MONTH-FOLLOWS-DATE-001 — «حتى نهاية الشهر» in «أضف ميزانية» is the month of the chosen «التاريخ», not of today; changing the date after picking the period moves it. Owner defect 213. IMPLEMENTED_NOT_VERIFIED.
 - **Local evidence:** two new tests failed before the fix and pass after it; vitest funding (5 files, 46), `tsc -b`, oxlint.
 - **Owner after deploy:** add Experts Live 5,815 ر.س dated 2026-11-01 «حتى نهاية الشهر»; the drawer reads 1–30 November.
-
 # CURRENT STATE — 2026-12-01 — content cards side by side, on `fix/content-cards-parallel`
 
 - **Built (Owner 2026-12-01, Karam Alnakhil link):** CONTENT-CARDS-PARALLEL-001 — «أفضل المحتوى أداءً» and «محتوى بفرصة للتحسين» start their cards on the same line (one sub-line each), rows are even (`auto-rows-fr`), a card's figures fill its width whatever their count and sit at its foot; same tile everywhere (`ContentTile`). CONTENT-CARDS-THREE-FIGURES-001 — the summary and analytics content cards carry the same figures as every other content card (spend · orders · return for sales, spend · clicks for traffic), superseding the results-only summary tiles. Covers untouched (`AdPoster` unchanged). IMPLEMENTED_NOT_VERIFIED.
 - **Local evidence:** `tsc -b`, vitest reports (147 files, 902) + analyticsReport; look checked on the real link (DOM preview).
-
 # CURRENT STATE — 2026-12-01 — no shadow anywhere, bare platform marks, on `fix/no-shadow-constitution`
 
 - **Built (Owner 2026-12-01):** NO-SHADOW-001 (shadow tokens `none` in both themes, root rule neutralising every Tailwind shadow/drop-shadow utility, select popover, PWA toast and OG card without shadow; PDF slides no longer print grey halos around the cover, logos and file details; written into the constitution in `MASTER_EXECUTION_CONTRACT.md`) and PLATFORM-MARK-BARE-001 (`ProviderMark`/`ProviderName` `bare` inside frames the caller already draws: website tab, campaign page, creative library, ads manager filter, budgets board, clients portfolio, objective chips, interactive report). IMPLEMENTED_NOT_VERIFIED.
@@ -2103,7 +1944,6 @@
 
 - **Built, not merged (Owner 2026-11-29 «عزل 100% وفق صلاحيات كل عضو»):** NOTIFY-REACH-GATE-001 — `NotificationDispatcher::dispatch` refuses a notification whose project or client is outside the recipient's own ceiling (active membership; named projects; named clients; agency member without clients only with `clients.view_all`, ownership or the client's team), logged as `refused_out_of_reach`. MCP read on the same day: tools go through `ProjectAbilities` and the pinned membership, money stripped by `WithholdMoneyForMember`, influencers scoped by `reachableClientIds` — no change needed. IMPLEMENTED_NOT_VERIFIED.
 - **Local evidence:** `php -l` only (composer could not reach GitHub here); CI runs `NotificationReachGateTest` and the notification suites.
-
 # CURRENT STATE — 2026-11-29 — one platform-mark look, on `fix/provider-mark-outline`
 
 - **Built, not merged (Owner 2026-11-29):** PLATFORM-MARK-OUTLINE-001 — every `ProviderMark` with a logo is the filter chip's look: the logo in the platform's colour on the surface inside a thin outline, both themes (dashboard delivery list, reports, campaigns, budgets). Read on Production before this: analytics filter grid with the full objective row, light-theme marks correct after THEME-DARK-VARIANT-001 (#1375). IMPLEMENTED_NOT_VERIFIED.
@@ -2119,7 +1959,6 @@
 - **Built, not merged (Owner 2026-11-29 «الفلاتر لا تعمل»):** ANALYTICS-PROJECT-FILTER-001 — picking another client's project in the analytics filter snapped back to the rail's client (the scope reconcile dropped it); the client now follows the chosen project. RAIL-SCOPE-NOTE-001 — «عملاء محدّدون» removed from the rail label. IMPLEMENTED_NOT_VERIFIED.
 - **Local evidence:** `tsc -b`, vitest analytics (108 files, 808) and layouts.
 - **Owner after deploy:** on /agency/analytics pick نادي الإتفاق while the rail shows مشوار جو; the filter, the rail and the figures all follow.
-
 # CURRENT STATE — 2026-11-29 — campaign page for readers, campaign feedback, analytics filter grid, on `fix/campaign-readers-no-write-panel`
 
 - **Built, not merged (Owner 2026-11-29):** CAMPAIGN-READER-NO-WRITE-001 (a reader with no provider write never sees the write registry, the platform control or «إدارة» — the project manager saw red «تعذّر قراءة…» blocks); CAMPAIGN-SETTINGS-OWNER-001 (the campaign «الإعدادات» tab is the agency manager's only; the write registry, events and sync log removed from it); CAMPAIGN-FEEDBACK-001 (classification reads «تقييم الحملة», tracking/stale-data states no longer offered as feedback); ANALYTICS-FILTERS-GRID-001 (the analytics/dashboard filter bar is two even columns filling the box, one label column, 40px controls, 20px logos). IMPLEMENTED_NOT_VERIFIED.
@@ -2239,7 +2078,6 @@
   - FORMS-DISPATCH-001 — TikTok Events and LinkedIn CAPI need their official specs before payload builders (no invented formats);
   - TYPOGRAPHY-PRODUCT-POLISH-001 is large (1,122 arbitrary sizes) and still to do.
 - **Guarantees kept:** no collection, no renewal run, no bulk move, no existing subscription or invoice changed.
-
 # CURRENT STATE — 2026-11-01 (afternoon) — landing chain, VAT option A, usage and credits, tenancy audit
 - **Deployed today:** #909 console home (`11b1fbd5`, run 41269705307, health 200); #910 member management (`15e65991`, run 41285384063, health 200).
 - **Restack:** #907 and #910 were squash-merged, so every branch after them carried their pre-squash commits and merging main failed lint. The stack was rebuilt on main with each branch's own commits (`ch-scripts/restack-pricing.sh`, `union_resolve.py` keeps only add-only conflicts and never de-duplicates non-import lines). The full backend suite on the rebuilt top passed (5,914). Old heads are kept as `backup/2026-11-01/*`.
@@ -2259,7 +2097,6 @@
   - 8 need code: CP-REQ-ONE-001 portal attachments, CAMPAIGN-INTELLIGENCE-HUB parity test, BRANDING-HIERARCHY-001, FORMS-DISPATCH-001, UX-COMPACT-CHARTS-001, TYPOGRAPHY-PRODUCT-POLISH-001, FUNNEL-ANALYTICAL-PATTERN-001, GATE-WK-ENGINE-FAULT-001;
   - 15 need credentials, 25 need production evidence, 3 need an Owner decision.
 - **Guarantees kept:** no real collection, no renewal run (SUBSCRIPTION_LIFECYCLE_ENABLED off), no bulk plan move, no historical invoice changed.
-
 # CURRENT STATE — 2026-11-01 — Super Admin completed in code; pricing programme phases 1–3; deploys unblocked
 - **Deploys were blocked** from 2026-10-31 20:26: contributor PR #877 (Twilio OTP) added uncommented keys to the production env example, so env-contract refused every deploy and Production stayed on 45c08f07. Fix #908 comments them out and adds `EnvContractNewKeyTest`, which fails a PR that adds a new uncommented key.
 - **refresh.sh no longer drops main.** Conflicts go through `resolve_safe.py` (diff3: superset / add-add / one-side-unchanged only; a real two-sided edit aborts). Every merge then runs `guard_main_lines.py`, which fails if any line main added is missing. Tests: `ch-scripts/test_refresh.sh` (9). Replaying the broken #906 merge 78871eee flags its four lost lines. This is local tooling, outside the repo.
@@ -2279,7 +2116,6 @@
   - Meta Developers: business_management, Basic settings, Business Verification;
   - set the feature-pack prices after cost measurement;
   - decide whether new plans get an introductory month.
-
 # CURRENT STATE — 2026-10-31 (evening) — payment-gateway console, workspace creation and access recovery
 - **Deployed:**
   - #902 (`80d13e17`): six-gateway console, PayTabs and HyperPay adapters, and the «keys ≠ available» checkout fix.
@@ -2301,7 +2137,6 @@
   - reconnect Meta «Project 1» and X;
   - in Meta Developers: business_management, Basic settings, Business Verification;
   - mark #877 ready if wanted.
-
 # CURRENT STATE — 2026-10-31 (morning) — #897/#898/#899/#854 deployed; X joins the reconnect fix; billing lifecycle registered (gated)
 - **Deployed:**
   - #896 docs (`afea4a63`);
@@ -2322,7 +2157,6 @@
   - admin sign-in for the SaaS report test and the ops/scheduled-run proof;
   - Meta Developers: business_management, Basic settings, Business Verification;
   - mark #877 ready if wanted.
-
 # CURRENT STATE — 2026-10-31 — #894 and #895 deployed; Moyasar waits on rotated keys
 - **#895** deployed at `b02e73c3`. The payment webhook now refuses forged events: on Production, an empty body twice gives 401 and 401 (it was 200, then 500); a wrong token gives 401; an unknown gateway gives 404; health 200. PAY-WEBHOOK-REFUSAL-001 is VERIFIED.
 - **Moyasar** is BLOCKED_EXTERNAL_CREDENTIALS. production:check: SUBSCRIPTION_PROVIDER sandbox; the three MOYASAR_* variables are missing. The Owner rotates the exposed keys and edits the env file; Claude then re-runs the deploy and the check. Claude never enters payment keys.
@@ -2331,21 +2165,18 @@
   - reconnect the «Project 1» Meta connection;
   - an admin sign-in, for the SaaS report test;
   - Meta Developers: business_management, Basic settings, Business Verification.
-
 # CURRENT STATE — 2026-10-30 (late) — #892 and #893 deployed; Meta 190 connection now asks for reconnection
 - **#892** deployed at `31919faa` (run 41089272925): the deletion callback matches the user id exactly (fail-first). Production: forged and unsigned callbacks return 401. A genuinely signed call can only come from Meta (no secret is used outside the server), so the fix's live path is proven by tests plus deploy, not by a real Meta call.
 - **#893** deployed at `c6333a1b` (run 41115705157). Meta code 190 marks the connection `error` → «يحتاج إعادة مصادقة»; rate limits and transient errors don't. Production after the 20:02 sweep: Meta connections went from connected=3 to connected=2, error=1. The «Project 1» connection (hanka and RazahAvanue) has failed since 2026-10-25; the others are unchanged. **Owner action:** reconnect that connection. I do not reconnect.
 - **SaaS test account** (EGP): syncs every 30 min with `no_data`, and Meta returns 0 campaigns, so zero is correct. A report on it proves report generation only, not non-zero metrics.
 - **Blocked on an Owner sign-in:** the admin session expired (401). The SaaS test report and export, and the owner name on the Project 1 connection, wait for it.
 - **Meta approval blockers:** business_management in Configuration 1138211818567426; an ad account with delivery for video 1; a paused test campaign plus written approval for video 3; Business Verification; data-deletion URL and App Domains in Basic settings; Marketing API tier eligibility.
-
 # CURRENT STATE — 2026-10-30 (night) — App Review readiness; deletion-callback idempotency fix
 - **#891** (permission traceability) deployed at `d0a3bb1d` (run 41076495275).
 - **business_management:** requested only through the FLfB Configuration (the dialog sends no scope). Developer action: add it to Configuration 1138211818567426, then «Test connection». The discovery code already reads me/businesses and the owned and client accounts.
 - **Deletion callback:** mechanism reviewed. Fixed the substring idempotency defect (fail-first test). A genuine signed call can only come from Meta.
 - **Blocked on an Owner sign-in:** the admin session expired (401). Daily metrics vs Meta, report creation and export in the test workspace, and the Live before/after re-read wait for it. I do not sign in.
 - **GO/NO-GO:** public_profile GO; everything else NO-GO; see docs/META_SAAS_PERMISSIONS.md.
-
 # CURRENT STATE — 2026-10-30 (evening) — Meta SaaS real round trip and test connection; #889 deployed
 - **#889** (https data-deletion callback) deployed at `ec176e58` (run 41056283746). The readiness page now shows `https://api.campaignshub.io/api/v1/webhooks/data-deletion/meta-saas`; unsigned and bad-signature POSTs return 401.
 - **Meta SaaS (App ID ••••8530):** the secret was rotated (••••d56e); the admin round trip passed; granted scopes are ads_management, ads_read and public_profile; 1 account was discovered.
@@ -2353,7 +2184,6 @@
 - **Live unchanged:** 2 connections, 52 accounts, 3 synced in 24h, oldest sync 2026-10-25 20:01, 0 moved. Primary is locked, and new connections still go to Live.
 - **Next:** metrics need an ad account with delivery (or proof that zero is correct); a report in the test workspace (test-user session); disconnect last. Meta: Business Verification, App Review, Advanced Access (Owner).
 - **Open question:** only 3 of 52 Live accounts synced in the last 24h, and the oldest is 2026-10-25. Investigate whether that is unbound accounts or stalled sync.
-
 # CURRENT STATE — 2026-10-30 (afternoon) — #884, #886, #885 and #887 deployed; SaaS test GO for the Owner
 - **#884** (test workspace) at `cc46fbdb`, then **#886** (modes) and **#885** (records), deployed together at `d8143a8f` (run 41008742683; the bundle contains the modes screen). **#887** (AUTH-LOGIN-UX-002) deployed at `36ec24bd` (run 41022698292).
 - **AUTH-LOGIN-UX-002: VERIFIED** in Production. `/auth/methods` returns `email_code.available=false` because mail is failing. The card is 440px, methods are stacked, and the security card is gone.
@@ -2361,7 +2191,6 @@
 - **META-SAAS-MODES-001 and META-SAAS-TEST-WORKSPACE-001: IMPLEMENTED_NOT_VERIFIED.** The admin Chrome session expired, and Claude does not sign in for the Owner. The live check (Primary locked, live 2 / saas 0) waits for the Owner's sign-in.
 - **Owner steps for the SaaS test:** sign in; at /admin/settings/integrations/meta-saas create the test workspace with a fresh email (the set-password link is shown once, because mail is failing); enter App ID 2604968763258530, Configuration ID 1138211818567426 and the ROTATED secret; in Meta Developers, set the redirect URI and the privacy, terms and data-deletion links and add testers; then connect from the test workspace.
 - **Owner external actions:** SMTP password; rotated Meta secret; Moyasar; FX rate source; agency session for #881 and #878.
-
 # CURRENT STATE — 2026-10-30 (morning) — #883 VERIFIED in Production; #880 VERIFIED; #884 in CI; modes PR next
 - **#883** (META-APP-SWITCH-GUARD-001), deployed at `69d1d49c`: **VERIFIED.** Production rollback guard reports `safe: false, affected: 2`, and the rollback button is disabled. Read-only.
 - **#880** (report delete audit): **VERIFIED.** A real `report.deleted` row with the actor, report fields and link metadata, and no token field.
@@ -2371,7 +2200,6 @@
 - **Still waiting on the agency session:** #881 export parity and #878 chips.
 - **PROD-READINESS-001: VERIFIED** (run 40994202712). **Owner:** the subscription gateway is sandbox (set Moyasar and its credentials), and there is no FX rate source (set FX_RATE_DRIVER or record rates at /admin/settings/currency-rates).
 - **MAIL-HEALTH-001: VERIFIED.** Production mail is **failing**: SMTP authentication for info@campaignshub.io is refused, and nothing has been sent (`last_sent_at` null). **Owner action:** correct the SMTP password in the Production mail settings (BLOCKED_EXTERNAL_CREDENTIALS). Until then every transactional email fails, so the SaaS test workspace shows its set-password link once to the creating admin (modes PR).
-
 # CURRENT STATE — 2026-10-30 (day) — Meta switch guard; SaaS app = NEW independent app (Owner correction)
 **Owner correction (binding):**
 - The Meta SaaS app is a NEW app, independent of Live and Candidate. Its goal is Meta's official approval for public use.
@@ -2380,7 +2208,6 @@
 - Not VERIFIED until a real round trip from the new Meta app and Meta's approval.
 **In flight:** `fix/meta-switch-guard` (META-APP-SWITCH-GUARD-001). Promote and rollback refuse to strand connections the current Live app issued. Full backend suite: 5742 passed.
 **Next (Owner, 2026-10-30):** an isolated SaaS test workspace inside CampaignsHub. Before Meta's approval, the SaaS app is usable only in designated test workspaces, never in a customer workspace. Then the full journey: OAuth → discovery → binding → sync → campaigns → metrics → reports → reconnect/disconnect.
-
 # CURRENT STATE — 2026-10-30 — META-SAAS-APP-001 at maximum readiness on #871; AUTH-LOGIN-UX-002 queued
 **#871 (`feat/meta-saas-app`, `500345da`), rebased on main `bc422bf9`:**
 - A readiness list on `/admin/settings/integrations/meta-saas` (ready / not_verified / needs_credentials / owner_action), computed from evidence the server holds.
@@ -2412,7 +2239,6 @@
    - no change to auth logic and no break to Google OAuth;
    - then a11y, Playwright, CI, PR, deploy and a Production check.
 4. The remaining non-VERIFIED requirements.
-
 # CURRENT STATE — 2026-10-29 (late night) — #881, #878, #880 deployed; Production proof waits on an Owner sign-in; #871 CI rerun
 **Deployed (serial lander, each health 200):**
 - #881 at `100e45d1` (run 40924194281, bundle `index-Bj_dCVkO.js`). Live-report files are built from the page's builder.
@@ -2427,7 +2253,6 @@ None of #881, #878 or #880 is VERIFIED until those checks are done.
 - backend, frontend, image, chromium and webkit passed.
 - firefox first failed one unrelated spec: `launch.spec.ts:13`, where a rail click stayed on `/app/dashboard`. The diff is backend and docs only. The rerun passed (run 40923447073), so CI is fully green on `8b2ab861`.
 - Status: code IMPLEMENTED_NOT_VERIFIED; real round trip BLOCKED_EXTERNAL_CREDENTIALS; Business Verification and App Review BLOCKED_OPERATIONAL_EVIDENCE. See `docs/META_SAAS_APP_REVIEW.md`.
-
 # CURRENT STATE — 2026-10-29 (night) — #876 deployed; live-file defect found in Production; queue #878 → #881 → #880
 **Deployed:** #876 at `f9737930` (run 40898730692, health 200, bundle `index-Bj_dCVkO.js`). Files follow the link's Results contract. The first WebKit attempt hit the known «WebKit encountered an internal error» crash (999 passed); the rerun passed.
 **Production check of #876: FAILED → #881.**
@@ -2452,7 +2277,6 @@ None of #881, #878 or #880 is VERIFIED until those checks are done.
 1. Re-export the NASEL CSV and compare with its page.
 2. Open `/agency/campaigns` (or `/app/campaigns`) and check the explanatory chips.
 3. Then the next non-VERIFIED requirement.
-
 # CURRENT STATE — 2026-10-29 (late) — Results contract deployed; exports on fix/nasel-exports-contract
 **Deployed:** #875 at `9515c939`:
 - section switches
@@ -2470,7 +2294,6 @@ None of #881, #878 or #880 is VERIFIED until those checks are done.
 - both campaigns already filed in NASEL; the source project reads 0 of these rows
 - rollback via `--revert`
 - AWAITING OWNER APPROVAL. Do not apply.
-
 # CURRENT STATE — 2026-10-29 (evening) — NASEL report controls
 **Deployed:** #874 at `7aaf4535`: content and tables Results come from the resolver, plus landing evidence and docs.
 **Branch fix/nasel-report-controls, the Owner's 10 points** (see owner defects «a new link ignored its own settings»):
@@ -2490,7 +2313,6 @@ None of #881, #878 or #880 is VERIFIED until those checks are done.
 **Next:**
 - Exports (PDF / XLSX / CSV) under the same section and Results rules.
 - Phase 2 link UX program (Owner message 2026-10-29): presets, live preview, steps, campaign filtering, sharing, edit-in-place UI, slug, OG image, analytics, trash, client viewer.
-
 # CURRENT STATE — 2026-10-29 — NASEL Live client reports (supersedes the checkpoints below where they disagree)
 **Deployed:**
 - #872 `89e6ccd0`: in-place KPI, label and campaign-table edit of an existing link.
@@ -2517,7 +2339,6 @@ None of #881, #878 or #880 is VERIFIED until those checks are done.
 - Land the follow-up PR, then re-read Content and Tables on /r/17vj… in the browser.
 - Meta #871 restack.
 - A confirmed-lead intake (lead_id, time, UTM only, no PII) on the Forms hub, when the site can send one.
-
 # CURRENT STATE — 2026-10-28 — NASEL Live client report (supersedes the checkpoints below where they disagree)
 **Release queue (one lander, `ch-scripts/land.sh`):** #867 `a15fdd6f` deployed (run 40742467737, health 200). #868 merged; #869 → #870 follow; Meta SaaS app #871 waits behind them (backup of its superseded-sync guard: `backup/2026-10-28/meta-saas-superseded-sync`, `564a6de1`).
 **#870 carries the Owner's 2026-10-28 NASEL defects:** report objective = KPI template only, objective filtering a separate switch that starts off (NASEL-OBJECTIVE-TEMPLATE-001); chosen KPI order kept and «غير متاح» instead of a dropped card, spend shown when chosen (NASEL-KPI-ORDER-001); client-safe campaign table over every scoped campaign including those awaiting metrics, with reported / zero / no_data / disconnected (NASEL-CAMPAIGN-BREAKDOWN-001); TikTok fractional clip length stored as whole seconds (TIKTOK-CLIP-DURATION-001); Meta instant-form leads synced as `form_leads` (META-FORM-LEADS-001).
@@ -2528,7 +2349,6 @@ None of #881, #878 or #880 is VERIFIED until those checks are done.
 - **Meta:** the lead-form campaign's rows carry `onsite_conversion.lead_grouped` (probe run 40759177466); the connector dropped it → `form_leads` in #870. Synced days start 2026-10-26.
 - **Snapchat:** the provider reports both active campaigns from 2026-10-25; NASEL holds 2026-10-27/28 only (196.42 USD). The missing 192 `daily_metrics` rows (plus 112 entity, 96 creative, 53 creatives, 24 runs) are stored under project 2afc450d, where this account is DESELECTED. A re-sync cannot move them (the upsert never updates `project_id`). `production-scope-cleanup` reassign dry run (run 40762221270) plans exactly those 477 rows → NASEL; **applying it awaits the Owner's explicit approval** (it changes another project's stored history).
 - **TikTok native form leads:** no native-form metric is fetched; the exact TikTok metric name has not been verified from TikTok's own reference → BLOCKED_OPERATIONAL_EVIDENCE (no field is guessed).
-
 # CURRENT STATE — 2026-10-25 (supersedes every checkpoint below where they disagree)
 **Production:** the env-contract blocker is RESOLVED. `Production Ads Env Repair` (#832, run 39975925093; Owner-authorised, add-only, no inputs) added the four key names; `eb9465fb` deployed (run 39975796320) and every release since goes through. Everything merged after #828 — #793, #829, #830, #831, #832, #835 — is on Production. **Still Owner-only:** the three `GOOGLE_ADS_*` VALUES (blank by design → Google Ads = Awaiting Credentials), SMTP password, payment-gateway keys, live conversion-platform credentials, X Ads approval, an authenticated Production session in an authorised test workspace (all Forms Hub / saved-views / launch Production acceptance), Owner authorisation before any real campaign launch or spend.
 **Public site (Owner 2026-10-23):** `/welcome` is retired — permanent 301 to `/` at the edge, no query string (`infrastructure/nginx/frontend.conf`, `absolute_redirect off` after the first release answered `http://host:5173/`). **Production 2026-10-23, #836 `69698c3b` (deploy run 40007529011):** `/welcome`, `/welcome/`, and both with `?utm_source=chatgpt.com…` answer `301` with `Location: /` — no query string — and following it lands on `https://campaignshub.io/` (200). The legal name «شركة حنكة الترويج للخدمات التسويقية شخص واحد» appears ONLY in the homepage footer; `/business-disclosure` names no one. Verified on Production for #835 (`681030c4`): footer present on `/` with and without UTM, Arabic and English, 375px without overflow; absent from /business-disclosure, /privacy, /terms, /services.
