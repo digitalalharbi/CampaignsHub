@@ -1,3 +1,7 @@
+# CURRENT STATE — 2026-12-23 — the website and the store together after a confirm step, on `feat/site-and-store-confirm`
+
+- **Owner 14:48:** one of the website and the store shows in a report by default; he may need both — ask first, then add. **Built:** SITE-AND-STORE-001. IMPLEMENTED_NOT_VERIFIED.
+
 # CURRENT STATE — 2026-12-23 — every Salla order's lines are read once, on `fix/salla-order-lines`
 
 - **Found on Production 12:50 Riyadh (Karam, 1–22 Dec):** no order has a line (best sellers 0, items per order none), so «المنتجات المطلوبة من الإعلانات» was empty. Salla keeps an order's lines behind `orders/items?order_id=`.
