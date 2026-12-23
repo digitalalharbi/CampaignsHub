@@ -26,3 +26,9 @@ e2e/.auth/
 test-results/
 playwright-report/
 node_modules/.vite-print
+
+# Local-only rendering harness and screenshots (never committed).
+/harness/
+/harness.vite.config.ts
+/playwright.local.config.ts
+/shot.local.mjs
