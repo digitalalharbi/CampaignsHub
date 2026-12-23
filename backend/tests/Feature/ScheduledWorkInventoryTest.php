@@ -40,6 +40,8 @@ final class ScheduledWorkInventoryTest extends TestCase
         'agents:expire-proposals',
         // REPORT-LINK-INSTANT-001 — live links clients read are built ahead (does nothing while the live cache is off).
         'reports:warm-live-links',
+        // STORE-WARM-001 — the analytics store windows read in the last three days are kept built ahead.
+        'store:warm-answers',
         // BUDGET-GUARD-001 — a pause is asked for before the approved budget runs out.
         'agents:protect-budgets',
         // CONTINUOUS-015 — a project whose mandate asks for it has its budgets balanced again every N days.

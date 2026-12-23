@@ -1,3 +1,9 @@
+# CURRENT STATE — 2026-12-23 — the store windows people read are kept built ahead, on `perf/store-warm`
+
+- **Owner 23:03 «اكمل دون الرجوع لديك تفويض كامل».** After #1975 a second open of a window is 0.27–0.51 s; the first open of a window nobody read still built for 4–7 s.
+- **Built (STORE-WARM-001):** every store read notes its window (rolling span, month so far or fixed dates); `store:warm-answers` every ten minutes queues builds on the niced `live-refresh` worker for windows read in the last three days whose copy is missing or 15 minutes old. One kept answer serves every reader of a project. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** the four touched suites 14 cases pass; store, commerce, funnel, visibility and live-budget suites 765 with only the PHP 8.4 mail render and bcmath failures this container always has.
+
 # CURRENT STATE — 2026-12-23 — the store tab answers from its kept copy on a second open, on `docs/store-cache-verified`
 
 - **#1975 deployed (run 51424332653).** Karam 6–22 Dec, two reads of one window: trail 3.8 s → 0.27 s, depth 2.1 s → 0.31 s, funnel 0.82 s → 0.34 s, orders 0.96 s → 0.51 s. STORE-RESPONSE-CACHE-001 and ZONE-AS-CITY-001 VERIFIED.
