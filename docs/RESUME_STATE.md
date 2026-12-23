@@ -4,6 +4,11 @@
 - **Still slow, measured:** the Production profiler (run 51374574330) reads the link's build at 14.0 s = 5.4 s of reads (957 statements) + 8.6 s of PHP; one window's orders read five times, a coupon's owner 308 times.
 - **Built (REPORT-ORDERS-ONCE-001):** both answered once per build through `ReportReadMemo`. IMPLEMENTED_NOT_VERIFIED.
 - **The Owner's call, not changed:** `REPORTS_LIVE_CACHE_ENABLED` (a link answers from its last confirmed build) stays off.
+# CURRENT STATE — 2026-12-23 — live links built ahead so a client never waits for a build, on `perf/report-link-instant`
+
+- **Owner 19:11 «التقرير تحميله ثقيلل جداً جداً عالج المشكلة بشكل خارق وجذري».** The Karam link built for 12–14 s on every open after #1966; #1968 (REPORT-ORDERS-ONCE-001) cuts the build, this keeps it off the reader's path.
+- **Built (REPORT-LINK-INSTANT-001):** the questions clients ask are remembered and `reports:warm-live-links` keeps their answers built ahead every five minutes; refreshes on their own worker (`supervisor-live`). IMPLEMENTED_NOT_VERIFIED.
+- **Waiting on the Owner's word:** `production-live-cache.yml` (enable) switches the store on; nothing changes for readers until then.
 
 # CURRENT STATE — 2026-12-23 — the trail answers in 2.6 s, not 30; «الكمية», on `perf/trail-speed`
 

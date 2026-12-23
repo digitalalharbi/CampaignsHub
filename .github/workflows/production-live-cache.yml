@@ -1,0 +1,50 @@
+name: Production Live Link Cache
+
+# REPORT-LINK-INSTANT-001 — switch the live-link answer store on (enable) or off (rollback). One key, two fixed values, in
+# `scripts/set-live-cache.sh`; every other line of the live env file is asserted unchanged. Run only on the Owner's word.
+# Manual only: no push trigger and no schedule.
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: enable or rollback
+        type: choice
+        options: [enable, rollback]
+        default: enable
+
+concurrency:
+  group: production-deploy
+  cancel-in-progress: false
+
+jobs:
+  set:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Set the one key, recreate backend, queue and scheduler, read it back
+        uses: appleboy/ssh-action@v1.2.2
+        env:
+          MODE: ${{ inputs.mode }}
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          port: ${{ secrets.VPS_PORT || 22 }}
+          envs: MODE
+          script: |
+            set -Eeuo pipefail
+            cd /opt/campaignshub
+            git fetch origin main
+            git checkout main
+            git reset --hard origin/main
+            bash scripts/set-live-cache.sh deploy/backend.production.env "$MODE"
+            C="docker compose --env-file deploy/backend.production.env -f deploy/docker-compose.production.yml"
+            export CH_BACKEND_IMAGE="$(docker inspect --format '{{.Config.Image}}' campaignshub-backend)"
+            export CH_FRONTEND_IMAGE="$(docker ps --filter name=frontend --format '{{.Image}}' | head -n1)"
+            case "$CH_BACKEND_IMAGE" in ""|*:local) echo "no prebuilt backend image found: $CH_BACKEND_IMAGE" >&2; exit 1;; esac
+            $C up -d --no-build backend queue scheduler
+            $C exec -T backend php artisan config:clear
+            $C exec -T backend php artisan config:cache
+            $C exec -T backend php artisan horizon:terminate
+            $C exec -T backend php -r 'require "vendor/autoload.php"; $a=require "bootstrap/app.php"; $a->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap(); echo "live_cache=".(config("reports.live_cache.enabled") ? "on" : "off")." warm_after=".config("reports.live_cache.warm_after_seconds")." max_age=".config("reports.live_cache.max_age_seconds").PHP_EOL;'
