@@ -86,7 +86,7 @@
     "backend/app/Domains/Reports/Services/ExportFailureReason.php": "1c46b5a1eeca1baff35ff663af996a4f00090dfaebae1ff502e94829b0a44ca8",
     "backend/app/Domains/Reports/Services/ExportReadinessGate.php": "389561ef3b4f5808c4a2afa9287247e6d3fed3ccb0974ec14190459e947a27cf",
     "backend/app/Domains/Reports/Services/LiveDrilldown.php": "a401b92b513f7451f3f504fa1424d24dd5d4a5b4848039486e5f12793afd54e9",
-    "backend/app/Domains/Reports/Services/LiveReportCache.php": "a308a10399946227f97f0ec2e551c6ddf5a7129bc4718bbf9fb4e8d9f2ac41f8",
+    "backend/app/Domains/Reports/Services/LiveReportCache.php": "6a89dda8168c02fae8ca6d50bc0c65875825dd65bbbbb441c78414dbd7954c5b",
     "backend/app/Domains/Reports/Services/LiveReportService.php": "fb4a552e00f8d1bc3857696c0d5b5d0cb75bf1bfe58b5da3dfd54f7463f24120",
     "backend/app/Domains/Reports/Services/NarrativeConsistencyValidator.php": "04cf9829b50e7b1d8b0918c1713553d764314abfdc1950884faa231e403b146a",
     "backend/app/Domains/Reports/Services/PlatformDrilldownBuilder.php": "ad2298f6da217cbcb864c580ac7e0793654ecdbb38af95f6befcfcd10597351c",

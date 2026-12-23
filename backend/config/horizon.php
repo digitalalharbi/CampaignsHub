@@ -280,10 +280,9 @@ return [
             ],
             'supervisor-sync' => [
                 'connection' => 'redis',
-                // PERF-RECOVERY-001 — `live-refresh` rides the niced sync worker: a refresh of a public
-                // live link yields the CPU to the web tier like a sync does, and is taken BEFORE the next
-                // sync job (it is seconds, a sync is minutes), never beside one.
-                'queue' => ['live-refresh', 'sync'],
+                // REPORT-LINK-INSTANT-001 — `live-refresh` moved to its own worker below: once links are built
+                // ahead every five minutes, refreshes riding this one process would hold the syncs back.
+                'queue' => ['sync'],
                 'balance' => false,
                 'maxProcesses' => 1,
                 'maxTime' => 0,
@@ -292,6 +291,21 @@ return [
                 'tries' => 3,
                 'timeout' => 900,
                 'nice' => 10,
+            ],
+            // REPORT-LINK-INSTANT-001 — live links are built ahead (`reports:warm-live-links`) and refreshed after a stored answer
+            // is served (PERF-RECOVERY-001), on a worker of their own: niced, so the web tier keeps the CPU, and two processes, so
+            // one heavy link does not hold every other link's answer back. Never beside the sync worker's own process.
+            'supervisor-live' => [
+                'connection' => 'redis',
+                'queue' => ['live-refresh'],
+                'balance' => false,
+                'maxProcesses' => 2,
+                'maxTime' => 0,
+                'maxJobs' => 0,
+                'memory' => 384,
+                'tries' => 1,
+                'timeout' => 900,
+                'nice' => 5,
             ],
             // HISTORY-BACKFILL-001 — history is read on its own queue and worker, niced, so it never waits for or delays
             // the periodic sync (`sync`) or anything a person is waiting for.

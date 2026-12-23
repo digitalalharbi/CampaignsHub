@@ -51,6 +51,15 @@ final class LiveReportCache
     /** The query keys a client page sends. Anything else is answered fresh and never stored. */
     private const CACHEABLE_QUERY = ['from', 'to', 'providers', 'campaigns'];
 
+    /** REPORT-LINK-INSTANT-001 — the questions remembered per link, the links remembered, and for how many days. */
+    private const ASKED_PER_LINK = 4;
+
+    private const ASKED_LINKS = 200;
+
+    private const ASKED_DAYS = 3;
+
+    private const ASKED_SHARES = 'live-report:asked-shares';
+
     /** Columns that move on every view and say nothing about what the link shows. */
     private const SHARE_VOLATILE = ['view_count', 'last_viewed_at', 'updated_at'];
 
@@ -81,6 +90,7 @@ final class LiveReportCache
 
         $key = $this->key($share, $report, $canonical, $currency);
         $now = Carbon::now();
+        $this->noteAsked($share, $canonical, $currency, $now);
 
         $entry = $this->read($key);
         if ($entry !== null && $this->age($entry, $now) <= $this->maxAge()) {
@@ -150,6 +160,60 @@ final class LiveReportCache
      * @param  array<string, mixed>  $canonical
      * @return string what happened: stored, dropped, superseded, failed, not_stored
      */
+    /**
+     * REPORT-LINK-INSTANT-001 (Owner 2026-12-23, «التقرير تحميله ثقيل جداً جداً عالج المشكلة بشكل خارق وجذري») — which question a client
+     * page asked of this link, so {@see LiveReportWarmer} can keep its answer built before the next reader opens it. Only the canonical
+     * query (period and filters), the currency, the language and the UTC day it was asked on are kept; nothing about the reader.
+     *
+     * @param  array<string, mixed>  $canonical
+     */
+    private function noteAsked(ReportShare $share, array $canonical, string $currency, Carbon $now): void
+    {
+        $shareId = (string) $share->getKey();
+        $locale = app()->getLocale();
+        $id = hash('sha256', serialize([$canonical, $currency, $locale]));
+        $ttl = self::ASKED_DAYS * 86_400;
+
+        $asked = array_filter((array) Cache::get(self::askedKey($shareId), []), static fn (mixed $e): bool => is_array($e) && is_int($e['at'] ?? null));
+        $asked[$id] = ['query' => $canonical, 'currency' => $currency, 'locale' => $locale, 'asked_on' => $now->copy()->utc()->toDateString(), 'at' => $now->getTimestamp()];
+        uasort($asked, static fn (array $a, array $b): int => $b['at'] <=> $a['at']);
+        Cache::put(self::askedKey($shareId), array_slice($asked, 0, self::ASKED_PER_LINK, true), $ttl);
+
+        $since = $now->getTimestamp() - $ttl;
+        $shares = array_filter((array) Cache::get(self::ASKED_SHARES, []), static fn (mixed $at): bool => is_int($at) && $at > $since);
+        $shares[$shareId] = $now->getTimestamp();
+        arsort($shares);
+        Cache::put(self::ASKED_SHARES, array_slice($shares, 0, self::ASKED_LINKS, true), $ttl);
+    }
+
+    /** @return array<string, int> share id => when a client page last asked it something (unix time), most recent first */
+    public function askedShares(): array
+    {
+        return array_filter((array) Cache::get(self::ASKED_SHARES, []), static fn (mixed $at): bool => is_int($at));
+    }
+
+    /** @return list<array{query: array<string, mixed>, currency: string, locale: string, asked_on: string, at: int}> */
+    public function askedQueries(string $shareId): array
+    {
+        return array_values(array_filter(
+            (array) Cache::get(self::askedKey($shareId), []),
+            static fn (mixed $e): bool => is_array($e) && is_array($e['query'] ?? null) && is_string($e['currency'] ?? null) && is_string($e['locale'] ?? null) && is_string($e['asked_on'] ?? null) && is_int($e['at'] ?? null),
+        ));
+    }
+
+    /** Seconds since the stored build behind `$key` ran, or null when nothing servable is stored. */
+    public function storedAge(string $key): ?int
+    {
+        $entry = $this->read($key);
+
+        return $entry === null ? null : $this->age($entry, Carbon::now());
+    }
+
+    private static function askedKey(string $shareId): string
+    {
+        return 'live-report:asked:'.$shareId;
+    }
+
     public function refreshNow(string $shareId, array $canonical, string $currency, string $key, string $locale): string
     {
         $share = ReportShare::withoutGlobalScopes()->find($shareId);
