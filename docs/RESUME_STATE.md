@@ -1,6 +1,6 @@
 # CURRENT STATE — 2026-12-23 — the store's sources board answers for long windows; no ROAS from matched revenue, on `fix/store-trail-lean`
 
-- **#1945 (512M) and #1946 (FULL-REACH-LINK-002) merged and deployed.** Read 09:40 Riyadh in the Owner's browser: 1–22 Dec trail 200 (5,651 orders, 15.5 s) and the board drawn; 25 Oct–22 Dec depth 200 (16,479 orders).
+- **#1945 (512M) and #1946 (FULL-REACH-LINK-002) merged and deployed.** Read in the Owner's browser: 25 Oct–22 Dec trail 200 (16,311 live orders, 30 s); /r/Vyq7…?view=store draws «من وين جت الطلبات» at 1470 and 390 px (FULL-REACH-LINK-002 VERIFIED).
 - **Owner 09:32:** «من وين جت الطلبات» gone in analytics and reports. **Built (STORE-TRAIL-LEAN-001):** the trail and the three-sources reading fold the orders a chunk at a time; 16,000 orders 249 → 61.5 MB here. IMPLEMENTED_NOT_VERIFIED.
 - **Owner 09:53:** remove the store strip's ROAS from matched revenue and the customer value. **Built (STORE-NO-CLAIMED-ROAS-001):** ROAS, customer value and CLV / CAC removed from the shared board. IMPLEMENTED_NOT_VERIFIED.
 - **Local evidence:** `ProjectOrdersChunkedTest` 2, related backend suites 309, vitest analytics + reports 1,915, `tsc -b`, pint.
