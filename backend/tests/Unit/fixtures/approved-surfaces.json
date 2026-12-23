@@ -185,7 +185,7 @@
     "backend/resources/views/reports/share-preview.blade.php": "3d14d6dadba871d731efed33f124296755c04632ec27e40bcc78da4382aa0532",
     "backend/resources/views/reports/statement.blade.php": "b5d070ac397677b97746595415d3a2b6c2ebfe5c794028e6468858c1c7b60fa9",
     "frontend/src/features/reports/FormatComparisonInteractive.tsx": "83a214047d939de720709adc208a507391494c537a6fd99c0bd9ced0e6306c54",
-    "frontend/src/features/reports/InteractiveReport.tsx": "4329bce74280a92de037a50062da751613130e2130de0b63b32f886f3782df27",
+    "frontend/src/features/reports/InteractiveReport.tsx": "2402d3fc4a18d3cf1bbc1a74d3046df9d4c947ff40a8ff269c729a0941c79de6",
     "frontend/src/features/reports/LiveSharedReport.tsx": "23b53023c6a3595987b5e5c94b6ef644c4d1cf357c16d16f7ef924ccca55b1dd",
     "frontend/src/features/reports/PrintDocument.tsx": "cf22e611c207d8afbfd3b9dabe05857a43c9e56f1b9f81c27410e08b2979cf76",
     "frontend/src/features/reports/PrintPlatformDrilldowns.tsx": "e30285ecd1a07b4489cb623c4e9e891311884e8d6ed500b083594bd2ea343e65",
