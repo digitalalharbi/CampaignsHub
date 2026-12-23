@@ -10,6 +10,7 @@ use App\Domains\Commerce\Models\CommerceOrder;
 use App\Domains\Influencers\Models\InfluencerCollaboration;
 use App\Domains\Influencers\Models\InfluencerTrackingAsset;
 use App\Domains\Projects\Models\Project;
+use App\Domains\Reports\Support\ReportReadMemo;
 use App\Support\AdPlatforms;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -192,7 +193,20 @@ final class OrderAttributionResolver
         return $this->couponAssetRead($order, $code);
     }
 
+    /**
+     * REPORT-ORDERS-ONCE-001 — inside a report build every service that attributes an order asks this once per code, not once
+     * per service: the Karam Alnakhil link read 308 codes, and the project row beside each, from services that hold no
+     * {@see remember()} of their own. Outside a build ReportReadMemo runs the read as before.
+     */
     private function couponAssetRead(CommerceOrder $order, string $code): ?InfluencerTrackingAsset
+    {
+        return ReportReadMemo::remember(
+            'coupon-asset|'.$order->tenant_id.'|'.$order->project_id.'|'.mb_strtolower($code),
+            fn (): ?InfluencerTrackingAsset => $this->couponAssetLookup($order, $code),
+        );
+    }
+
+    private function couponAssetLookup(CommerceOrder $order, string $code): ?InfluencerTrackingAsset
     {
 
         $project = Project::withoutGlobalScopes()->whereKey($order->project_id)->first(['id', 'tenant_id', 'client_workspace_id']);
