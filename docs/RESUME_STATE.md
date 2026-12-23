@@ -1,3 +1,7 @@
+# CURRENT STATE — 2026-12-23 — a city's sales reach the report as on the analytics tab, on `fix/report-city-money`
+
+- **Found 14:10 on the Karam link:** the report's cities card read «—» for every city's sales; the server's allow-list dropped them. **Built:** REPORT-CITY-MONEY-001. IMPLEMENTED_NOT_VERIFIED.
+
 # CURRENT STATE — 2026-12-23 — the website and the store together after a confirm step, on `feat/site-and-store-confirm`
 
 - **Owner 14:48:** one of the website and the store shows in a report by default; he may need both — ask first, then add. **Built:** SITE-AND-STORE-001. IMPLEMENTED_NOT_VERIFIED.
