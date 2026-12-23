@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Unit;
 
+use App\Domains\Commerce\Services\StoreOrderTrail;
 use App\Domains\Reports\Measurement\StoreIntelligenceSections;
 use App\Domains\Reports\Sections\ReportSectionRegistry;
 use App\Domains\Reports\Sections\ReportViews;
@@ -62,7 +63,7 @@ final class StoreTrailPartsTest extends TestCase
     {
         $registry = app(ReportSectionRegistry::class);
 
-        foreach (StoreIntelligenceSections::TRAIL_PARTS as $key) {
+        foreach (['store_trail_platforms', 'store_trail_versus'] as $key) {
             $section = $registry->get($key);
             $this->assertNotNull($section, $key);
             $this->assertSame('store', $section->view);
@@ -72,5 +73,54 @@ final class StoreTrailPartsTest extends TestCase
             $this->assertContains($key, StoreIntelligenceSections::KEYS);
             $this->assertContains($key, ReportViews::DRAWS['store']);
         }
+    }
+
+    /**
+     * STORE-ADS-TOTALS-001 (Owner 2026-12-23 10:15) — every ad platform's count added up against the store is a part of its own, ON on a
+     * client's report (it names no platform's figure), and it stays when the two platform parts are hidden.
+     */
+    public function test_the_ads_totals_are_their_own_part_on_by_default_and_carry_no_platforms_figure(): void
+    {
+        $section = app(ReportSectionRegistry::class)->get('store_trail_totals');
+        $this->assertNotNull($section);
+        $this->assertTrue($section->defaultFor('client'));
+        $this->assertSame(['store_trail_totals'], $section->payloadKeys);
+        $this->assertContains('store_trail_totals', StoreIntelligenceSections::TRAIL_PARTS);
+        $this->assertContains('store_trail_totals', ReportViews::DRAWS['store']);
+
+        // A trail saved before the totals existed gets them from its own parts.
+        $out = StoreIntelligenceSections::splitTrail(['store_trail' => $this->trail()]);
+        $totals = $out['store_trail_totals'];
+        $this->assertSame(['snapchat', 'meta'], $totals['platforms']);
+        // Snapchat counts 80 against 45 in the store: 45 confirmed, the 35 beyond within the 40 unlinked orders → indirect. Meta counts
+        // nothing of its own here, so its 15 in the store are confirmed as the store holds them.
+        $this->assertSame(80.0, $totals['claimed']);
+        $this->assertSame(60, $totals['store']);
+        $this->assertSame(60.0, $totals['confirmed']);
+        $this->assertSame(35.0, $totals['indirect']);
+        $this->assertSame(0.0, $totals['unconfirmed']);
+        $this->assertSame(0.0, $totals['more']);
+        $this->assertArrayNotHasKey('ads', $out['store_trail']);
+        foreach (['orders', 'revenue', 'campaigns'] as $leak) {
+            $this->assertArrayNotHasKey($leak, $totals);
+        }
+        $this->assertSame($out, StoreIntelligenceSections::splitTrail($out));
+    }
+
+    /** The trail's own totals are used as built, and the store's excess claims beyond its unlinked orders are unconfirmed, shared out. */
+    public function test_claims_beyond_every_unlinked_order_are_unconfirmed_and_the_store_confirming_more_is_said(): void
+    {
+        $totals = StoreOrderTrail::adsAgainstStore(
+            [['platform' => 'snapchat', 'orders' => 10], ['platform' => 'google', 'orders' => 30]],
+            [['platform' => 'snapchat', 'claimed' => 50], ['platform' => 'google', 'claimed' => 20], ['platform' => 'tiktok', 'claimed' => 30]],
+            20,
+        );
+        // Excess: snapchat 40, tiktok 30 (google counts 10 fewer than the store holds); 70 against 20 unlinked → 20 × 40/70 ≈ 11, 20 × 30/70 ≈ 9.
+        $this->assertSame(100.0, $totals['claimed']);
+        $this->assertSame(30.0, $totals['confirmed']);
+        $this->assertSame(20.0, $totals['indirect']);
+        $this->assertSame(50.0, $totals['unconfirmed']);
+        $this->assertSame(10.0, $totals['more']);
+        $this->assertSame(['snapchat', 'tiktok', 'google'], $totals['platforms']);
     }
 }

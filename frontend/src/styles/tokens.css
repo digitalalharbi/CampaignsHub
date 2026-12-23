@@ -194,6 +194,9 @@
   --platform-linkedin: #4f46e5;
   /* ChatGPT Ads — OpenAI's mark is near-black, so the dark theme swaps it below (PLATFORM-ORDER-001). */
   --platform-openai: #0d9488;
+  /* STORE-MARKS-001 — the two stores' own tones, from their logos: Salla's teal, Zid's violet. */
+  --store-salla: #004956;
+  --store-zid: #7733df;
 
   /* NO-SHADOW-001 — Owner 2026-12-01: no shadow anywhere in the product, screen or PDF. Depth is a border, never a shadow. */
   --shadow-small: none;
@@ -308,6 +311,9 @@
   --platform-openai: #2dd4bf;
   --platform-google: #f28b82;
   --platform-linkedin: #818cf8;
+  /* STORE-MARKS-001 — Salla's teal is near-black on this ground: its mint, the light form Salla itself uses. Zid lifted a step. */
+  --store-salla: #76e5cf;
+  --store-zid: #a78bfa;
 
   /* NO-SHADOW-001 — Owner 2026-12-01: no shadow anywhere in the product, screen or PDF. Depth is a border, never a shadow. */
   --shadow-small: none;
