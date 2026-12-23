@@ -2,6 +2,7 @@
 
 - **Owner 11:39:** every analytics detail in the reports too — coupon sales, the best days, the store's customers — more creatively. **12:10:** a Salla store wears Salla's mark, a Zid store Zid's.
 - **Built:** STORE-COUPONS-BOARD-001, STORE-WHEN-BUY-001, STORE-CUSTOMERS-CREATIVE-001 (one board, drawn in analytics and in link and saved reports; no coupon code in a report) and STORE-MARK-FOLLOWS-STORE-001 (the linked stores' platforms reach every store mark). IMPLEMENTED_NOT_VERIFIED.
+- **Owner 12:36 (numbers never reversed):** STORE-NUMBERS-DIRECTION-001 — only the figure is isolated left to right, the Arabic words keep the page's direction; a guard test fails on any Arabic word inside `<Num>` in the store category.
 - **Approved report file touched:** `LiveSections.tsx` (the journey funnel gets the store's mark); its fingerprint re-recorded. No figure changes.
 
 # CURRENT STATE — 2026-12-23 — platform details folded under the board, products from ads, parallel source rows, on `feat/store-platform-details`
