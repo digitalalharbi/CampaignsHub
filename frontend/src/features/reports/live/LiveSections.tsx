@@ -2,14 +2,14 @@ import { Suspense, useMemo } from 'react'
 import { funnelTrendInput } from '@/features/reportLogic/funnel'
 import { FunnelBoard } from '@/features/analytics/FunnelBoard'
 import { lazyWithReload } from '@/lib/chunkReload'
-import { AlertTriangle, Clock, Globe } from 'lucide-react'
+import { AlertTriangle, Clock } from 'lucide-react'
 import { providerLabel } from '@/features/campaigns/labels'
-import { ProviderMark, ProviderName } from '@/components/ProviderMark'
+import { ProviderName } from '@/components/ProviderMark'
 import { canonicalPlatform, isAdPlatform } from '@/lib/platforms'
 import { ChartCard, hasFunnel, MetricLineChart, PlatformDonutChart } from '@/features/analytics/charts'
 import { moneyState, rankableMoney, type MoneyTotals } from '@/lib/money/contract'
 import { Num } from '@/components/ui/Num'
-import { num, ratio } from '@/features/analytics/format'
+import { ratio } from '@/features/analytics/format'
 import type { LivePayload } from '../api'
 import { spendHiddenByLink, type useLiveMetricReader } from './liveMetrics'
 import { sectionShown } from '../reportSections'
@@ -394,18 +394,6 @@ export function SiteMeasurementSection({ payload, ar }: { payload: LivePayload; 
   )
 }
 
-/** A reporting clock said as its city — «بتوقيت الرياض» — with the zone itself kept in the chip's title. */
-const ZONE_CITY: Record<string, { ar: string; en: string }> = {
-  'Asia/Riyadh': { ar: 'الرياض', en: 'Riyadh' }, 'Asia/Dubai': { ar: 'دبي', en: 'Dubai' }, 'Asia/Kuwait': { ar: 'الكويت', en: 'Kuwait' },
-  'Asia/Qatar': { ar: 'الدوحة', en: 'Doha' }, 'Asia/Bahrain': { ar: 'المنامة', en: 'Manama' }, 'Asia/Muscat': { ar: 'مسقط', en: 'Muscat' },
-  'Africa/Cairo': { ar: 'القاهرة', en: 'Cairo' }, 'Asia/Amman': { ar: 'عمّان', en: 'Amman' }, UTC: { ar: 'UTC', en: 'UTC' },
-}
-function zoneWords(zone: string, ar: boolean): string {
-  const city = ZONE_CITY[zone]?.[ar ? 'ar' : 'en'] ?? zone.split('/').pop()?.replace(/_/g, ' ') ?? zone
-
-  return ar ? `بتوقيت ${city}` : `${city} time`
-}
-
 export function StoreFunnelSection({ payload, ar }: { payload: LivePayload; ar: boolean }) {
   return (
     <>
@@ -425,11 +413,12 @@ export function StoreFunnelSection({ payload, ar }: { payload: LivePayload; ar: 
                 roas={payload.store_funnel.derived.roas}
                 platforms={(payload.platforms ?? []).map((p) => String(p.provider)).filter((p, i, a) => a.indexOf(p) === i)}
                 stores={payload.store_funnel.coverage.store_providers ?? []}
+                facts={{ orders: payload.store_funnel.coverage.orders_in_window, stores: payload.store_funnel.coverage.stores, providers: payload.store_funnel.coverage.store_providers ?? [], syncedAt: payload.store_funnel.coverage.store_last_synced_at, timezone: payload.store_funnel.coverage.reporting_timezone ?? null }}
               />
               </Suspense>
             </div>
-            {/* Facts about the period, as marks: a withheld-money count, the assumed clock, the clock and the order count. Each keeps its full sentence as a tooltip, never as a line of text. */}
-            <div className="mt-3 flex flex-wrap items-center gap-2">
+            {/* Warnings about the period, as marks with their sentence in the tooltip; the orders and the clock close the funnel above (JOURNEY-FOOTER-001). */}
+            <div className="mt-3 flex flex-wrap items-center gap-2 empty:hidden">
               {payload.store_funnel.coverage.orders_with_money_withheld > 0 && (
                 <span data-testid="shared-money-withheld" title={ar
                   ? `${payload.store_funnel.coverage.orders_with_money_withheld} طلبًا بعملة (${payload.store_funnel.coverage.money_withheld_currencies.join('، ')}) لا يوجد لها سعر صرف مؤرّخ، فلم تُحتسب ضمن الإيرادات.`
@@ -446,17 +435,6 @@ export function StoreFunnelSection({ payload, ar }: { payload: LivePayload; ar: 
                   className="inline-flex items-center gap-1.5 rounded-full border border-warning/40 bg-warning/10 px-2.5 py-1 text-xs font-semibold text-warning">
                   <Clock size={12} aria-hidden />
                   <Num className="tnum">{payload.store_funnel.coverage.orders_with_assumed_timezone} · UTC</Num>
-                </span>
-              )}
-              {/* JOURNEY-FOOTER-001 (Owner 2026-12-23 21:15): the store's own mark and its orders in words, as the analytics footer says
-                  them; the clock as a city, never a raw «Asia/Riyadh» beside a bare count. */}
-              <span data-testid="shared-store-orders" title={ar ? 'الطلبات في الفترة' : 'Orders in the period'} className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface-secondary px-2.5 py-1 text-xs font-semibold text-text-secondary">
-                {(payload.store_funnel.coverage.store_providers ?? []).map((p) => <ProviderMark key={p} provider={p} size={14} bare />)}
-                <Num className="tnum">{ar ? `${num(payload.store_funnel.coverage.orders_in_window)} طلبًا` : `${num(payload.store_funnel.coverage.orders_in_window)} orders`}</Num>
-              </span>
-              {payload.store_funnel.coverage.reporting_timezone && (
-                <span data-testid="shared-reporting-timezone" title={payload.store_funnel.coverage.reporting_timezone} className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface-secondary px-2.5 py-1 text-xs font-semibold text-text-secondary">
-                  <Globe size={12} aria-hidden />{zoneWords(payload.store_funnel.coverage.reporting_timezone, ar)}
                 </span>
               )}
             </div>

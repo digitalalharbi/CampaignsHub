@@ -1,4 +1,5 @@
-import { Eye, Info, Lock, MousePointerClick, Store, TrendingDown, Waypoints } from 'lucide-react'
+import { Eye, Globe, Info, Lock, MousePointerClick, RefreshCw, Store, TrendingDown, Waypoints } from 'lucide-react'
+import { StoreIcon, onlyStore } from '@/components/brand/StoreMark'
 import { ProviderMark } from '@/components/ProviderMark'
 import { FitCompactProvider } from '@/components/fit/AgencyFit'
 import { StatCard } from '@/components/ui/StatCard'
@@ -101,7 +102,94 @@ function reading(list: Row[]): { overall: { from: Row; to: Row; rate: number } |
 
 const CHIP = 'inline-flex min-w-0 items-center gap-1.5 rounded-full border border-border bg-surface-secondary px-2.5 py-1 text-xs font-semibold text-text-secondary'
 
-export function JourneyFunnel({ stages, revenue, currency, aov, roas, ar, platforms = [], stores = [] }: {
+/** A reporting clock said as its city — «بتوقيت الرياض» — never a raw «Asia/Riyadh». */
+const ZONE_CITY: Record<string, { ar: string; en: string }> = {
+  'Asia/Riyadh': { ar: 'الرياض', en: 'Riyadh' }, 'Asia/Dubai': { ar: 'دبي', en: 'Dubai' }, 'Asia/Kuwait': { ar: 'الكويت', en: 'Kuwait' },
+  'Asia/Qatar': { ar: 'الدوحة', en: 'Doha' }, 'Asia/Bahrain': { ar: 'المنامة', en: 'Manama' }, 'Asia/Muscat': { ar: 'مسقط', en: 'Muscat' },
+  'Africa/Cairo': { ar: 'القاهرة', en: 'Cairo' }, 'Asia/Amman': { ar: 'عمّان', en: 'Amman' }, UTC: { ar: 'UTC', en: 'UTC' },
+}
+export function zoneWords(zone: string, ar: boolean): string {
+  const city = ZONE_CITY[zone]?.[ar ? 'ar' : 'en'] ?? zone.split('/').pop()?.replace(/_/g, ' ') ?? zone
+
+  return ar ? `بتوقيت ${city}` : `${city} time`
+}
+
+/** The period's store facts the funnel closes on — the same on the analytics tab and on every report link. */
+export interface JourneyFacts {
+  /** Every order the store recorded in the period, cancelled ones included. */
+  orders: number
+  stores?: number
+  providers?: string[]
+  syncedAt?: string | null
+  timezone?: string | null
+}
+
+/*
+ * JOURNEY-FOOTER-001 (Owner 2026-12-23 21:15–21:27, «تذليل القمع احتاجه ابداعي واحتاج تعبئة التذليل الفارغ … وعدل بشكل متوازي في
+ * التحليلات والتقارير»). The funnel ended in a lone chip («· 5690 Asia/Riyadh») on the link and a centred line on the analytics tab,
+ * with the row empty around it. It closes now on one band, drawn by this shared component on both: the period's orders with the
+ * store's own mark, the clock, and the orders' make-up — paid, awaiting payment, cancelled — as one full-width bar and three even
+ * tiles. Every figure is the store's own (the stages above and the coverage count); nothing is recomputed from the platforms.
+ */
+function JourneyFooter({ facts, rows, ar }: { facts: JourneyFacts; rows: Row[]; ar: boolean }) {
+  const live = rows.find((r) => r.stage.key === 'orders')?.stage.value ?? null
+  const paid = rows.find((r) => r.stage.key === 'purchases')?.stage.value ?? null
+  const whole = Math.max(facts.orders, live ?? 0)
+  const cancelled = live !== null ? Math.max(0, whole - live) : null
+  const pending = live !== null && paid !== null ? Math.max(0, live - paid) : null
+  const parts = [
+    { key: 'paid', label: ar ? 'مدفوعة' : 'Paid', value: paid, bar: 'bg-brand-600', dot: 'bg-brand-600' },
+    { key: 'pending', label: ar ? 'بانتظار الدفع' : 'Awaiting payment', value: pending, bar: 'bg-warning', dot: 'bg-warning' },
+    { key: 'cancelled', label: ar ? 'ملغاة' : 'Cancelled', value: cancelled, bar: 'bg-danger', dot: 'bg-danger' },
+  ].filter((p): p is typeof p & { value: number } => p.value !== null)
+  const share = (v: number) => (whole > 0 ? v / whole : 0)
+  const when = facts.syncedAt ? new Date(facts.syncedAt).toLocaleString(ar ? 'ar-u-nu-latn' : 'en-GB', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : null
+  const stores = facts.providers ?? []
+
+  return (
+    <div data-testid="journey-footer" className="space-y-3 rounded-2xl border border-border bg-surface-secondary/40 p-3 sm:p-4">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <span className="inline-flex min-w-0 items-center gap-2.5">
+          <span className="inline-grid size-9 shrink-0 place-items-center rounded-xl border border-border bg-surface">
+            <StoreIcon stores={stores} size={18} className={onlyStore(stores) ? '' : 'text-brand-600'} />
+          </span>
+          <span className="flex min-w-0 flex-col leading-tight">
+            <span className="text-xs text-text-muted">{ar ? 'طلبات الفترة في المتجر' : 'Store orders in the period'}</span>
+            <Num data-testid="journey-footer-orders" className="tnum text-lg font-extrabold text-text-primary">{ar ? `${num(facts.orders)} طلبًا` : `${num(facts.orders)} orders`}</Num>
+          </span>
+        </span>
+        {(when || facts.timezone) && (
+          <span className="inline-flex flex-wrap items-center gap-1.5 text-xs text-text-secondary">
+            {when && <span data-testid="journey-footer-synced" className="inline-flex items-center gap-1 rounded-full border border-border bg-surface px-2.5 py-1"><RefreshCw size={12} aria-hidden className="text-text-muted" /><Num className="tnum">{when}</Num></span>}
+            {facts.timezone && <span data-testid="journey-footer-zone" title={facts.timezone} className="inline-flex items-center gap-1 rounded-full border border-border bg-surface px-2.5 py-1"><Globe size={12} aria-hidden className="text-text-muted" />{zoneWords(facts.timezone, ar)}</span>}
+          </span>
+        )}
+      </div>
+      {parts.length > 0 && whole > 0 && (
+        <>
+          <div data-testid="journey-footer-bar" role="img" aria-label={parts.map((p) => `${p.label} ${num(p.value)}`).join(' · ')} className="flex h-3 w-full overflow-hidden rounded-full bg-surface">
+            {parts.map((p) => p.value > 0 && <span key={p.key} className={`h-full ${p.bar} first:rounded-s-full last:rounded-e-full`} style={{ width: `${Math.max(share(p.value) * 100, 1.5)}%` }} />)}
+          </div>
+          <div className={`grid gap-2 ${parts.length === 3 ? 'grid-cols-3' : parts.length === 2 ? 'grid-cols-2' : 'grid-cols-1'}`}>
+            {parts.map((p) => (
+              <div key={p.key} data-testid={`journey-footer-${p.key}`} className="flex min-w-0 flex-col gap-0.5 rounded-xl border border-border bg-surface px-2.5 py-2 sm:px-3">
+                <span className="inline-flex min-w-0 items-center gap-1.5 text-[11px] font-semibold text-text-secondary sm:text-xs"><span aria-hidden className={`size-2 shrink-0 rounded-full ${p.dot}`} /><span className="truncate">{p.label}</span></span>
+                <span className="flex min-w-0 flex-wrap items-baseline gap-x-1.5">
+                  <Num className="tnum text-sm font-extrabold text-text-primary sm:text-base">{num(p.value)}</Num>
+                  <Num className="tnum text-[11px] text-text-muted">{percent(share(p.value), share(p.value) < 0.1 && share(p.value) > 0 ? 1 : 0)}</Num>
+                </span>
+              </div>
+            ))}
+          </div>
+        </>
+      )}
+    </div>
+  )
+}
+
+export function JourneyFunnel({ stages, revenue, currency, aov, roas, ar, platforms = [], stores = [], facts = null }: {
+  /** The period's store facts the funnel closes on (JOURNEY-FOOTER-001); both the analytics tab and the report pass them. */
+  facts?: JourneyFacts | null
   platforms?: string[]
   stores?: string[]
   stages: JourneyStage[]
@@ -139,7 +227,7 @@ export function JourneyFunnel({ stages, revenue, currency, aov, roas, ar, platfo
                 {seg.id === 'platform' && head && (
                   <>
                     <span data-testid="journey-head-impressions" className={CHIP}><Eye size={12} aria-hidden />{ar ? 'الظهور' : 'Impressions'} <Num className="tnum text-text-primary">{read(head.impressions)}</Num></span>
-                    {head.ctr !== null && <span data-testid="journey-head-ctr" className={CHIP}><MousePointerClick size={12} aria-hidden />{ar ? 'نسبة النقر' : 'Click-through rate'} <Num className="tnum text-text-primary">{pct(head.ctr)}</Num></span>}
+                    {head.ctr !== null && <span data-testid="journey-head-ctr" className={CHIP}><MousePointerClick size={12} aria-hidden />{ar ? 'معدل النقر' : 'Click-through rate'} <Num className="tnum text-text-primary">{pct(head.ctr)}</Num></span>}
                   </>
                 )}
                 {overall && (
@@ -203,6 +291,7 @@ export function JourneyFunnel({ stages, revenue, currency, aov, roas, ar, platfo
           </div>
         </FitCompactProvider>
       )}
+      {facts && <JourneyFooter facts={facts} rows={rows} ar={ar} />}
     </div>
   )
 }

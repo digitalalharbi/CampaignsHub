@@ -87,7 +87,7 @@ describe('StoreFunnelTab', () => {
     renderWithProviders(<StoreFunnelTab projectId="p1" range={RANGE} />, { locale: 'ar' })
 
     // STORE-BOARD-001 — the text blocks under the board are gone; the store and its last sync sit small in one strip.
-    expect(await screen.findByTestId('store-status-strip')).toBeInTheDocument()
+    expect(await screen.findByTestId('journey-footer')).toBeInTheDocument()
     expect(screen.queryByTestId('store-technical-details')).toBeNull()
     expect(screen.queryByTestId('funnel-stages')).toBeNull()
     expect(screen.queryByTestId('funnel-no-store')).toBeNull()

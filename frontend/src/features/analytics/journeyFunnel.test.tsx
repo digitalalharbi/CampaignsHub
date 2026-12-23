@@ -57,4 +57,17 @@ describe('JourneyFunnel', () => {
     expect(screen.queryByTestId('journey-rate-orders')).toBeNull()
     expect(screen.getByTestId('journey-rate-purchases')).toHaveTextContent('98%')
   })
+
+  it('closes on one footer band: the period orders with the store mark, the clock as a city, and the orders make-up', () => {
+    const journey = [st('orders', 5_650, 'stores'), st('purchases', 5_514, 'stores')]
+    render(<JourneyFunnel ar stages={journey} revenue={402_000} currency="USD" facts={{ orders: 5_690, stores: 1, providers: ['salla'], syncedAt: '2026-12-23T17:23:00Z', timezone: 'Asia/Riyadh' }} />)
+    expect(screen.getByTestId('journey-footer-orders')).toHaveTextContent('5,690 طلبًا')
+    expect(screen.getByTestId('journey-footer-zone')).toHaveTextContent('بتوقيت الرياض')
+    expect(screen.getByTestId('journey-footer-zone')).not.toHaveTextContent('Asia/Riyadh')
+    expect(screen.getByTestId('journey-footer-paid')).toHaveTextContent('5,514')
+    expect(screen.getByTestId('journey-footer-pending')).toHaveTextContent('136')
+    expect(screen.getByTestId('journey-footer-cancelled')).toHaveTextContent('40')
+    expect(screen.getByTestId('journey-footer-cancelled')).toHaveTextContent('0.7%')
+    expect(screen.getByTestId('journey-footer-bar').children).toHaveLength(3)
+  })
 })
