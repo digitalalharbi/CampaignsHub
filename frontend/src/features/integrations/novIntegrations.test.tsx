@@ -48,7 +48,7 @@ const conn = (over: Partial<HubConnection> = {}): HubConnection => ({
   discovery_blocked_reason: null, token_expires_at: null, statuses: healthy(), status_profile: null, ...over,
 })
 const SNAP = { key: 'snapchat', label: 'Snapchat Ads', label_ar: 'سناب شات', kind: 'advertising', has_parent: true, auth: 'oauth' } as const
-const row = (over: Partial<ClientIntegrationRow> = {}): ClientIntegrationRow => ({ client_id: 'k1', client_name: 'Alpha', projects: 1, sources: 1, platforms: ['meta'], needs_action: false, issues: [], last_success_at: null, ...over })
+const row = (over: Partial<ClientIntegrationRow> = {}): ClientIntegrationRow => ({ client_id: 'k1', client_name: 'Alpha', project_id: null, project_name: null, sources: 1, platforms: ['meta'], needs_action: false, issues: [], last_success_at: null, ...over })
 
 beforeEach(() => {
   useProject.setState({ currentProjectId: 'p-1' })
@@ -162,13 +162,12 @@ describe('changing the client in the side menu', () => {
     )
 
     fireEvent.click(await screen.findByTestId('agency-scope-client'))
-    fireEvent.click(await screen.findByTestId('agency-scope-client-client-k2'))
+    fireEvent.click(await screen.findByTestId('agency-scope-client-project-p-2'))
 
     await waitFor(() => expect(useAgencyClient.getState().currentClientId).toBe('k2'))
     expect(screen.getByTestId('where')).toHaveTextContent('/agency/integrations')
     expect(screen.queryByTestId('elsewhere')).toBeNull()
-    // CONS-CLIENT-PROJECT — a client with several projects now opens in its most recently active one (picker kept),
-    // where it used to open on the chooser. Still on the same page.
+    // PROJECT-IS-THE-UNIT-001 — the project itself is picked, with its client. Still on the same page.
     await waitFor(() => expect(useProject.getState().currentProjectId).toBe('p-2'))
     expect(screen.getByTestId('where')).toHaveTextContent('/agency/integrations')
   })

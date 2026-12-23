@@ -84,6 +84,13 @@ export function campaigns(n: number, locale: Locale): string {
     : countedEn(n, 'campaign', 'campaigns')
 }
 
+/** «3 مشاريع» · «1 project» */
+export function projects(n: number, locale: Locale): string {
+  return locale === 'ar'
+    ? countedAr(n, { one: 'مشروع', two: 'مشروعان', few: 'مشاريع', many: 'مشروعًا' })
+    : countedEn(n, 'project', 'projects')
+}
+
 /** «3 عملاء» · «1 client» */
 export function clients(n: number, locale: Locale): string {
   return locale === 'ar'

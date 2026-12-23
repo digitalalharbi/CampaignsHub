@@ -119,7 +119,7 @@ export function IntegrationsPage() {
   ) : undefined
 
   return all
-    ? <AllClientsIntegrations viewSwitch={viewSwitch} onPick={(clientId) => { setClient(clientId); setProject(null); setView('client') }} />
+    ? <AllClientsIntegrations viewSwitch={viewSwitch} onPick={(clientId, projectId) => { setClient(clientId); setProject(projectId); setView('client') }} />
     : currentProjectId === null ? <ProjectChooser viewSwitch={viewSwitch} /> : <ProjectSpace key={currentProjectId} projectId={currentProjectId} viewSwitch={viewSwitch} />
 }
 

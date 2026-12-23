@@ -6,6 +6,7 @@ namespace App\Domains\Funding\Services;
 
 use App\Domains\Access\Support\WorkspaceRolePresets;
 use App\Domains\ClientWorkspaces\Models\ClientWorkspace;
+use App\Domains\ClientWorkspaces\Services\NameKey;
 use App\Domains\Funding\Models\FundingPayment;
 use App\Domains\Funding\Models\ProjectFunding;
 use App\Domains\Funding\Support\BudgetFx;
@@ -113,6 +114,7 @@ final class FundingNotifier
             }
             $clientName = (string) (ClientWorkspace::query()->find($funding->client_workspace_id)->name ?? '');
             $projectName = (string) (Project::query()->find($funding->project_id)->name ?? '');
+            $label = self::label($projectName, $clientName);
             $who = trim((string) ($actor->name ?? '')) ?: 'المالية';
             $whoEn = trim((string) ($actor->name ?? '')) ?: 'Finance';
             $amount = (float) $payment->amount_sar > 0 ? FundingMoney::format((float) $payment->amount_sar, 'SAR', 0) : null;
@@ -121,8 +123,8 @@ final class FundingNotifier
                 'tenant_id' => $funding->tenant_id, 'user_id' => (int) $user->id,
                 'client_workspace_id' => $funding->client_workspace_id, 'project_id' => $funding->project_id,
                 'type' => 'project_budget', 'severity' => 'warning',
-                'title_ar' => ($newClient ? 'عميل جديد بميزانية: ' : 'مشروع جديد بميزانية: ').$clientName,
-                'title' => ($newClient ? 'New client with a budget: ' : 'New project with a budget: ').$clientName,
+                'title_ar' => ($newClient ? 'عميل جديد بميزانية: ' : 'مشروع جديد بميزانية: ').$label,
+                'title' => ($newClient ? 'New client with a budget: ' : 'New project with a budget: ').$label,
                 'message_ar' => implode("\n", array_filter([
                     "أضافه {$who} من الميزانيات".($amount !== null ? " · {$amount}" : ''),
                     $projectName,
@@ -553,7 +555,7 @@ final class FundingNotifier
     {
         $clientName = (string) (ClientWorkspace::query()->find($funding->client_workspace_id)->name ?? '');
         $projectName = (string) (Project::query()->find($funding->project_id)->name ?? '');
-        $label = $clientName !== '' ? $clientName : $projectName;
+        $label = self::label($projectName, $clientName);
         $money = static fn (float $v): string => ($v < 0 ? '−' : '').FundingMoney::format(abs($v), 'SAR', 0);
         // Since the first reminder: a budget's remaining only falls with spend; with no budget the spend is re-read from that day.
         $since = $f['funded'] ? round($claim['first_remaining'] - $f['remaining'], 2) : round((float) ($claim['since'] ?? 0), 2);
@@ -610,7 +612,9 @@ final class FundingNotifier
             'tenant_id' => $funding->tenant_id, 'user_id' => (int) $user->id,
             'client_workspace_id' => $funding->client_workspace_id, 'project_id' => $funding->project_id,
             'type' => self::TYPE, 'kind' => 'budget_over', 'severity' => 'critical',
-            'title_ar' => 'مهم: أضف ميزانية للعميل '.$label, 'title' => 'Important: add the budget for '.$label,
+            // The money is the client's, the budget is the project's: finance reads both names where they differ.
+            'title_ar' => 'مهم: أضف ميزانية للعميل '.($label === $projectName ? $label : $clientName.' — مشروع '.$projectName),
+            'title' => 'Important: add the budget for '.($label === $projectName ? $label : $clientName.' — project '.$projectName),
             'message_ar' => $message($manager, true), 'message' => $message($manager, false),
             'source' => 'funding', 'entity_type' => 'funding:chase', 'entity_id' => $funding->project_id,
             'dedup_extra' => 'chase:'.$cycle.':'.$claim['state'],
@@ -770,6 +774,7 @@ final class FundingNotifier
     {
         $clientName = (string) (ClientWorkspace::query()->find($funding->client_workspace_id)->name ?? '');
         $projectName = (string) (Project::query()->find($funding->project_id)->name ?? '');
+        $label = self::label($projectName, $clientName);
         $money = static fn (?float $v): string => FundingMoney::format((float) $v, 'SAR', 0);
         $remaining = (float) $f['remaining'];
         $kind = explode(':', $state)[0];
@@ -800,13 +805,13 @@ final class FundingNotifier
         $fxEn = abs($fxPart) >= 1 ? ' (of which exchange rate '.$money($fxPart).')' : '';
 
         [$severity, $titleAr, $titleEn, $headAr, $headEn, $stepAr, $stepEn] = match ($kind) {
-            'over_running' => ['critical', "تجاوزت الميزانية — الحملات شغّالة: {$clientName}", "Over budget — campaigns still spending: {$clientName}",
+            'over_running' => ['critical', "تجاوزت الميزانية — الحملات شغّالة: {$label}", "Over budget — campaigns still spending: {$label}",
                 'المتبقي: '.$money($remaining).$fxAr, 'Remaining: '.$money($remaining).$fxEn,
                 'المطلوب: أوقف الحملات أو ضع لها حدًا، أو سجّل إضافة معتمدة', 'Action: stop or cap the campaigns, or record an approved amount'],
-            'margin' => ['warning', "خلصت الميزانية — ضمن الهامش والحملات تصرف: {$clientName}", "Budget used up — within tolerance, still spending: {$clientName}",
+            'margin' => ['warning', "خلصت الميزانية — ضمن الهامش والحملات تصرف: {$label}", "Budget used up — within tolerance, still spending: {$label}",
                 'المتبقي: '.$money($remaining).' · الهامش '.$money((float) $f['tolerance']), 'Remaining: '.$money($remaining).' · tolerance '.$money((float) $f['tolerance']),
                 'المطلوب: أوقف الحملات قبل ما يتعدى الهامش، أو سجّل إضافة معتمدة', 'Action: stop the campaigns before the tolerance is passed, or record an approved amount'],
-            default => ['warning', "انتهت الفترة المخططة والصرف مستمر: {$clientName}", "Planned period ended, spend goes on: {$clientName}",
+            default => ['warning', "انتهت الفترة المخططة والصرف مستمر: {$label}", "Planned period ended, spend goes on: {$label}",
                 'الفترة المخططة انتهت '.$f['period_end'].' · المتبقي '.$money($remaining), 'The planned period ended '.$f['period_end'].' · remaining '.$money($remaining),
                 'المطلوب: أكّد استمرار الحملات مع العميل أو أوقفها', 'Action: confirm with the client or stop the campaigns'],
         };
@@ -829,6 +834,20 @@ final class FundingNotifier
         DB::table('funding_notices')->where('project_id', $funding->project_id)->where('cycle', $cycle)->where('state', $state)->update(['recipients' => $sent]);
 
         return $sent;
+    }
+
+    /**
+     * PROJECT-IS-THE-UNIT-001 — Owner 2026-12-23: a budget belongs to a PROJECT, so its notices are titled by the project, with the
+     * client after it where the two names differ. They were titled by the client alone, so every notice about «ويم ماركت» arrived
+     * as «ديوان القهوة 1kcoffee» and read as the other project's.
+     */
+    private static function label(string $project, string $client): string
+    {
+        return match (true) {
+            $project === '' => $client,
+            $client === '' || NameKey::same($project, $client) => $project,
+            default => $project.' — '.$client,
+        };
     }
 
     /** Platform names as the product says them (static: also read by {@see sendStrict()}'s line builder). */
@@ -1074,6 +1093,7 @@ final class FundingNotifier
         $client = ClientWorkspace::query()->find($funding->client_workspace_id);
         $clientName = (string) ($client->name ?? '');
         $projectName = (string) ($project->name ?? '');
+        $label = self::label($projectName, $clientName);
         $sar = static fn (?float $v): string => FundingMoney::format(abs((float) $v), 'SAR', 0);
         $sarEn = static fn (?float $v): string => FundingMoney::format(abs((float) $v), 'SAR', 0);
         $asOf = $f['last_spend_day'];
@@ -1083,21 +1103,21 @@ final class FundingNotifier
         $pctNow = $f['ceiling_ratio'] !== null ? (int) round((float) $f['ceiling_ratio'] * 100) : null;
         [$severity, $titleAr, $titleEn, $lineAr, $lineEn, $stepAr, $stepEn] = match (true) {
             // BUDGET-MODES-001 — a credit budget has nothing «remaining»: it says the ceiling (if any) and that it is invoiced later.
-            $state === 'added' && $f['payment_mode'] === 'performance' => ['info', "ميزانية على الأداء: {$clientName}", "Budget on performance: {$clientName}",
+            $state === 'added' && $f['payment_mode'] === 'performance' => ['info', "ميزانية على الأداء: {$label}", "Budget on performance: {$label}",
                 'مفتوحة بلا مبلغ · الإنفاق يُحتسب ولا تُرسل تنبيهات ميزانية', 'Open, with no amount · spend is counted and no budget notice is sent',
                 'الخطوة: تابع الحملات — فريق الحملات', 'Next: run the campaigns — campaigns team'],
-            $state === 'added' && $f['payment_mode'] === 'credit' => ['info', "أُضيفت ميزانية بالأجل: {$clientName}", "Credit budget added: {$clientName}",
+            $state === 'added' && $f['payment_mode'] === 'credit' => ['info', "أُضيفت ميزانية بالأجل: {$label}", "Credit budget added: {$label}",
                 $f['ceiling'] !== null ? 'الحد '.$sar($f['ceiling']).' · تُفوتر لاحقًا بالإنفاق' : 'بلا حد · تُفوتر لاحقًا بالإنفاق',
                 $f['ceiling'] !== null ? 'Limit '.$sarEn($f['ceiling']).' · invoiced later by spend' : 'No limit · invoiced later by spend',
                 'الخطوة: تابع الحملات — فريق الحملات', 'Next: run the campaigns — campaigns team'],
-            $state === 'ceiling_near' => ['warning', "قرّبت من الحد: {$clientName}", "Near the limit: {$clientName}",
+            $state === 'ceiling_near' => ['warning', "قرّبت من الحد: {$label}", "Near the limit: {$label}",
                 'الإنفاق '.$sar($f['spent']).' من حد '.$sar($f['ceiling']).($pctNow !== null ? " ({$pctNow}%)" : ''),
                 'Spent '.$sarEn($f['spent']).' of a '.$sarEn($f['ceiling']).' limit'.($pctNow !== null ? " ({$pctNow}%)" : ''),
                 'الخطوة: راجع الحد مع العميل — مدير المشروع، وتعديله — المالية', 'Next: review the limit with the client — project manager; edit it — finance'],
-            $state === 'ceiling_over' => ['critical', "تجاوزت الحد: {$clientName}", "Over the limit: {$clientName}",
+            $state === 'ceiling_over' => ['critical', "تجاوزت الحد: {$label}", "Over the limit: {$label}",
                 'الإنفاق زاد على الحد بـ '.$sar((float) $f['spent'] - (float) $f['ceiling']), 'Spend is '.$sarEn((float) $f['spent'] - (float) $f['ceiling']).' over the limit',
                 'الخطوة: راجع الحد مع العميل — مدير المشروع، وتعديله — المالية', 'Next: review the limit with the client — project manager; edit it — finance'],
-            $state === 'added' && ! $short => ['info', "أُضيفت ميزانية: {$clientName}", "Budget added: {$clientName}",
+            $state === 'added' && ! $short => ['info', "أُضيفت ميزانية: {$label}", "Budget added: {$label}",
                 isset($f['added_amount']) && $f['added_before'] !== null
                     ? 'أُضيف '.$sar($f['added_amount']).' · المتبقي قبل '.($f['added_before'] < 0 ? '−' : '').$sar($f['added_before']).' ← بعد '.$sar($f['remaining'])
                     : 'المتبقي '.$sar($f['remaining']),
@@ -1106,21 +1126,21 @@ final class FundingNotifier
                     : 'Remaining '.$sarEn($f['remaining']),
                 'الخطوة: تابع الحملات — فريق الحملات', 'Next: run the campaigns — campaigns team'],
             // A top-up that does not cover what was already spent says so, never a positive «remaining».
-            $state === 'added' => ['warning', "أُضيفت ميزانية: {$clientName}", "Budget added: {$clientName}",
+            $state === 'added' => ['warning', "أُضيفت ميزانية: {$label}", "Budget added: {$label}",
                 'الإنفاق ما زال أعلى من الميزانية بـ '.$sar($f['remaining']), 'Spend is still '.$sarEn($f['remaining']).' over the budget',
                 'الخطوة: جدّد الميزانية مع العميل — مدير المشروع، وتسجيلها — المالية', 'Next: renew with the client — project manager; record it — finance'],
             str_starts_with($state, 'pct:') => [(int) substr($state, 4) >= 90 ? 'warning' : 'info',
-                'وصل الإنفاق '.substr($state, 4)."% من الميزانية: {$clientName}", 'Spend reached '.substr($state, 4)."% of the budget: {$clientName}",
+                'وصل الإنفاق '.substr($state, 4)."% من الميزانية: {$label}", 'Spend reached '.substr($state, 4)."% of the budget: {$label}",
                 'الإنفاق '.$sar($f['spent']).' من '.$sar($f['approved']).' · المتبقي '.$sar($f['remaining']),
                 'Spent '.$sarEn($f['spent']).' of '.$sarEn($f['approved']).' · remaining '.$sarEn($f['remaining']),
                 'الخطوة: راجع الميزانية مع العميل — مدير المشروع', 'Next: review the budget with the client — project manager'],
-            ($state === 'over' && ! $short) || $state === 'ended' => ['critical', "انتهت الميزانية: {$clientName}", "Budget used up: {$clientName}",
+            ($state === 'over' && ! $short) || $state === 'ended' => ['critical', "انتهت الميزانية: {$label}", "Budget used up: {$label}",
                 'صُرفت الميزانية كاملة '.$sar($f['approved']).' والمتبقي صفر', 'The whole budget of '.$sarEn($f['approved']).' is spent; nothing remains',
                 'الخطوة: جدّد الميزانية مع العميل — مدير المشروع، وتسجيلها — المالية', 'Next: renew with the client — project manager; record it — finance'],
-            $state === 'over' => ['critical', "تجاوزت الميزانية: {$clientName}", "Over budget: {$clientName}",
+            $state === 'over' => ['critical', "تجاوزت الميزانية: {$label}", "Over budget: {$label}",
                 'الإنفاق زاد على الميزانية بـ '.$sar($f['remaining']), 'Spend is '.$sarEn($f['remaining']).' over the budget',
                 'الخطوة: جدّد الميزانية مع العميل — مدير المشروع، وتسجيلها — المالية', 'Next: renew with the client — project manager; record it — finance'],
-            default => ['warning', "قرّبت تخلص: {$clientName}", "Running low: {$clientName}",
+            default => ['warning', "قرّبت تخلص: {$label}", "Running low: {$label}",
                 'المتبقي '.$sar($f['remaining']).($days !== null ? " · يكفي تقريبًا {$days} يوم" : ''),
                 'Remaining '.$sarEn($f['remaining']).($days !== null ? " · about {$days} days left" : ''),
                 'الخطوة: جدّد الميزانية مع العميل — مدير المشروع، وتسجيلها — المالية', 'Next: renew with the client — project manager; record it — finance'],
@@ -1180,6 +1200,7 @@ final class FundingNotifier
     {
         $clientName = (string) (ClientWorkspace::query()->find($funding->client_workspace_id)->name ?? '');
         $projectName = (string) (Project::query()->find($funding->project_id)->name ?? '');
+        $label = self::label($projectName, $clientName);
         $sar = static fn (?float $v): string => FundingMoney::format(abs((float) $v), 'SAR', 0);
         $sarEn = static fn (?float $v): string => FundingMoney::format(abs((float) $v), 'SAR', 0);
         // A platform's own figures are in USD (the platforms' one unit); with no USD rate they stay in SAR, never a guess.
@@ -1193,7 +1214,7 @@ final class FundingNotifier
         return $this->push($funding, $users, [
             'severity' => $over ? 'critical' : 'warning',
             'entity_type' => 'funding:plan', 'dedup' => 'cycle:'.$cycle.':'.$row['provider'].':'.$row['flag'], 'state' => 'plan_'.$row['flag'].':'.$row['provider'], 'cycle' => $cycle,
-            'title_ar' => "فرق عن الخطة: {$clientName}", 'title_en' => "Off plan: {$clientName}",
+            'title_ar' => "فرق عن الخطة: {$label}", 'title_en' => "Off plan: {$label}",
             'message_ar' => implode("\n", [
                 "{$nameAr} ".($over ? 'تجاوزت' : 'قرّبت من').' حصتها: '.$fig($row['spent_usd'], $row['spent']).' من '.$fig($row['planned_usd'], $row['planned'])." ({$pct}%)",
                 $asOf !== null ? "{$projectName} · الإنفاق حتى {$asOf}" : $projectName,
@@ -1219,13 +1240,14 @@ final class FundingNotifier
     {
         $clientName = (string) (ClientWorkspace::query()->find($funding->client_workspace_id)->name ?? '');
         $projectName = (string) (Project::query()->find($funding->project_id)->name ?? '');
+        $label = self::label($projectName, $clientName);
         $sar = static fn (?float $v): string => FundingMoney::format(abs((float) $v), 'SAR', 0);
         $sarEn = static fn (?float $v): string => FundingMoney::format(abs((float) $v), 'SAR', 0);
 
         return $this->push($funding, $users, [
             'severity' => 'info',
             'entity_type' => 'funding:invoice', 'dedup' => 'invoice:'.$month['month'], 'state' => 'invoice_'.$month['month'], 'cycle' => 0,
-            'title_ar' => "جاهز للفوترة: {$clientName}", 'title_en' => "Ready to invoice: {$clientName}",
+            'title_ar' => "جاهز للفوترة: {$label}", 'title_en' => "Ready to invoice: {$label}",
             'message_ar' => implode("\n", [
                 'الإنفاق '.$sar($month['spent'])." · من {$month['from']} إلى {$month['to']}",
                 "{$projectName} · آخر يوم مقروء {$month['last_spend_day']}",

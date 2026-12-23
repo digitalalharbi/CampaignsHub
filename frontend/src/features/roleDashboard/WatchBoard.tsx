@@ -15,7 +15,7 @@ import { platformColor } from '@/lib/colors'
 import { platformLabel } from '@/lib/platforms'
 import { useAgencyClient } from '@/stores/agencyClient'
 import { useProject } from '@/stores/project'
-import { useWatchBoard, type DashboardRange, type RankedCampaign, type WatchBoard as Board, type WatchContent } from './api'
+import { useWatchBoard, type DashboardRange, type RankedCampaign, type WatchBoard as Board, type WatchContent, type WatchUnit } from './api'
 import { Door, EVEN_ROW, Nothing, Panel, familyName, times, useBoxHeight, useFmt } from './parts'
 import { PlatformComparePanel, SpendSharePanel } from './performance'
 
@@ -35,16 +35,16 @@ import { PlatformComparePanel, SpendSharePanel } from './performance'
 
 const T = {
   ar: {
-    title: 'لوحة المتابعة', all: 'كل العملاء', spend: 'الإنفاق', results: 'النتائج', impressions: 'الظهور', clicks: 'النقرات',
+    title: 'لوحة المتابعة', all: 'كل المشاريع', spend: 'الإنفاق', results: 'النتائج', impressions: 'الظهور', clicks: 'النقرات',
     vsPrevious: 'مقارنة بالفترة السابقة', ctr: 'معدل النقر', daily: 'الأداء اليومي', best: 'أفضل الحملات', worst: 'أضعف الحملات',
     bestContent: 'أفضل المحتويات', worstContent: 'أضعف المحتويات', analytics: 'التفاصيل في التحليلات', nothing: 'لا توجد بيانات بعد',
-    rankedBy: 'الترتيب حسب', cost: 'التكلفة', roas: 'العائد', conversions: 'التحويلات', clients: 'العملاء', loadFailed: 'تعذّر تحميل لوحة المتابعة',
+    rankedBy: 'الترتيب حسب', cost: 'التكلفة', roas: 'العائد', conversions: 'التحويلات', clients: 'المشاريع', loadFailed: 'تعذّر تحميل لوحة المتابعة',
   },
   en: {
-    title: 'Watch board', all: 'All clients', spend: 'Spend', results: 'Results', impressions: 'Impressions', clicks: 'Clicks',
+    title: 'Watch board', all: 'All projects', spend: 'Spend', results: 'Results', impressions: 'Impressions', clicks: 'Clicks',
     vsPrevious: 'vs previous period', ctr: 'CTR', daily: 'Daily performance', best: 'Top campaigns', worst: 'Weakest campaigns',
     bestContent: 'Top content', worstContent: 'Weakest content', analytics: 'Details in analytics', nothing: 'No data yet',
-    rankedBy: 'Ranked by', cost: 'Cost', roas: 'ROAS', conversions: 'Conversions', clients: 'Clients', loadFailed: 'Could not load the watch board',
+    rankedBy: 'Ranked by', cost: 'Cost', roas: 'ROAS', conversions: 'Conversions', clients: 'Projects', loadFailed: 'Could not load the watch board',
   },
 }
 
@@ -251,15 +251,18 @@ export function WatchBoard({ portal, range }: { portal: 'agency' | 'app'; range:
   const stored = useAgencyClient((s) => s.currentClientId)
   const setStored = useAgencyClient((s) => s.setCurrentClientId)
   const [local, setLocal] = useState<string | null>(null)
+  const setProject = useProject((s) => s.setCurrentProjectId)
   const unit = local ?? (portal === 'agency' ? stored : null)
-  const choose = (id: string | null) => {
-    if (portal === 'agency' && (id === null || !id.startsWith('p:'))) {
+  // PROJECT-IS-THE-UNIT-001 — a project chosen here is the bar's choice too: its client and the project are set together.
+  const choose = (u: WatchUnit | null) => {
+    if (portal === 'agency' && (u === null || u.client_id)) {
       setLocal(null)
-      setStored(id)
+      setStored(u?.client_id ?? null)
+      setProject(u?.id ?? null)
 
       return
     }
-    setLocal(id)
+    setLocal(u?.id ?? null)
   }
   // HOME-SCOPE-ISOLATION-001 — the project chosen at the top narrows the board inside its unit.
   const project = useProject((s) => s.currentProjectId)
@@ -292,9 +295,9 @@ export function WatchBoard({ portal, range }: { portal: 'agency' | 'app'; range:
           >
             {(close) => (
               <div className="grid max-h-72 grid-cols-1 gap-0.5 overflow-y-auto sm:grid-cols-2">
-                {[{ id: '', name: t.all }, ...units].map((u) => (
-                  <MenuChoice key={u.id || 'all'} on={(shown ?? '') === u.id} testid={`watch-unit-${u.id || 'all'}`} onClick={() => { choose(u.id === '' ? null : u.id); close() }}>
-                    <span className="truncate">{u.name}</span>
+                {[null, ...units].map((u) => (
+                  <MenuChoice key={u?.id ?? 'all'} on={(shown ?? null) === (u?.id ?? null)} testid={`watch-unit-${u?.id ?? 'all'}`} onClick={() => { choose(u); close() }}>
+                    <span className="truncate" title={u?.client ? `${u.name} · ${u.client}` : undefined}>{u?.name ?? t.all}</span>
                   </MenuChoice>
                 ))}
               </div>

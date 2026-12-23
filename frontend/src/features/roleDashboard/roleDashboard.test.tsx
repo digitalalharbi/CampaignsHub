@@ -15,6 +15,7 @@ vi.mock('./api', async (importOriginal) => ({
 vi.mock('@/features/funding/fundingApi', () => ({ useFinancialDisclaimer: () => ({ data: { ar: 'نص', en: 'Disclaimer' } }), useBudgets: () => ({ data: undefined }) }))
 
 import { RoleDashboardPage } from './RoleDashboardPage'
+import { DeliveryPanel } from './delivery'
 
 const unit = (over: Partial<DashboardUnit>): DashboardUnit => ({
   id: 'c1', kind: 'client', name: 'Alpha', projects: [{ id: 'p1', name: 'P1' }], budget: 1000, spent: 700, remaining: 300, projected: 900, pace: 0.9,
@@ -215,8 +216,8 @@ describe('the manager performance panels', () => {
     page(base({ can_watch: true }))
 
     const board = screen.getByTestId('watch-board')
-    // One compact picker, «All clients» first, then every client in reach.
-    expect(within(board).getByTestId('watch-units-open')).toHaveTextContent('All clients')
+    // One compact picker, «All projects» first, then every project in reach.
+    expect(within(board).getByTestId('watch-units-open')).toHaveTextContent('All projects')
     expect(board.querySelector('select')).toBeNull()
     expect(['watch-unit-all', 'watch-unit-c1', 'watch-unit-c2'].every((id) => within(board).queryByTestId(id) !== null)).toBe(true)
     expect(screen.getByTestId('watch-kpi-results-value')).toHaveTextContent('155')
@@ -287,13 +288,13 @@ describe('running or stopped, merged with the budget, for every role', () => {
     })
   }
 
-  it('reads as a table like the budgets table: one header row, the clients under it (DELIVERY-TABLE-001)', () => {
+  it('reads as a table like the budgets table: one header row, the projects under it (DELIVERY-TABLE-001)', () => {
     page(base({ view: 'manager', delivery }))
     const panel = screen.getByTestId('dash-panel-delivery')
     const header = within(panel).getByTestId('dash-delivery-header')
     expect(header.children).toHaveLength(6)
-    expect(header).toHaveTextContent(/Client · project.*Status.*Platforms.*Today.*Spend.*Remaining/)
-    expect(within(panel).getByTestId('dash-delivery-c1')).toHaveTextContent('Client')
+    expect(header).toHaveTextContent(/Project.*Status.*Platforms.*Today.*Spend.*Remaining/)
+    expect(within(panel).getByTestId('dash-delivery-c1')).toHaveTextContent('Alpha')
   })
 
   it('keeps every cell under its heading, a row with no platform included, and shows today so far (DELIVERY-TABLE-002, DELIVERY-TODAY-001)', () => {
@@ -355,5 +356,30 @@ describe('running or stopped, merged with the budget, for every role', () => {
     expect(within(panel).getByTestId('dash-delivery-c1')).toHaveTextContent('Alpha')
     expect(within(panel).queryByTestId('dash-delivery-left-c2')).toBeNull()
     expect(panel.textContent).not.toMatch(/400|300/)
+  })
+})
+
+/** PROJECT-IS-THE-UNIT-001 — Owner 2026-12-23: the second project of a client is a row of its own, and none hides behind «+N». */
+describe('the running board by project', () => {
+  const project = (i: number, over: object = {}) => ({
+    id: `p${i}`, kind: 'project' as const, name: `Project ${i}`, client: null, delivering: false, delivering_platforms: { meta: false }, reason: 'no_spend' as const,
+    budget: 100, spent: 100 - i, remaining: i, ratio: 0.5, currency: 'SAR', ...over,
+  })
+
+  it('leads with the project, its client under it, and opens that project\'s budget', () => {
+    renderWithProviders(<DeliveryPanel portal="agency" rows={[project(1, { name: 'ديوان القهوة 1kcoffee' }), project(2, { name: 'ويم ماركت', client: 'ديوان القهوة 1kcoffee' })]} />, { locale: 'ar' })
+
+    expect(screen.getByTestId('dash-delivery-p2')).toHaveTextContent('ويم ماركت')
+    expect(screen.getByTestId('dash-delivery-client-p2')).toHaveTextContent('العميل: ديوان القهوة 1kcoffee')
+    expect(screen.queryByTestId('dash-delivery-client-p1')).toBeNull()
+    expect(screen.getByTestId('dash-delivery-p2')).toHaveAttribute('href', '/agency/budgets?project=p2')
+  })
+
+  it('shows the rest of the projects on a press', () => {
+    renderWithProviders(<DeliveryPanel portal="agency" rows={Array.from({ length: 13 }, (_, i) => project(i))} />, { locale: 'ar' })
+
+    expect(screen.queryByTestId('dash-delivery-p12')).toBeNull()
+    fireEvent.click(screen.getByTestId('dash-delivery-more'))
+    expect(screen.getByTestId('dash-delivery-p12')).toBeInTheDocument()
   })
 })

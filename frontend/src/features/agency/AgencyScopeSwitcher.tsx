@@ -106,7 +106,7 @@ export function AgencyScopeSwitcher({ collapsed }: { collapsed?: boolean }) {
    */
   if (collapsed) {
     return (
-      <RailPopover icon={Building2} label={ar ? 'العميل' : 'Client'} testid="agency-scope-collapsed">
+      <RailPopover icon={Building2} label={ar ? 'المشروع' : 'Project'} testid="agency-scope-collapsed">
         <AgencyScopeSwitcher />
       </RailPopover>
     )

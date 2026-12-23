@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
+use App\Domains\Projects\Models\Project;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Support\FundingFixtures;
 use Tests\TestCase;
@@ -58,6 +59,23 @@ final class NovIntegrationsOverviewTest extends TestCase
 
         $this->assertSame(0, $by['Delta']['sources'], 'a client with no source is listed, never hidden');
         $this->assertFalse($by['Delta']['needs_action']);
+    }
+
+    /** PROJECT-IS-THE-UNIT-001 — two projects of one client are two rows, each with its own sources. */
+    public function test_two_projects_of_one_client_are_two_rows(): void
+    {
+        $a = $this->newProject('Main', 'Alpha');
+        $b = Project::create(['tenant_id' => $a->tenant_id, 'client_workspace_id' => $a->client_workspace_id, 'name' => 'Wim Market', 'status' => 'active']);
+        $this->limitSpend($b, 1, 10, provider: 'meta');
+        $this->account($b, 'meta')->forceFill(['last_synced_at' => now()->subMinutes(5), 'last_sync_error_category' => null])->save();
+
+        $rows = collect($this->actingAs($this->finance, 'sanctum')->getJson('/api/v1/integrations/clients-overview')->assertOk()->json('data'))->keyBy('project_name');
+
+        $this->assertSame(['Main', 'Wim Market'], $rows->keys()->sort()->values()->all());
+        $this->assertSame((string) $b->id, $rows['Wim Market']['project_id']);
+        $this->assertSame('Alpha', $rows['Wim Market']['client_name']);
+        $this->assertSame(1, $rows['Wim Market']['sources']);
+        $this->assertSame(0, $rows['Main']['sources'], 'one project\'s source is never counted on its sibling');
     }
 
     public function test_the_meta_counts_the_clients_that_need_an_action(): void
