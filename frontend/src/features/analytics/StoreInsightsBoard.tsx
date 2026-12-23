@@ -11,6 +11,7 @@ import { StoreSalesBreakdown } from './StoreSalesBreakdown'
 import { StoreStrip } from './StoreStrips'
 import { formatFixed } from '@/lib/numerals'
 import type { ProductRow, StoreDepthPayload, StoreInsightsPayload, StoreMix } from './storeAnalyticsApi'
+import { zoneWords } from '@/lib/zoneWords'
 
 /**
  * STORE-INSIGHTS-001 (Owner 2026-11-25) — «جانب إبداعي وتحليلي عميق جدًا لتقارير المتجر … بطاقات كبيرة وصغيرة … دائرية».
@@ -141,7 +142,7 @@ export function Heatmap({ h, ar, top }: { h: StoreInsightsPayload['heatmap']; ar
         <div className="mt-3 flex flex-wrap gap-2 text-xs">
           {!top && <span className="inline-flex items-center gap-1 rounded-full bg-surface-secondary px-2.5 py-1 font-semibold text-text-secondary"><CalendarClock size={12} aria-hidden />{ar ? 'أقوى يوم' : 'Best day'}: {tx(DAYS[bestDay], ar)}</span>}
           {!top && <span className="inline-flex items-center gap-1 rounded-full bg-surface-secondary px-2.5 py-1 font-semibold text-text-secondary"><Clock size={12} aria-hidden />{ar ? 'أقوى ساعة' : 'Best hour'}: {hourText(bestHour, ar)}</span>}
-          <Num className="rounded-full bg-surface-secondary px-2.5 py-1 text-text-muted">{h.timezone}</Num>
+          <span title={h.timezone} className="rounded-full bg-surface-secondary px-2.5 py-1 text-text-muted">{zoneWords(h.timezone, ar)}</span>
         </div>
       </div>
     </ChartCard>

@@ -6,6 +6,7 @@ namespace App\Domains\Commerce\Http\Controllers;
 
 use App\Domains\Commerce\Services\StoreFunnelExplanation;
 use App\Domains\Commerce\Services\StoreFunnelService;
+use App\Domains\Commerce\Support\StoreResponseCache;
 use App\Domains\Projects\Context\ProjectContext;
 use App\Domains\Tenancy\Context\TenantContext;
 use App\Http\Controllers\Controller;
@@ -26,6 +27,7 @@ final class StoreFunnelController extends Controller
         private readonly StoreFunnelService $funnel,
         private readonly ProjectContext $project,
         private readonly TenantContext $tenant,
+        private readonly StoreResponseCache $cache,
     ) {}
 
     public function show(Request $request): JsonResponse
@@ -47,7 +49,10 @@ final class StoreFunnelController extends Controller
             $from = $to->copy()->subDays(366)->startOfDay();
         }
 
-        $funnel = $this->funnel->build((string) $this->tenant->tenantId(), (string) $this->project->projectId(), $from, $to, withSite: false);
+        // STORE-RESPONSE-CACHE-001 — kept against the version of the store and ad data under it.
+        $tenantId = (string) $this->tenant->tenantId();
+        $projectId = (string) $this->project->projectId();
+        $funnel = $this->cache->remember('funnel', $tenantId, $projectId, $from, $to, [], fn () => $this->funnel->build($tenantId, $projectId, $from, $to, withSite: false));
 
         /*
          * FUNNEL-ANALYTICAL-PATTERN-001 — the reading travels with the stages it reads.

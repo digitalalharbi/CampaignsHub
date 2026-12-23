@@ -1,5 +1,6 @@
 import { Eye, Globe, Info, Lock, MousePointerClick, RefreshCw, Store, TrendingDown, Waypoints } from 'lucide-react'
 import { StoreIcon, onlyStore } from '@/components/brand/StoreMark'
+import { zoneWords } from '@/lib/zoneWords'
 import { ProviderMark } from '@/components/ProviderMark'
 import { FitCompactProvider } from '@/components/fit/AgencyFit'
 import { StatCard } from '@/components/ui/StatCard'
@@ -101,18 +102,6 @@ function reading(list: Row[]): { overall: { from: Row; to: Row; rate: number } |
 }
 
 const CHIP = 'inline-flex min-w-0 items-center gap-1.5 rounded-full border border-border bg-surface-secondary px-2.5 py-1 text-xs font-semibold text-text-secondary'
-
-/** A reporting clock said as its city — «بتوقيت الرياض» — never a raw «Asia/Riyadh». */
-const ZONE_CITY: Record<string, { ar: string; en: string }> = {
-  'Asia/Riyadh': { ar: 'الرياض', en: 'Riyadh' }, 'Asia/Dubai': { ar: 'دبي', en: 'Dubai' }, 'Asia/Kuwait': { ar: 'الكويت', en: 'Kuwait' },
-  'Asia/Qatar': { ar: 'الدوحة', en: 'Doha' }, 'Asia/Bahrain': { ar: 'المنامة', en: 'Manama' }, 'Asia/Muscat': { ar: 'مسقط', en: 'Muscat' },
-  'Africa/Cairo': { ar: 'القاهرة', en: 'Cairo' }, 'Asia/Amman': { ar: 'عمّان', en: 'Amman' }, UTC: { ar: 'UTC', en: 'UTC' },
-}
-export function zoneWords(zone: string, ar: boolean): string {
-  const city = ZONE_CITY[zone]?.[ar ? 'ar' : 'en'] ?? zone.split('/').pop()?.replace(/_/g, ' ') ?? zone
-
-  return ar ? `بتوقيت ${city}` : `${city} time`
-}
 
 /** The period's store facts the funnel closes on — the same on the analytics tab and on every report link. */
 export interface JourneyFacts {
