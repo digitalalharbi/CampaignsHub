@@ -4,6 +4,9 @@
 - **Built:** TRAIL-SPEED-001 (indexed ad lookup, one walk's coupon and campaign memo; benchmark 30.5 s → 2.6 s, answer byte-identical) and BASKET-WORDING-001. IMPLEMENTED_NOT_VERIFIED. Email digests left as they are (protected).
 
 - **Found 15:57 Riyadh:** the speed commit was pushed after #1962 merged, so Production still took 19–20 s for «من وين جت الطلبات» and 27–29 s for the report link; this branch carries it. BASKET-WORDING-001 is on main (#1962).
+# CURRENT STATE — 2026-12-23 — the website read like the store: days, visitors, countries, landing pages, on `feat/site-highlights`
+
+- **Owner 14:48:** the website's statistics parallel to the store's, as many and as creative as possible. **Built:** SITE-HIGHLIGHTS-001 (one board, analytics and reports, its own switch). IMPLEMENTED_NOT_VERIFIED. Hours and cities of visits need new breakdowns: not built.
 
 # CURRENT STATE — 2026-12-23 — the website and the store together after a confirm step, on `feat/site-and-store-confirm`
 

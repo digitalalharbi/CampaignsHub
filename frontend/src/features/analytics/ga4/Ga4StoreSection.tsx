@@ -9,6 +9,7 @@ import { Ga4Gap, Ga4Series } from './Ga4StoreView'
 import { AcquisitionVisual, CompactTiles, TablesVisual } from '@/features/reports/WebsiteVisuals'
 import type { StorePayload } from './storeTypes'
 import { hideParam } from './visibility'
+import { SiteHighlights } from './SiteHighlights'
 
 /**
  * GA4-STORE-ANALYTICS-001 — the store reading on the Analytics «site» tab: tiles first, then the
@@ -50,6 +51,8 @@ export function Ga4StoreSection({ projectId, range, ar, hide = [], showGap = tru
       <Ga4Series series={d.series ?? []} currency={d.currency} ar={ar} />
       {between}
       <AcquisitionVisual channels={d.channels} devices={d.devices} channelsMeta={d.channels_meta} devicesMeta={d.devices_meta} funnel={d.funnel ?? []} ar={ar} />
+      {/* SITE-HIGHLIGHTS-001 — the same board the report's «أبرز إحصائيات الموقع» draws. */}
+      <SiteHighlights data={{ series: d.series, visitors: d.visitors, countries: d.tables?.countries, landing_pages: d.tables?.landing_pages, currency: d.currency }} ar={ar} />
       {d.gap && showGap && <Ga4Gap gap={d.gap} ar={ar} />}
       {d.tables && <TablesVisual tables={d.tables} currency={d.currency} ar={ar} />}
     </div>
