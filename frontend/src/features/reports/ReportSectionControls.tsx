@@ -26,6 +26,7 @@ import {
   type SectionReason,
 } from './api'
 import { CompositionTree, VIEW_KEYS, withView, type ViewKey, type ViewState } from './CompositionTree'
+import { useSiteStoreChoice } from './SiteStoreConfirm'
 import { AutoComposePanel, GenericNameSwitches } from './ReportComposeControls'
 import { ChoiceSelect } from '@/components/ui/Select'
 
@@ -120,6 +121,7 @@ export function ReportSectionControls({ projectId, reportId }: { projectId: stri
     onError: onFailed,
   })
 
+  const bindSiteStore = useSiteStoreChoice(ar)
   if (state.isLoading) return <Skeleton className="h-64 w-full" />
   if (!state.data) {
     return <p className="text-sm text-text-secondary">{ar ? 'تعذّر تحميل أقسام التقرير.' : 'The report sections could not be loaded.'}</p>
@@ -151,15 +153,17 @@ export function ReportSectionControls({ projectId, reportId }: { projectId: stri
 
     return linkViews.includes(v) ? 'on' : 'off'
   }
-  const onView = (v: ViewKey, on: boolean) => {
+  const applyView = (v: ViewKey, on: boolean, keepRival: boolean) => {
     const current = onLink ? linkViews : reportViews
-    // SITE-OR-STORE-001 — the website and the store are one choice: the other one leaves when this one comes on.
-    const next = withView(current as ViewKey[], v, on)
+    // SITE-OR-STORE-001 — the website and the store are one choice: the other one leaves when this one comes on, unless the person
+    // chose both on SITE-AND-STORE-001's confirm step.
+    const next = withView(current as ViewKey[], v, on, keepRival)
     const ceiling = onLink ? (linkData?.report_views ?? [...VIEW_KEYS]) : [...VIEW_KEYS]
     const body = ceiling.every((k) => next.includes(k as ViewKey)) ? null : next
     if (onLink) toggleLink.mutate({ views: body })
     else setViews.mutate(body)
   }
+  const [onView, siteStoreDialog] = bindSiteStore((v) => viewState(v) === 'on', applyView)
 
   const control = (r: ResolvedSectionRow) => (
     <span className="flex shrink-0 items-center gap-2">
@@ -186,6 +190,7 @@ export function ReportSectionControls({ projectId, reportId }: { projectId: stri
 
   return (
     <div className="grid gap-4 md:grid-cols-[1fr_15rem]" data-testid="report-section-controls">
+      {siteStoreDialog}
       <div>
         {(shares.data?.length ?? 0) > 0 && (
           <label className="mb-2 flex items-center gap-2 text-xs text-text-secondary">

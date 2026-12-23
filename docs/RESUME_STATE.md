@@ -1,3 +1,6 @@
+# CURRENT STATE — 2026-12-23 — the website and the store together after a confirm step, on `feat/site-and-store-confirm`
+
+- **Owner 14:48:** one of the website and the store shows in a report by default; he may need both — ask first, then add. **Built:** SITE-AND-STORE-001. IMPLEMENTED_NOT_VERIFIED.
 # CURRENT STATE — 2026-12-23 — «متوسط السلة» everywhere, «الوسيط» said in plain words, on `fix/basket-wording`
 
 - **Owner 14:38–14:41:** «متوسط الطلب» read like the cost of an order; and what is the median. **Built:** BASKET-WORDING-001. IMPLEMENTED_NOT_VERIFIED. Email digests left as they are (protected).
