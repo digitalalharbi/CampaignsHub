@@ -102,7 +102,7 @@ export function IntegrationsPage() {
    */
   const viewSwitch = inAgency ? (
     <div role="tablist" aria-label={ar ? 'عرض التكاملات' : 'Integrations view'} className="flex w-fit gap-1 rounded-[13px] border border-border bg-surface-secondary p-1" data-testid="integrations-view">
-      {([['client', ar ? 'العميل المحدد' : 'Selected client'], ['all', ar ? 'كل العملاء' : 'All clients']] as const).map(([key, label]) => (
+      {([['client', ar ? 'المشروع المحدد' : 'Selected project'], ['all', ar ? 'كل المشاريع' : 'All projects']] as const).map(([key, label]) => (
         <button
           key={key}
           type="button"
@@ -119,7 +119,7 @@ export function IntegrationsPage() {
   ) : undefined
 
   return all
-    ? <AllClientsIntegrations viewSwitch={viewSwitch} onPick={(clientId) => { setClient(clientId); setProject(null); setView('client') }} />
+    ? <AllClientsIntegrations viewSwitch={viewSwitch} onPick={(clientId, projectId) => { setClient(clientId); setProject(projectId); setView('client') }} />
     : currentProjectId === null ? <ProjectChooser viewSwitch={viewSwitch} /> : <ProjectSpace key={currentProjectId} projectId={currentProjectId} viewSwitch={viewSwitch} />
 }
 

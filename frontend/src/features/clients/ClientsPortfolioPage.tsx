@@ -24,7 +24,7 @@ import { DetailPanel } from '@/components/fit/DetailPanel'
 import { useFitRows, useIsTablet } from '@/components/fit/useFitRows'
 import { ProviderMark } from '@/components/ProviderMark'
 import { ClientAvatar } from '@/features/agency/ClientScopeChip'
-import { listClientWorkspacesWithArchived } from '@/features/projects/api'
+import { listClientWorkspacesWithArchived, listProjects } from '@/features/projects/api'
 import { openEnded, useBudgets, type BudgetRow } from '@/features/funding/fundingApi'
 import { useAuth } from '@/stores/auth'
 import { Num } from '@/components/ui/Num'
@@ -118,6 +118,7 @@ export function ClientsPortfolioPage() {
    */
   // Logos for every row the portfolio draws, archived ones included (CLIENT-NAME-ONE-001 keeps archived clients out of pickers only).
   const workspaces = useQuery({ queryKey: ['agency-scope', 'clients', 'with-archived'], queryFn: listClientWorkspacesWithArchived })
+  const projects = useQuery({ queryKey: ['projects', 'list'], queryFn: () => listProjects(false), staleTime: 60_000 })
   const canMoney = useAuth((st) => st.hasPermission('funding.view'))
   const budgets = useBudgets(false, null, canMoney)
   const extraOf = (id: string): CardExtra => {
@@ -125,7 +126,9 @@ export function ClientsPortfolioPage() {
     const own = (budgets.data?.rows ?? []).filter((b) => b.client_workspace_id === id && !['void', 'no_budget', 'unset'].includes(b.status) && !openEnded(b.payment_mode))
     const approved = own.reduce((a, b) => a + b.approved, 0)
     const spent = own.reduce((a, b) => a + b.spent, 0)
-    return { logo, budget: own.length > 0 && approved > 0 ? { approved, spent, ratio: spent / approved, currency: own[0].currency, worst: worstOf(own) } : null }
+    // PROJECT-IS-THE-UNIT-001 — a client with several projects names them on its card, never a bare count.
+    const names = (projects.data ?? []).filter((p) => String(p.client_workspace_id) === id).map((p) => p.name)
+    return { logo, projects: names.length > 1 ? names : [], budget: own.length > 0 && approved > 0 ? { approved, spent, ratio: spent / approved, currency: own[0].currency, worst: worstOf(own) } : null }
   }
   const statusTax = useTaxonomyOptions('client.status')
   const serviceLevelTax = useTaxonomyOptions('client.service_level')
@@ -424,7 +427,7 @@ function ClientDetail({ c, t, lang }: { c: ClientCard; t: ReturnType<typeof useT
   )
 }
 
-type CardExtra = { logo: string | null; budget: { approved: number; spent: number; ratio: number; currency: string; worst: 'danger' | 'warning' | 'success' } | null }
+type CardExtra = { logo: string | null; projects: string[]; budget: { approved: number; spent: number; ratio: number; currency: string; worst: 'danger' | 'warning' | 'success' } | null }
 
 function worstOf(rows: BudgetRow[]): 'danger' | 'warning' | 'success' {
   if (rows.some((b) => (b.remaining !== null && b.remaining <= 0) || (b.used_ratio ?? 0) >= 1)) return 'danger'
@@ -469,7 +472,10 @@ function ClientCardView({ c, t, lang, extra }: { c: ClientCard; t: ReturnType<ty
           {extra ? <ClientAvatar name={c.name} logo={extra.logo} size={32} /> : <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-brand-primary-soft text-brand-600"><Building2 size={16} aria-hidden /></span>}
           <div className="min-w-0">
             <div title={c.name} className="truncate font-bold text-text-primary">{c.name}</div>
-            {c.industry && <div className="truncate text-xs text-text-muted">{labelOf(INDUSTRY_LABELS, c.industry, lang)}</div>}
+            {(extra?.projects.length ?? 0) > 0 && (
+              <div data-testid="client-card-projects" title={extra!.projects.join(' · ')} className="flex min-w-0 items-center gap-1 text-xs font-semibold text-text-secondary"><FolderKanban size={12} aria-hidden className="shrink-0" /><span className="truncate">{extra!.projects.join(' · ')}</span></div>
+            )}
+            {c.industry && (extra?.projects.length ?? 0) === 0 && <div className="truncate text-xs text-text-muted">{labelOf(INDUSTRY_LABELS, c.industry, lang)}</div>}
           </div>
         </div>
         <StatusChip c={c} lang={lang} />

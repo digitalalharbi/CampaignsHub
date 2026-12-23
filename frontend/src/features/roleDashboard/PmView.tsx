@@ -9,9 +9,9 @@ import { PerformanceBlock } from './performance'
 import { BudgetGauge, Chip, EVEN_ROW, Kpi, Nothing, Panel, StatusStrip, useBoxHeight, useFmt } from './parts'
 
 const T = {
-  ar: { clients: 'عملائي', active: 'حملات نشطة', spend: 'الإنفاق', tasks: 'المهام', approvals: 'الموافقات', ratio: 'نسبة الإنفاق', status: 'حالة الحملات', todo: 'مهام وموافقات', nothing: 'لا توجد بيانات', overdue: 'متأخرة', blocked: 'معطّلة', mine: 'مسندة لي', pending: 'بانتظار الاعتماد', changes: 'عليها تعديلات', of: 'من الميزانية', open: 'مفتوحة', more: 'عميل آخر',
+  ar: { clients: 'مشاريعي', active: 'حملات نشطة', spend: 'الإنفاق', tasks: 'المهام', approvals: 'الموافقات', ratio: 'نسبة الإنفاق', status: 'حالة الحملات', todo: 'مهام وموافقات', nothing: 'لا توجد بيانات', overdue: 'متأخرة', blocked: 'معطّلة', mine: 'مسندة لي', pending: 'بانتظار الاعتماد', changes: 'عليها تعديلات', of: 'من الميزانية', open: 'مفتوحة', more: 'عميل آخر',
     s: { active: 'نشطة', paused: 'متوقفة', draft: 'مسودة', completed: 'مكتملة', other: 'أخرى' } as Record<string, string>, none: 'بلا حملات' },
-  en: { clients: 'My clients', active: 'Active campaigns', spend: 'Spend', tasks: 'Tasks', approvals: 'Approvals', ratio: 'Spend ratio', status: 'Campaign status', todo: 'Tasks & approvals', nothing: 'No data', overdue: 'Overdue', blocked: 'Blocked', mine: 'Mine', pending: 'Awaiting approval', changes: 'Changes requested', of: 'of budget', open: 'open', more: 'more',
+  en: { clients: 'My projects', active: 'Active campaigns', spend: 'Spend', tasks: 'Tasks', approvals: 'Approvals', ratio: 'Spend ratio', status: 'Campaign status', todo: 'Tasks & approvals', nothing: 'No data', overdue: 'Overdue', blocked: 'Blocked', mine: 'Mine', pending: 'Awaiting approval', changes: 'Changes requested', of: 'of budget', open: 'open', more: 'more',
     s: { active: 'Active', paused: 'Paused', draft: 'Draft', completed: 'Completed', other: 'Other' } as Record<string, string>, none: 'No campaigns' },
 }
 

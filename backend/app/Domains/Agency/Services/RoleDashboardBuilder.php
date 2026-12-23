@@ -14,6 +14,7 @@ use App\Domains\Campaigns\Models\UnifiedCampaign;
 use App\Domains\ClientWorkspaces\Models\ClientWorkspace;
 use App\Domains\ClientWorkspaces\Models\ContentApproval;
 use App\Domains\ClientWorkspaces\Services\ClientAccess;
+use App\Domains\ClientWorkspaces\Services\NameKey;
 use App\Domains\Funding\Services\FundingReach;
 use App\Domains\Funding\Services\ProjectBudgetReader;
 use App\Domains\Funding\Support\BudgetFx;
@@ -170,7 +171,7 @@ final class RoleDashboardBuilder
             $projectIds, array_keys($scope['clients']), $scope['restricted'],
         ]));
         // DASH-FRESH-AFTER-EDIT-001 — the workspace's generation, moved by every edit, so a fixed limit never shows as a note.
-        $key = 'role-dash|'.$tenant.'|'.DashboardFreshness::generation($tenant).'|'.$user->getKey().'|'.$from->toDateString().'~'.$to->toDateString().'|'.$today->toDateString().'|'.$fingerprint;
+        $key = 'role-dash|by-project|'.$tenant.'|'.DashboardFreshness::generation($tenant).'|'.$user->getKey().'|'.$from->toDateString().'~'.$to->toDateString().'|'.$today->toDateString().'|'.$fingerprint;
 
         $membership = app(MembershipContext::class)->membership();
 
@@ -417,6 +418,20 @@ final class RoleDashboardBuilder
     }
 
     /**
+     * PROJECT-IS-THE-UNIT-001 — the client's name as a project's second name; null when there is no client or both read the same,
+     * so one name is never written twice.
+     *
+     * @param  array{clients: array<int|string, string>, projects: array<int|string, array{name: string, client_id: string|null}>, restricted: bool}  $scope
+     */
+    private function clientNameOf(array $scope, string $projectId): ?string
+    {
+        $project = $scope['projects'][$projectId] ?? null;
+        $client = $project === null || $project['client_id'] === null ? '' : (string) ($scope['clients'][$project['client_id']] ?? '');
+
+        return $client === '' || NameKey::same($client, $project['name']) ? null : $client;
+    }
+
+    /**
      * The approved budgets added together, in the budget-reading shape the views draw. SAR only, so it always adds.
      *
      * @param  list<array<string, mixed>>  $readings
@@ -457,9 +472,12 @@ final class RoleDashboardBuilder
     }
 
     /**
-     * One row per client (or per project where it has no client), from the approved budgets of its projects: spent of
-     * approved, remaining, and the run-out date from the last three complete days (`ProjectBudgetReader`). A unit whose
-     * projects have no budget is listed with no figure («بدون ميزانية»), never with a platform number.
+     * PROJECT-IS-THE-UNIT-001 — Owner 2026-12-23: «كل مشروع هو الأساس»: a project has its own sources, budget, reports and notices.
+     * One row per PROJECT, never per client: rows used to be added together under the client, so «ويم ماركت» was swallowed by
+     * «ديوان القهوة 1kcoffee» and «رحاب الحرمين» by «جمعية افق». The client travels beside it as a second name only.
+     *
+     * From the project's approved budget: spent of approved, remaining, and the run-out date from the last three complete days
+     * (`ProjectBudgetReader`). A project with no budget is listed with no figure («بدون ميزانية»), never with a platform number.
      *
      * @param  array{clients: array<int|string, string>, projects: array<int|string, array{name: string, client_id: string|null}>, restricted: bool}  $scope
      * @param  array<string, array<string, mixed>>  $approved
@@ -469,17 +487,15 @@ final class RoleDashboardBuilder
     {
         $byUnit = [];
         $names = [];
-        $kinds = [];
         $projectsOf = [];
         foreach ($approved as $pid => $reading) {
             $project = $scope['projects'][$pid] ?? null;
             if ($project === null) {
                 continue;
             }
-            $unit = $project['client_id'] ?? 'p:'.$pid;
+            $unit = (string) $pid;
             $byUnit[$unit][] = $reading;
-            $names[$unit] = $project['client_id'] !== null ? ($scope['clients'][$project['client_id']] ?? $project['name']) : $project['name'];
-            $kinds[$unit] = $project['client_id'] !== null ? 'client' : 'project';
+            $names[$unit] = $project['name'];
             $projectsOf[$unit][(string) $pid] = $project['name'];
         }
 
@@ -502,9 +518,10 @@ final class RoleDashboardBuilder
             }
             $days = $r['cover_days'];
             $units[] = [
-                'id' => str_starts_with((string) $unit, 'p:') ? substr((string) $unit, 2) : (string) $unit,
-                'kind' => $kinds[$unit],
+                'id' => (string) $unit,
+                'kind' => 'project',
                 'name' => $names[$unit],
+                'client' => $this->clientNameOf($scope, (string) $unit),
                 'projects' => array_map(static fn (string $id, string $name): array => ['id' => $id, 'name' => $name], array_keys($projectsOf[$unit]), array_values($projectsOf[$unit])),
                 'ratio' => $r['budget'] !== null && $r['spent'] !== null && $r['budget'] > 0 ? round($r['spent'] / $r['budget'], 4) : null,
                 // BUDGET-ALERT-USED-UP-001 — «تجاوز» is the budgets board's own word: past the tolerance. A budget used up inside
@@ -524,7 +541,7 @@ final class RoleDashboardBuilder
     }
 
     /**
-     * DELIVERY-ALL-ROLES-001 — one row per client (or per client-less project) of the member's reach: running or stopped
+     * DELIVERY-ALL-ROLES-001 / PROJECT-IS-THE-UNIT-001 — one row per project of the member's reach: running or stopped
      * by the one rule ({@see DeliveryState}: spend in the last 7 days, on data refreshed in that window, budget not run out),
      * each platform's own state, and the one reason the row reads as it does. The budget, spent and remaining come from
      * the money units ONLY (so a member without money, or a project whose money is withheld, carries none). A unit with no
@@ -549,25 +566,20 @@ final class RoleDashboardBuilder
         $rows = [];
         foreach ($scope['projects'] as $pid => $project) {
             $pid = (string) $pid;
-            $client = $project['client_id'] ?? null;
-            $id = $client ?? $pid;
-            $rows[$id] ??= [
+            $id = $pid;
+            $rows[$id] = [
                 'id' => $id,
-                'kind' => $client !== null ? 'client' : 'project',
-                'name' => $client !== null ? (string) ($scope['clients'][$client] ?? $project['name']) : (string) $project['name'],
+                'kind' => 'project',
+                'name' => (string) $project['name'],
+                'client' => $this->clientNameOf($scope, $pid),
                 'platforms' => [],
                 'states' => [],
                 'last_spend' => null,
             ];
             foreach ($detail[$pid] ?? [] as $provider => $d) {
                 $on = $d['state'] === DeliveryState::RUNNING;
-                $rows[$id]['platforms'][$provider] = ($rows[$id]['platforms'][$provider] ?? false) || $on;
-                // A platform is as good as its best project under this client: running beats no-spend beats no-data.
-                $rank = [DeliveryState::RUNNING => 0, DeliveryState::NO_SPEND => 1, DeliveryState::NO_SYNC => 2];
-                $was = $rows[$id]['states'][$provider] ?? null;
-                if ($was === null || $rank[$d['state']] < $rank[$was]) {
-                    $rows[$id]['states'][$provider] = $d['state'];
-                }
+                $rows[$id]['platforms'][$provider] = $on;
+                $rows[$id]['states'][$provider] = $d['state'];
                 if ($d['last_spend'] !== null && ($rows[$id]['last_spend'] === null || $d['last_spend'] > $rows[$id]['last_spend'])) {
                     $rows[$id]['last_spend'] = $d['last_spend'];
                 }
@@ -586,7 +598,7 @@ final class RoleDashboardBuilder
             if ($r['platforms'] === [] && ($m === null || $m['budget'] === null)) {
                 continue;
             }
-            // EMPTY-HIDDEN-001 — Owner 2026-12-01: a client with no running platform, no budget and no spend has nothing to say.
+            // EMPTY-HIDDEN-001 — Owner 2026-12-01: a project with no running platform, no budget and no spend has nothing to say.
             // Only where the member sees the money: without the money key the row is judged by its platforms alone.
             if ($m !== null && ! in_array(true, $r['platforms'], true) && abs((float) ($m['budget'] ?? 0)) < 0.005 && abs((float) ($m['spent'] ?? 0)) < 0.005) {
                 continue;
@@ -597,6 +609,7 @@ final class RoleDashboardBuilder
                 'id' => $r['id'],
                 'kind' => $r['kind'],
                 'name' => $r['name'],
+                'client' => $r['client'],
                 // RUNNING-BEATS-BUDGET-001 — spending today or yesterday is running, even past the recorded budget (an overspend the
                 // budget notices and the finance chase speak about); a used-up budget is the reason only when nothing is spending.
                 'delivering' => $reason === DeliveryState::RUNNING,
@@ -1000,40 +1013,43 @@ final class RoleDashboardBuilder
         $today = PeriodResolver::today();
         [$from, $to, $days] = $this->window($days, $today);
         $tenant = (string) app(TenantContext::class)->tenantId();
-        $key = 'role-dash-watch|'.$tenant.'|'.$user->getKey().'|'.$from->toDateString().'~'.$to->toDateString().'|'.($unit ?? '*').'|'.($project ?? '*').'|'.$today->toDateString();
+        $key = 'role-dash-watch|by-project|'.$tenant.'|'.$user->getKey().'|'.$from->toDateString().'~'.$to->toDateString().'|'.($unit ?? '*').'|'.($project ?? '*').'|'.$today->toDateString();
 
         return Cache::remember($key, 120, function () use ($user, $days, $unit, $project, $today, $from, $to): array {
             $scope = $this->scope($user);
+            // PROJECT-IS-THE-UNIT-001 — every project is offered by its own name; its client rides along as the second name.
             $units = [];
             foreach ($scope['projects'] as $pid => $p) {
-                $id = $p['client_id'] ?? 'p:'.$pid;
-                $units[$id] ??= [
-                    'id' => (string) $id,
-                    'kind' => $p['client_id'] !== null ? 'client' : 'project',
-                    'name' => $p['client_id'] !== null ? ($scope['clients'][$p['client_id']] ?? $p['name']) : $p['name'],
-                    'projects' => 0,
+                $units[] = [
+                    'id' => (string) $pid,
+                    'kind' => 'project',
+                    'name' => $p['name'],
+                    'client' => $this->clientNameOf($scope, (string) $pid),
+                    'client_id' => $p['client_id'],
+                    'projects' => 1,
                 ];
-                $units[$id]['projects']++;
             }
-            $units = array_values($units);
             usort($units, static fn (array $a, array $b): int => strcmp((string) $a['name'], (string) $b['name']));
 
-            $chosen = null;
-            foreach ($units as $u) {
-                if ($u['id'] === $unit) {
-                    $chosen = $unit;
-                }
-            }
+            // `unit` is a project, or a client (the top bar's stored choice, an older link): a client reads all of its projects.
             $projectIds = [];
             foreach ($scope['projects'] as $pid => $p) {
-                if ($chosen === null || ($p['client_id'] ?? 'p:'.$pid) === $chosen) {
+                if ($unit !== null && ((string) $pid === $unit || $p['client_id'] === $unit)) {
                     $projectIds[] = (string) $pid;
                 }
+            }
+            $chosen = $projectIds === [] ? null : $unit;
+            if ($chosen === null) {
+                $projectIds = array_map('strval', array_keys($scope['projects']));
             }
 
             // HOME-SCOPE-ISOLATION-001 — the project chosen at the top narrows the board too, inside the chosen unit only.
             if ($project !== null && in_array($project, $projectIds, true)) {
                 $projectIds = [$project];
+            }
+            // The board names the one project it is reading, whichever way it was chosen.
+            if (count($projectIds) === 1 && ($chosen !== null || $project !== null)) {
+                $chosen = $projectIds[0];
             }
 
             $money = $user->hasPermission('budget.view') || $user->hasPermission('billing.view');

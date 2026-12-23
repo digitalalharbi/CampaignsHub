@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { LiveChip, LiveDot, PlatformMarks, rowPlatforms } from '@/features/funding/BudgetBoard'
 import { Num } from '@/components/ui/Num'
@@ -7,7 +8,7 @@ import { Panel, useFmt } from './parts'
 /**
  * DELIVERY-STATE-001 + DELIVERY-ALL-ROLES-001 — Owner 2026-11-21: who is running and who stopped, merged with the budget.
  * DELIVERY-TABLE-001 (Owner, same day: «مثل جدول الميزانيات») — a table: one header row (العميل · المشروع · الحالة ·
- * المنصات · الإنفاق · المتبقي) and one bordered row per client under it, in the budgets table's look. Each platform's
+ * المنصات · الإنفاق · المتبقي) and one bordered row per PROJECT under it (PROJECT-IS-THE-UNIT-001), in the budgets table's look. Each platform's
  * mark: green ring = running, grey = stopped. Every role sees the state; the money only with the money key
  * (the server sends it null otherwise). No row → no card.
  *
@@ -37,17 +38,21 @@ function deliveryOrder(a: DeliveryRow, b: DeliveryRow): number {
   return (b.spent ?? 0) - (a.spent ?? 0) || a.name.localeCompare(b.name)
 }
 
+/** Rows drawn before the reader asks for the rest. */
+const SHOWN = 10
+
 export function DeliveryPanel({ rows: given, units, portal, className = '' }: { rows?: DeliveryRow[]; units?: DashboardUnit[]; portal: 'agency' | 'app'; money?: boolean; className?: string }) {
   const f = useFmt()
   const ar = f.ar
+  const [all, setAll] = useState(false)
   const read: DeliveryRow[] = given ?? (units ?? []).filter((u) => u.delivering !== undefined).map((u) => ({
-    id: u.id, kind: u.kind, name: u.name, delivering: !!u.delivering, delivering_platforms: u.delivering_platforms ?? {},
+    id: u.id, kind: u.kind, name: u.name, client: u.client, delivering: !!u.delivering, delivering_platforms: u.delivering_platforms ?? {},
     reason: u.delivering ? 'running' : undefined,
     budget: u.budget, spent: u.spent, remaining: u.remaining, ratio: u.ratio, currency: u.currency,
   }))
   if (read.length === 0) return null
   const idleWithMoney = (u: DeliveryRow) => !u.delivering && (u.remaining ?? 0) > 0
-  const rows = [...read].sort(deliveryOrder).slice(0, 10)
+  const rows = [...read].sort(deliveryOrder).slice(0, all ? undefined : SHOWN)
   const on = read.filter((u) => u.delivering).length
   const off = read.length - on
   const money = read.some((u) => u.budget !== null || u.remaining !== null)
@@ -83,7 +88,7 @@ export function DeliveryPanel({ rows: given, units, portal, className = '' }: { 
       <div className="min-w-0" data-testid="dash-delivery">
         <div className={`hidden min-w-0 items-center gap-x-3 px-2.5 pb-1 leading-none sm:grid ${cols}`} data-testid="dash-delivery-header">
           {[
-            [ar ? 'العميل · المشروع' : 'Client · project', ''],
+            [ar ? 'المشروع' : 'Project', ''],
             [ar ? 'الحالة' : 'Status', ''],
             [ar ? 'المنصات' : 'Platforms', ''],
             ...(money ? [[ar ? 'إنفاق اليوم' : 'Today', ''], [ar ? 'الإنفاق' : 'Spend', ''], [ar ? 'المتبقي' : 'Remaining', 'text-end']] : []),
@@ -103,7 +108,7 @@ export function DeliveryPanel({ rows: given, units, portal, className = '' }: { 
                 >
                   <span className="flex min-w-0 flex-col leading-tight">
                     <span className={`truncate text-sm font-bold ${u.delivering ? 'text-text-primary' : 'text-text-secondary'}`} title={u.name}>{u.name}</span>
-                    <span className="text-xs text-text-muted">{u.kind === 'client' ? (ar ? 'عميل' : 'Client') : (ar ? 'مشروع' : 'Project')}</span>
+                    {portal === 'agency' && u.client && <span className="truncate text-xs text-text-muted" title={u.client} data-testid={`dash-delivery-client-${u.id}`}>{ar ? 'العميل: ' : 'Client: '}{u.client}</span>}
                   </span>
                   <span className="flex flex-col items-end gap-0.5 justify-self-end sm:items-start sm:justify-self-start">
                     <LiveChip on={u.delivering} ar={ar} />
@@ -167,7 +172,11 @@ export function DeliveryPanel({ rows: given, units, portal, className = '' }: { 
           })}
         </ul>
       </div>
-      {read.length > rows.length && <span className="text-xs text-text-muted">+<Num>{f.count(read.length - rows.length)}</Num></span>}
+      {read.length > SHOWN && (
+        <button type="button" aria-expanded={all} onClick={() => setAll((v) => !v)} data-testid="dash-delivery-more" className="mt-1 w-full rounded-[10px] border border-dashed border-border py-1.5 text-xs font-bold text-text-secondary hover:bg-surface-hover">
+          {all ? (ar ? 'عرض أقل' : 'Show less') : <>{ar ? 'عرض كل المشاريع' : 'Show every project'} +<Num>{f.count(read.length - SHOWN)}</Num></>}
+        </button>
+      )}
     </Panel>
   )
 }

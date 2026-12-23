@@ -121,6 +121,19 @@ final class FundingNotificationsTest extends TestCase
             ->orderBy('created_at')->orderBy('entity_type')->pluck('entity_type')->all();
     }
 
+    /**
+     * PROJECT-IS-THE-UNIT-001 — Owner 2026-12-23: a notice about «ويم ماركت» was titled «ديوان القهوة 1kcoffee», its client, and read as
+     * the other project's. The project leads, the client follows where the names differ, and one name is written once.
+     */
+    public function test_a_budget_notice_is_titled_by_its_project_with_the_client_after_it(): void
+    {
+        $this->add($this->project('Diwan', 'Wim Market'), 10_000)->assertCreated();
+        $this->add($this->project('Karam', 'Karam'), 10_000)->assertCreated();
+
+        $titles = AppNotification::query()->where('user_id', $this->manager->id)->pluck('title_ar')->sort()->values()->all();
+        $this->assertSame(['أُضيفت ميزانية: Karam', 'أُضيفت ميزانية: Wim Market — Diwan'], $titles);
+    }
+
     public function test_an_added_budget_reaches_the_project_manager_and_team_not_the_person_who_added_it(): void
     {
         $project = $this->project();

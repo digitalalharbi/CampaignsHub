@@ -188,18 +188,12 @@ final class ImportStoreData
                         'payment_status' => $row['payment_status'] ?? null,
                         ...($placed?->columns('placed_at', 'placed_on') ?? ['placed_at' => null, 'placed_at_timezone' => null, 'placed_on' => null, 'time_source' => null]),
                         ...$money->columns(),
-                        'subtotal' => $money->convert($row['subtotal'] ?? null),
-                        'shipping_total' => $money->convert($row['shipping_total'] ?? null),
-                        'tax_total' => $money->convert($row['tax_total'] ?? null),
-                        'discount_total' => $money->convert($row['discount_total'] ?? null),
                         'total' => $money->convert($row['total'] ?? null),
                         'refunded_total' => $money->convert($row['refunded_total'] ?? null),
-                        'original_subtotal' => $money->original($row['subtotal'] ?? null),
-                        'original_shipping_total' => $money->original($row['shipping_total'] ?? null),
-                        'original_tax_total' => $money->original($row['tax_total'] ?? null),
-                        'original_discount_total' => $money->original($row['discount_total'] ?? null),
                         'original_total' => $money->original($row['total'] ?? null),
                         'original_refunded_total' => $money->original($row['refunded_total'] ?? null),
+                        // SALLA-REREAD-KEEPS-AMOUNTS-001 — a part of the breakdown the row does not state is left as stored.
+                        ...$this->breakdown($row, $money),
                         // Same chain as `placed_at`: a refund and a cancellation are moments too,
                         // and a wall clock read in the server's zone is wrong for both.
                         'refunded_at' => $this->time->resolve($row['refunded_at'] ?? null, $store->timezone, $projectId)?->instant,
@@ -378,5 +372,25 @@ final class ImportStoreData
         }
 
         return $written;
+    }
+
+    /**
+     * The order's breakdown columns, only for the parts the connector stated. A row read from a list that states the total
+     * alone leaves the stored subtotal, shipping, tax and discounts as they are instead of blanking them.
+     *
+     * @param  array<string,mixed>  $row
+     * @return array<string,mixed>
+     */
+    private function breakdown(array $row, MoneyConversion $money): array
+    {
+        $columns = [];
+        foreach (['subtotal', 'shipping_total', 'tax_total', 'discount_total'] as $key) {
+            if (array_key_exists($key, $row)) {
+                $columns[$key] = $money->convert($row[$key]);
+                $columns['original_'.$key] = $money->original($row[$key]);
+            }
+        }
+
+        return $columns;
     }
 }

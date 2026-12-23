@@ -614,7 +614,7 @@ function ProjectsPicker({ p, setP, ar }: { p: NotifPrefs; setP: (x: NotifPrefs) 
           <div className="max-h-64 overflow-y-auto">
             {p.projects.map((x) => {
               // Client-qualified: project names are only unique inside a client (MAIL-010).
-              const full = x.client_name ? `${x.client_name} · ${x.name}` : x.name
+              const full = x.client_name ? `${x.name} · ${x.client_name}` : x.name
               const shown = x.client_name && x.client_name !== x.name ? full : x.name
               return (
                 <label key={x.id} className="flex h-9 cursor-pointer items-center gap-2.5 rounded-lg px-2.5 text-sm text-text-primary hover:bg-surface-hover">

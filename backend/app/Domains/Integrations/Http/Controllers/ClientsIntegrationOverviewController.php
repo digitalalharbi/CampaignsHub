@@ -19,12 +19,12 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
 /**
- * INTEGRATIONS-ALL-CLIENTS-001 — every client the reader reaches, with what its linked sources are doing, in ONE read.
+ * INTEGRATIONS-ALL-CLIENTS-001 / PROJECT-IS-THE-UNIT-001 — every project the reader reaches, with what its linked sources are doing, in ONE read.
  *
- * A client's sources are the ad accounts its projects have selected (an active binding). One row per client: how many
+ * A project's sources are the ad accounts it has selected (an active binding). One row per PROJECT, its client beside it: how many
  * sources, how many need an action, the newest SUCCESSFUL sync, and each problem by platform with its recorded reason. «يحتاج إجراء»
  * is the same judgement the budgets use for stale data (`SourceFreshness::reason`): a failed last sync, lost access, never synced, or
- * a last good sync older than two hours. A client with no linked source is listed and says so, never hidden.
+ * a last good sync older than two hours. A project with no linked source, and a client with no project, are listed and say so, never hidden.
  */
 final class ClientsIntegrationOverviewController extends Controller
 {
@@ -41,28 +41,37 @@ final class ClientsIntegrationOverviewController extends Controller
         $ceilings = $this->access->projectCeilings($user);
 
         // PROJECT-LIFECYCLE-001 — listed projects (draft/active/paused); archived and deleted only under «المؤرشفة».
-        $projects = LiveProjects::constrainListed(DB::table('projects')->whereIn('client_workspace_id', $names->keys()->all()))->get(['id', 'client_workspace_id'])
+        $projects = LiveProjects::constrainListed(DB::table('projects')->whereIn('client_workspace_id', $names->keys()->all()))->orderBy('name')->get(['id', 'name', 'client_workspace_id'])
             ->filter(fn ($p): bool => $this->access->projectAllowed($ceilings, (string) $p->client_workspace_id, (string) $p->id));
-        $clientOf = $projects->pluck('client_workspace_id', 'id')->map(static fn ($v): string => (string) $v);
+        $projectIds = $projects->pluck('id')->map(static fn ($v): string => (string) $v)->all();
 
-        $bindings = DB::table('project_integration_bindings')->where('is_active', true)->whereIn('project_id', $clientOf->keys()->all())
+        $bindings = DB::table('project_integration_bindings')->where('is_active', true)->whereIn('project_id', $projectIds)
             ->get(['project_id', 'external_account_id']);
         $accounts = ExternalAccount::query()->whereIn('id', $bindings->pluck('external_account_id')->unique()->all())->where('account_type', 'ad_account')
             ->get(['id', 'provider', 'name', 'last_synced_at', 'last_sync_error_category', 'access_lost_at'])->keyBy(fn (ExternalAccount $a): string => (string) $a->id);
 
         $now = Carbon::now();
-        $byClient = [];
+        $byProject = [];
         foreach ($bindings as $b) {
             $a = $accounts[(string) $b->external_account_id] ?? null;
-            $clientId = $clientOf[(string) $b->project_id] ?? null;
-            if ($a === null || $clientId === null) {
-                continue;
+            if ($a !== null) {
+                $byProject[(string) $b->project_id][(string) $a->id] = $a;
             }
-            $byClient[$clientId][(string) $a->id] = $a;
         }
 
-        $rows = $names->map(function (string $name, string $id) use ($byClient, $projects, $now): array {
-            $list = collect($byClient[$id] ?? []);
+        /*
+         * PROJECT-IS-THE-UNIT-001 — Owner 2026-12-23: sources belong to a project, so a row is a PROJECT with its client beside it. A
+         * client with no project yet keeps one row of its own: it is listed, never hidden.
+         */
+        $units = $names->flatMap(static function (string $name, string $id) use ($projects): array {
+            $own = $projects->filter(static fn ($p): bool => (string) $p->client_workspace_id === $id)
+                ->map(static fn ($p): array => ['client_id' => $id, 'client_name' => $name, 'project_id' => (string) $p->id, 'project_name' => (string) $p->name])->values()->all();
+
+            return $own === [] ? [['client_id' => $id, 'client_name' => $name, 'project_id' => null, 'project_name' => null]] : $own;
+        })->values();
+
+        $rows = $units->map(function (array $unit) use ($byProject, $now): array {
+            $list = collect($unit['project_id'] === null ? [] : ($byProject[$unit['project_id']] ?? []));
             $issues = $list->map(function (ExternalAccount $a) use ($now): ?array {
                 $reason = SourceFreshness::reason($a, $now);
 
@@ -73,10 +82,7 @@ final class ClientsIntegrationOverviewController extends Controller
             })->filter()->values()->all();
             $last = $list->map(fn (ExternalAccount $a) => $a->last_synced_at)->filter()->max();
 
-            return [
-                'client_id' => $id,
-                'client_name' => $name,
-                'projects' => $projects->where('client_workspace_id', $id)->count(),
+            return $unit + [
                 'sources' => $list->count(),
                 'platforms' => AdPlatforms::sort($list->pluck('provider')->map(fn ($p): string => AdPlatforms::canonical((string) $p))->unique()->values()->all()),
                 'needs_action' => $issues !== [],
@@ -85,7 +91,7 @@ final class ClientsIntegrationOverviewController extends Controller
             ];
         })->values();
 
-        return ApiResponse::success($rows->all(), 'Integrations by client.', [
+        return ApiResponse::success($rows->all(), 'Integrations by project.', [
             'needs_action' => $rows->where('needs_action', true)->count(),
             'total' => $rows->count(),
         ]);

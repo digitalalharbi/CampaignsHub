@@ -1020,11 +1020,12 @@ export async function confirmLinkAccount(input: {
 }
 
 
-/** INTEGRATIONS-ALL-CLIENTS-001 — one row per client the reader reaches, with what its sources are doing. */
+/** INTEGRATIONS-ALL-CLIENTS-001 — one row per project the reader reaches (its client beside it), with what its sources are doing; a client with no project has a row with no project. */
 export interface ClientIntegrationRow {
   client_id: string
   client_name: string
-  projects: number
+  project_id: string | null
+  project_name: string | null
   sources: number
   platforms: string[]
   needs_action: boolean

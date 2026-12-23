@@ -1,10 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useQuery } from '@tanstack/react-query'
-import { Building2, Check, ChevronsUpDown, FolderKanban, Search } from 'lucide-react'
+import { Check, ChevronsUpDown, FolderKanban, Search } from 'lucide-react'
 import { listClientWorkspaces, listProjects, type Project } from '@/features/projects/api'
 import { useAgencyClient } from '@/stores/agencyClient'
-import { pickClientProject } from './clientProject'
 import { useOpenScope } from './scopeAddress'
 import { useProject } from '@/stores/project'
 import { useUi } from '@/stores/ui'
@@ -17,6 +16,10 @@ import { useUi } from '@/stores/ui'
  * search box, «الأخيرة» (the last clients picked here) and every client under it. Picking a client narrows every section that
  * reads the scope (`useAgencyClient`); its project follows by itself — the only one when there is one, the rail's choice otherwise.
  *
+ * PROJECT-IS-THE-UNIT-001 (Owner 2026-12-23) — «كل مشروع هو الأساس»: every row is a PROJECT, led by its own name, with its client under
+ * it where the two differ. This replaces «one client per row»: a client with two projects used to be one row, and the second
+ * project («ويم ماركت», «رحاب الحرمين») was only found by whoever knew to look under it.
+ *
  * Both lists are the server's, already narrowed to the member's reach. Drawn on the page (a portal) so the sticky bar never clips it.
  *
  * SCOPE-PROJECT-REACH-001 (Owner 2026-12-16, «ويم ماركت» under «ديوان القهوة 1kcoffee») — the project is the unit of work, so the
@@ -25,7 +28,10 @@ import { useUi } from '@/stores/ui'
  */
 /** A name compared the way people read it: case and outer spaces aside. */
 const sameName = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase()
-/** How many clients the open list draws at once; the search reaches the rest. */
+
+/** One choice of the list: a project with its client, or a client that has no project yet. */
+interface Entry { key: string; clientId: string; project: Project | null; name: string; client: string | null; logo?: string | null; several: boolean }
+/** How many rows the open list draws at once; the search reaches the rest. */
 const SHOWN = 40
 const RECENT_KEY = 'ch.clientScope.recent'
 const RECENT_MAX = 3
@@ -74,31 +80,37 @@ export function ClientPicker({ variant }: { variant: 'bar' | 'field' }) {
   const [at, setAt] = useState<{ top: number; left: number; width: number; maxHeight: number } | null>(null)
 
   const list = useMemo(() => clients.data ?? [], [clients.data])
-  const all = projects.data ?? []
   const client = current !== null ? list.find((c) => String(c.id) === current) ?? null : null
 
-  const byClient = useMemo(() => {
-    const m = new Map<string, Project[]>()
-    for (const p of projects.data ?? []) m.set(String(p.client_workspace_id), [...(m.get(String(p.client_workspace_id)) ?? []), p])
-    return m
-  }, [projects.data])
-  const own = (id: string) => byClient.get(id) ?? []
+  /*
+   * PROJECT-IS-THE-UNIT-001 — one row per project, named by the project; its client is the second line, only where it says something
+   * new. A client that has no project yet keeps a row of its own, so it stays reachable.
+   */
+  const entries = useMemo<Entry[]>(() => {
+    const byClient = new Map<string, Project[]>()
+    for (const p of projects.data ?? []) byClient.set(String(p.client_workspace_id), [...(byClient.get(String(p.client_workspace_id)) ?? []), p])
+
+    return list.flatMap((c): Entry[] => {
+      const id = String(c.id)
+      const own = byClient.get(id) ?? []
+      if (own.length === 0) return [{ key: id, clientId: id, project: null, name: c.name, client: null, logo: c.logo_url, several: false }]
+
+      return own.map((p) => ({
+        key: own.length > 1 ? p.id : id, clientId: id, project: p, name: p.name,
+        client: sameName(p.name, c.name) ? null : c.name,
+        // One client's logo on two of its projects would read as one project twice: it stays with the project that carries its name.
+        logo: own.length === 1 || sameName(p.name, c.name) ? c.logo_url : null,
+        several: own.length > 1,
+      }))
+    })
+  }, [list, projects.data])
   const q = query.trim().toLowerCase()
-  const matches = useMemo(
-    () => list.filter((c) => q === '' || c.name.toLowerCase().includes(q) || (byClient.get(String(c.id)) ?? []).some((p) => p.name.toLowerCase().includes(q))),
-    [list, q, byClient],
-  )
-  /* A client's project rows: all of them when it has several; in a search that found the project and not the client, the ones found. */
-  const projectRows = (c: (typeof list)[number]): Project[] => {
-    const mine = own(String(c.id))
-    if (q !== '' && !c.name.toLowerCase().includes(q)) return mine.filter((p) => p.name.toLowerCase().includes(q))
-    return mine.length > 1 ? mine : []
-  }
-  /* The bar leads with the chosen project when its client has several (the project is the unit of work), the client under it. */
-  const chosenProject = client !== null && own(String(client.id)).length > 1
-    ? own(String(client.id)).find((p) => p.id === currentProjectId) ?? null
-    : null
-  const recentRows = q === '' ? recent.map((id) => list.find((c) => String(c.id) === id)).filter((c): c is NonNullable<typeof c> => c !== undefined) : []
+  const matches = useMemo(() => (q === '' ? entries : entries.filter((e) => e.name.toLowerCase().includes(q) || (e.client ?? '').toLowerCase().includes(q))), [entries, q])
+  const isChosen = (e: Entry) => current === e.clientId && (!e.several || e.project?.id === currentProjectId)
+  /* The bar and the field name the chosen project. Between a client's choice and its project's (one render) they name the client. */
+  const chosen = entries.find(isChosen) ?? null
+  const chosenName = chosen?.name ?? client?.name ?? null
+  const recentRows = q === '' ? recent.map((key) => entries.find((e) => e.key === key)).filter((e): e is Entry => e !== undefined) : []
 
   useEffect(() => {
     if (!open) return
@@ -139,63 +151,49 @@ export function ClientPicker({ variant }: { variant: 'bar' | 'field' }) {
 
   if (!field && list.length < 2) return null
 
-  const pick = (id: string | null) => {
-    setClient(id)
-    // The client's own project follows: the only one when there is one; otherwise the rail's auto-select picks it.
-    const own = id === null ? [] : all.filter((p) => String(p.client_workspace_id) === id)
-    setCurrentProjectId(own.length === 1 ? own[0]!.id : null)
-    if (id !== null) { pushRecent(id); setRecent(readRecent()) }
+  const pickAll = () => {
+    setClient(null)
+    setCurrentProjectId(null)
     setOpen(false)
     // SCOPE-DRIVES-PAGE-001 — a page whose address names the client left behind opens for this one.
-    openScope({ clientId: id, projectId: pickClientProject(all, id) })
+    openScope({ clientId: null, projectId: null })
   }
 
-  const pickProject = (p: Project) => {
-    const clientId = String(p.client_workspace_id)
-    setClient(clientId)
-    setCurrentProjectId(p.id)
-    pushRecent(clientId); setRecent(readRecent())
+  const pick = (e: Entry) => {
+    setClient(e.clientId)
+    setCurrentProjectId(e.project?.id ?? null)
+    pushRecent(e.key); setRecent(readRecent())
     setOpen(false)
-    openScope({ clientId, projectId: p.id })
+    openScope({ clientId: e.clientId, projectId: e.project?.id ?? null })
   }
 
-  const row = (c: (typeof list)[number], prefix: string) => {
-    const rows = prefix === 'client' ? projectRows(c) : []
-    const projectChosen = current === String(c.id) && rows.some((p) => p.id === currentProjectId)
-
-    return (
-      <div key={`${prefix}-${c.id}`}>
-        <Row onClick={() => pick(String(c.id))} active={current === String(c.id) && !projectChosen} testid={`${base}-${prefix}-${c.id}`}>
-          <ClientAvatar name={c.name} logo={c.logo_url} size={30} />
-          <span className="truncate">{c.name}</span>
-        </Row>
-        {rows.map((p) => (
-          <Row key={p.id} onClick={() => pickProject(p)} active={current === String(c.id) && currentProjectId === p.id} testid={`${base}-project-${p.id}`} nested>
-            <span className="grid h-6 w-6 shrink-0 place-items-center rounded-lg bg-surface-secondary text-text-secondary"><FolderKanban size={13} aria-hidden /></span>
-            <span dir="auto" className="truncate">{p.name}</span>
-          </Row>
-        ))}
-      </div>
-    )
-  }
+  const row = (e: Entry, prefix: 'recent' | 'client') => (
+    <Row key={`${prefix}-${e.key}`} onClick={() => pick(e)} active={isChosen(e)} testid={`${base}-${prefix === 'client' && e.several ? 'project' : prefix}-${e.key}`}>
+      <ClientAvatar name={e.name} logo={e.logo} size={30} />
+      <span className="flex min-w-0 flex-col leading-tight">
+        <span dir="auto" className="truncate">{e.name}</span>
+        {e.client !== null && <span dir="auto" className="truncate text-xs font-medium text-text-muted">{e.client}</span>}
+      </span>
+    </Row>
+  )
 
   return (
     <>
       {field ? (
         <div>
-          <span className="mb-1 flex items-center gap-1.5 text-[11px] font-semibold text-text-muted"><Building2 size={14} aria-hidden />{ar ? 'العميل' : 'Client'}</span>
+          <span className="mb-1 flex items-center gap-1.5 text-[11px] font-semibold text-text-muted"><FolderKanban size={14} aria-hidden />{ar ? 'المشروع' : 'Project'}</span>
           <button
             ref={button}
             type="button"
             data-testid="agency-scope-client"
             aria-haspopup="dialog"
             aria-expanded={open}
-            aria-label={ar ? 'العميل' : 'Client'}
+            aria-label={ar ? 'اختر المشروع' : 'Choose a project'}
             onClick={() => { setOpen((v) => !v); setQuery('') }}
             className="flex h-11 w-full min-w-0 items-center gap-2 rounded-xl border border-border bg-surface-secondary px-2.5 text-start transition-colors hover:border-border-strong focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-600"
           >
-            {client ? <ClientAvatar name={client.name} logo={client.logo_url} size={26} /> : <span className="grid h-[26px] w-[26px] shrink-0 place-items-center rounded-full bg-surface text-text-muted"><Building2 size={13} aria-hidden /></span>}
-            <span dir="auto" className={`min-w-0 flex-1 truncate text-sm font-bold ${client ? 'text-text-primary' : 'text-text-muted'}`} data-testid="agency-scope-client-current">{client?.name ?? (ar ? 'اختر عميلًا' : 'Select a client')}</span>
+            {chosenName !== null ? <ClientAvatar name={chosenName} logo={chosen ? chosen.logo : client?.logo_url} size={26} /> : <span className="grid h-[26px] w-[26px] shrink-0 place-items-center rounded-full bg-surface text-text-muted"><FolderKanban size={13} aria-hidden /></span>}
+            <span dir="auto" className={`min-w-0 flex-1 truncate text-sm font-bold ${chosenName !== null ? 'text-text-primary' : 'text-text-muted'}`} data-testid="agency-scope-client-current">{chosenName ?? (ar ? 'اختر مشروعًا' : 'Select a project')}</span>
             <ChevronsUpDown size={14} aria-hidden className="shrink-0 text-text-muted" />
           </button>
         </div>
@@ -211,14 +209,14 @@ export function ClientPicker({ variant }: { variant: 'bar' | 'field' }) {
           client ? 'border-brand-600/40 bg-brand-600/10' : 'border-border bg-surface hover:bg-surface-hover'
         }`}
       >
-        {client ? <ClientAvatar name={client.name} logo={client.logo_url} size={28} /> : <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-surface-secondary text-text-secondary"><Building2 size={14} aria-hidden /></span>}
-        {chosenProject !== null && client !== null && !sameName(chosenProject.name, client.name) ? (
+        {chosenName !== null ? <ClientAvatar name={chosenName} logo={chosen ? chosen.logo : client?.logo_url} size={28} /> : <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-surface-secondary text-text-secondary"><FolderKanban size={14} aria-hidden /></span>}
+        {chosen !== null && chosen.client !== null ? (
           <span className="flex min-w-0 flex-col leading-tight">
-            <span dir="auto" className="truncate text-sm font-extrabold text-text-primary" data-testid="client-scope-project">{chosenProject.name}</span>
-            <span dir="auto" className="truncate text-[11px] font-semibold text-text-secondary" data-testid="client-scope-current">{client.name}</span>
+            <span dir="auto" className="truncate text-sm font-extrabold text-text-primary" data-testid="client-scope-project">{chosen.name}</span>
+            <span dir="auto" className="truncate text-[11px] font-semibold text-text-secondary" data-testid="client-scope-current">{chosen.client}</span>
           </span>
         ) : (
-          <span className="truncate text-sm font-extrabold text-text-primary" data-testid="client-scope-current">{client?.name ?? (ar ? 'كل العملاء' : 'All clients')}</span>
+          <span className="truncate text-sm font-extrabold text-text-primary" data-testid="client-scope-current">{chosenName ?? (ar ? 'كل المشاريع' : 'All projects')}</span>
         )}
         <ChevronsUpDown size={14} aria-hidden className="shrink-0 text-text-muted" />
       </button>
@@ -228,7 +226,7 @@ export function ClientPicker({ variant }: { variant: 'bar' | 'field' }) {
         <div
           ref={panel}
           role="dialog"
-          aria-label={ar ? 'اختر العميل' : 'Choose a client'}
+          aria-label={ar ? 'اختر المشروع' : 'Choose a project'}
           data-testid={`${base}-panel`}
           dir={ar ? 'rtl' : 'ltr'}
           style={{ top: at.top, left: at.left, width: at.width, maxHeight: at.maxHeight }}
@@ -240,26 +238,26 @@ export function ClientPicker({ variant }: { variant: 'bar' | 'field' }) {
               autoFocus
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder={ar ? 'ابحث باسم العميل أو المشروع…' : 'Search clients or projects…'}
+              placeholder={ar ? 'ابحث باسم المشروع أو العميل…' : 'Search projects or clients…'}
               data-testid={`${base}-search`}
               className="min-w-0 flex-1 border-0 bg-transparent text-sm text-text-primary outline-none placeholder:text-text-muted"
             />
           </label>
           <div className="min-h-0 flex-1 overflow-y-auto p-1.5" data-testid={`${base}-list`}>
             {q === '' && (
-              <Row onClick={() => pick(null)} active={current === null} testid={`${base}-all`}>
-                <span className="grid h-[30px] w-[30px] shrink-0 place-items-center rounded-full bg-surface-secondary text-text-secondary"><Building2 size={15} aria-hidden /></span>
-                {ar ? 'كل العملاء' : 'All clients'}
+              <Row onClick={pickAll} active={current === null} testid={`${base}-all`}>
+                <span className="grid h-[30px] w-[30px] shrink-0 place-items-center rounded-full bg-surface-secondary text-text-secondary"><FolderKanban size={15} aria-hidden /></span>
+                {ar ? 'كل المشاريع' : 'All projects'}
               </Row>
             )}
             {recentRows.length > 0 && (
               <>
                 <p className="px-2.5 pb-1 pt-2.5 text-xs font-semibold text-text-muted">{ar ? 'الأخيرة' : 'Recent'}</p>
-                {recentRows.map((c) => row(c, 'recent'))}
+                {recentRows.map((e) => row(e, 'recent'))}
               </>
             )}
-            {q === '' && <p className="px-2.5 pb-1 pt-2.5 text-xs font-semibold text-text-muted">{ar ? 'كل العملاء' : 'All clients'}</p>}
-            {matches.slice(0, SHOWN).map((c) => row(c, 'client'))}
+            {q === '' && <p className="px-2.5 pb-1 pt-2.5 text-xs font-semibold text-text-muted">{ar ? 'المشاريع' : 'Projects'}</p>}
+            {matches.slice(0, SHOWN).map((e) => row(e, 'client'))}
             {/* SCALE-1000-001 — a thousand clients is a search, not a scroll: the list draws the first page and says so. */}
             {matches.length > SHOWN && (
               <p className="px-3 py-3 text-center text-xs text-text-muted" data-testid={`${base}-more`}>
@@ -277,14 +275,14 @@ export function ClientPicker({ variant }: { variant: 'bar' | 'field' }) {
   )
 }
 
-function Row({ children, onClick, active, testid, nested }: { children: React.ReactNode; onClick: () => void; active: boolean; testid: string; nested?: boolean }) {
+function Row({ children, onClick, active, testid }: { children: React.ReactNode; onClick: () => void; active: boolean; testid: string }) {
   return (
     <button
       type="button"
       onClick={onClick}
       data-testid={testid}
       aria-current={active ? 'true' : undefined}
-      className={`flex w-full min-w-0 items-center gap-2.5 rounded-xl py-2 text-start text-sm font-semibold text-text-primary transition-colors hover:bg-surface-hover focus-visible:bg-surface-hover focus-visible:outline-none ${nested ? 'pe-2.5 ps-11' : 'px-2.5'} ${active ? 'bg-brand-600/10' : ''}`}
+      className={`flex w-full min-w-0 items-center gap-2.5 rounded-xl py-2 text-start text-sm font-semibold text-text-primary transition-colors hover:bg-surface-hover focus-visible:bg-surface-hover focus-visible:outline-none px-2.5 ${active ? 'bg-brand-600/10' : ''}`}
     >
       {children}
       {active && <Check size={15} aria-hidden className="ms-auto shrink-0 text-brand-600" />}
