@@ -20,6 +20,7 @@ import type { WordKey } from './strings'
 import { useTypeWords } from './typeWords'
 import { Labelled, LockedNote, TabBody, TextBox, ToggleChip, useGate, fieldCls } from './ui'
 import { ChoiceSelect } from '@/components/ui/Select'
+import { Num } from '@/components/ui/Num'
 
 type RouteEntry = { roles?: string[]; channels?: Channel[]; enabled?: boolean }
 const PRIORITIES: Priority[] = ['info', 'important', 'critical']
@@ -222,7 +223,7 @@ function DeliveryPanel({ data }: { data: WorkspaceSettingsData }) {
           <section className="space-y-2 rounded-xl border border-border bg-surface p-3">
             <h3 className="text-sm font-bold">{t('holidays')}</h3>
             <div className="flex flex-wrap gap-1">
-              {holidays.map((h) => <ToggleChip key={h} on onClick={() => setHolidays(holidays.filter((x) => x !== h))} disabled={!gate.editable}><span dir="ltr">{h}</span></ToggleChip>)}
+              {holidays.map((h) => <ToggleChip key={h} on onClick={() => setHolidays(holidays.filter((x) => x !== h))} disabled={!gate.editable}><Num>{h}</Num></ToggleChip>)}
             </div>
             <div className="flex gap-2">
               <TextBox type="date" dir="ltr" value={newHoliday} disabled={!gate.editable} onChange={(e) => setNewHoliday(e.target.value)} />

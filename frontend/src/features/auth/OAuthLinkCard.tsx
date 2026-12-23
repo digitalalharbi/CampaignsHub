@@ -6,6 +6,7 @@ import { IconField } from './loginFields'
 import { Button } from '@/components/ui/Button'
 import { toApiError } from '@/lib/api/client'
 import type { AuthUser } from '@/lib/api/types'
+import { Num } from '@/components/ui/Num'
 
 /**
  * LOGIN-004 — «ربط Google»: prove the account is yours, once, and Google signs you in from then on.
@@ -200,12 +201,12 @@ export function OAuthLinkCard({
         <span data-testid="oauth-link-google" className="inline-flex min-w-0 max-w-full items-center gap-2 rounded-full border border-border bg-surface-secondary py-1 ps-1 pe-3 text-[13px] text-text-primary">
           <Avatar url={card?.avatar ?? null} name={name} />
           <span className="min-w-0 truncate font-semibold">{name}</span>
-          {card?.email && <span dir="ltr" className="min-w-0 truncate text-text-secondary">{card.email}</span>}
+          {card?.email && <Num className="min-w-0 truncate text-text-secondary">{card.email}</Num>}
         </span>
         <span data-testid="oauth-link-local" className="inline-flex min-w-0 max-w-full items-center gap-2 rounded-full border border-border bg-surface-secondary px-3 py-1.5 text-[13px] text-text-secondary">
           <Mail size={14} aria-hidden="true" className="shrink-0" />
           <span className="shrink-0">{c.matches}</span>
-          <span dir="ltr" className="min-w-0 truncate font-semibold text-text-primary">{card?.local_email ?? '…'}</span>
+          <Num className="min-w-0 truncate font-semibold text-text-primary">{card?.local_email ?? '…'}</Num>
         </span>
       </div>
 
@@ -261,7 +262,7 @@ export function OAuthLinkCard({
             <div data-testid="oauth-link-sent" role="status" className="rounded-xl bg-surface-secondary px-4 py-3 text-[13px] text-text-secondary">
               <p className="flex flex-wrap items-center gap-x-2">
                 <span>{c.linkSentTo}</span>
-                <span dir="ltr" className="font-semibold text-text-primary">{card.local_email}</span>
+                <Num className="font-semibold text-text-primary">{card.local_email}</Num>
               </p>
               <p className="mt-1">{c.sameBrowser}</p>
               {deliveryNote !== null && <p data-testid="oauth-link-undelivered" className="mt-2 text-text-primary">{deliveryNote}</p>}

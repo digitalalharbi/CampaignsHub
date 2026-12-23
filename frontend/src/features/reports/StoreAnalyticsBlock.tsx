@@ -4,6 +4,7 @@ import { MetricLineChart } from '@/features/analytics/charts'
 import { money, num, percent } from '@/features/analytics/format'
 import { formatFixed } from '@/lib/numerals'
 import type { StoreReportDetailPayload } from './storeReportDetail'
+import { Num } from '@/components/ui/Num'
 
 /**
  * STORE-ANALYTICS-DEPTH-001 §3.1 — «تحليلات المتجر والزيارات», on a live link and a snapshot alike.
@@ -57,7 +58,7 @@ function Tile({ label, value, hint, accent }: { label: string; value: string; hi
   return (
     <div className="flex min-w-0 flex-col gap-0.5 rounded-xl border border-border bg-surface px-3 py-2.5">
       <span className="flex items-center gap-1.5 truncate text-[11px] font-semibold text-text-muted">{accent && <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: accent }} />}{label}</span>
-      <span className="tnum truncate text-lg font-extrabold leading-tight text-text-primary" dir="ltr">{value}</span>
+      <Num className="tnum truncate text-lg font-extrabold leading-tight text-text-primary">{value}</Num>
       {hint && <span className="tnum truncate text-[10px] text-text-muted">{hint}</span>}
     </div>
   )
@@ -109,7 +110,7 @@ export function StoreAnalyticsBlock({ data, ar }: { data: StoreAnalyticsPayload;
                       <li key={p.name} className="flex min-w-0 flex-col gap-0.5">
                         <span className="flex items-baseline justify-between gap-3">
                           <span className="min-w-0 truncate font-semibold" dir="auto" title={p.name}>{p.name}</span>
-                          <span className="tnum shrink-0 text-text-secondary" dir="ltr">{num(p.orders)} · {m(p.revenue, store.currency)}</span>
+                          <Num className="tnum shrink-0 text-text-secondary">{num(p.orders)} · {m(p.revenue, store.currency)}</Num>
                         </span>
                         <span className="h-1.5 rounded-full bg-success/70" style={{ width: `${Math.max(4, (p.orders / peak) * 100)}%` }} />
                       </li>

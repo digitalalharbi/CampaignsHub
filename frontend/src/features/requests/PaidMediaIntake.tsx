@@ -416,7 +416,7 @@ export function PaidMediaIntake() {
           >
             <div className="h-full rounded-full bg-brand-600 transition-[width]" style={{ width: `${completion.percent}%` }} />
           </div>
-          <span className="tnum text-xs font-semibold text-text-secondary" dir="ltr">{completion.percent}%</span>
+          <Num className="tnum text-xs font-semibold text-text-secondary">{completion.percent}%</Num>
           {savedAt !== null && <span className="text-[11px] text-text-muted" data-testid="brief-autosaved">{copy.autosaved}</span>}
         </div>
 
@@ -726,7 +726,7 @@ function PaidSuccessView({ reference, type, trackUrl, ar, dir }: { reference: st
       <p className="mt-2 max-w-md text-sm text-text-secondary">{ar ? 'احتفظ برقم الطلب ورابط التتبع لمتابعة الحالة.' : 'Keep your request number and tracking link to follow the status.'}</p>
       <div className="mt-6 w-full max-w-md space-y-2.5 text-start">
         <div className="flex items-center justify-between gap-2 rounded-xl border border-border bg-surface px-4 py-3">
-          <span><span className="block text-xs text-text-muted">{ar ? 'رقم الطلب' : 'Request number'}</span><span className="font-mono text-sm font-bold" dir="ltr">{reference}</span></span>
+          <span><span className="block text-xs text-text-muted">{ar ? 'رقم الطلب' : 'Request number'}</span><Num className="font-mono text-sm font-bold">{reference}</Num></span>
           <button type="button" onClick={() => copyTo('ref', reference)} className="flex items-center gap-1 rounded-md px-2 py-1 text-xs font-semibold text-brand-600 hover:bg-brand-primary-soft">{copied === 'ref' ? <Check size={13} /> : <Copy size={13} />}{ar ? 'نسخ' : 'Copy'}</button>
         </div>
         <div className="flex items-center justify-between gap-2 rounded-xl border border-border bg-surface px-4 py-3">

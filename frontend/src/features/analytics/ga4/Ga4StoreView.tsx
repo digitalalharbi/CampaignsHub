@@ -384,7 +384,7 @@ export function sessionColumns(ar: boolean, currency: string | null | undefined,
   return [
     {
       key: 'name', header: first, width: '34%', value: (r) => r.name, title: (r) => (r.sub ? `${r.name} · ${r.sub}` : r.name),
-      render: (r) => <span dir="auto" className="font-semibold">{r.name}{r.sub ? <span className="ms-1.5 font-normal text-text-muted" dir="ltr">{r.sub}</span> : null}</span>,
+      render: (r) => <span dir="auto" className="font-semibold">{r.name}{r.sub ? <Num className="ms-1.5 font-normal text-text-muted">{r.sub}</Num> : null}</span>,
     },
     { key: 'sessions', header: ar ? 'الزيارات' : 'Sessions', width: '14%', align: 'end', value: (r) => r.sessions, render: (r) => <Num>{num(r.sessions)}</Num> },
     { key: 'engagement_rate', header: ar ? 'التفاعل' : 'Engaged', width: '13%', align: 'end', value: (r) => r.engagement_rate, render: (r) => <Num>{r.engagement_rate === null ? '—' : percent(r.engagement_rate, 0)}</Num> },

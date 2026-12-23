@@ -12,6 +12,7 @@ import { ProviderMark } from '@/components/ProviderMark'
 import { toApiError } from '@/lib/api/client'
 import { platformLabel } from '@/lib/platforms'
 import { useUi } from '@/stores/ui'
+import { Num } from '@/components/ui/Num'
 
 /**
  * INTEG-PROJECT-LINK-STORES-GA4-001 (Owner 2026-11-06) — the journey after the platform's own page, when the
@@ -148,7 +149,7 @@ export function ProjectSourcePicker({ projectId, projectName, connection, onClos
                       <span className="truncate text-[11px] text-text-muted">
                         {s.detail !== null && <span dir="auto">{s.detail}</span>}
                         {s.detail !== null && connection.kind === 'measurement' && ' · '}
-                        {connection.kind === 'measurement' && <span className="tnum" dir="ltr">{s.external_id}</span>}
+                        {connection.kind === 'measurement' && <Num className="tnum">{s.external_id}</Num>}
                       </span>
                     </span>
                     <span className="flex shrink-0 items-center gap-1.5">
@@ -166,7 +167,7 @@ export function ProjectSourcePicker({ projectId, projectName, connection, onClos
             {pages > 1 && (
               <div className="flex items-center justify-between text-xs text-text-secondary" data-testid="picker-pages">
                 <Button type="button" variant="ghost" size="sm" disabled={page <= 1} onClick={() => setPage(page - 1)} data-testid="picker-prev">{ar ? 'السابق' : 'Previous'}</Button>
-                <span className="tnum" dir="ltr">{page.toLocaleString('en-US')} / {pages.toLocaleString('en-US')}</span>
+                <Num className="tnum">{page.toLocaleString('en-US')} / {pages.toLocaleString('en-US')}</Num>
                 <Button type="button" variant="ghost" size="sm" disabled={page >= pages} onClick={() => setPage(page + 1)} data-testid="picker-more">{ar ? 'التالي' : 'Next'}</Button>
               </div>
             )}

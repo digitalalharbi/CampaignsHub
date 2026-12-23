@@ -7,6 +7,7 @@ import { QueryFailure } from '@/components/ui/QueryFailure'
 import { usePortalGuard } from './usePortalGuard'
 import { useUi } from '@/stores/ui'
 import { PortalStatusStrip } from './PortalWorkCards'
+import { Num } from '@/components/ui/Num'
 
 const COPY = {
   ar: {
@@ -137,7 +138,7 @@ function FileRow({ file, t }: { file: PortalFile; t: typeof COPY.ar }) {
           <FileMark mime={file.mime} />
           <div className="min-w-0">
             <span className="block truncate" title={file.name}>{file.name}</span>
-            {file.request_reference && <span className="block truncate font-mono text-[11px] text-text-muted" dir="ltr">{file.request_reference}</span>}
+            {file.request_reference && <Num className="block truncate font-mono text-[11px] text-text-muted">{file.request_reference}</Num>}
           </div>
         </div>
       </td>

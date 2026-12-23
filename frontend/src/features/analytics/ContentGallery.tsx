@@ -3,6 +3,7 @@ import { LayoutGrid, Rows3, Search } from 'lucide-react'
 import { AdPoster } from '@/features/content/AdPoster'
 import type { CreativeCard } from '@/features/content/api'
 import { ProviderMark } from '@/components/ProviderMark'
+import { Num } from '@/components/ui/Num'
 
 /** One content item as the gallery draws it: the library's own card plus the figures the table already formats. */
 export interface GalleryItem {
@@ -94,10 +95,10 @@ export function ContentGallery({ items, ar, onOpen, view, onView }: {
                   <span className="absolute start-2 top-2 inline-flex rounded-full bg-surface/90 p-1"><ProviderMark provider={card.provider} size={16} bare /></span>
                 </span>
                 <span className="flex flex-col gap-1.5 p-2.5">
-                  <span dir="ltr" className="tnum text-base font-bold text-text-primary">{spend.text}</span>
+                  <Num className="tnum text-base font-bold text-text-primary">{spend.text}</Num>
                   <span className="flex flex-wrap gap-1 text-[11px] font-semibold text-text-secondary">
-                    <span dir="ltr" className="tnum rounded-full bg-surface-secondary px-2 py-0.5" title={ar ? 'النقرات' : 'Clicks'}>{clicks.text}</span>
-                    <span dir="ltr" className="tnum rounded-full bg-surface-secondary px-2 py-0.5" title="CTR">{ctr.text}</span>
+                    <Num className="tnum rounded-full bg-surface-secondary px-2 py-0.5" title={ar ? 'النقرات' : 'Clicks'}>{clicks.text}</Num>
+                    <Num className="tnum rounded-full bg-surface-secondary px-2 py-0.5" title="CTR">{ctr.text}</Num>
                   </span>
                   <span className="truncate text-[11px] text-text-muted">{card.name}</span>
                 </span>

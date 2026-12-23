@@ -15,6 +15,7 @@ import { Labelled, TabBody, TextBox, fieldCls } from '@/features/notifications/w
 import { Activity, MailX, Send, UserMinus, MousePointerClick } from 'lucide-react'
 import { PRIORITIES, type Priority } from '@/lib/notifications'
 import { ChoiceSelect } from '@/components/ui/Select'
+import { Num } from '@/components/ui/Num'
 
 const TABS = ['catalog', 'templates', 'plans', 'footprint', 'stats'] as const
 type Tab = (typeof TABS)[number]
@@ -56,7 +57,7 @@ function Catalog({ data, ar }: { data: AdminData; ar: boolean }) {
       <div className="min-h-0 flex-1 overflow-y-auto md:overflow-hidden">
         <ResponsiveList testid="admin-events" rows={shown} rowKey={(e) => e.key}
           columns={[
-            { key: 'e', header: t('colEvent'), cell: (e) => <span title={e.key}>{e.title[ar ? 'ar' : 'en']} <span dir="ltr" className="text-xs text-text-muted">{e.key}</span></span> },
+            { key: 'e', header: t('colEvent'), cell: (e) => <span title={e.key}>{e.title[ar ? 'ar' : 'en']} <Num className="text-xs text-text-muted">{e.key}</Num></span> },
             { key: 's', header: 'scope', width: '10%', cell: (e) => e.scope },
             { key: 'p', header: t('colPriority'), width: '16%', cell: (e) => (
               <ChoiceSelect aria-label={t('colPriority')} className={`${fieldCls} h-8`} value={e.priority} onChange={(ev) => act.event.mutate({ key: e.key, body: { priority: ev.target.value as Priority } })}>
@@ -124,7 +125,7 @@ function Plans({ data, ar }: { data: AdminData; ar: boolean }) {
 
             return (
               <li key={k.key} data-testid={`pf-${k.key}`} className="space-y-2 rounded-xl border border-border bg-surface p-3">
-                <div className="flex items-center justify-between gap-2"><span dir="ltr" className="min-w-0 truncate text-sm font-semibold">{k.key}</span>
+                <div className="flex items-center justify-between gap-2"><Num className="min-w-0 truncate text-sm font-semibold">{k.key}</Num>
                   <Switch testId={`pf-on-${k.key}`} checked={enabled} onCheckedChange={(v) => save(k.key, { enabled: v, grace_days: row?.grace_days ?? data.grace_days_default, keep_existing: row?.keep_existing ?? true, limits: row?.limits ?? null })} /></div>
                 {row && !row.enabled && (
                   <div className="flex flex-wrap items-end gap-2">

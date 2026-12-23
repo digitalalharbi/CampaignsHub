@@ -60,7 +60,7 @@ export function DriveSyncPanel() {
                 <p className="truncate text-sm font-bold text-text-primary">{l.folder_name}</p>
                 <p className="text-xs text-text-muted">
                   {tr(DRIVE_STATE[l.sync_state ?? 'awaiting_credentials'], ar)} · {t.drive.last}: <Num>{l.last_synced_at ? fmtDateTime(l.last_synced_at) : t.drive.never}</Num>
-                  {l.last_sync_summary && <> · <span dir="ltr">{t.drive.result(l.last_sync_summary.created, l.last_sync_summary.updated, l.last_sync_summary.unchanged, l.last_sync_summary.skipped)}</span></>}
+                  {l.last_sync_summary && <> · <Num>{t.drive.result(l.last_sync_summary.created, l.last_sync_summary.updated, l.last_sync_summary.unchanged, l.last_sync_summary.skipped)}</Num></>}
                 </p>
                 {l.last_error && <p role="alert" className="text-xs text-danger" data-testid="drive-error">{t.drive.error}: {l.last_error}</p>}
                 {message[l.id] && <p className="text-xs text-text-secondary" data-testid="drive-result">{message[l.id]}</p>}

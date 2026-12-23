@@ -7,6 +7,7 @@ import { compact } from '@/features/influencers/compact'
 import { toApiError } from '@/lib/api/client'
 import { PLATFORM_ORDER, platformLabel } from '@/lib/platforms'
 import { addToList, createList, fetchLists, type CreatorCard } from './api'
+import { Num } from '@/components/ui/Num'
 
 /** The paid platforms in the product's one order, less the two nobody creates on, plus YouTube. */
 export const PLATFORMS: Array<{ key: string; ar: string; en: string }> = [...PLATFORM_ORDER.filter((p) => p !== 'google' && p !== 'openai_ads'), 'youtube']
@@ -132,7 +133,7 @@ export function Card({ creator, ar, canManage, onOpen }: { creator: CreatorCard;
       <div className="cn-card-body">
         <Face url={creator.avatar_url} name={creator.name} />
         <button type="button" className="cn-name" onClick={(e) => { e.stopPropagation(); onOpen(creator.id) }}>{creator.name}</button>
-        {creator.handle && <p className="cn-tiny cn-dim cn-clip"><span dir="ltr">@{creator.handle}</span></p>}
+        {creator.handle && <p className="cn-tiny cn-dim cn-clip"><Num>@{creator.handle}</Num></p>}
         {creator.platforms.length > 0 && <p className="flex justify-center gap-2 py-0.5">{creator.platforms.map((p) => <PlatformDot key={p} platform={p} ar={ar} size={15} />)}</p>}
         {figures.length > 0 && (
           <p className="cn-figs">

@@ -229,7 +229,7 @@ function ThreadRow({ thread, c, active, onClick }: { thread: MessageThread; c: C
       <div className="flex items-start justify-between gap-2">
         <span className="line-clamp-1 font-semibold text-text-primary">{thread.subject}</span>
         {unread > 0 ? (
-          <span className="tnum shrink-0 rounded-full bg-brand-600 px-1.5 py-0.5 text-[10px] font-bold text-white" dir="ltr">{unread}</span>
+          <Num className="tnum shrink-0 rounded-full bg-brand-600 px-1.5 py-0.5 text-[10px] font-bold text-white">{unread}</Num>
         ) : null}
       </div>
       <span className="text-[11px] text-text-muted">{c.last_activity}: <Num className="tnum">{formatDateTime(thread.last_message_at)}</Num></span>
@@ -320,9 +320,9 @@ function ThreadDetailPanel({
         </div>
         <div className="flex items-center gap-2">
           {unread.team > 0 ? (
-            <span className="tnum rounded-full bg-brand-600/15 px-2 py-0.5 text-[11px] font-semibold text-brand-600" dir="ltr">
+            <Num className="tnum rounded-full bg-brand-600/15 px-2 py-0.5 text-[11px] font-semibold text-brand-600">
               {unread.team} {c.unread}
-            </span>
+            </Num>
           ) : null}
           {canManage && unread.team > 0 ? (
             <button onClick={() => readM.mutate()} disabled={readM.isPending}

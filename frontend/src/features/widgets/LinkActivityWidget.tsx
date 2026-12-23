@@ -124,7 +124,7 @@ export function LinkActivityView({ summary: s, client = false }: { summary: Trac
               <ol className="space-y-1" data-testid="link-activity-top">
                 {top.slice(0, 5).map((l) => (
                   <li key={l.id} className="flex items-center justify-between gap-3 rounded-lg px-2 py-1 text-sm">
-                    <span className="min-w-0 truncate text-text-primary" dir="ltr">/l/{l.slug ?? '—'} <span className="text-text-muted">→ {l.destination_host ?? '—'}</span></span>
+                    <Num className="min-w-0 truncate text-text-primary">/l/{l.slug ?? '—'} <span className="text-text-muted">→ {l.destination_host ?? '—'}</span></Num>
                     <span className="shrink-0 font-bold"><Num>{String(l.opens)}</Num></span>
                   </li>
                 ))}

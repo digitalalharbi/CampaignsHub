@@ -152,7 +152,7 @@ export function PaymentsPage() {
               return (
                 <div key={inv.id} className="flex items-center justify-between gap-3 rounded-2xl border border-border bg-surface p-3.5">
                   <div className="flex flex-col gap-0.5">
-                    <span className="font-mono text-xs font-semibold text-brand-600" dir="ltr">{inv.number}</span>
+                    <Num className="font-mono text-xs font-semibold text-brand-600">{inv.number}</Num>
                     <Num className="tnum text-sm font-bold text-text-primary">{formatMoney(outstanding, inv.currency)}</Num>
                   </div>
                   {canManage ? (
@@ -186,9 +186,9 @@ export function PaymentsPage() {
                 <div key={s.payment.id} className="flex flex-col gap-2 rounded-2xl border border-border bg-surface p-3.5">
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex flex-col gap-0.5">
-                      <span className="font-mono text-xs font-semibold text-brand-600" dir="ltr">{s.invoiceNumber}</span>
+                      <Num className="font-mono text-xs font-semibold text-brand-600">{s.invoiceNumber}</Num>
                       <Num className="tnum text-sm font-bold text-text-primary">{formatMoney(s.payment.amount, s.payment.currency)}</Num>
-                      <span className="text-[11px] text-text-muted">{c.provider}: <span dir="ltr">{s.payment.provider}</span></span>
+                      <span className="text-[11px] text-text-muted">{c.provider}: <Num>{s.payment.provider}</Num></span>
                     </div>
                     <span className={`whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-semibold ${meta.tone}`}>{meta.label}</span>
                   </div>
@@ -218,11 +218,11 @@ export function PaymentsPage() {
                             const tMeta = paymentStateMeta(t.state, ar)
                             return (
                               <tr key={t.at + i} className="border-t border-border">
-                                <td className="p-2 text-text-muted"><span className="tnum" dir="ltr">{i + 1}</span></td>
+                                <td className="p-2 text-text-muted"><Num className="tnum">{i + 1}</Num></td>
                                 <td className="p-2 text-text-secondary"><Num className="tnum">{formatDateTime(t.at)}</Num></td>
                                 <td className="p-2"><span className={`rounded-full px-1.5 py-0.5 text-[10px] font-semibold ${tMeta.tone}`}>{tMeta.label}</span></td>
-                                <td className="p-2 font-mono text-text-secondary"><span dir="ltr">{t.session_id ?? '—'}</span></td>
-                                <td className="p-2 text-text-secondary"><span dir="ltr">{t.error ?? '—'}</span></td>
+                                <td className="p-2 font-mono text-text-secondary"><Num>{t.session_id ?? '—'}</Num></td>
+                                <td className="p-2 text-text-secondary"><Num>{t.error ?? '—'}</Num></td>
                               </tr>
                             )
                           })}

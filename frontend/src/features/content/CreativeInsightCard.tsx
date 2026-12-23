@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom'
 import type { CreativeInsight } from './api'
 import type { Locale } from '@/stores/ui'
 import { PeriodText } from '@/components/ui/PeriodText'
+import { Num } from '@/components/ui/Num'
 
 /**
  * §15.10 — one finding, rendered the same way wherever it is read.
@@ -150,10 +151,10 @@ export function CreativeInsightCard({
           <span aria-hidden className={`size-2 rounded-full ${item.confidence === 'high' ? 'bg-success' : item.confidence === 'medium' ? 'bg-warning' : 'bg-text-muted'}`} />
           <span className="sr-only">{t.confidence}: {CONFIDENCE_LABEL[item.confidence]?.[ar ? 'ar' : 'en'] ?? item.confidence}</span>
         </span>
-        <span dir="ltr" className="inline-flex items-center gap-1 rounded-full bg-surface-secondary px-2 py-0.5 font-semibold">
+        <Num className="inline-flex items-center gap-1 rounded-full bg-surface-secondary px-2 py-0.5 font-semibold">
           <span className="tnum"><PeriodText from={item.period.from} to={item.period.to} /></span>
           <span className="sr-only">{t.previousPeriod}: <PeriodText from={item.previous_period.from} to={item.previous_period.to} /></span>
-        </span>
+        </Num>
         {item.needs_human_review && (
           <span className="rounded bg-warning/15 px-1.5 py-0.5 text-warning">{t.aiReview}</span>
         )}

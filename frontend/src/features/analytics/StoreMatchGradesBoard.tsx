@@ -62,7 +62,7 @@ export default function StoreMatchGradesBoard({ data, ar }: { data: StoreMatchPa
                     <span className="truncate">{T(META[g].ar, META[g].en)}</span>
                     {g === 'contested' && row.orders > 0 && <ShieldAlert size={13} className="shrink-0 text-warning" aria-hidden />}
                   </span>
-                  <span className="block h-1.5 overflow-hidden rounded-full bg-surface" dir="ltr"><span className="block h-full rounded-full" style={{ width: `${data.orders > 0 ? Math.max(row.orders > 0 ? 2 : 0, (row.orders / data.orders) * 100) : 0}%`, background: META[g].color }} /></span>
+                  <span dir="ltr" className="block h-1.5 overflow-hidden rounded-full bg-surface"><span className="block h-full rounded-full" style={{ width: `${data.orders > 0 ? Math.max(row.orders > 0 ? 2 : 0, (row.orders / data.orders) * 100) : 0}%`, background: META[g].color }} /></span>
                 </div>
                 <span className="tnum text-xs font-extrabold text-text-primary"><Num>{`${num(row.orders)} · ${percent(data.orders > 0 ? row.orders / data.orders : null, 0)}`}</Num></span>
               </li>

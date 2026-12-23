@@ -21,6 +21,7 @@ import { toApiError } from '@/lib/api/client'
 import { useT } from '@/lib/i18n'
 import { useAuth } from '@/stores/auth'
 import { useUi } from '@/stores/ui'
+import { Num } from '@/components/ui/Num'
 
 export function LeadsPage() {
   const t = useT()
@@ -495,7 +496,7 @@ function LeadPipeline({
           {stages.map((s) => (
             <li key={s.status} className="flex items-center gap-1.5">
               <span>{statusLabel(s.status, locale)}</span>
-              <span className="tnum font-bold text-text-primary" dir="ltr">{s.count.toLocaleString('en-US')}</span>
+              <Num className="tnum font-bold text-text-primary">{s.count.toLocaleString('en-US')}</Num>
             </li>
           ))}
         </ul>

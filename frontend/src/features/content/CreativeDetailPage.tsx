@@ -513,7 +513,7 @@ export function CreativeDetailPage({ portal }: { portal: 'app' | 'agency' }) {
                 <button type="button" aria-label={t.zoomOut} onClick={() => setZoom((z) => Math.max(z - ZOOM_STEP, ZOOM_MIN))} className="rounded border border-border p-1.5 hover:bg-surface-hover">
                   <Minus className="h-4 w-4" aria-hidden />
                 </button>
-                <span className="w-12 text-center text-xs tabular-nums" dir="ltr">{Math.round(zoom * 100)}%</span>
+                <Num className="w-12 text-center text-xs tabular-nums">{Math.round(zoom * 100)}%</Num>
                 <button type="button" aria-label={t.zoomIn} onClick={() => setZoom((z) => Math.min(z + ZOOM_STEP, ZOOM_MAX))} className="rounded border border-border p-1.5 hover:bg-surface-hover">
                   <Plus className="h-4 w-4" aria-hidden />
                 </button>

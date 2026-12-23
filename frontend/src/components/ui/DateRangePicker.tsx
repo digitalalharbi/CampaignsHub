@@ -14,6 +14,7 @@ import {
   type CompareMode, type PresetKey,
 } from '@/lib/period/periodMath'
 import { resolveSelection, type Selection } from '@/lib/period/periodState'
+import { Num } from '@/components/ui/Num'
 
 /**
  * DATE-RANGE-001 — the one period control for the whole system.
@@ -344,7 +345,7 @@ export function PickerPanel({ ar, anchor, initial, ctx, recent, testId, onCancel
           className="flex h-11 w-11 items-center justify-center rounded-lg text-text-secondary hover:bg-surface-hover sm:h-7 sm:w-7">{prevIcon}</button>
         <div className="flex items-center gap-2">
           <span className="min-w-[7rem] text-center text-base font-semibold text-text-primary sm:text-xs" data-testid={`${testId}-month`} aria-live="polite">
-            {(ar ? MONTHS_AR : MONTHS_EN)[view.m - 1]} <span className="tnum" dir="ltr" data-testid={`${testId}-year`}>{view.y}</span>
+            {(ar ? MONTHS_AR : MONTHS_EN)[view.m - 1]} <Num className="tnum" data-testid={`${testId}-year`}>{view.y}</Num>
           </span>
           <button type="button" onClick={() => setView((v) => ({ ...v, y: Math.max(years[0], v.y - 1) }))} aria-label={ar ? 'السنة السابقة' : 'Previous year'} data-testid={`${testId}-year-prev`}
             className="flex h-11 min-w-11 items-center justify-center rounded-lg border border-border px-2 text-xs font-semibold text-text-secondary hover:bg-surface-hover sm:h-7 sm:min-w-7">−1y</button>

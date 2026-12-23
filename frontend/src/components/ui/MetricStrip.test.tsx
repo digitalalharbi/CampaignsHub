@@ -244,7 +244,9 @@ describe('the value is placed by the reader’s direction, not by its own', () =
 
     const isolate = screen.getByText('56.3K SAR')
     expect(isolate.tagName.toLowerCase(), 'the digits are not in a bidi isolate').toBe('bdi')
-    expect(isolate).toHaveAttribute('dir', 'ltr')
+    // NUM-PAGE-DIRECTION-001 (Owner 2026-12-23 «120,025.27 USD لاحظ مقلوبة»): an amount with its currency code reads in the
+    // Arabic page's order; its digits stay a left-to-right run inside the isolate.
+    expect(isolate).toHaveAttribute('dir', 'rtl')
 
     /* And nothing between the isolate and the card re-bases the alignment. */
     const block = isolate.closest('span[class*="text-start"]')

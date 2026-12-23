@@ -3,6 +3,7 @@ import { Eye, EyeOff, Star } from 'lucide-react'
 import { Donut } from './StoreDonut'
 import { MetricTable } from '@/components/ui/MetricTable'
 import { ChartCard } from './charts'
+import { Num } from '@/components/ui/Num'
 
 /**
  * CONTRIBUTION-BOARD-001 (Owner 2026-12-18) — a ring and a ranked table as ONE component.
@@ -210,7 +211,7 @@ export function ContributionBoard({
                   <span title={tail.label} className={NAME_CLIP}>{tail.label}</span>
                   {rowBadges?.(tail.key)}
                 </span>,
-                ...metrics.map((m) => { const v = read(tail, m.key); return <span key={m.key} dir="ltr">{v === null ? '—' : m.format(v)}</span> }),
+                ...metrics.map((m) => { const v = read(tail, m.key); return <Num key={m.key}>{v === null ? '—' : m.format(v)}</Num> }),
               ] : undefined}
               rows={body.map((r) => [
                 <span key="n" data-testid={rowTestId?.(r.key) ?? `${testId}-row-${r.key}`} onMouseEnter={() => setActive(r.key)} className="inline-flex flex-wrap items-center gap-2 font-semibold text-text-primary">
@@ -227,7 +228,7 @@ export function ContributionBoard({
                 ...metrics.map((m) => {
                   const v = read(r, m.key)
 
-                  return <span key={m.key} className="tnum" dir="ltr">{v === null ? '—' : m.format(v)}</span>
+                  return <Num key={m.key} className="tnum">{v === null ? '—' : m.format(v)}</Num>
                 }),
               ])}
             />

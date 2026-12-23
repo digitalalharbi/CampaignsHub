@@ -101,7 +101,7 @@ function TrackView({ token, ar }: { token: string; ar: boolean }) {
         </div>
         <div className="mt-3 grid grid-cols-2 gap-3 text-sm">
           <div><span className="text-text-muted">{ar ? 'الخدمة' : 'Service'}: </span><span className="font-medium">{ar ? d.type_ar : d.type}</span></div>
-          <div><span className="text-text-muted">{ar ? 'آخر تحديث' : 'Updated'}: </span><span className="font-medium tnum" dir="ltr">{d.updated_at?.slice(0, 10) ?? '—'}</span></div>
+          <div><span className="text-text-muted">{ar ? 'آخر تحديث' : 'Updated'}: </span><Num className="font-medium tnum">{d.updated_at?.slice(0, 10) ?? '—'}</Num></div>
         </div>
       </div>
 

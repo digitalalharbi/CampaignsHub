@@ -105,7 +105,7 @@ export function AgencyPeriodBar({ ar }: { ar: boolean }) {
       {comparable && (
         <span data-testid="agency-compared-with">
           {ar ? 'مقارنةً بـ ' : 'Compared with '}
-          <span dir="ltr"><PeriodText from={d.previous_period.from} to={d.previous_period.to} /></span>
+          <Num><PeriodText from={d.previous_period.from} to={d.previous_period.to} /></Num>
         </span>
       )}
       {currency === null && current !== undefined && (
@@ -206,7 +206,7 @@ export function AgencyHeadline({ ar, bar = true }: { ar: boolean; /** The period
                   sat in the denominator of a number about orders. The card now says how many sales campaigns
                   entered it, and the figure beside it is the sales family's own.
                 */
-                value={<span dir="ltr">{salesBlock?.roas != null ? ratio(salesBlock.roas) : '—'}</span>}
+                value={<Num>{salesBlock?.roas != null ? ratio(salesBlock.roas) : '—'}</Num>}
                 hint={roasHint}
               />
             </Door>
@@ -230,7 +230,7 @@ export function AgencyHeadline({ ar, bar = true }: { ar: boolean; /** The period
                       testid={`agency-kpi-result-${o.family}`}
                       tone="success"
                       label={resultName}
-                      value={<span dir="ltr">{o.result == null ? '—' : num(o.result)}</span>}
+                      value={<Num>{o.result == null ? '—' : num(o.result)}</Num>}
                       hint={o.result == null
                         ? (o.missing_label ? (ar ? o.missing_label.ar : o.missing_label.en) : undefined)
                         : (o.cost_per_result != null ? `${costName}: ${money(o.cost_per_result, currency)}` : (ar ? `${costName}: غير متوفرة` : `${costName}: not available`))}
@@ -302,7 +302,7 @@ export function AgencyTrendAndPlatforms({ ar }: { ar: boolean }) {
                 rows={platformRows.map((r) => [
                   <Link key="p" to={`/agency/content?providers=${r.provider}`} data-testid={`agency-platform-${r.provider}`} className="font-semibold text-text-primary underline decoration-dotted underline-offset-4 hover:text-brand-600">{providerName(r.provider)}</Link>,
                   <Num key="s">{formatMoneyReading(r.spend, money)}</Num>,
-                  <span key="c" dir="ltr">{r.spend.kind === 'converted' && spendTotal > 0 ? percent((r.spend.amount ?? 0) / spendTotal, 0) : '—'}</span>,
+                  <Num key="c">{r.spend.kind === 'converted' && spendTotal > 0 ? percent((r.spend.amount ?? 0) / spendTotal, 0) : '—'}</Num>,
                 ])}
                 values={platformRows.map((r): SortValues => [providerName(r.provider), r.spend.amount, r.spend.kind === 'converted' && spendTotal > 0 ? (r.spend.amount ?? 0) / spendTotal : null])}
                 initialSort={{ column: 1, dir: 'desc' }}

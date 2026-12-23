@@ -10,6 +10,7 @@ import { useAuth } from '@/stores/auth'
 import { useUi } from '@/stores/ui'
 import { resolvePostAuthDestination } from '@/features/auth/postAuthDestination'
 import { completeWorkspaceSwitch } from '@/features/auth/workspaceSwitch'
+import { Num } from '@/components/ui/Num'
 
 /** Accept a workspace invitation: set name + password → join the existing workspace → dashboard. */
 export function InviteAcceptPage() {
@@ -56,7 +57,7 @@ export function InviteAcceptPage() {
       <div className="flex flex-col items-center gap-2 text-center">
         <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-brand-primary-soft text-brand-600"><UserPlus size={22} /></span>
         <h1 className="font-heading text-xl font-extrabold text-text-primary">{ar ? 'انضمّ إلى' : 'Join'} {preview.data?.workspace_name ?? '…'}</h1>
-        <p className="text-sm text-text-secondary">{ar ? 'دُعيت للانضمام كـ' : 'You were invited as'} <span className="font-semibold text-text-primary">{preview.data?.role_slug}</span> · <span dir="ltr">{preview.data?.email}</span></p>
+        <p className="text-sm text-text-secondary">{ar ? 'دُعيت للانضمام كـ' : 'You were invited as'} <span className="font-semibold text-text-primary">{preview.data?.role_slug}</span> · <Num>{preview.data?.email}</Num></p>
       </div>
       {preview.data?.existing_account ? (
         <div className="mt-5 grid gap-3" data-testid="invite-existing-account">

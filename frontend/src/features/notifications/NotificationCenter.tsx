@@ -28,6 +28,7 @@ import { TYPE_LABELS, words } from '@/features/settings/messageLabels'
 import { useT } from '@/lib/i18n'
 import { useUi } from '@/stores/ui'
 import { ChoiceSelect } from '@/components/ui/Select'
+import { Num } from '@/components/ui/Num'
 
 /*
  * UX-NOTIFICATION-CARD-001 — severity as a RAIL, and it survives being read.
@@ -189,7 +190,7 @@ export function NotificationCenter() {
       >
         <Bell size={18} />
         {unread > 0 && (
-          <span className="absolute -end-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-brand-500 px-1 text-[10px] font-bold text-white ring-2 ring-surface"><span data-testid="bell-badge" dir="ltr" className="tnum">{badgeText(unread)}</span></span>
+          <span className="absolute -end-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-brand-500 px-1 text-[10px] font-bold text-white ring-2 ring-surface"><Num data-testid="bell-badge" className="tnum">{badgeText(unread)}</Num></span>
         )}
       </button>
 
@@ -211,7 +212,7 @@ export function NotificationCenter() {
             {([['all', c('tab_all'), c('tab_all_label')], ['unread', c('tab_unread'), c('tab_unread')], ['followup', c('tab_followup'), c('tab_followup')]] as const).map(([k, label, aria]) => (
               <button key={k} role="tab" aria-selected={tab === k} aria-label={aria} data-testid={`center-tab-${k}`} onClick={() => setTab(k)}
                 className={`h-9 flex-1 rounded-lg px-2 text-xs font-bold transition-colors ${tab === k ? 'bg-text-primary text-surface' : 'text-text-secondary hover:bg-surface-hover'}`}>
-                {label}{k === 'followup' && (followup.data?.counts.open ?? 0) > 0 ? <span dir="ltr" className="tnum ms-1 rounded-full bg-brand-500 px-1.5 py-0.5 text-[10px] text-white">{followup.data?.counts.open}</span> : null}
+                {label}{k === 'followup' && (followup.data?.counts.open ?? 0) > 0 ? <Num className="tnum ms-1 rounded-full bg-brand-500 px-1.5 py-0.5 text-[10px] text-white">{followup.data?.counts.open}</Num> : null}
               </button>
             ))}
           </div>
@@ -339,14 +340,14 @@ export function NotificationCenter() {
                                   </span>
                                   <span className={`font-semibold ${SEVERITY_CHIP[tone]}`}>{severityLabel(n.severity, ar)}</span>
                                   {(n.repeat_count ?? 1) > 1 && (
-                                    <span data-testid="notification-repeat" dir="ltr" className="tnum rounded-full bg-surface-secondary px-1.5 py-0.5 font-semibold" title={ar ? 'تكرّر اليوم' : 'Raised again today'}>
+                                    <Num data-testid="notification-repeat" className="tnum rounded-full bg-surface-secondary px-1.5 py-0.5 font-semibold" title={ar ? 'تكرّر اليوم' : 'Raised again today'}>
                                       ×{n.repeat_count}
-                                    </span>
+                                    </Num>
                                   )}
                                   {n.created_at && (
-                                    <span dir="ltr" className="tnum" title={new Date(n.created_at).toLocaleString('en-CA')}>
+                                    <Num className="tnum" title={new Date(n.created_at).toLocaleString('en-CA')}>
                                       {new Date(n.created_at).toLocaleTimeString('en-CA', { hour: '2-digit', minute: '2-digit' })}
-                                    </span>
+                                    </Num>
                                   )}
                                 </span>
                               </span>

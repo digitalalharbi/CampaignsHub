@@ -220,8 +220,8 @@ export function DeliveryLog() {
 
                   <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-text-secondary">
                     {/* A digest row has no single recipient: it is one send per person, summarised. */}
-                    <span dir="ltr">{r.recipient ?? (ar ? 'ملخّص' : 'digest')}</span>
-                    <span dir="ltr">{when(r.at)}</span>
+                    <Num>{r.recipient ?? (ar ? 'ملخّص' : 'digest')}</Num>
+                    <Num>{when(r.at)}</Num>
                     {r.attempts > 1 && (
                       <span data-testid={`delivery-attempts-${i}`}>
                         {ar ? `${r.attempts} محاولات` : `${r.attempts} attempts`}
@@ -232,7 +232,7 @@ export function DeliveryLog() {
                   {r.reason !== null && (
                     <p data-testid={`delivery-reason-${i}`} className="mt-1.5 text-xs text-text-secondary">
                       {reason === null ? null : <span>{ar ? reason.ar : reason.en} </span>}
-                      <span className="font-mono text-text-muted" dir="ltr">{r.reason}</span>
+                      <Num className="font-mono text-text-muted">{r.reason}</Num>
                     </p>
                   )}
                 </li>

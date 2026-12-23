@@ -438,7 +438,7 @@ function RenewalCard({
       </span>
       <p className="text-sm text-text-secondary">{message}</p>
       {renewal.card && (
-        <span data-testid="renewal-card" className="tnum text-sm font-semibold text-text-primary" dir="ltr">{renewal.card}</span>
+        <Num data-testid="renewal-card" className="tnum text-sm font-semibold text-text-primary">{renewal.card}</Num>
       )}
       {renewal.card && canManage && (
         <div className="flex flex-col gap-1">
@@ -521,9 +521,9 @@ function UsageTable({ usage, c }: { usage: Record<string, UsageMetric>; c: Copy 
                   * still setting the direction. Tabular numerals belong to the numeral, so the class
                   * moves to the span with it and the cell keeps the page's direction.
                   */}
-                <td className="p-3 text-end text-text-secondary"><span className="tnum" dir="ltr">{num(u.used, c.unlimited)}</span></td>
-                <td className="p-3 text-end text-text-secondary"><span className="tnum" dir="ltr">{u.remaining === null ? c.unlimited : num(u.remaining, c.unlimited)}</span></td>
-                <td className="p-3 text-end text-text-secondary"><span className="tnum" dir="ltr">{u.limit === null ? c.unlimited : num(u.limit, c.unlimited)}</span></td>
+                <td className="p-3 text-end text-text-secondary"><Num className="tnum">{num(u.used, c.unlimited)}</Num></td>
+                <td className="p-3 text-end text-text-secondary"><Num className="tnum">{u.remaining === null ? c.unlimited : num(u.remaining, c.unlimited)}</Num></td>
+                <td className="p-3 text-end text-text-secondary"><Num className="tnum">{u.limit === null ? c.unlimited : num(u.limit, c.unlimited)}</Num></td>
               </tr>
             ))}
           </tbody>

@@ -246,7 +246,7 @@ export function AttributionBoard({ input, daily, ar, testId = 'attribution-board
 
       {!has.store && input.storeTotal !== null && (
         <span data-testid={`${testId}-store-total`} title={T('طلبات المتجر لم تُسنَد لأي منصة، فلا مقارنة معها', 'The store attributed none of its orders to a platform, so there is nothing to compare')} className="inline-flex w-fit items-center gap-1.5 rounded-full border border-border bg-surface-secondary px-2.5 py-1 text-xs font-bold text-text-secondary">
-          <ShoppingBag size={13} aria-hidden /><span className="tnum" dir="ltr"><Num>{num(input.storeTotal)}</Num></span>
+          <ShoppingBag size={13} aria-hidden /><Num className="tnum">{num(input.storeTotal)}</Num>
           <span className="sr-only">{T('طلبات المتجر لم تُسنَد لأي منصة، فلا مقارنة معها', 'The store attributed none of its orders to a platform, so there is nothing to compare')}</span>
         </span>
       )}
@@ -263,7 +263,7 @@ export function AttributionBoard({ input, daily, ar, testId = 'attribution-board
                 <StatCard
                   testid={`${testId}-card-${s}`}
                   label={<span className="inline-flex items-center gap-1.5"><Icon size={14} aria-hidden style={{ color: SOURCE[s].color }} />{T(SOURCE[s].ar, SOURCE[s].en)}</span>}
-                  value={<span dir="ltr">{textOf(barMetric, v)}</span>}
+                  value={<Num>{textOf(barMetric, v)}</Num>}
                   exact={v !== null ? String(v) : undefined}
                   spark={sparkOf(pointsOf(s), SOURCE[s].color)}
                 />
@@ -277,7 +277,7 @@ export function AttributionBoard({ input, daily, ar, testId = 'attribution-board
             <StatCard
               tone="neutral"
               label={<span className="inline-flex items-center gap-1.5"><Scale size={14} aria-hidden />{T('الفجوة', 'Gap')}{gapSource && <span className="inline-flex items-center gap-0.5 text-text-muted"><Megaphone size={11} aria-hidden />{gapSource === 'store' ? <ShoppingBag size={11} aria-hidden /> : <BarChart3 size={11} aria-hidden />}</span>}</span>}
-              value={<span dir="ltr">{totalGap.value > 0 ? '+' : ''}{textOf(barMetric, totalGap.value)}</span>}
+              value={<Num>{totalGap.value > 0 ? '+' : ''}{textOf(barMetric, totalGap.value)}</Num>}
               hint={totalGap.share !== null ? `${percent(Math.abs(totalGap.share), 0)}` : undefined}
               spark={sparkOf(gapPoints, 'var(--text-muted)')}
             />
@@ -303,14 +303,14 @@ export function AttributionBoard({ input, daily, ar, testId = 'attribution-board
                       return (
                         <span key={s} className="flex items-center gap-2" title={`${T(SOURCE[s].ar, SOURCE[s].en)} ${textOf(barMetric, v)}`}>
                           <span className="h-2.5 rounded-full transition-[width]" style={{ width: v === null ? '0%' : `${Math.max(2, (v / peak) * 100)}%`, background: SOURCE[s].color }} />
-                          <span className="tnum text-[11px] font-bold text-text-primary" dir="ltr"><Num>{textOf(barMetric, v)}</Num></span>
+                          <Num className="tnum text-[11px] font-bold text-text-primary">{textOf(barMetric, v)}</Num>
                         </span>
                       )
                     })}
                   </span>
-                  <span data-testid={`${testId}-gap-${r.platform}`} className="tnum inline-flex items-center gap-1 rounded-full bg-surface-secondary px-2 py-0.5 text-xs font-bold text-text-secondary" dir="ltr">
+                  <Num data-testid={`${testId}-gap-${r.platform}`} className="tnum inline-flex items-center gap-1 rounded-full bg-surface-secondary px-2 py-0.5 text-xs font-bold text-text-secondary">
                     <Scale size={11} aria-hidden /><Num>{g === null ? '—' : `${g > 0 ? '+' : ''}${textOf(barMetric, g)}`}</Num>
-                  </span>
+                  </Num>
                 </li>
               )
             })}
@@ -329,7 +329,7 @@ export function AttributionBoard({ input, daily, ar, testId = 'attribution-board
                       {p.key !== '__unattributed' && <ProviderMark provider={p.key} size={13} bare />}
                       <span className="truncate font-semibold text-text-secondary" title={p.label}>{p.label}</span>
                     </span>
-                    <span className="tnum shrink-0 font-bold text-text-primary" dir="ltr"><Num>{`${num(p.value)} · ${percent(p.value / ringTotal, 0)}`}</Num></span>
+                    <Num className="tnum shrink-0 font-bold text-text-primary">{`${num(p.value)} · ${percent(p.value / ringTotal, 0)}`}</Num>
                   </li>
                 ))}
               </ul>

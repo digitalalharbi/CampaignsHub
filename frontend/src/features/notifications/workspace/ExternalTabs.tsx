@@ -14,6 +14,7 @@ import {
 import { useTypeWords } from './typeWords'
 import { Labelled, LockedNote, StatusPill, TabBody, TextBox, ToggleChip, fieldCls, useGate } from './ui'
 import { ChoiceSelect } from '@/components/ui/Select'
+import { Num } from '@/components/ui/Num'
 
 /** Tab 2 — which service-report events this workspace lets through. Sensitive operational events never appear here. */
 export function EventsTab({ data }: { data: WorkspaceSettingsData }) {
@@ -210,16 +211,16 @@ export function LogTab({ data }: { data: WorkspaceSettingsData }) {
               testid="log-rows" rows={msgs.data?.rows ?? []} rowKey={(r) => r.id}
               empty={<p className="p-6 text-center text-sm text-text-muted">{t('noLog')}</p>}
               columns={[
-                { key: 'when', header: t('colWhen'), width: '20%', cell: (r) => <span dir="ltr" className="text-xs">{when(r.created_at)}</span> },
-                { key: 'ref', header: t('colRef'), width: '14%', cell: (r) => <span dir="ltr" className="text-xs">{r.reference}</span> },
-                { key: 'to', header: t('colRecipient'), cell: (r) => <span dir="ltr">{r.recipient_address ?? '-'}</span> },
+                { key: 'when', header: t('colWhen'), width: '20%', cell: (r) => <Num className="text-xs">{when(r.created_at)}</Num> },
+                { key: 'ref', header: t('colRef'), width: '14%', cell: (r) => <Num className="text-xs">{r.reference}</Num> },
+                { key: 'to', header: t('colRecipient'), cell: (r) => <Num>{r.recipient_address ?? '-'}</Num> },
                 { key: 'project', header: t('colProjects'), width: '20%', cell: (r) => r.project_name ?? '-' },
                 { key: 'status', header: t('colStatus'), width: '18%', cell: (r) => <StatusPill tone={LOG_TONE[r.status]}>{STATUS_WORDS[r.status][lang]}</StatusPill> },
               ]}
               renderCard={(r) => (
                 <div className="space-y-1 rounded-xl border border-border bg-surface p-3 text-sm">
-                  <div className="flex items-center justify-between gap-2"><span dir="ltr" className="min-w-0 truncate">{r.recipient_address ?? '-'}</span><StatusPill tone={LOG_TONE[r.status]}>{STATUS_WORDS[r.status][lang]}</StatusPill></div>
-                  <div className="text-xs text-text-muted"><span dir="ltr">{when(r.created_at)}</span> - {r.project_name ?? '-'}</div>
+                  <div className="flex items-center justify-between gap-2"><Num className="min-w-0 truncate">{r.recipient_address ?? '-'}</Num><StatusPill tone={LOG_TONE[r.status]}>{STATUS_WORDS[r.status][lang]}</StatusPill></div>
+                  <div className="text-xs text-text-muted"><Num>{when(r.created_at)}</Num> - {r.project_name ?? '-'}</div>
                 </div>
               )}
             />
@@ -228,13 +229,13 @@ export function LogTab({ data }: { data: WorkspaceSettingsData }) {
               testid="sublog-rows" rows={subs.data?.rows ?? []} rowKey={(r) => r.id}
               empty={<p className="p-6 text-center text-sm text-text-muted">{t('noLog')}</p>}
               columns={[
-                { key: 'when', header: t('colWhen'), width: '24%', cell: (r) => <span dir="ltr" className="text-xs">{when(r.created_at)}</span> },
+                { key: 'when', header: t('colWhen'), width: '24%', cell: (r) => <Num className="text-xs">{when(r.created_at)}</Num> },
                 { key: 'action', header: t('colAction'), cell: (r) => ACTION_WORDS[r.action]?.[lang] ?? r.action },
                 { key: 'who', header: t('colWho'), width: '30%', cell: (r) => r.actor_label ?? '-' },
               ]}
               renderCard={(r) => (
                 <div className="rounded-xl border border-border bg-surface p-3 text-sm"><div className="font-semibold">{ACTION_WORDS[r.action]?.[lang] ?? r.action}</div>
-                  <div className="text-xs text-text-muted"><span dir="ltr">{when(r.created_at)}</span> - {r.actor_label ?? '-'}</div></div>
+                  <div className="text-xs text-text-muted"><Num>{when(r.created_at)}</Num> - {r.actor_label ?? '-'}</div></div>
               )}
             />
           )}

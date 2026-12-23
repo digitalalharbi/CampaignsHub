@@ -90,7 +90,7 @@ function Ring({ parts, center, size = 'h-28 w-28' }: { parts: Array<{ value: num
 
 const Dot = ({ color }: { color: string }) => <span className="inline-block h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: color }} aria-hidden />
 const Bar = ({ pct, color }: { pct: number; color: string }) => (
-  <span className="block h-1 w-16 overflow-hidden rounded-full bg-surface-secondary" dir="ltr"><span className="block h-full rounded-full" style={{ width: `${Math.max(4, Math.min(100, pct * 100))}%`, background: color }} /></span>
+  <span dir="ltr" className="block h-1 w-16 overflow-hidden rounded-full bg-surface-secondary"><span className="block h-full rounded-full" style={{ width: `${Math.max(4, Math.min(100, pct * 100))}%`, background: color }} /></span>
 )
 const sourceColor = (k: string) => (k === 'none' ? 'var(--text-muted)' : platformColor(k))
 
@@ -491,7 +491,7 @@ export function OrdersFeed({ projectId, range, ar, rates }: { projectId: string;
                 <span className="flex min-w-0 items-center gap-2"><Dot color={sourceColor(srcKey)} /><span className="truncate" dir="auto">{srcName}{campaign ? <span className="text-text-muted"> · {campaign}</span> : null}</span></span>
                 <span className="flex items-center gap-1.5 text-xs font-bold" style={{ color: statusColor(st) }}><Dot color={statusColor(st)} />{label(STATUS_ALL, st, ar)}</span>
                 <span className="truncate text-text-secondary" dir="auto">{r.payment ? label(PAYMENT_ALL, r.payment, ar) : '—'}</span>
-                <span className="flex min-w-0 items-center gap-1 text-text-secondary">{r.city ? <><MapPin size={12} aria-hidden /><span className="truncate">{r.city}</span></> : '—'}{r.coupon && <span className="ms-1 inline-flex items-center gap-0.5 rounded-full bg-warning/10 px-1.5 text-xs text-warning" dir="ltr"><Tag size={10} aria-hidden />{r.coupon}</span>}</span>
+                <span className="flex min-w-0 items-center gap-1 text-text-secondary">{r.city ? <><MapPin size={12} aria-hidden /><span className="truncate">{r.city}</span></> : '—'}{r.coupon && <Num className="ms-1 inline-flex items-center gap-0.5 rounded-full bg-warning/10 px-1.5 text-xs text-warning"><Tag size={10} aria-hidden />{r.coupon}</Num>}</span>
                 <span className="flex min-w-0 flex-col @3xl:items-end">
                   <b className="tnum truncate text-text-primary"><Num>{v.main}</Num></b>
                   {v.second && <span className="tnum truncate text-xs text-text-muted"><Num>{v.second}</Num></span>}

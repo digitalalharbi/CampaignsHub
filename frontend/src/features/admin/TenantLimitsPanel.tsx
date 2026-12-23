@@ -4,6 +4,7 @@ import { fetchTenantLimits, setTenantLimit, type TenantLimit } from './api'
 import { Button } from '@/components/ui/Button'
 import { DateField } from '@/components/ui/DateField'
 import { toApiError } from '@/lib/api/client'
+import { Num } from '@/components/ui/Num'
 
 /**
  * SUPERADMIN-LIMITS-001 — this workspace's plan limits, in its tenant drawer.
@@ -37,7 +38,7 @@ export function TenantLimitsPanel({ tenantId, ar }: { tenantId: string; ar: bool
             <li key={l.metric} data-testid={`limit-${l.metric}`} className="rounded-lg bg-surface-secondary px-3 py-2 text-xs">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="font-semibold text-text-primary">{ar ? LABELS[l.metric]?.ar ?? l.metric : LABELS[l.metric]?.en ?? l.metric}</span>
-                <span className="tnum text-text-secondary" dir="ltr">{l.usage.toLocaleString('en-US')} / {show(l.effective_limit, ar)}</span>
+                <Num className="tnum text-text-secondary">{l.usage.toLocaleString('en-US')} / {show(l.effective_limit, ar)}</Num>
                 {l.override
                   ? <span className="rounded-full bg-info/15 px-2 py-0.5 text-[11px] font-semibold text-info">
                       {ar ? `مخصص · الخطة ${show(l.plan_limit, ar)}` : `Override · plan ${show(l.plan_limit, ar)}`}

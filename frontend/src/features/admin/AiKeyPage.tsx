@@ -120,7 +120,7 @@ function KeyRow({ row, ar, onDone }: { row: ProviderRow; ar: boolean; onDone: (d
       <span className="flex w-40 shrink-0 items-center gap-1.5 text-sm font-semibold text-text-primary">
         {row.needs_address && <Server size={14} aria-hidden className="text-text-muted" />}{name}
       </span>
-      <span className="w-24 shrink-0 text-xs text-text-muted" dir="ltr">{row.key ?? tx('غير محفوظ', 'Not stored')}</span>
+      <Num className="w-24 shrink-0 text-xs text-text-muted">{row.key ?? tx('غير محفوظ', 'Not stored')}</Num>
       {row.needs_address && (
         <input
           type="url"

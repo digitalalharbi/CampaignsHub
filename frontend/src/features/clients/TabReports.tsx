@@ -10,6 +10,7 @@ import { ChoiceSelect } from '@/components/ui/Select'
 import { MetricTable } from '@/components/ui/MetricTable'
 import { QueryFailure } from '@/components/ui/QueryFailure'
 import { InfoTip } from '@/components/fit/InfoTip'
+import { Num } from '@/components/ui/Num'
 
 function statusLabel(s: ClientReport['status'], t: ReturnType<typeof useT>): string {
   return { processing: t('rp_processing'), completed: t('rp_completed'), failed: t('rp_failed'), draft: t('rp_draft') }[s]
@@ -92,7 +93,7 @@ export function TabReports({ d }: { d: ClientDetail }) {
                 <span key="type" title={r.type} className="inline-flex items-center gap-1 whitespace-nowrap text-xs text-text-secondary">{r.type === 'live' ? <Link2 size={13} /> : <FileText size={13} />}{r.type === 'live' ? (ar ? 'لحظي' : 'Live') : (ar ? 'محفوظ' : 'Saved')}</span>,
                 <span key="audience" className={`rounded px-1.5 py-0.5 text-xs font-semibold ${r.audience === 'internal' ? 'bg-warning/15 text-warning' : 'bg-info/15 text-info'}`}>{t(`rp_aud_${r.audience}` as 'rp_aud_client')}</span>,
                 <span key="status" className={`rounded-full px-2 py-0.5 text-xs font-semibold ${statusTone(r.status)}`}>{statusLabel(r.status, t)}</span>,
-                <span key="date" dir="ltr" className="tnum whitespace-nowrap text-xs">{(r.generated_at ?? r.created_at)?.slice(0, 10) ?? '—'}</span>,
+                <Num key="date" className="tnum whitespace-nowrap text-xs">{(r.generated_at ?? r.created_at)?.slice(0, 10) ?? '—'}</Num>,
                 r.shareable && d.can.view_reports ? <button key="share" type="button" data-testid={`client-report-share-${r.id}`} onClick={() => setSharing(r)} className="inline-flex items-center gap-1 rounded-lg border border-border px-2 py-1.5 text-xs font-semibold text-text-secondary hover:text-text-primary"><Share2 size={13} /> {c.manage}</button> : '—',
               ])}
             />

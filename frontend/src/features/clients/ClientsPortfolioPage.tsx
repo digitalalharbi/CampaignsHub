@@ -229,7 +229,7 @@ export function ClientsPortfolioPage() {
     { key: 'projects', header: t('col_projects'), width: '9%', align: 'center', cell: (c) => <span className="tnum">{c.projects}</span> },
     { key: 'campaigns', header: t('col_active_campaigns'), width: '11%', align: 'center', cell: (c) => <span className="tnum">{c.active_campaigns}</span> },
     { key: 'requests', header: t('col_open_requests'), width: '11%', align: 'center', cell: (c) => <span className="tnum">{c.open_requests}</span> },
-    { key: 'spend', header: t('cc_col_spend'), width: '17%', align: 'end', cell: (c) => <span className="tnum" dir="ltr"><SpendValue c={c} t={t} /></span> },
+    { key: 'spend', header: t('cc_col_spend'), width: '17%', align: 'end', cell: (c) => <Num className="tnum"><SpendValue c={c} t={t} /></Num> },
     {
       key: 'more',
       header: '',
@@ -403,7 +403,7 @@ function ClientDetail({ c, t, lang }: { c: ClientCard; t: ReturnType<typeof useT
     [t('col_active_campaigns'), <span key="c" className="tnum">{c.active_campaigns}</span>],
     [t('col_open_requests'), <span key="r" className="tnum">{c.open_requests}</span>],
     [t('cc_col_alerts'), <span key="a" className="tnum">{c.alerts > 0 ? c.alerts : '—'}</span>],
-    [t('cc_col_spend'), <span key="sp" className="tnum" dir="ltr"><SpendValue c={c} t={t} /></span>],
+    [t('cc_col_spend'), <Num key="sp" className="tnum"><SpendValue c={c} t={t} /></Num>],
     [t('cc_col_last_sync'), <Num key="l" className="tnum">{fmtDate(c.last_sync_at)}</Num>],
   ]
 

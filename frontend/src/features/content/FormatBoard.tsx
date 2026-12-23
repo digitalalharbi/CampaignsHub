@@ -193,7 +193,7 @@ export function FormatBoard({
             {creatives !== null && (
               <span data-testid="format-coverage" title={sentence} className="inline-flex w-fit items-center gap-1.5 rounded-full border border-border bg-surface-secondary px-2.5 py-1 text-xs font-semibold text-text-secondary">
                 <Info size={12} aria-hidden />
-                <span dir="ltr" className="tnum" aria-hidden>{withMetrics ?? creatives} / {creatives}</span>
+                <Num className="tnum" aria-hidden>{withMetrics ?? creatives} / {creatives}</Num>
                 <span className="sr-only">{sentence}</span>
               </span>
             )}

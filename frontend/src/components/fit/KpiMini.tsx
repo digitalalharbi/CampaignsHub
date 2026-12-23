@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import type { LucideIcon } from 'lucide-react'
 import { FIT_CARD, FIT_CARD_PAD, FIT_GAP, FIT_KPI_VALUE } from '@/styles/scale'
 import { InfoTip } from './InfoTip'
+import { Num } from '@/components/ui/Num'
 
 export type KpiTone = 'brand' | 'success' | 'warning' | 'danger' | 'info' | 'neutral'
 
@@ -32,7 +33,7 @@ export function KpiMini({
         </span>
       )}
       <div className="min-w-0">
-        <div dir="ltr" className={`${FIT_KPI_VALUE} text-start text-text-primary`}>{value}</div>
+        <div dir="ltr" className={`${FIT_KPI_VALUE} text-start text-text-primary`}><Num>{value}</Num></div>
         <div className="flex min-w-0 items-center gap-0.5 text-xs font-semibold text-text-secondary">
           <span className="truncate">{label}</span>
           {hint && <InfoTip text={hint} label={hint} />}

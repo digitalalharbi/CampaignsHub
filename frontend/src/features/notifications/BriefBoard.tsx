@@ -5,6 +5,7 @@ import { usePortalPath } from '@/app/portalPath'
 import { useCopy, type CopyKey } from './centerCopy'
 import { useUi } from '@/stores/ui'
 import { dayMonth, daysLabel, daysLate } from './briefDates'
+import { Num } from '@/components/ui/Num'
 
 /**
  * FOLLOWUP-BRIEF-VISUAL-001 — the morning brief drawn, not written (Owner 2026-12-02: «ابعد كل البعد عن النصوص، رسوم بيانية
@@ -213,7 +214,7 @@ function StatusRing({ counts, total }: { counts: { open: number; snoozed: number
             })}
           </svg>
           <div className="absolute inset-0 flex flex-col items-center justify-center">
-            <span className="tnum text-3xl font-bold leading-none text-text-primary" dir="ltr">{pct}%</span>
+            <Num className="tnum text-3xl font-bold leading-none text-text-primary">{pct}%</Num>
             <span className="mt-1 text-xs text-text-muted">{c('closed_share')}</span>
           </div>
         </div>

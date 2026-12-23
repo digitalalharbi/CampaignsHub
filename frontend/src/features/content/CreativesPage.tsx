@@ -868,7 +868,7 @@ export function CreativesPage() {
             >
               <GitCompare className="h-4 w-4" aria-hidden />
               {t.compare}
-              {selected.length > 0 && <span dir="ltr"> ({selected.length})</span>}
+              {selected.length > 0 && <Num> ({selected.length})</Num>}
             </Button>
 
             {/* Relative, so one component serves both portals without being told which mounted it. */}
@@ -1138,7 +1138,7 @@ export function CreativesPage() {
 
       {selected.length > 0 && (
         <div className="flex flex-wrap items-center gap-2 rounded-xl border border-border bg-surface px-3 py-2 text-xs text-text-secondary">
-          <span dir="ltr">{selected.length}</span>
+          <Num>{selected.length}</Num>
           <span>{t.selected}</span>
           <button type="button" onClick={() => setSelected([])} className="underline">
             {t.clearSelection}
@@ -1482,22 +1482,22 @@ export function CreativesPage() {
                       {resultKey === null ? (
                         <span className="text-text-muted">—</span>
                       ) : (
-                        <span className="tabular-nums" dir="ltr">
+                        <Num className="tabular-nums">
                           {/* Same reading as the card — a table row and a card must not disagree. */}
                           <MetricValue metrics={creative.metrics} metricKey={resultKey} currency={data?.currency ?? null} locale={locale} />
                           <span className="ms-1 text-[11px] text-text-muted">{metricLabel(resultKey, locale)}</span>
-                        </span>
+                        </Num>
                       )}
                     </td>
                     <td className="p-2 text-center">
                       {efficiencyKey === null ? (
                         <span className="text-text-muted">—</span>
                       ) : (
-                        <span className="tabular-nums" dir="ltr">
+                        <Num className="tabular-nums">
                           {/* Same reading as the card — a table row and a card must not disagree. */}
                           <MetricValue metrics={creative.metrics} metricKey={efficiencyKey} currency={data?.currency ?? null} locale={locale} />
                           <span className="ms-1 text-[11px] text-text-muted">{metricLabel(efficiencyKey, locale)}</span>
-                        </span>
+                        </Num>
                       )}
                     </td>
                     <td className="p-2">
@@ -1522,7 +1522,7 @@ export function CreativesPage() {
                     </td>
                     <td className="p-2 text-xs text-text-secondary">
                       {/* The same flip as the figures above: `dir` belongs to the date, not the cell. */}
-                      <span dir="ltr">{creative.freshness.last_synced_at?.slice(0, 10) ?? t.never}</span>
+                      <Num>{creative.freshness.last_synced_at?.slice(0, 10) ?? t.never}</Num>
                     </td>
                   </tr>
                 )
@@ -1534,9 +1534,9 @@ export function CreativesPage() {
 
       {total > perPage && (
         <nav className="flex items-center justify-between gap-3 text-sm" aria-label={t.showing}>
-          <span className="text-text-secondary" dir="ltr">
+          <Num className="text-text-secondary">
             {(page - 1) * perPage + 1}–{Math.min(page * perPage, total)} {t.of} {total}
-          </span>
+          </Num>
           <div className="flex gap-2">
             <Button variant="secondary" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>
               {t.prev}
@@ -1935,7 +1935,7 @@ function CreativeGridCard({
             {creative.duration_seconds === null ? (
               kindWord('video', ar)
             ) : (
-              <span dir="ltr">{creative.duration_seconds}s</span>
+              <Num>{creative.duration_seconds}s</Num>
             )}
           </span>
         )}
@@ -2144,9 +2144,9 @@ function CreativeGridCard({
           {/* A card shows ONE picture; saying how many there are is what stops that reading as all
               of them. Only when the platform actually sent the breakdown. */}
           {creative.preview.cards_reported && (creative.preview.cards?.length ?? 0) > 0 && (
-            <span className="rounded bg-surface-hover px-1.5 py-0.5 text-[11px] text-text-secondary" dir="ltr">
+            <Num className="rounded bg-surface-hover px-1.5 py-0.5 text-[11px] text-text-secondary">
               {t.cards(creative.preview.cards?.length ?? 0)}
-            </span>
+            </Num>
           )}
           <Link to={detailsTo} className="ms-auto text-[11px] text-brand-700 underline-offset-2 hover:underline">
             {t.details}
@@ -2156,7 +2156,7 @@ function CreativeGridCard({
         {/* §15.15 — where the number came from and how old it is, beside the number itself. */}
         <p className="text-[11px] text-text-secondary">
           {t.source} · {t.lastSync}:{' '}
-          <span dir="ltr">{creative.freshness.last_synced_at?.slice(0, 10) ?? t.never}</span>
+          <Num>{creative.freshness.last_synced_at?.slice(0, 10) ?? t.never}</Num>
         </p>
       </div>
     </article>

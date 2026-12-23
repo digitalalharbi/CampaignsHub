@@ -1,5 +1,6 @@
 import { Loader2, TriangleAlert } from 'lucide-react'
 import { fmtClock } from '@/lib/datetime'
+import { Num } from '@/components/ui/Num'
 
 /**
  * PERF-INSTANT-DATA-001 — the one sentence a screen owes its reader while it shows an answer it is
@@ -48,7 +49,7 @@ export function RefreshNote({
       {state === 'previous' && (
         <span>
           {ar ? 'تُعرض أرقام الفترة ' : 'Showing the figures for '}
-          <span dir="ltr" className="tnum">{shownPeriod}</span>
+          <Num className="tnum">{shownPeriod}</Num>
           {ar ? ' — جارٍ تحديثها للفترة المختارة…' : ' — updating to the selected period…'}
         </span>
       )}
@@ -56,7 +57,7 @@ export function RefreshNote({
       {state === 'failed' && (
         <span>
           {ar ? 'تعذّر التحديث — تُعرض آخر أرقام صحيحة' : 'Could not refresh — showing the last good figures'}
-          {stamp !== null && <> <span dir="ltr" className="tnum">({stamp})</span></>}
+          {stamp !== null && <> <Num className="tnum">({stamp})</Num></>}
           {onRetry && <button type="button" onClick={onRetry} className="ms-2 font-bold text-brand-600 hover:underline">{ar ? 'أعد المحاولة' : 'Retry'}</button>}
         </span>
       )}

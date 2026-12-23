@@ -911,7 +911,7 @@ function CreativeComparisonTable({
       </span>
     </div>,
     ...columns.map((key) => (
-      <span key={key} dir="ltr">{figureText(creative.metrics, key, locale, currency)}</span>
+      <Num key={key}>{figureText(creative.metrics, key, locale, currency)}</Num>
     )),
   ])
 

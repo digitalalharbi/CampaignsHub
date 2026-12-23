@@ -163,7 +163,7 @@ export function InvoicesPage() {
                   <tr key={inv.id} className="cursor-pointer border-t border-border hover:bg-surface-hover" onClick={() => setSelected(inv)}>
                     <td className="p-3">
                       <div className="flex flex-col gap-1">
-                        <span className="font-mono text-xs font-semibold text-brand-600" dir="ltr">{inv.number}</span>
+                        <Num className="font-mono text-xs font-semibold text-brand-600">{inv.number}</Num>
                         <span className={`w-fit rounded-full px-2 py-0.5 text-[10px] font-semibold ${status.tone}`}>{status.label}</span>
                         <TaxTreatmentChip treatment={inv.tax_treatment} ar={ar} />
                       </div>
@@ -195,7 +195,7 @@ function InvoiceDrawer({ invoice, c, ar, onClose }: { invoice: Invoice; c: Copy;
         <div className="flex items-start justify-between gap-3">
           <div>
             <h2 className="text-lg font-extrabold text-text-primary">{c.details}</h2>
-            <span className="font-mono text-xs font-semibold text-brand-600" dir="ltr">{invoice.number}</span>
+            <Num className="font-mono text-xs font-semibold text-brand-600">{invoice.number}</Num>
           </div>
           <button onClick={onClose} className="rounded-lg p-1.5 text-text-secondary hover:bg-surface-hover" aria-label={c.close}><X size={18} /></button>
         </div>

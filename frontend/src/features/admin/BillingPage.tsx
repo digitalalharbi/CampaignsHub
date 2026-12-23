@@ -138,9 +138,9 @@ function PlansTab({ ar }: { ar: boolean }) {
                 <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-text-muted">
                   <Num className="tnum">{money(p.price_monthly, p.currency)}/{ar ? 'شهر' : 'mo'}</Num>
                   {/* Active vs total, because a plan with 40 cancelled subscribers has no customers. */}
-                  <span className="tnum" dir="ltr">
+                  <Num className="tnum">
                     · {p.subscribers.active} {ar ? 'مشترك نشط' : 'active'} {ar ? 'من' : 'of'} {p.subscribers.total}
-                  </span>
+                  </Num>
                 </p>
               </div>
               <div className="flex flex-wrap items-end gap-3">
@@ -444,12 +444,12 @@ function SubscriptionsTab({ ar }: { ar: boolean }) {
                 <span className="block text-sm font-bold text-text-primary">{s.tenant_name ?? '—'}</span>
                 <span className="mt-0.5 block text-xs text-text-muted">
                   {s.plan ?? (ar ? 'خطة محذوفة' : 'Removed plan')}
-                  {s.seats !== null && <span className="tnum" dir="ltr"> · {s.seats} {ar ? 'مقعد' : 'seats'}</span>}
+                  {s.seats !== null && <Num className="tnum"> · {s.seats} {ar ? 'مقعد' : 'seats'}</Num>}
                 </span>
               </span>
               <span className="flex items-center gap-2.5">
                 {s.current_period_end && (
-                  <span className="tnum text-xs text-text-muted" dir="ltr">{s.current_period_end}</span>
+                  <Num className="tnum text-xs text-text-muted">{s.current_period_end}</Num>
                 )}
                 <span className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${
                   s.status === 'active' ? 'bg-success/15 text-success' : 'bg-surface-secondary text-text-muted'

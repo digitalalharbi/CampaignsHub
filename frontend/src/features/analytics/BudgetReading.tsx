@@ -2,6 +2,7 @@ import { useState } from 'react'
 
 import type { Locale } from '@/stores/ui'
 import { formatPeriodRange } from '@/lib/period/formatPeriodLabel'
+import { Num } from '@/components/ui/Num'
 
 /**
  * FUNNEL-ANALYTICAL-PATTERN-001 — the pacing table, read back in the funnel's own shape.
@@ -109,7 +110,7 @@ export function BudgetReading({ reading, locale }: { reading: BudgetExplanationP
                 <div key={key} className="flex flex-col gap-1.5 rounded-xl bg-surface p-3" data-testid={`budget-pace-${key}`}>
                   <span className="text-xs font-semibold text-text-muted">{label}</span>
                   <span className="truncate text-sm font-semibold text-text-primary" title={row.campaign}>{row.campaign}</span>
-                  <span dir="ltr" className={`tnum text-xl font-extrabold ${tone}`}>{pace(row.value)}</span>
+                  <Num className={`tnum text-xl font-extrabold ${tone}`}>{pace(row.value)}</Num>
                   <span className="relative h-2 overflow-hidden rounded-full bg-surface-secondary">
                     <span className={`block h-full rounded-full ${fill}`} style={{ width: `${Math.min(100, Math.max(2, (row.value / paceCeiling) * 100))}%` }} />
                     <span aria-hidden className="absolute inset-y-0 w-0.5 bg-text-primary/60" style={{ insetInlineStart: `${(1 / paceCeiling) * 100}%` }} />

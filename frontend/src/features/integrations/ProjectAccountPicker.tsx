@@ -13,6 +13,7 @@ import { ProviderMark } from '@/components/ProviderMark'
 import { toApiError } from '@/lib/api/client'
 import { platformLabel } from '@/lib/platforms'
 import { useUi } from '@/stores/ui'
+import { Num } from '@/components/ui/Num'
 
 /**
  * INTEG-ON-DEMAND-DISCOVERY-001 (Owner 2026-11-06) — the journey after the platform sign-in:
@@ -194,7 +195,7 @@ export function ProjectAccountPicker({ projectId, projectName, connection, onClo
             {pages > 1 && (
               <div className="flex items-center justify-between text-xs text-text-secondary" data-testid="picker-pages">
                 <Button type="button" variant="ghost" size="sm" disabled={page <= 1} onClick={() => setPage(page - 1)} data-testid="picker-prev">{ar ? 'السابق' : 'Previous'}</Button>
-                <span className="tnum" dir="ltr">{page.toLocaleString('en-US')} / {pages.toLocaleString('en-US')}</span>
+                <Num className="tnum">{page.toLocaleString('en-US')} / {pages.toLocaleString('en-US')}</Num>
                 <Button type="button" variant="ghost" size="sm" disabled={page >= pages} onClick={() => setPage(page + 1)} data-testid="picker-more">{ar ? 'التالي' : 'Next'}</Button>
               </div>
             )}

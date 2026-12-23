@@ -8,6 +8,7 @@ import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
 import { ErrorState, Skeleton } from '@/components/ui/States'
 import { useUi } from '@/stores/ui'
+import { Num } from '@/components/ui/Num'
 
 /** Seconds before the journey returns to the project by itself, unless the reader stays. */
 export const AUTO_RETURN_SECONDS = 8
@@ -150,7 +151,7 @@ export function LinkSuccess({ projectId, connectionId, onReturn }: {
                     data-testid={`link-account-money-${account.id}`}
                     data-money={account.money.state}
                   >
-                    <Badge tone={mark.tone}><span className="tnum" dir="ltr">{moneyChipText(account, reporting)}</span></Badge>
+                    <Badge tone={mark.tone}><Num className="tnum">{moneyChipText(account, reporting)}</Num></Badge>
                   </span>
                 )}
                 <span data-testid={`link-account-sync-${account.id}`}>

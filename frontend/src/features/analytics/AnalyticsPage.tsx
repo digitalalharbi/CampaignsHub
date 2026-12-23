@@ -1159,13 +1159,13 @@ function PlatformPaths({
                     <li key={row.provider} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1 rounded-xl bg-surface-secondary/50 px-2 py-1.5" title={`${ar ? eff.labelAr : eff.labelEn} · ${ar ? 'الإنفاق' : 'Spend'} ${money(row.spend, currency)}`}>
                       <span className="flex min-w-0 items-center gap-1.5 text-xs">
                         <PlatformCell provider={row.provider} />
-                        <span className="tnum text-text-muted" dir="ltr">{row.spend_share === null ? '' : percent(row.spend_share, 0)}</span>
+                        <Num className="tnum text-text-muted">{row.spend_share === null ? '' : percent(row.spend_share, 0)}</Num>
                       </span>
                       <span className="flex items-center gap-1.5">
-                        {ret.value !== null && <span className="tnum rounded-full bg-success/10 px-1.5 py-0.5 text-xs font-semibold text-success" dir="ltr">{ratio(ret.value)}</span>}
-                        <span data-testid={`path-efficiency-${path.path}-${row.provider}`} className={`tnum text-sm font-extrabold ${cheapest ? 'text-success' : dearest ? 'text-danger' : 'text-text-primary'}`} dir="ltr">
+                        {ret.value !== null && <Num className="tnum rounded-full bg-success/10 px-1.5 py-0.5 text-xs font-semibold text-success">{ratio(ret.value)}</Num>}
+                        <Num data-testid={`path-efficiency-${path.path}-${row.provider}`} className={`tnum text-sm font-extrabold ${cheapest ? 'text-success' : dearest ? 'text-danger' : 'text-text-primary'}`}>
                           {eff.value === null ? '—' : moneyExact(eff.value, currency)}
-                        </span>
+                        </Num>
                       </span>
                       {eff.value !== null && maxCost > 0 && (
                         <span className="col-span-2 block h-1.5 overflow-hidden rounded-full bg-surface" aria-hidden>
@@ -1293,7 +1293,7 @@ function PlatformsTab({ projectId, range, filters }: TabProps) {
                       </div>
                     </div>
                     <Num className="tnum text-text-secondary">{a.spend === null ? '—' : money(a.spend, summary.data?.currency ?? undefined)}</Num>
-                    <span className="tnum w-12 text-end font-semibold text-text-primary" dir="ltr">{a.share === null ? '—' : percent(a.share, 0)}</span>
+                    <Num className="tnum w-12 text-end font-semibold text-text-primary">{a.share === null ? '—' : percent(a.share, 0)}</Num>
                   </li>
                 ))}
               </ul>
@@ -1654,10 +1654,10 @@ function FunnelTab({ projectId, range, filters }: TabProps) {
               <span className="hidden shrink-0 sm:block sm:w-32" />
               <div className="flex min-w-0 flex-1 items-center gap-2">
                 <span className="h-px min-w-0 flex-1 bg-border" />
-                <span className="tnum whitespace-nowrap text-[11px] font-semibold text-warning" dir="ltr">
+                <Num className="tnum whitespace-nowrap text-[11px] font-semibold text-warning">
                   −{countCell(lossBefore(rows, i)!.lost).text}
                   {lossBefore(rows, i)!.share !== null && ` (${percent(lossBefore(rows, i)!.share!, 0)})`}
-                </span>
+                </Num>
                 <span className="h-px min-w-0 flex-1 bg-border" />
               </div>
               <span className="shrink-0 truncate text-end text-[11px] text-text-muted sm:w-40">
@@ -1757,9 +1757,9 @@ function PlanFigure({ value, unit, note, signed }: { value: number | null | unde
   if (value === null || value === undefined) return <span className="text-text-muted" title={note}>—</span>
   const over = signed && value > 0
   return (
-    <span dir="ltr" className={`tnum ${over ? 'font-semibold text-danger' : ''}`}>
+    <Num className={`tnum ${over ? 'font-semibold text-danger' : ''}`}>
       {signed && value > 0 ? '+' : ''}{money(value, unit ?? undefined)}
-    </span>
+    </Num>
   )
 }
 
@@ -2029,10 +2029,10 @@ function BudgetTab({ projectId, range, filters }: TabProps) {
               ? <span key="pr" className="text-text-muted" title={basisNote}>—</span>
               : (
                 /* BUDGET-PACING-COVERAGE-001 — a pace measured through an earlier day says so beside the figure. */
-                <span key="pr" dir="ltr" data-testid={r.paced_through ? `paced-through-${r.campaign_id}` : undefined}>
+                <Num key="pr" data-testid={r.paced_through ? `paced-through-${r.campaign_id}` : undefined}>
                   {money(r.projected_spend, r.spent_currency ?? undefined)}
                   {r.paced_through && <span className="ms-1 text-[11px] text-text-muted">{ar ? `حتى ${r.paced_through}` : `through ${r.paced_through}`}</span>}
-                </span>
+                </Num>
               ),
             <PlanFigure key="ou" value={r.over_under} unit={r.budget_currency} note={basisNote} signed />,
           ]
@@ -4144,23 +4144,23 @@ function PlatformBudgets({ projectId, range, filters, picked, onPick }: TabProps
           <Num key="b">{money(r.budget, r.budget_currency ?? undefined)}</Num>,
           <Num key="s">{r.spent === null ? '—' : money(r.spent, r.spent_currency ?? undefined)}</Num>,
           <Num key="r">{r.remaining === null ? '—' : money(r.remaining, r.budget_currency ?? undefined)}</Num>,
-          r.consumed_pct === null ? <span key="c" dir="ltr">—</span> : <ConsumptionBar key="c" consumed={r.consumed_pct} expected={r.expected_to_date} total={r.budget} />,
+          r.consumed_pct === null ? <Num key="c">—</Num> : <ConsumptionBar key="c" consumed={r.consumed_pct} expected={r.expected_to_date} total={r.budget} />,
           <Num key="e">{r.expected_to_date === null || r.expected_to_date === undefined ? '—' : money(r.expected_to_date, r.budget_currency ?? undefined)}</Num>,
           <Num key="d">{r.daily_average === null || r.daily_average === undefined ? '—' : money(r.daily_average, r.budget_currency ?? undefined)}</Num>,
           /* A pace is a multiple of the budget: 1.0 lands on it, above overruns. */
-          <span key="pa" dir="ltr" className={r.pace !== null && r.pace > 1 ? 'font-semibold text-danger' : undefined}>
+          <Num key="pa" className={r.pace !== null && r.pace > 1 ? 'font-semibold text-danger' : undefined}>
             {r.pace === null ? '—' : `${ratio(r.pace)}`}
-          </span>,
-          <span key="pr" dir="ltr">
+          </Num>,
+          <Num key="pr">
             {r.projected_spend === null ? '—' : money(r.projected_spend, r.budget_currency ?? undefined)}
             {r.paced_through && <span className="ms-1 text-[11px] text-text-muted">{ar ? `حتى ${r.paced_through}` : `through ${r.paced_through}`}</span>}
-          </span>,
+          </Num>,
           /* Signed, so one column carries both directions and an overrun reads as one. */
-          <span key="ou" dir="ltr" className={typeof r.over_under === 'number' && r.over_under > 0 ? 'font-semibold text-danger' : undefined}>
+          <Num key="ou" className={typeof r.over_under === 'number' && r.over_under > 0 ? 'font-semibold text-danger' : undefined}>
             {r.over_under === null || r.over_under === undefined
               ? '—'
               : `${r.over_under > 0 ? '+' : ''}${money(r.over_under, r.budget_currency ?? undefined)}`}
-          </span>,
+          </Num>,
         ])}
         values={rows.map((r): SortValues => [
           r.provider ?? '',

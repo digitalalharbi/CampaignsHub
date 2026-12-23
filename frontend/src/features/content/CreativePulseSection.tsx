@@ -20,6 +20,7 @@ import { useUi } from '@/stores/ui'
 import { days as countedDays } from '@/lib/counted'
 import { marketingPathLabel, objectiveLabel, providerLabel } from '@/features/campaigns/labels'
 import { ChoiceSelect } from '@/components/ui/Select'
+import { Num } from '@/components/ui/Num'
 
 /**
  * §15.11 — creative analysis inside the dashboard, in `/app` and `/agency`.
@@ -635,12 +636,12 @@ function MoveList({
                 <span className="min-w-0 flex-1">
                   <span className="block truncate font-medium text-text">{move.creative.name}</span>
                   <span className="mt-1 flex items-center gap-2 text-xs text-text-muted">
-                    <span dir="ltr" className="tnum">{formatMetric({ kind: 'value', value: move.previous }, move.metric, locale, currency)}</span>
+                    <Num className="tnum">{formatMetric({ kind: 'value', value: move.previous }, move.metric, locale, currency)}</Num>
                     <span aria-hidden className="flex h-1.5 min-w-0 flex-1 flex-col justify-between">
                       <span className="block h-0.5 rounded-full bg-text-muted/50" style={{ width: `${Math.max(((move.previous ?? 0) / Math.max(move.previous ?? 0, move.current ?? 0, 0.0001)) * 100, 3)}%` }} />
                       <span className={`block h-0.5 rounded-full ${tone === 'success' ? 'bg-success' : 'bg-danger'}`} style={{ width: `${Math.max(((move.current ?? 0) / Math.max(move.previous ?? 0, move.current ?? 0, 0.0001)) * 100, 3)}%` }} />
                     </span>
-                    <span dir="ltr" className="tnum">{formatMetric({ kind: 'value', value: move.current }, move.metric, locale, currency)}</span>
+                    <Num className="tnum">{formatMetric({ kind: 'value', value: move.current }, move.metric, locale, currency)}</Num>
                     <span title={metricLabel(move.metric, locale)} className="sr-only">{metricLabel(move.metric, locale)}</span>
                   </span>
                 </span>
@@ -696,8 +697,8 @@ function PathTable({ row, t, locale, currency }: { row: PathComparison; t: Copy;
             <li key={metric} className="rounded-xl border border-border px-3 py-2">
               <div className="text-center text-xs font-semibold text-text-secondary">{metricLabel(metric, locale)}</div>
               <div className="mt-1 flex items-center justify-between gap-2 text-sm font-semibold">
-                <span dir="ltr" className={`tnum ${imageWins ? 'text-success' : 'text-text'}`}>{cell(image)}</span>
-                <span dir="ltr" className={`tnum ${videoWins ? 'text-success' : 'text-text'}`}>{cell(video)}</span>
+                <Num className={`tnum ${imageWins ? 'text-success' : 'text-text'}`}>{cell(image)}</Num>
+                <Num className={`tnum ${videoWins ? 'text-success' : 'text-text'}`}>{cell(video)}</Num>
               </div>
               {imageShare !== null && (
                 <div aria-hidden className="mt-1 flex h-1.5 overflow-hidden rounded-full bg-surface-secondary">
@@ -723,15 +724,15 @@ function FreshnessLine({ data, t, ar }: { data: { freshness: { last_synced_at: s
     <div className="flex flex-wrap items-center gap-2" data-testid="creative-freshness">
       <span title={`${t.lastSync}: ${synced}`} className={chip}><Clock size={12} aria-hidden /><span className="sr-only">{t.lastSync}: {synced}</span></span>
       <span title={`${num(data.totals.with_metrics)} ${t.of} ${num(data.totals.creatives)} ${t.creatives}`} className={chip}>
-        <Layers size={12} aria-hidden /><span dir="ltr" className="tnum">{num(data.totals.with_metrics)} / {num(data.totals.creatives)}</span>
+        <Layers size={12} aria-hidden /><Num className="tnum">{num(data.totals.with_metrics)} / {num(data.totals.creatives)}</Num>
       </span>
       {q.without_metrics > 0 && (
-        <span title={`${num(q.without_metrics)} ${t.withoutMetrics}`} className={chip}><EyeOff size={12} aria-hidden /><span dir="ltr" className="tnum">{num(q.without_metrics)}</span><span className="sr-only">{t.withoutMetrics}</span></span>
+        <span title={`${num(q.without_metrics)} ${t.withoutMetrics}`} className={chip}><EyeOff size={12} aria-hidden /><Num className="tnum">{num(q.without_metrics)}</Num><span className="sr-only">{t.withoutMetrics}</span></span>
       )}
       {q.previews_withheld > 0 && (
-        <span title={`${num(q.previews_withheld)} ${t.withheld}`} className={chip}><ImageIcon size={12} aria-hidden /><span dir="ltr" className="tnum">{num(q.previews_withheld)}</span><span className="sr-only">{t.withheld}</span></span>
+        <span title={`${num(q.previews_withheld)} ${t.withheld}`} className={chip}><ImageIcon size={12} aria-hidden /><Num className="tnum">{num(q.previews_withheld)}</Num><span className="sr-only">{t.withheld}</span></span>
       )}
-      <span title={t.minImpressions(num(data.evidence.min_impressions))} className={chip}><Gauge size={12} aria-hidden /><span dir="ltr" className="tnum">{num(data.evidence.min_impressions)}</span><span className="sr-only">{t.minImpressions(num(data.evidence.min_impressions))}</span></span>
+      <span title={t.minImpressions(num(data.evidence.min_impressions))} className={chip}><Gauge size={12} aria-hidden /><Num className="tnum">{num(data.evidence.min_impressions)}</Num><span className="sr-only">{t.minImpressions(num(data.evidence.min_impressions))}</span></span>
     </div>
   )
 }
@@ -742,7 +743,7 @@ function Counted({ list, t }: { list: { total: number; shown: number }; t: Copy 
 
   return (
     <span title={`${t.showing} ${num(list.shown)} ${t.of} ${num(list.total)}`} className={`mt-3 w-fit ${CHIP}`}>
-      <span dir="ltr" className="tnum" aria-hidden>{num(list.shown)} / {num(list.total)}</span>
+      <Num className="tnum" aria-hidden>{num(list.shown)} / {num(list.total)}</Num>
       <span className="sr-only">{t.showing} {num(list.shown)} {t.of} {num(list.total)}</span>
     </span>
   )

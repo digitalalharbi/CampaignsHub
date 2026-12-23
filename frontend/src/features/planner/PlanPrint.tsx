@@ -179,7 +179,7 @@ export function PlanPrint({ ar, plan, second, total, level, currency, objective,
             <div className="pp-k">{t('فترة الحملة', 'Campaign period')}</div>
             <div className="pp-v">{periodLabel(start, end, ar)}</div>
             <div className="pp-meta"><span>{t('العملة', 'Currency')}: <b>{currency === 'SAR' ? t('ريال سعودي SAR', 'Saudi riyal SAR') : t('دولار أمريكي USD', 'US dollar USD')}</b></span>
-              {currency === 'USD' && <span dir="ltr">1 USD = 3.75 SAR</span>}</div>
+              {currency === 'USD' && <Num>1 USD = 3.75 SAR</Num>}</div>
           </div>
         </div>
         <div className="pp-meta">
@@ -213,7 +213,7 @@ export function PlanPrint({ ar, plan, second, total, level, currency, objective,
 
         <div className="pp-foot">
           <span>{t('خطة الإعلانات المدفوعة', 'Paid Media Plan')} · <bdi>{stamp}</bdi></span>
-          <span dir="ltr">CampaignsHub — campaignshub.io</span>
+          <Num>CampaignsHub — campaignshub.io</Num>
         </div>
       </div>
     </div>

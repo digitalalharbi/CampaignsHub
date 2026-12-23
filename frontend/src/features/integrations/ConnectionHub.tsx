@@ -23,6 +23,7 @@ import { accounts as countedAccounts, campaigns as countedCampaigns, connectedAc
 import { fmtDateTime } from '@/lib/datetime'
 import { useUi } from '@/stores/ui'
 import { sortBySource } from '@/lib/sourceOrder'
+import { Num } from '@/components/ui/Num'
 
 /**
  * INTEGRATION-DATASOURCE-WIZARD-001 §17 — the Connection Hub.
@@ -368,7 +369,7 @@ export function useProjectSpend(projectId: string | null) {
 function SpendFigure({ reading, ar, testid, className }: { reading: SpendReading; ar: boolean; testid: string; className: string }) {
   return (
     <span className={`inline-flex min-w-0 items-center gap-1 ${className}`} data-testid={testid} data-withheld={reading.withheld ? 'true' : 'false'} title={reading.note ?? reading.exact ?? undefined}>
-      <span className="tnum" dir="ltr">{reading.text}</span>
+      <Num className="tnum">{reading.text}</Num>
       {reading.withheld && (
         <span className="rounded-full bg-[var(--warning-background)] px-1.5 text-xs font-bold text-warning" data-testid={`${testid}-withheld`}>{ar ? 'محجوب' : 'Withheld'}</span>
       )}
@@ -655,7 +656,7 @@ function ConnectionRow({ connection, ar, onOpen, onAction, onRemove, onReauthori
                     {a.organisation === null ? a.name : `${a.organisation} · ${a.name}`}
                   </span>
                   <span className="flex shrink-0 items-center gap-0.5 text-sm text-text-muted">
-                    <span className="tnum" dir="ltr">{shortId(a.external_id)}</span>
+                    <Num className="tnum">{shortId(a.external_id)}</Num>
                     <CopyId value={a.external_id} testId={`hub-account-id-${a.id}`} />
                   </span>
                   {a.campaigns !== undefined && (

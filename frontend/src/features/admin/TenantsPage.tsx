@@ -19,6 +19,7 @@ import { AddTenantMember, PendingInvitations } from './TenantPeoplePanel'
 import { TenantAddonsPanel } from './TenantAddonsPanel'
 import { TenantCreditsPanel } from './TenantCreditsPanel'
 import { CreateWorkspaceDialog, InvitationLink } from './CreateWorkspaceDialog'
+import { Num } from '@/components/ui/Num'
 
 /**
  * `/admin/tenants` — every workspace on the platform (ADMIN-001).
@@ -151,13 +152,13 @@ export function TenantsPage() {
                   )}
                 </p>
                 <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-text-muted">
-                  <span dir="ltr">{t.slug}</span>
+                  <Num>{t.slug}</Num>
                   {/* Named, not printed. `self_serve_company` is a column value, not a word — and
                       rendering it raw made half an Arabic-first page stop being Arabic. */}
                   <span>· {accountTypeLabel(t.account_type ?? 'unset', ar)}</span>
                   <span>· {planLabel(t.subscription_plan ?? 'none', ar)}</span>
-                  <span className="tnum" dir="ltr">· {num(t.people)} {ar ? 'مستخدم' : 'people'}</span>
-                  <span className="tnum" dir="ltr">· {num(t.client_workspaces)} {ar ? 'عميل' : 'clients'}</span>
+                  <Num className="tnum">· {num(t.people)} {ar ? 'مستخدم' : 'people'}</Num>
+                  <Num className="tnum">· {num(t.client_workspaces)} {ar ? 'عميل' : 'clients'}</Num>
                 </p>
               </button>
 
@@ -296,7 +297,7 @@ function TenantDrawer({ id, onClose, ar }: { id: string; onClose: () => void; ar
                 <li key={`${p.user_id}-${p.portal}`} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-surface-secondary px-3 py-2 text-xs">
                   <span className="min-w-0">
                     <span className="font-semibold text-text-primary">{p.name ?? '—'}</span>
-                    <span className="ms-2 text-text-muted" dir="ltr">{p.email}</span>
+                    <Num className="ms-2 text-text-muted">{p.email}</Num>
                   </span>
                   <span className="flex items-center gap-2 text-xs text-text-secondary">
                     <span className="rounded-full bg-surface px-2 py-0.5 font-semibold">{p.portal}</span>

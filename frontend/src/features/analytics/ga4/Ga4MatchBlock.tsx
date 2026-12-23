@@ -283,8 +283,8 @@ export function GapReasonsBlock({ data, ar, onReason }: { data: GapReasonsPayloa
           <p data-testid="gap-sum" className="tnum flex flex-wrap items-center gap-1 text-xs font-semibold text-text-secondary">
             {/* The equation is called «the gap» only when it is the gap: a hidden part leaves the shown parts' own sum, named as such. */}
             {/* Each term is its own left-to-right run, laid out in reading order, so Arabic never reorders a sign from its number. */}
-            {parts.map((p) => <span key={p.key} dir="ltr" className="inline-block">{signed(p.value)}</span>)}
-            <span dir="ltr" className="inline-block">{`= ${signed(Math.round(sum * 100) / 100)}`}</span>
+            {parts.map((p) => <Num key={p.key} className="inline-block">{signed(p.value)}</Num>)}
+            <Num className="inline-block">{`= ${signed(Math.round(sum * 100) / 100)}`}</Num>
             <span data-testid="gap-sum-label">{complete ? (ar ? 'الفرق' : 'gap') : (ar ? 'مجموع الأجزاء الظاهرة' : 'sum of the parts shown')}</span>
           </p>
         )}

@@ -651,8 +651,8 @@ export function ShortLinksPage() {
           <ul data-testid="short-link-clicks-legend" className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs text-text-secondary">
             {[...rows].sort((a, b) => (b.clicks ?? 0) - (a.clicks ?? 0)).slice(0, 10).map((l) => (
               <li key={l.id} className="flex items-center gap-1">
-                <span dir="ltr">{l.slug}</span>
-                <span className="tnum font-bold text-text-primary" dir="ltr">{(l.clicks ?? 0).toLocaleString('en-US')}</span>
+                <Num>{l.slug}</Num>
+                <Num className="tnum font-bold text-text-primary">{(l.clicks ?? 0).toLocaleString('en-US')}</Num>
               </li>
             ))}
           </ul>

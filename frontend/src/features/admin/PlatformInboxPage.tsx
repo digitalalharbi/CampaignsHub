@@ -147,7 +147,7 @@ export function PlatformInboxPage() {
                           {r.read_at === null && <span aria-label={t.unread} className="me-1.5 inline-block h-2 w-2 rounded-full bg-brand-500" />}
                           {r.name}
                         </button>
-                        <span className="block text-xs text-text-muted" dir="ltr">{r.email}</span>
+                        <Num className="block text-xs text-text-muted">{r.email}</Num>
                       </td>
                       <td className="max-w-[16rem] truncate px-3 py-2 text-text-primary" dir="auto">{subjectOf(r)}</td>
                       <td className="px-3 py-2 text-text-secondary" data-status={r.status}>{statusWord(r.status, ar)}</td>

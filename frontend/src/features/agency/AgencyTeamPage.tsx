@@ -22,6 +22,7 @@ import { useFitRows } from '@/components/fit/useFitRows'
 import { useUi } from '@/stores/ui'
 import { useAuth } from '@/stores/auth'
 import { AccessCenter } from '@/features/settings/access/AccessCenter'
+import { Num } from '@/components/ui/Num'
 
 /**
  * `/agency/team` — who is on the team, and which clients each of them may reach (AGENCY-004).
@@ -324,7 +325,7 @@ function MembersList({ rows, ar, onOpen }: { rows: AgencyTeamMember[]; ar: boole
             <span className="flex items-start justify-between gap-2">
               <span className="min-w-0">
                 <span className="block truncate font-heading text-sm font-bold text-text-primary">{m.user.name ?? '—'}</span>
-                <span className="block truncate text-xs text-text-muted" dir="ltr">{m.user.email}</span>
+                <Num className="block truncate text-xs text-text-muted">{m.user.email}</Num>
               </span>
               <span data-testid={`team-member-role-${m.id}`} className="shrink-0 rounded-full bg-surface-secondary px-2.5 py-1 text-xs font-semibold text-text-secondary">{m.role_name || membershipRoleLabel(m.role, ar)}</span>
             </span>

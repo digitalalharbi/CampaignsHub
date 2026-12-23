@@ -7,6 +7,7 @@ import { VideoPoster } from './VideoPoster'
 import { PlatformEmbed } from './PlatformEmbed'
 import { embedSource } from './embedSource'
 import { ChoiceSelect } from '@/components/ui/Select'
+import { Num } from '@/components/ui/Num'
 
 /**
  * §15.4 — a video player, rather than a thumbnail with a play icon on it.
@@ -319,9 +320,9 @@ export function CreativeVideoPlayer({
 
           {/* Latin digits, in both languages — the contract's rule, and the only way a duration
               beside an English metric name reads as one sentence. */}
-          <span className="tabular-nums" dir="ltr">
+          <Num className="tabular-nums">
             {formatClock(current)} / {formatClock(duration)}
-          </span>
+          </Num>
 
           <label className="flex min-w-24 flex-1 items-center gap-2">
             <span className="sr-only">{t.seek}</span>

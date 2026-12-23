@@ -35,7 +35,7 @@ function reportFigure(key: string, totals: Totals, currency: string, ar: boolean
   } as unknown as LivePayload
   const { result } = renderHook(() => useLiveMetricReader(currency, ar))
   render(<LiveKpiBoard payload={payload} reader={result.current} ar={ar} keys={[key]} />)
-  const text = screen.getByTestId('live-kpis').querySelector('[dir="ltr"]')?.textContent?.trim() ?? MISSING
+  const text = screen.getByTestId('live-kpis').querySelector('bdi')?.textContent?.trim() ?? MISSING
   cleanup()
 
   return withheldWords.has(text) ? MISSING : text

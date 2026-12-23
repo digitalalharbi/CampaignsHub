@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/Button'
 import { ErrorState, Skeleton } from '@/components/ui/States'
 import { useUi } from '@/stores/ui'
 import { withMark } from '@/lib/money/mark'
+import { Num } from '@/components/ui/Num'
 
 /**
  * `/influencers` — the agreements this operator can reach (INFL-001).
@@ -212,7 +213,7 @@ function CollaborationCard({ c, ar, canSeeCosts, canManage }: { c: Collaboration
         </span>
         <div className="min-w-0 flex-1">
           <p className="truncate font-heading text-sm font-bold text-text-primary">{name}</p>
-          {c.influencer?.handle && <p className="truncate text-xs text-text-muted"><span dir="ltr">@{c.influencer.handle}</span></p>}
+          {c.influencer?.handle && <p className="truncate text-xs text-text-muted"><Num>@{c.influencer.handle}</Num></p>}
         </div>
         <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-bold ${status.tone}`}>{status.text}</span>
       </div>
@@ -250,13 +251,13 @@ function CollaborationCard({ c, ar, canSeeCosts, canManage }: { c: Collaboration
             <>
               <span data-testid="progress-published" className="inline-flex items-center gap-1 text-success">
                 <CheckCircle2 size={14} aria-hidden />
-                <span className="tnum" dir="ltr">{c.progress.published}/{c.progress.total}</span>
+                <Num className="tnum">{c.progress.published}/{c.progress.total}</Num>
                 <span className="text-text-secondary">{ar ? 'منشور' : 'published'}</span>
               </span>
               {c.progress.overdue > 0 && (
                 <span data-testid="progress-overdue" className="inline-flex items-center gap-1 font-semibold text-warning">
                   <AlertTriangle size={14} aria-hidden />
-                  <span className="tnum" dir="ltr">{c.progress.overdue}</span>
+                  <Num className="tnum">{c.progress.overdue}</Num>
                   {ar ? 'متأخر' : 'overdue'}
                 </span>
               )}
@@ -274,7 +275,7 @@ function CollaborationCard({ c, ar, canSeeCosts, canManage }: { c: Collaboration
                   {d.platform && <PlatformDot platform={d.platform} ar={ar} size={18} />}
                   <span className="min-w-0 flex-1">
                     <span className="block truncate font-semibold text-text-primary">{deliverableType(d.type, ar)}</span>
-                    {d.due_on && <span className={`tnum ${d.is_overdue ? 'font-semibold text-warning' : 'text-text-muted'}`} dir="ltr">{d.due_on}</span>}
+                    {d.due_on && <Num className={`tnum ${d.is_overdue ? 'font-semibold text-warning' : 'text-text-muted'}`}>{d.due_on}</Num>}
                   </span>
                   {d.submitted_url && (
                     <a href={d.submitted_url} target="_blank" rel="noreferrer noopener" title={ar ? 'المحتوى' : 'View'} className="shrink-0 text-brand-600">
@@ -299,7 +300,7 @@ function Figure({ label, value, ar }: { label: string; value: string | null; ar:
     <span className="flex min-w-0 flex-1 flex-col rounded-lg bg-surface-secondary px-2 py-1.5">
       <span className="text-xs text-text-muted">{label}</span>
       <span className="tnum font-bold text-text-primary">
-        {value !== null ? <span dir="ltr">{value}</span> : <span className="font-normal text-text-muted">{ar ? 'غير محدّد' : 'Not set'}</span>}
+        {value !== null ? <Num>{value}</Num> : <span className="font-normal text-text-muted">{ar ? 'غير محدّد' : 'Not set'}</span>}
       </span>
     </span>
   )

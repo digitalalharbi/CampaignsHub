@@ -12,6 +12,7 @@ import { Skeleton } from '@/components/ui/States'
 import { toApiError } from '@/lib/api/client'
 import { platformLabel } from '@/lib/platforms'
 import { useUi } from '@/stores/ui'
+import { Num } from '@/components/ui/Num'
 
 /**
  * COMMERCE-001 / INTEG-PROJECT-LINK-STORES-GA4-001 — the stores THIS project reads.
@@ -102,12 +103,12 @@ function StoreCard({ store, provider, ar, onSync, syncing, onRelink }: {
       name={store.name} attention={lost || (!refusalAnswered && (run === 'failed' || run === 'partial_mapping'))}
       subtitle={<>
         <span>{platformLabel(provider.key, ar)}</span>
-        {store.domain && <span dir="ltr" className="min-w-0 max-w-full truncate" title={store.domain}>{store.domain}</span>}
+        {store.domain && <Num className="min-w-0 max-w-full truncate" title={store.domain}>{store.domain}</Num>}
       </>}
       actions={<>
         {/* The store's own currency, or a stated absence: its money is withheld until the platform says. */}
         <span data-testid={`store-currency-${store.id}`} title={store.currency === null ? (ar ? 'العملة غير معروفة: المبالغ محجوبة' : 'Currency unknown: money withheld') : undefined}>
-          <Badge tone={store.currency === null ? 'warning' : 'neutral'}><span className="tnum" dir="ltr">{store.currency ?? '?'}</span></Badge>
+          <Badge tone={store.currency === null ? 'warning' : 'neutral'}><Num className="tnum">{store.currency ?? '?'}</Num></Badge>
         </span>
         {lost ? (onRelink && (
           <Button size="sm" onClick={onRelink} data-testid={`store-relink-${store.id}`}>

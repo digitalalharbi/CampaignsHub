@@ -107,7 +107,7 @@ export function DeliverablesPage() {
           aria-pressed={!onlyLate}
           className={`rounded-lg px-3 py-1.5 text-sm font-semibold ${!onlyLate ? 'bg-brand-primary-soft text-brand-700' : 'text-text-secondary hover:bg-surface-hover'}`}
         >
-          {ar ? 'الكل' : 'All'} <span className="tnum" dir="ltr">({rows.length})</span>
+          {ar ? 'الكل' : 'All'} <Num className="tnum">({rows.length})</Num>
         </button>
         <button
           type="button"
@@ -116,7 +116,7 @@ export function DeliverablesPage() {
           aria-pressed={onlyLate}
           className={`rounded-lg px-3 py-1.5 text-sm font-semibold ${onlyLate ? 'bg-warning/15 text-warning' : 'text-text-secondary hover:bg-surface-hover'}`}
         >
-          {ar ? 'المتأخر' : 'Overdue'} <span className="tnum" dir="ltr">({lateCount})</span>
+          {ar ? 'المتأخر' : 'Overdue'} <Num className="tnum">({lateCount})</Num>
         </button>
         {states.map((x) => (
           <button key={x} type="button" data-testid={`filter-${x}`} aria-pressed={state === x} onClick={() => setState(state === x ? '' : x)}

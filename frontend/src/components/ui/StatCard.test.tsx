@@ -18,10 +18,13 @@ describe('the value is always written left to right', () => {
    * amount, and a minus sign at the wrong end of a delta. `CampaignsPage` drew its value with no
    * `dir` at all.
    */
-  it('marks the figure ltr in Arabic', () => {
-    renderWithProviders(<StatCard label="الإنفاق" value="1.2K SAR" testid="spend" />, { locale: 'ar' })
+  it('isolates the figure in Arabic: a figure alone left to right, an amount with its code in the page order', () => {
+    renderWithProviders(<><StatCard label="الطلبات" value="4,996" testid="orders" /><StatCard label="الإنفاق" value="1.2K SAR" testid="spend" /></>, { locale: 'ar' })
 
-    expect(screen.getByTestId('spend-value')).toHaveAttribute('dir', 'ltr')
+    expect(screen.getByTestId('orders-value').tagName.toLowerCase()).toBe('bdi')
+    expect(screen.getByTestId('orders-value')).toHaveAttribute('dir', 'ltr')
+    // NUM-PAGE-DIRECTION-001 (Owner 2026-12-23 «120,025.27 USD لاحظ مقلوبة»): drawn left to right, USD came first for an Arabic reader.
+    expect(screen.getByTestId('spend-value')).toHaveAttribute('dir', 'rtl')
   })
 
   /**
@@ -134,9 +137,9 @@ describe('one KPI set, both directions', () => {
     const arClasses = SET.map((_, i) => within(ar.container).getByTestId(`k${i}-value`).className)
 
     expect(arClasses).toEqual(enClasses)
-    // And every one of them is still marked as a number, in both.
+    // And every one of them is still its own isolate, in both.
     for (let i = 0; i < SET.length; i += 1) {
-      expect(within(ar.container).getByTestId(`k${i}-value`)).toHaveAttribute('dir', 'ltr')
+      expect(within(ar.container).getByTestId(`k${i}-value`).tagName.toLowerCase()).toBe('bdi')
     }
   })
 

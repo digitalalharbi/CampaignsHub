@@ -28,7 +28,9 @@ describe('NOV-FIT-001 — the fitted-page primitives', () => {
 
     const figure = screen.getByText('6')
     expect(figure).toHaveAttribute('dir', 'ltr')
-    expect(figure.className).toContain('tnum')
+    // NUM-PAGE-DIRECTION-001: the figure is its own isolate inside the tabular value block.
+    expect(figure.tagName.toLowerCase()).toBe('bdi')
+    expect(figure.closest('.tnum')).not.toBeNull()
     expect(screen.getByRole('button', { name: 'All your clients' })).toBeInTheDocument()
   })
 

@@ -93,7 +93,7 @@ describe.each([true, false])('report and board draw the same figures (ar=%s)', (
 
     for (const k of kpis) {
       render(<LiveKpiBoard payload={{ ...payload, metrics: [k.key] }} reader={result.current} ar={ar} keys={[k.key]} />)
-      const drawn = screen.getByTestId('live-kpis').querySelector('[dir="ltr"]')?.textContent?.trim()
+      const drawn = screen.getByTestId('live-kpis').querySelector('bdi')?.textContent?.trim()
       expect(drawn, k.key).toBe(k.value.trim())
       cleanup()
     }

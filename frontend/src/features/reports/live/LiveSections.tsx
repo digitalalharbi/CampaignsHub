@@ -424,7 +424,7 @@ export function StoreFunnelSection({ payload, ar }: { payload: LivePayload; ar: 
                   : `${payload.store_funnel.coverage.orders_with_money_withheld} order(s) in ${payload.store_funnel.coverage.money_withheld_currencies.join(', ')} have no dated exchange rate and are not included in revenue.`}
                   className="inline-flex items-center gap-1.5 rounded-full border border-warning/40 bg-warning/10 px-2.5 py-1 text-xs font-semibold text-warning">
                   <AlertTriangle size={12} aria-hidden />
-                  <span dir="ltr" className="tnum">{payload.store_funnel.coverage.orders_with_money_withheld} · {payload.store_funnel.coverage.money_withheld_currencies.join(' ')}</span>
+                  <Num className="tnum">{payload.store_funnel.coverage.orders_with_money_withheld} · {payload.store_funnel.coverage.money_withheld_currencies.join(' ')}</Num>
                 </span>
               )}
               {(payload.store_funnel.coverage.orders_with_assumed_timezone ?? 0) > 0 && (
@@ -433,13 +433,13 @@ export function StoreFunnelSection({ payload, ar }: { payload: LivePayload; ar: 
                   : `${payload.store_funnel.coverage.orders_with_assumed_timezone} order(s) come from a store that states no timezone, so UTC was assumed.`}
                   className="inline-flex items-center gap-1.5 rounded-full border border-warning/40 bg-warning/10 px-2.5 py-1 text-xs font-semibold text-warning">
                   <Clock size={12} aria-hidden />
-                  <span dir="ltr" className="tnum">{payload.store_funnel.coverage.orders_with_assumed_timezone} · UTC</span>
+                  <Num className="tnum">{payload.store_funnel.coverage.orders_with_assumed_timezone} · UTC</Num>
                 </span>
               )}
               <span title={ar ? 'الطلبات في الفترة' : 'Orders in the period'} className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface-secondary px-2.5 py-1 text-xs font-semibold text-text-secondary">
                 <Globe size={12} aria-hidden />
-                {payload.store_funnel.coverage.reporting_timezone && <span data-testid="shared-reporting-timezone" className="tnum" dir="ltr">{payload.store_funnel.coverage.reporting_timezone}</span>}
-                <span className="tnum" dir="ltr">· {payload.store_funnel.coverage.orders_in_window}</span>
+                {payload.store_funnel.coverage.reporting_timezone && <Num data-testid="shared-reporting-timezone" className="tnum">{payload.store_funnel.coverage.reporting_timezone}</Num>}
+                <Num className="tnum">· {payload.store_funnel.coverage.orders_in_window}</Num>
               </span>
             </div>
           </div>

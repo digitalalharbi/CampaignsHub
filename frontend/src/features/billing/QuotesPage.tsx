@@ -182,7 +182,7 @@ export function QuotesPage() {
                   }`}
                 >
                   <div className="flex flex-col gap-1">
-                    <span className="font-mono text-xs font-semibold text-brand-600" dir="ltr">{quote.number}</span>
+                    <Num className="font-mono text-xs font-semibold text-brand-600">{quote.number}</Num>
                     <Num className="tnum text-lg font-extrabold text-text-primary">{formatMoney(quote.total, quote.currency)}</Num>
                     <TaxTreatmentChip treatment={quote.tax_treatment} ar={ar} />
                     <span className="text-[11px] text-text-muted">{c.created_at}: <span className="tnum">{formatDate(quote.created_at)}</span></span>
@@ -343,7 +343,7 @@ function QuoteDrawer({
         <div className="flex items-start justify-between gap-3">
           <div>
             <h2 className="text-lg font-extrabold text-text-primary">{c.details}</h2>
-            <span className="font-mono text-xs font-semibold text-brand-600" dir="ltr">{quote.number}</span>
+            <Num className="font-mono text-xs font-semibold text-brand-600">{quote.number}</Num>
           </div>
           <button onClick={onClose} className="rounded-lg p-1.5 text-text-secondary hover:bg-surface-hover" aria-label={c.close}><X size={18} /></button>
         </div>

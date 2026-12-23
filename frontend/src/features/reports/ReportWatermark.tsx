@@ -1,5 +1,6 @@
 import { brand } from '@/lib/brand'
 import type { Locale } from '@/stores/ui'
+import { Num } from '@/components/ui/Num'
 
 /**
  * The watermark a share asks for — drawn once, so the page and the file cannot disagree.
@@ -85,13 +86,11 @@ export function ReportWatermark({ locale, mode = 'page', trace = null }: {
         {locale === 'ar' ? brand.lockup.nameAr : brand.lockup.nameEn}
       </span>
       {trace && (
-        <span
+        <Num
           data-testid="report-trace-mark"
-          dir="ltr"
-          className="absolute bottom-2 end-3 select-none text-[8px] font-medium tracking-widest text-text-primary/25"
-        >
+          className="absolute bottom-2 end-3 select-none text-[8px] font-medium tracking-widest text-text-primary/25">
           REF {trace}
-        </span>
+        </Num>
       )}
     </div>
   )

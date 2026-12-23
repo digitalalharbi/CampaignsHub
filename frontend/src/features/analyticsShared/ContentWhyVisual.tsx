@@ -6,6 +6,7 @@ import { providerLabel } from '@/features/campaigns/labels'
 import { platformColor } from '@/lib/colors'
 import { percent, ratio } from '@/features/analytics/format'
 import { bestAndWeakest, contentWhy, type WhyRow } from './contentWhy'
+import { Num } from '@/components/ui/Num'
 
 /**
  * ANALYTICS-CONTENT-WHY-002 — «ليش نجح / ليش ما نجح», drawn.
@@ -51,17 +52,17 @@ function Bar({ row, card, ar, onOpen, good }: { row: WhyRow; card?: CreativeCard
           <span className="truncate text-[11px] font-normal text-text-muted" title={row.name}>{row.name}</span>
         </span>
       </span>
-      <span dir="ltr" className={`tnum text-sm font-extrabold ${good ? 'text-success' : 'text-danger'}`} data-testid="content-why-gap">
+      <Num className={`tnum text-sm font-extrabold ${good ? 'text-success' : 'text-danger'}`} data-testid="content-why-gap">
         {row.gap === null ? '—' : `${row.gap >= 0 ? '+' : ''}${Math.round(row.gap * 100)}%`}
-      </span>
+      </Num>
       <span aria-hidden className="col-span-2 h-1.5 overflow-hidden rounded-full bg-surface-secondary">
         <span className={`block h-full rounded-full ${good ? 'bg-success' : 'bg-danger'}`} style={{ width: `${width}%` }} />
       </span>
       <span className="col-span-2 flex flex-wrap items-center gap-1.5 text-[11px] text-text-muted">
-        <span className="rounded-full border border-border px-2 py-0.5 tnum">{t.ctr} <span dir="ltr">{percent(row.ctr, 2)}</span> / <span dir="ltr">{percent(row.groupAvg, 2)}</span></span>
-        {row.share !== null && <span className="rounded-full border border-border px-2 py-0.5 tnum">{t.x} <span dir="ltr">{percent(row.share, 0)}</span></span>}
-        {row.frequency !== null && <span className="rounded-full border border-border px-2 py-0.5 tnum">{t.freq} <span dir="ltr">{ratio(row.frequency, '')}</span></span>}
-        {row.ctrChange !== null && <span className="rounded-full border border-border px-2 py-0.5 tnum">{t.ctr} <span dir="ltr">{row.ctrChange >= 0 ? '+' : ''}{Math.round(row.ctrChange * 100)}%</span></span>}
+        <span className="rounded-full border border-border px-2 py-0.5 tnum">{t.ctr} <Num>{percent(row.ctr, 2)}</Num> / <Num>{percent(row.groupAvg, 2)}</Num></span>
+        {row.share !== null && <span className="rounded-full border border-border px-2 py-0.5 tnum">{t.x} <Num>{percent(row.share, 0)}</Num></span>}
+        {row.frequency !== null && <span className="rounded-full border border-border px-2 py-0.5 tnum">{t.freq} <Num>{ratio(row.frequency, '')}</Num></span>}
+        {row.ctrChange !== null && <span className="rounded-full border border-border px-2 py-0.5 tnum">{t.ctr} <Num>{row.ctrChange >= 0 ? '+' : ''}{Math.round(row.ctrChange * 100)}%</Num></span>}
         <span className={`rounded-full border border-border px-2 py-0.5 font-semibold ${f.tone}`}>{ar ? f.ar : f.en}</span>
       </span>
     </button>

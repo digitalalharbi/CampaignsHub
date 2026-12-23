@@ -141,9 +141,9 @@ export function SiteAnalyticsTab({ projectId, range }: { projectId: string | nul
             <MetricTable
               head={ar ? ['الحدث', 'العدد', 'كحدث رئيسي'] : ['Event', 'Count', 'As key event']}
               rows={d.events.rows.map((e) => [
-                <span key="e" className="font-mono text-xs" dir="ltr">{e.event} {e.is_key_event && <Badge tone="success">{ar ? 'رئيسي' : 'Key'}</Badge>}</span>,
-                <span key="c" dir="ltr">{num(e.event_count)}</span>,
-                <span key="k" dir="ltr">{e.is_key_event ? num(e.key_events) : '—'}</span>,
+                <span key="e" dir="ltr" className="font-mono text-xs">{e.event} {e.is_key_event && <Badge tone="success">{ar ? 'رئيسي' : 'Key'}</Badge>}</span>,
+                <Num key="c">{num(e.event_count)}</Num>,
+                <Num key="k">{e.is_key_event ? num(e.key_events) : '—'}</Num>,
               ])}
               values={d.events.rows.map((e): SortValues => [e.event, e.event_count, e.key_events])}
               initialSort={{ column: 1, dir: 'desc' }}
@@ -184,12 +184,12 @@ function BreakdownCard({ testId, title, table, ar, cur, name, sub }: { testId: s
             head={ar ? ['', 'الجلسات', 'التفاعل', 'الطلبات', 'التحويل', 'الإيراد'] : ['', 'Sessions', 'Engagement', 'Purchases', 'Conversion', 'Revenue']}
             rows={table.rows.map((r) => [
               <span key="n" className="block max-w-[16rem] truncate font-semibold text-text-primary" dir="auto" title={name(r)}>
-                {name(r)}{sub && sub(r) ? <span className="block truncate text-[11px] font-normal text-text-muted" dir="ltr">{sub(r)}</span> : null}
+                {name(r)}{sub && sub(r) ? <Num className="block truncate text-[11px] font-normal text-text-muted">{sub(r)}</Num> : null}
               </span>,
-              <span key="s" dir="ltr">{num(r.sessions)}</span>,
-              <span key="e" dir="ltr">{r.engagement_rate != null ? percent(r.engagement_rate, 0) : '—'}</span>,
-              <span key="p" dir="ltr">{num(r.purchases)}</span>,
-              <span key="c" dir="ltr">{r.conversion_rate != null ? percent(r.conversion_rate, 2) : '—'}</span>,
+              <Num key="s">{num(r.sessions)}</Num>,
+              <Num key="e">{r.engagement_rate != null ? percent(r.engagement_rate, 0) : '—'}</Num>,
+              <Num key="p">{num(r.purchases)}</Num>,
+              <Num key="c">{r.conversion_rate != null ? percent(r.conversion_rate, 2) : '—'}</Num>,
               <Num key="r">{r.revenue != null ? money(r.revenue, cur) : '—'}</Num>,
             ])}
             values={table.rows.map((r): SortValues => [name(r), r.sessions ?? null, r.engagement_rate, r.purchases ?? null, r.conversion_rate, r.revenue ?? null])}
@@ -235,14 +235,14 @@ function RowBars({ rows }: { rows: Array<{ key: string; name: string; value: num
         <li key={r.key}>
           <div className="flex items-baseline justify-between gap-3 text-sm">
             <span className="truncate font-semibold text-text-primary" dir="auto" title={r.name}>{r.name}</span>
-            <span className="tnum shrink-0 text-xs font-bold text-text-secondary" dir="ltr">{r.text}</span>
+            <Num className="tnum shrink-0 text-xs font-bold text-text-secondary">{r.text}</Num>
           </div>
           <div className="mt-1 h-2.5 overflow-hidden rounded-full bg-surface-secondary">
             <div className={`h-full rounded-full ${r.tone}`} style={{ width: `${(r.value / top) * 100}%` }} />
           </div>
           {r.chips.length > 0 && (
             <div className="mt-1 flex flex-wrap gap-1">
-              {r.chips.map((c) => <span key={c} className="tnum rounded-full bg-surface-secondary px-2 py-0.5 text-xs text-text-secondary" dir="ltr">{c}</span>)}
+              {r.chips.map((c) => <Num key={c} className="tnum rounded-full bg-surface-secondary px-2 py-0.5 text-xs text-text-secondary">{c}</Num>)}
             </div>
           )}
         </li>

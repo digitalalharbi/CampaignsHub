@@ -4,6 +4,7 @@ import { Users } from 'lucide-react'
 import { getPortalTeam, invitePortalPerson, removePortalPerson } from './portalAccountApi'
 import { toApiError } from '@/lib/api/client'
 import { ChoiceSelect } from '@/components/ui/Select'
+import { Num } from '@/components/ui/Num'
 
 const ROLE = {
   client_viewer: { ar: 'اطلاع فقط', en: 'View only' },
@@ -34,7 +35,7 @@ export function PortalTeamSection({ ar }: { ar: boolean }) {
       <ul className="mt-3 divide-y divide-border">
         {space.people.map((p) => (
           <li key={p.membership_id ?? p.invitation_id ?? p.email} className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm" data-testid="portal-team-person">
-            <span className="min-w-0 truncate text-text-primary" dir="ltr">{p.email}</span>
+            <Num className="min-w-0 truncate text-text-primary">{p.email}</Num>
             <span className="flex items-center gap-2 text-xs text-text-secondary">
               {ROLE[p.role] ? (ar ? ROLE[p.role].ar : ROLE[p.role].en) : p.role}
               {p.state === 'invited' && <span className="text-text-muted">{ar ? '· مدعو' : '· invited'}</span>}

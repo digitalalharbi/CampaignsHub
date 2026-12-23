@@ -1,4 +1,5 @@
 import type { PlanQuote } from './api'
+import { Num } from '@/components/ui/Num'
 
 /**
  * Everything the customer is agreeing to, before they are asked for a card — SUB-CONSENT-001.
@@ -65,7 +66,7 @@ function Line({ label, children }: { label: string; children: React.ReactNode })
   return (
     <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-border py-2 last:border-b-0">
       <span className="text-xs text-text-secondary">{label}</span>
-      <span className="tnum text-sm font-bold text-text-primary" dir="ltr">{children}</span>
+      <Num className="tnum text-sm font-bold text-text-primary">{children}</Num>
     </div>
   )
 }

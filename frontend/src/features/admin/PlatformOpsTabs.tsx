@@ -35,11 +35,11 @@ export function PermissionsTab() {
       </p>
 
       <p className="mb-4 text-sm text-text-secondary">
-        <span className="tnum font-bold text-text-primary" dir="ltr">{d.total}</span>{' '}
+        <Num className="tnum font-bold text-text-primary">{d.total}</Num>{' '}
         {ar ? 'صلاحية عبر' : 'permissions across'}{' '}
-        <span className="tnum font-bold text-text-primary" dir="ltr">{d.groups.length}</span>{' '}
+        <Num className="tnum font-bold text-text-primary">{d.groups.length}</Num>{' '}
         {ar ? 'مجموعة، تستخدمها' : 'groups, used by'}{' '}
-        <span className="tnum font-bold text-text-primary" dir="ltr">{d.roles}</span> {ar ? 'دورًا' : 'roles'}.
+        <Num className="tnum font-bold text-text-primary">{d.roles}</Num> {ar ? 'دورًا' : 'roles'}.
       </p>
 
       <ul className="grid gap-3">
@@ -49,13 +49,13 @@ export function PermissionsTab() {
             <ul className="mt-3 grid gap-1.5">
               {g.permissions.map((p) => (
                 <li key={p.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-surface-secondary px-3 py-2 text-xs">
-                  <span className="font-mono font-semibold text-text-primary" dir="ltr">{p.key}</span>
+                  <Num className="font-mono font-semibold text-text-primary">{p.key}</Num>
                   {/* Zero is meaningful: the key is new, or dead. A list without this cannot say which. */}
-                  <span className={`tnum text-xs ${p.granted_by_roles === 0 ? 'text-text-muted' : 'text-text-secondary'}`} dir="ltr">
+                  <Num className={`tnum text-xs ${p.granted_by_roles === 0 ? 'text-text-muted' : 'text-text-secondary'}`}>
                     {p.granted_by_roles === 0
                       ? (ar ? 'لا يمنحها أي دور' : 'granted by no role')
                       : `${p.granted_by_roles} ${ar ? 'دور' : 'roles'}`}
-                  </span>
+                  </Num>
                 </li>
               ))}
             </ul>
@@ -100,7 +100,7 @@ export function IntegrationsTab() {
               <ul className="mt-3 flex flex-wrap gap-1.5">
                 {Object.entries(p.by_status).map(([status, count]) => (
                   <li key={status} className="rounded-full bg-surface-secondary px-2.5 py-1 text-[11px] font-semibold text-text-secondary">
-                    <span dir="ltr">{status}</span>: <span className="tnum" dir="ltr">{count}</span>
+                    <Num>{status}</Num>: <Num className="tnum">{count}</Num>
                   </li>
                 ))}
               </ul>
@@ -140,13 +140,13 @@ export function StatusTab() {
         {services.map(([key, label, state]) => (
           <li key={key} data-testid={`status-${key}`} className="flex items-center justify-between gap-3 rounded-xl border border-border bg-surface px-4 py-3">
             <span className="text-sm font-semibold text-text-primary">{label}</span>
-            <span className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${
+            <Num className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${
               state === 'running' ? 'bg-success/15 text-success'
                 : state === 'stopped' ? 'bg-danger/15 text-danger'
                   : 'bg-surface-secondary text-text-muted'
-            }`} dir="ltr">
+            }`}>
               {state}
-            </span>
+            </Num>
           </li>
         ))}
       </ul>
@@ -276,18 +276,18 @@ export function ScheduledWorkTab() {
             className="rounded-xl border border-border bg-surface px-4 py-3"
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="font-mono text-xs font-semibold text-text-primary" dir="ltr">{r.command}</span>
+              <Num className="font-mono text-xs font-semibold text-text-primary">{r.command}</Num>
               <ScheduledState row={r} ar={ar} />
             </div>
 
             <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-text-secondary">
-              <span dir="ltr" className="font-mono">{r.expression}</span>
+              <Num className="font-mono">{r.expression}</Num>
               <span>
                 {ar ? 'آخر تشغيل: ' : 'Last run: '}
-                <span dir="ltr">{ago(r.last_started_at)}</span>
+                <Num>{ago(r.last_started_at)}</Num>
               </span>
               {r.last_duration_ms !== null && (
-                <span dir="ltr">{Math.round(r.last_duration_ms / 1000)}s</span>
+                <Num>{Math.round(r.last_duration_ms / 1000)}s</Num>
               )}
               {/*
                 Null is not zero, and the page must not flatten them.
@@ -298,14 +298,14 @@ export function ScheduledWorkTab() {
               */}
               {r.last_rows_affected !== null && (
                 <span data-testid={`rows-affected-${r.command}`}>
-                  <span dir="ltr">{r.last_rows_affected.toLocaleString('en-US')}</span>
+                  <Num>{r.last_rows_affected.toLocaleString('en-US')}</Num>
                   {ar ? ' صفًا' : ' rows'}
                 </span>
               )}
               {untilNext(r.next_run_at) !== null && (
                 <span data-testid={`next-run-${r.command}`}>
                   {ar ? 'التالي: ' : 'Next: '}
-                  <span dir="ltr">{untilNext(r.next_run_at)}</span>
+                  <Num>{untilNext(r.next_run_at)}</Num>
                 </span>
               )}
             </div>
@@ -316,7 +316,7 @@ export function ScheduledWorkTab() {
             */}
             {r.last_outcome === 'failed' && r.failure_message !== null && (
               <p data-testid={`scheduled-failure-${r.command}`} className="mt-2 rounded-lg bg-danger/10 px-3 py-2 text-xs text-danger">
-                {r.failure_class !== null && <span className="font-semibold" dir="ltr">{r.failure_class}: </span>}
+                {r.failure_class !== null && <Num className="font-semibold">{r.failure_class}: </Num>}
                 {r.failure_message}
               </p>
             )}

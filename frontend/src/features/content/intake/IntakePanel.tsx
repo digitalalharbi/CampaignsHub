@@ -48,7 +48,7 @@ function Readiness({ score, ar }: { score: number | null; ar: boolean }) {
       <div className="h-2 w-20 overflow-hidden rounded-full bg-surface-secondary" role="img" aria-label={`${t.readiness} ${score}`}>
         <div className={`h-full rounded-full ${tone}`} style={{ width: `${score}%` }} />
       </div>
-      <span className="text-xs font-bold text-text-primary" dir="ltr">{formatNumber(score)}</span>
+      <Num className="text-xs font-bold text-text-primary">{formatNumber(score)}</Num>
     </div>
   )
 }
@@ -101,12 +101,12 @@ export function IntakePanel() {
         <div role="group" className="flex flex-wrap gap-2">
           <button type="button" onClick={() => setStatus('')} aria-pressed={status === ''} data-testid="intake-chip-all"
             className={`rounded-full border px-3 py-1.5 text-sm font-semibold ${status === '' ? 'border-brand-600 bg-brand-600 text-white' : 'border-border bg-surface text-text-secondary hover:bg-surface-hover'}`}>
-            {t.all} <span dir="ltr">({formatNumber(sum)})</span>
+            {t.all} <Num>({formatNumber(sum)})</Num>
           </button>
           {INTAKE_STATUSES.map((s) => (
             <button key={s} type="button" onClick={() => setStatus(status === s ? '' : s)} aria-pressed={status === s} data-testid={`intake-chip-${s}`}
               className={`rounded-full border px-3 py-1.5 text-sm font-semibold ${status === s ? 'border-brand-600 bg-brand-600 text-white' : 'border-border bg-surface text-text-secondary hover:bg-surface-hover'}`}>
-              {tr(STATUS[s], ar)} <span dir="ltr">({formatNumber(counts[s] ?? 0)})</span>
+              {tr(STATUS[s], ar)} <Num>({formatNumber(counts[s] ?? 0)})</Num>
             </button>
           ))}
         </div>
@@ -467,7 +467,7 @@ function HistoryBlock({ item, ar }: { item: IntakeItem; ar: boolean }) {
           <p>{t.history.fit(h.fit_percent, h.top_quartile_same_format ?? 0, h.top_quartile_count ?? 0, tr({ ar: h.format === 'video' ? 'فيديو' : 'صورة', en: h.format }, ar))}</p>
         </>
       )}
-      {h.best && <p>{ar ? 'الأفضل' : 'Best'}: {h.best.name} · {metric} <span dir="ltr">{formatFixed(h.best.value, 2)}</span> ({formatNumber(h.peers ?? 0)} {ar ? 'محتوى مقاس' : 'measured'}, {formatNumber(h.window_days ?? 0)} {ar ? 'يوم' : 'days'})</p>}
+      {h.best && <p>{ar ? 'الأفضل' : 'Best'}: {h.best.name} · {metric} <Num>{formatFixed(h.best.value, 2)}</Num> ({formatNumber(h.peers ?? 0)} {ar ? 'محتوى مقاس' : 'measured'}, {formatNumber(h.window_days ?? 0)} {ar ? 'يوم' : 'days'})</p>}
     </div>
   )
 }

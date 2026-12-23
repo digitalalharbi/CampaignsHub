@@ -230,12 +230,12 @@ export function AuthCodeSwitchesPanel() {
             <ol data-testid="code-switches-audit" className="flex flex-col gap-1.5 text-xs text-text-secondary">
               {changes.map((entry, i) => (
                 <li key={`${entry.at}-${i}`} className="flex flex-wrap gap-1.5">
-                  <span dir="ltr">{entry.at?.slice(0, 16).replace('T', ' ')}</span>
+                  <Num>{entry.at?.slice(0, 16).replace('T', ' ')}</Num>
                   <span className="font-semibold text-text-primary">{c.who(entry.user_id)}</span>
-                  <span dir="ltr">
+                  <Num>
                     {ALL_SWITCHES.filter((name) => entry.before?.[name] !== entry.after?.[name])
                       .map((name) => `${name} ${String(entry.before?.[name])} → ${String(entry.after?.[name])}`).join(', ')}
-                  </span>
+                  </Num>
                   {entry.reason && <span className="text-text-muted">— {entry.reason}</span>}
                 </li>
               ))}

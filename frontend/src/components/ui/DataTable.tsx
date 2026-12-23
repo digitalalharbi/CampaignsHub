@@ -3,6 +3,7 @@ import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from '
 import { ArrowDown, ArrowUp, ArrowUpDown, ChevronDown, Columns3, Search } from 'lucide-react'
 import { Input } from './Input'
 import { EmptyState, ErrorState, Skeleton } from './States'
+import { Num } from '@/components/ui/Num'
 
 export interface Column<T> {
   key: string
@@ -407,9 +408,9 @@ export function DataTable<T>({
 
       {!loading && !error && totalRows > 0 && (
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-text-secondary" data-testid="table-pager">
-          <span className="tnum" dir="ltr" data-testid="table-total">
+          <Num className="tnum" data-testid="table-total">
             {from}–{to} / {totalRows} {labels.total}
-          </span>
+          </Num>
           <label className="flex items-center gap-1.5">
             <span>{labels.rowsPerPage}</span>
             <PillSelect

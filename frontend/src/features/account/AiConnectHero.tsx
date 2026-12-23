@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/Button'
 import { useUi } from '@/stores/ui'
 import { ASSISTANTS, type Assistant } from './aiConnect'
 import { AiConnectWizard } from './AiConnectWizard'
+import { Num } from '@/components/ui/Num'
 
 /**
  * AI-CONNECT-EASY-001 — the top of «ربط الذكاء الاصطناعي» for everyone who is not a developer.
@@ -57,7 +58,7 @@ export function AiConnectHero() {
               onClick={() => { setInitial(a.key); setOpen(true) }}
               data-testid={`ai-hero-connect-${a.key}`}
             >
-              {tx('اربط', 'Connect')} <span dir="ltr">{a.label}</span>
+              {tx('اربط', 'Connect')} <Num>{a.label}</Num>
             </Button>
           ))}
         </div>

@@ -242,7 +242,7 @@ export function MetaCandidatePage({ variant = 'candidate' }: { variant?: 'candid
           {c.scopes}: <Num>{credentials.effective_scopes.join(' ')}</Num>
         </p>
         <p className="mt-1 break-all text-xs text-text-secondary">
-          {c.redirect}: <span dir="ltr" className="font-mono">{credentials.redirect_uri}</span>
+          {c.redirect}: <Num className="font-mono">{credentials.redirect_uri}</Num>
         </p>
         {credentials.missing.length > 0 && (
           <p className="mt-1 text-xs text-danger">{c.missing}: <Num>{credentials.missing.join(', ')}</Num></p>
@@ -314,7 +314,7 @@ function Promotion({ promotion, copy: c }: { promotion: NonNullable<MetaCandidat
             checked={narrowConfirmed}
             onChange={(e) => setNarrowConfirmed(e.target.checked)}
           />
-          <span>{c.narrowScopes} <span dir="ltr" className="font-mono">{dropped.join(', ')}</span></span>
+          <span>{c.narrowScopes} <Num className="font-mono">{dropped.join(', ')}</Num></span>
         </label>
       )}
       {promotion.eligible && promotion.promote_guard && !promotion.promote_guard.safe && <SwitchBlocked testId="meta-candidate-promote-blocked" guard={promotion.promote_guard} copy={c} />}
@@ -407,7 +407,7 @@ function StepRow({ step, copy: c }: { step: MetaCandidateStep; copy: Copy }) {
       <div className="flex items-center gap-2">
         {icon}
         <span className="font-semibold text-text-primary">{c.steps[step.key]}</span>
-        <span className="ms-auto font-mono text-[11px] text-text-muted" dir="ltr">{step.status}</span>
+        <Num className="ms-auto font-mono text-[11px] text-text-muted">{step.status}</Num>
       </div>
       {e && (
         <p className="mt-1 break-words font-mono text-[11px] text-danger">

@@ -3,6 +3,7 @@ import { ProviderMark } from '@/components/ProviderMark'
 import { FitCompactProvider } from '@/components/fit/AgencyFit'
 import { StatCard } from '@/components/ui/StatCard'
 import { compact, money, num, percent } from './format'
+import { Num } from '@/components/ui/Num'
 
 /** The marks that say WHERE a stage was counted: the ad platforms' pixels, or the merchant's own store (Salla / Zid when named). */
 function Sources({ segment, platforms, stores }: { segment: 'platform' | 'store'; platforms: string[]; stores: string[] }) {
@@ -111,9 +112,9 @@ export function JourneyFunnel({ stages, revenue, currency, aov, roas, ar, platfo
                   {v !== null ? (
                     <div data-print-chart="" className="order-last col-span-2 flex h-9 min-w-0 items-center overflow-hidden rounded-xl bg-surface-secondary @lg:order-none @lg:flex-1">
                       <div className="flex h-full shrink-0 items-center rounded-xl px-3 text-sm font-semibold text-white" style={{ width: `${w}%`, background: `color-mix(in oklab, var(--brand-600) ${100 - i * 14}%, var(--brand-700))` }}>
-                        {w >= 30 && <span dir="ltr" className="tnum">{read(v)}</span>}
+                        {w >= 30 && <Num className="tnum">{read(v)}</Num>}
                       </div>
-                      {w < 30 && <span dir="ltr" className="tnum ms-2 shrink-0 text-sm font-semibold text-text-primary">{read(v)}</span>}
+                      {w < 30 && <Num className="tnum ms-2 shrink-0 text-sm font-semibold text-text-primary">{read(v)}</Num>}
                     </div>
                   ) : (
                     <div title={`${ar ? 'لا يُقاس' : 'Not measured'}${r.stage.source.ar ? ` — ${ar ? r.stage.source.ar : r.stage.source.en}` : ''}`} className="order-last col-span-2 flex h-9 items-center gap-2 rounded-xl border border-dashed border-border px-3 text-text-muted @lg:order-none @lg:flex-1">
@@ -123,8 +124,8 @@ export function JourneyFunnel({ stages, revenue, currency, aov, roas, ar, platfo
                   <div className="text-end text-xs @lg:w-28 @lg:shrink-0">
                     {r.rate !== null && (
                       <span className="inline-flex flex-col items-end leading-tight">
-                        <span dir="ltr" data-testid={`journey-rate-${r.stage.key}`} className="tnum text-sm font-bold text-text-primary">{percent(r.rate, r.rate < 0.1 ? 1 : 0)}</span>
-                        {r.drop !== null && r.drop > 0 && <span dir="ltr" data-testid={`journey-drop-${r.stage.key}`} className="tnum text-danger">{ar ? 'تسرّب' : 'drop'} {percent(r.drop, 0)}</span>}
+                        <Num data-testid={`journey-rate-${r.stage.key}`} className="tnum text-sm font-bold text-text-primary">{percent(r.rate, r.rate < 0.1 ? 1 : 0)}</Num>
+                        {r.drop !== null && r.drop > 0 && <Num data-testid={`journey-drop-${r.stage.key}`} className="tnum text-danger">{ar ? 'تسرّب' : 'drop'} {percent(r.drop, 0)}</Num>}
                       </span>
                     )}
                     {r.differs && <span data-testid={`journey-differs-${r.stage.key}`} className="inline-flex rounded-full bg-surface-secondary px-2 py-0.5 text-[11px] font-semibold text-text-secondary">{ar ? 'تعريفات مختلفة' : 'Definitions differ'}</span>}

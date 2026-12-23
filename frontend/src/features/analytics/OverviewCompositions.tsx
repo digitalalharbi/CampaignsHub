@@ -23,6 +23,7 @@ import { useBudget, useCampaigns, useDrivers, useFreshness, usePlatforms, useSum
 import { useUi } from '@/stores/ui'
 import type { CommerceSummary, MetricFilters } from './api'
 import { KpiCards } from './KpiCards'
+import { Num } from '@/components/ui/Num'
 
 /**
  * SURFACE-COMPOSITION-001 — one engine, two compositions.
@@ -228,7 +229,7 @@ function StoreLedger({ commerce, ar, projectId, range }: { commerce: CommerceSum
   const chip = (testid: string, tone: 'warn' | 'muted', icon: ReactNode, figure: string, sentence: string) => (
     <span data-testid={testid} title={sentence} className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold ${tone === 'warn' ? 'border-warning/40 bg-warning/10 text-warning' : 'border-border bg-surface-secondary text-text-secondary'}`}>
       {icon}
-      <span dir="ltr" className="tnum" aria-hidden>{figure}</span>
+      <Num className="tnum" aria-hidden>{figure}</Num>
       <span className="sr-only">{sentence}</span>
     </span>
   )
@@ -254,7 +255,7 @@ function StoreLedger({ commerce, ar, projectId, range }: { commerce: CommerceSum
           <span aria-hidden className="flex h-2.5 min-w-0 flex-1 overflow-hidden rounded-full bg-surface-secondary">
             <span className="h-full bg-brand-500" style={{ width: `${share * 100}%` }} />
           </span>
-          <span dir="ltr" className="tnum text-xs font-bold text-text-primary">{num(attributed)} / {num(commerce.orders)}</span>
+          <Num className="tnum text-xs font-bold text-text-primary">{num(attributed)} / {num(commerce.orders)}</Num>
           <span className="sr-only">{ar ? `${num(commerce.unattributed_orders)} من ${num(commerce.orders)} طلبًا وصلت بلا إسناد لأي حملة.` : `${num(commerce.unattributed_orders)} of ${num(commerce.orders)} orders arrived with no campaign attribution.`}</span>
         </div>
       )}

@@ -1,5 +1,6 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, Search } from 'lucide-react'
+import { Num } from '@/components/ui/Num'
 
 /**
  * TABLE-FIXED-PAGE-001 — a paged table whose box never changes between pages.
@@ -164,13 +165,13 @@ export function FixedPageTable<T>({
       </div>
 
       {pager && <div data-testid={`${testId}-pager`} className="mt-2 flex items-center justify-between gap-2 text-xs text-text-secondary" style={{ height: FIXED_PAGER_HEIGHT }}>
-        <span className="tnum whitespace-nowrap" dir="ltr" data-testid={`${testId}-range`}>{from}–{to} / {shown.length}</span>
+        <Num className="tnum whitespace-nowrap" data-testid={`${testId}-range`}>{from}–{to} / {shown.length}</Num>
         <nav className="flex items-center gap-1" aria-label={ar ? 'الصفحات' : 'Pages'}>
           <button type="button" data-testid={`${testId}-prev`} disabled={current <= 1} onClick={() => setPage(current - 1)} aria-label={ar ? 'السابق' : 'Previous'}
             className="grid h-8 w-8 place-items-center rounded-[10px] border border-border text-text-primary disabled:opacity-40">
             <Prev size={15} />
           </button>
-          <span className="tnum min-w-[3.5rem] text-center font-semibold text-text-primary" dir="ltr" data-testid={`${testId}-page`}>{current} / {pages}</span>
+          <Num className="tnum min-w-[3.5rem] text-center font-semibold text-text-primary" data-testid={`${testId}-page`}>{current} / {pages}</Num>
           <button type="button" data-testid={`${testId}-next`} disabled={current >= pages} onClick={() => setPage(current + 1)} aria-label={ar ? 'التالي' : 'Next'}
             className="grid h-8 w-8 place-items-center rounded-[10px] border border-border text-text-primary disabled:opacity-40">
             <Next size={15} />

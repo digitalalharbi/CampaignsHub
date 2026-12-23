@@ -8,6 +8,7 @@ import { relevanceOf, type CampaignRelevance } from '@/features/campaigns/campai
 import { ChartCard, PlatformDonutChart, ProgressRing, RankingBarChart, RatioBars, StatusMixBar, type MixTone } from './charts'
 import { compact, money, percent, ratio } from './format'
 import type { AccountRow, BudgetRow, CampaignRow, EntityRow, PlatformBudgetRow } from './api'
+import { Num } from '@/components/ui/Num'
 
 /**
  * ANALYTICS-VISUAL-DECKS-001 — Owner 2026-11-18: «حوّل كل قسم في التحليلات إلى رسوم بيانية ومقارنات،
@@ -336,9 +337,9 @@ export function BudgetVisualDeck({ platforms, campaigns, ar }: { platforms: Plat
                 <div key={p.provider} data-testid={`deck-budget-ring-${canonicalPlatform(p.provider)}`} className="flex flex-col items-center gap-2">
                   <ProgressRing size={112} value={p.consumed_pct as number} tone={paceTone(p.pace)} sublabel={p.pace === null ? undefined : `${ratio(p.pace)}`} />
                   <span className="text-sm font-semibold text-text-primary">{providerLabel(canonicalPlatform(p.provider), lang)}</span>
-                  <span className="tnum text-xs text-text-muted" dir="ltr">
+                  <Num className="tnum text-xs text-text-muted">
                     {p.spent === null ? '—' : compact(p.spent)} / {compact(p.budget)} {p.budget_currency ?? ''}
-                  </span>
+                  </Num>
                 </div>
               ))}
             </div>

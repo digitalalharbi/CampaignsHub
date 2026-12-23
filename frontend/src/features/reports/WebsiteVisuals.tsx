@@ -672,7 +672,7 @@ function RankBars<R>({ rows, metrics, name, sub, fmt, ar, top = 8, testId = 'ga4
                 <span className="flex min-w-0 items-center gap-1.5 font-bold text-text-primary">
                   <span className="tnum w-4 shrink-0 text-text-muted"><Num>{String(i + 1)}</Num></span>
                   <span dir="auto" className="truncate" title={n}>{n}</span>
-                  {s2 && <span dir="ltr" className="shrink-0 font-normal text-text-muted">{s2}</span>}
+                  {s2 && <Num className="shrink-0 font-normal text-text-muted">{s2}</Num>}
                   {i === 0 && <span className="shrink-0 rounded bg-success/15 px-1.5 py-0.5 text-xs font-bold text-success">{ar ? 'الأعلى' : 'Top'}</span>}
                 </span>
                 <span className="tnum whitespace-nowrap font-bold text-text-primary">

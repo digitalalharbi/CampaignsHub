@@ -28,7 +28,7 @@ export function FollowUpPanel() {
   const queue = (key: string, title: string, items: IntakeItem[], showReason = false) => (
     <section key={key} className="rounded-2xl border border-border bg-surface p-3" data-testid={`follow-${key}`}>
       <h3 className="mb-2 flex items-baseline justify-between text-sm font-bold text-text-primary">
-        {title}<span className="text-xs font-semibold text-text-muted" dir="ltr">{items.length}</span>
+        {title}<Num className="text-xs font-semibold text-text-muted">{items.length}</Num>
       </h3>
       {items.length === 0 ? <p className="text-xs text-text-muted">{t.follow.none}</p> : (
         <ul className="flex flex-col divide-y divide-border">
@@ -64,7 +64,7 @@ export function FollowUpPanel() {
           </div>
           <section className="rounded-2xl border border-border bg-surface p-3" data-testid="follow-fatigue">
             <h3 className="mb-1 flex items-baseline justify-between text-sm font-bold text-text-primary">
-              {t.follow.fatigue}<span className="text-xs font-semibold text-text-muted" dir="ltr">{d.live_fatigue.length}</span>
+              {t.follow.fatigue}<Num className="text-xs font-semibold text-text-muted">{d.live_fatigue.length}</Num>
             </h3>
             <p className="mb-2 text-xs text-text-muted">{t.follow.fatigueNote} <Link to="../alerts" className="font-semibold text-brand-600 underline">{ar ? 'التنبيهات' : 'Alerts'}</Link></p>
             {d.live_fatigue.length === 0 ? <p className="text-xs text-text-muted">{t.follow.none}</p> : (

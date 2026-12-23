@@ -174,7 +174,7 @@ export function AutomationPage() {
                           ))}
                         </span>
                       ) : (
-                        <span className="text-text-secondary" dir="ltr">{Object.entries(x.metrics).map(([k, v]) => `${k}: ${typeof v === 'number' ? Math.round(v * 100) / 100 : v ?? '—'}`).join(' · ')}</span>
+                        <Num className="text-text-secondary">{Object.entries(x.metrics).map(([k, v]) => `${k}: ${typeof v === 'number' ? Math.round(v * 100) / 100 : v ?? '—'}`).join(' · ')}</Num>
                       )}
                       <Badge tone={x.matched ? 'warning' : 'neutral'}>{statusWord(x.status, ar)}</Badge>
                       {x.reason && <p className="basis-full text-text-muted" data-testid="automation-dry-reason">{x.reason.ar}</p>}
@@ -202,7 +202,7 @@ export function AutomationPage() {
                           ))}
                         </span>
                       ) : (
-                        <span className="text-text-secondary" dir="ltr">{Object.entries(x.metrics).map(([k, v]) => `${k}: ${typeof v === 'number' ? Math.round(v * 100) / 100 : v ?? '—'}`).join(' · ')}</span>
+                        <Num className="text-text-secondary">{Object.entries(x.metrics).map(([k, v]) => `${k}: ${typeof v === 'number' ? Math.round(v * 100) / 100 : v ?? '—'}`).join(' · ')}</Num>
                       )}
                       <Badge tone={x.matched ? 'warning' : 'neutral'}>{statusWord(x.status, ar)}</Badge>
                       {x.reason && <p className="basis-full text-text-muted" data-testid="automation-dry-reason">{x.reason.ar}</p>}
@@ -256,7 +256,7 @@ export function AutomationPage() {
             <div className="flex h-full flex-wrap items-center justify-between gap-2 overflow-hidden border-b border-border px-3 py-2 text-sm" data-testid="automation-change-row">
               <span className="font-semibold text-text-primary">{c.rule ?? c.rule_id}</span>
               <span className="text-text-secondary">{CHANGE_WORDS[c.action] ? (ar ? CHANGE_WORDS[c.action].ar : CHANGE_WORDS[c.action].en) : c.action}</span>
-              <span className="text-xs text-text-muted" dir="ltr">{c.at ? new Date(c.at).toLocaleString('en-GB', { hour12: false }) : ''}</span>
+              <Num className="text-xs text-text-muted">{c.at ? new Date(c.at).toLocaleString('en-GB', { hour12: false }) : ''}</Num>
             </div>
           )}
           fallback={() => (
@@ -267,7 +267,7 @@ export function AutomationPage() {
                         <li key={`${c.rule_id}-${c.at}-${i}`} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2" data-testid="automation-change-row">
                           <span className="font-semibold text-text-primary">{c.rule ?? c.rule_id}</span>
                           <span className="text-text-secondary">{CHANGE_WORDS[c.action] ? (ar ? CHANGE_WORDS[c.action].ar : CHANGE_WORDS[c.action].en) : c.action}</span>
-                          <span className="text-xs text-text-muted" dir="ltr">{c.at ? new Date(c.at).toLocaleString('en-GB', { hour12: false }) : ''}</span>
+                          <Num className="text-xs text-text-muted">{c.at ? new Date(c.at).toLocaleString('en-GB', { hour12: false }) : ''}</Num>
                         </li>
                       ))}
                     </ul>

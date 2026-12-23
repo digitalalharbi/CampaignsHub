@@ -278,10 +278,10 @@ function DailyChart({ points, format, ar, testid }: { points: { date: string; va
   return (
     <div className="mt-1 flex flex-col gap-1">
       <div className="flex min-h-5 items-center justify-between text-xs" dir="ltr">
-        <span className="text-text-muted">{shown !== null ? points[shown].date : `${points[0].date} – ${points[points.length - 1].date}`}</span>
+        <span className="text-text-muted"><Num>{shown !== null ? points[shown].date : `${points[0].date} – ${points[points.length - 1].date}`}</Num></span>
         {shown !== null && (
           <span data-testid={`${testid}-readout`} className="tnum font-bold text-text-primary">
-            {points[shown].value === null ? (ar ? 'لم يُرسل' : 'Not reported') : format(points[shown].value!)}
+            {points[shown].value === null ? (ar ? 'لم يُرسل' : 'Not reported') : <Num>{format(points[shown].value!)}</Num>}
           </span>
         )}
       </div>

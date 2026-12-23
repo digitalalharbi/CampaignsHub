@@ -132,7 +132,7 @@ function ObjectiveBreakdown({ data, ar }: { data: AgencyDashboard['campaigns']; 
             {entries.map(([objective, count]) => (
               <li key={objective} className="flex items-center gap-1.5">
                 <span>{objectiveLabel(objective, ar)}</span>
-                <span className="tnum font-bold text-text-primary" dir="ltr">{num(count)}</span>
+                <Num className="tnum font-bold text-text-primary">{num(count)}</Num>
               </li>
             ))}
           </ul>
@@ -406,9 +406,9 @@ function AttentionRow({ to, label, value, ar }: { to: string; label: string; val
           {value > 0 && <AlertTriangle size={15} className="shrink-0 text-warning" aria-hidden />}
           {label}
         </span>
-        <span className="tnum shrink-0 font-bold text-text-secondary" dir="ltr">
+        <Num className="tnum shrink-0 font-bold text-text-secondary">
           {value === 0 ? (ar ? 'لا شيء' : 'None') : num(value)}
-        </span>
+        </Num>
       </Link>
     </li>
   )
@@ -449,7 +449,7 @@ function PausedCampaignsRow({ campaigns, ar }: { campaigns: AgencyDashboard['cam
                   className="flex items-center justify-between gap-3 rounded-lg px-2 py-1 text-text-secondary transition-colors hover:bg-surface-secondary hover:text-text-primary"
                 >
                   <span className="truncate">{p.project_name}</span>
-                  <span className="tnum shrink-0 font-semibold" dir="ltr">{num(p.paused)}</span>
+                  <Num className="tnum shrink-0 font-semibold">{num(p.paused)}</Num>
                 </Link>
               </li>
             ))}
@@ -623,9 +623,9 @@ function ClientBudgets({ rows, loading, failed, ar }: { rows: ClientBudgetRow[];
           <Num key="s">{r.spent === null ? dash : money(r.spent, r.currency ?? undefined)}</Num>,
           <Num key="r">{r.remaining === null ? dash : money(r.remaining, r.currency ?? undefined)}</Num>,
           <Num key="f">{r.projected === null ? dash : money(r.projected, r.currency ?? undefined)}</Num>,
-          <span key="p" dir="ltr" className={r.pace !== null && r.pace > 1 ? 'font-semibold text-danger' : undefined}>
+          <Num key="p" className={r.pace !== null && r.pace > 1 ? 'font-semibold text-danger' : undefined}>
             {r.pace === null ? dash : ratio(r.pace)}
-          </span>,
+          </Num>,
         ])}
         values={rows.map((r): SortValues => [
           r.client_name,
@@ -665,9 +665,9 @@ function ClientBudgets({ rows, loading, failed, ar }: { rows: ClientBudgetRow[];
               <Num key="s">{p.spent === null ? dash : money(p.spent, p.currency ?? undefined)}</Num>,
               <Num key="r">{p.remaining === null ? dash : money(p.remaining, p.currency ?? undefined)}</Num>,
               <Num key="f">{p.projected === null ? dash : money(p.projected, p.currency ?? undefined)}</Num>,
-              <span key="p" dir="ltr" className={p.pace !== null && p.pace > 1 ? 'font-semibold text-danger' : undefined}>
+              <Num key="p" className={p.pace !== null && p.pace > 1 ? 'font-semibold text-danger' : undefined}>
                 {p.pace === null ? dash : ratio(p.pace)}
-              </span>,
+              </Num>,
             ])}
             values={(open.projects_breakdown ?? []).map((p): SortValues => [
               p.project_name, p.budget, p.spent, p.remaining, p.projected, p.pace,

@@ -69,7 +69,7 @@ export function WhenBuyPanels({ h, trend, ar, pair }: { h: StoreInsightsPayload[
                       <b className="tnum truncate text-xs text-text-primary" dir="auto">{l.day}</b>
                       <span className="truncate text-2xs text-text-muted">{l.weekday}</span>
                     </span>
-                    <span className="block h-1.5 overflow-hidden rounded-full bg-surface" dir="ltr"><span className="block h-full rounded-full" style={{ width: `${(d.orders / topMax) * 100}%`, background: i === 0 ? 'var(--warning)' : 'var(--brand-500)' }} /></span>
+                    <span dir="ltr" className="block h-1.5 overflow-hidden rounded-full bg-surface"><span className="block h-full rounded-full" style={{ width: `${(d.orders / topMax) * 100}%`, background: i === 0 ? 'var(--warning)' : 'var(--brand-500)' }} /></span>
                   </span>
                   <span className="flex flex-col items-end leading-tight">
                     <b className="tnum text-xs text-text-primary"><Num>{num(d.orders)}</Num></b>
@@ -107,7 +107,7 @@ export function WhenBuyPanels({ h, trend, ar, pair }: { h: StoreInsightsPayload[
                   style={{ height: `${Math.max(3, (n / hourMax) * 100)}%`, background: hr === bestHour ? 'var(--brand-600)' : 'color-mix(in srgb, var(--brand-600) 30%, transparent)' }} />
               ))}
             </div>
-            <span className="grid grid-cols-4 text-2xs text-text-muted" dir="ltr">
+            <span dir="ltr" className="grid grid-cols-4 text-2xs text-text-muted">
               {[0, 6, 12, 18].map((hr) => <span key={hr} dir={ar ? 'rtl' : 'ltr'} className="text-left">{hourText(hr, ar)}</span>)}
             </span>
           </div>
@@ -190,7 +190,7 @@ export function CouponsBoard({ c, live, ar, pair }: { c: StoreInsightsPayload['c
             {([['with', t('بكوبون', 'With a coupon'), c.aov_with, withAov, 'var(--warning)'], ['without', t('بدون كوبون', 'Without'), c.aov_without, withoutAov, 'var(--text-muted)']] as const).map(([k, label, v, m, color]) => (
               <span key={k} data-testid={`store-coupons-aov-${k}`} className="grid min-w-0 grid-cols-[4.5rem_minmax(0,1fr)_5.5rem] items-center gap-2 text-xs">
                 <span className="truncate font-semibold text-text-secondary">{label}</span>
-                <span className="block h-2 overflow-hidden rounded-full bg-surface" dir="ltr"><span className="block h-full rounded-full" style={{ width: `${v ? (v / basketMax) * 100 : 0}%`, background: color }} /></span>
+                <span dir="ltr" className="block h-2 overflow-hidden rounded-full bg-surface"><span className="block h-full rounded-full" style={{ width: `${v ? (v / basketMax) * 100 : 0}%`, background: color }} /></span>
                 <b className="tnum truncate text-end text-text-primary" title={m.second ?? undefined}><Num>{m.main}</Num></b>
               </span>
             ))}
@@ -207,7 +207,7 @@ export function CouponsBoard({ c, live, ar, pair }: { c: StoreInsightsPayload['c
                   <span className="tnum text-2xs font-bold text-text-muted"><Num>{num(i + 1)}</Num></span>
                   <span className="flex min-w-0 flex-col gap-1">
                     <b className="truncate font-mono text-2xs" dir="ltr" style={{ textAlign: ar ? 'right' : 'left' }}>{x.code}</b>
-                    <span className="block h-1 overflow-hidden rounded-full bg-surface" dir="ltr"><span className="block h-full rounded-full bg-warning" style={{ width: `${(x.orders / rowMax) * 100}%` }} /></span>
+                    <span dir="ltr" className="block h-1 overflow-hidden rounded-full bg-surface"><span className="block h-full rounded-full bg-warning" style={{ width: `${(x.orders / rowMax) * 100}%` }} /></span>
                   </span>
                   <b className="tnum text-end text-text-primary"><Num>{num(x.orders)}</Num></b>
                   <span className="tnum truncate text-end text-text-secondary"><Num>{m.main}</Num></span>

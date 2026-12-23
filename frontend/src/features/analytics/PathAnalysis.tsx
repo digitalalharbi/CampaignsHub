@@ -167,9 +167,9 @@ export function PathAnalysis({
                           <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-bold ${kind === 'strongest' ? 'bg-success/15 text-success' : 'bg-warning/15 text-warning'}`}>{t(kind, ar)}</span>
                           <span className="truncate text-sm font-semibold text-text-primary">{campaign.name}</span>
                         </span>
-                        <span className="tnum shrink-0 text-lg font-extrabold text-text-primary" dir="ltr">
+                        <Num className="tnum shrink-0 text-lg font-extrabold text-text-primary">
                           <Num>{metricValue(campaign.metric, campaign.value, currency)}</Num>
-                        </span>
+                        </Num>
                       </div>
                       <div className="h-2.5 overflow-hidden rounded-full bg-surface-secondary">
                         <div className={`h-full rounded-full ${kind === 'strongest' ? 'bg-success' : 'bg-warning'}`} style={{ width: `${(Math.abs(campaign.value ?? 0) / top) * 100}%` }} />

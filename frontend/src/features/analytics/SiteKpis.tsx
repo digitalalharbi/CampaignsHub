@@ -3,6 +3,7 @@ import { formatFixed } from '@/lib/numerals'
 import { money, num, percent } from './format'
 import { KpiSparkline } from './charts'
 import { formatPeriodRange } from '@/lib/period/formatPeriodLabel'
+import { Num } from '@/components/ui/Num'
 
 /**
  * GA4-BOUNCE-AOV-KPIS-001 — the site KPIs with the previous period, the change, and where each came from.
@@ -69,7 +70,7 @@ export function SiteKpis({ kpis, previous, ar }: { kpis: SiteKpi[]; previous: { 
           const change = k.change_pct !== null ? ` · ${k.change_pct >= 0 ? '+' : '−'}${percent(Math.abs(k.change_pct), 1)}` : ''
           return (
             <StatCard key={k.key} testid={`site-kpi-${k.key}`} tone="neutral" label={name}
-              value={<span dir="ltr">{kpiValue(k, k.current)}</span>}
+              value={<Num>{kpiValue(k, k.current)}</Num>}
               hint={k.current === null ? (ar ? 'لم تُرجع الخاصية هذا المؤشر' : 'The property did not report this') : `${prev}${change}`}
               spark={(k.trend?.length ?? 0) >= 2 ? <span data-testid={`site-kpi-trend-${k.key}`} className="block"><KpiSparkline points={(k.trend ?? []).map((p) => p.value)} /></span> : undefined} />
           )
@@ -81,8 +82,8 @@ export function SiteKpis({ kpis, previous, ar }: { kpis: SiteKpi[]; previous: { 
           {defined.map((k) => (
             <li key={k.key} data-testid={`site-kpi-def-${k.key}`}>
               <span className="font-semibold text-text-primary">{NAME[k.key]?.[ar ? 'ar' : 'en']}</span> — {k.definition}{' '}
-              <span dir="ltr" className="font-mono">[{k.source.metrics.join(', ')}]</span>{' '}
-              {k.freshness.newest_day ? <span dir="ltr">· {k.freshness.days_with_data}/{k.freshness.days_in_window} {ar ? 'يوم' : 'days'}, {ar ? 'آخر يوم' : 'newest'} {k.freshness.newest_day}</span> : null}
+              <Num className="font-mono">[{k.source.metrics.join(', ')}]</Num>{' '}
+              {k.freshness.newest_day ? <Num>· {k.freshness.days_with_data}/{k.freshness.days_in_window} {ar ? 'يوم' : 'days'}, {ar ? 'آخر يوم' : 'newest'} {k.freshness.newest_day}</Num> : null}
             </li>
           ))}
         </ul>

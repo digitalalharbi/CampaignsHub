@@ -2,6 +2,7 @@ import { moneyExact, num, percent } from './format'
 import type { ModelChannel, ModelComparison as ModelComparisonData, ModelCredit } from './api'
 import { MetricTable, type SortValues } from '@/components/ui/MetricTable'
 import { providerLabel } from '@/features/campaigns/labels'
+import { Num } from '@/components/ui/Num'
 
 /**
  * ATTRIBUTION-MODELS-001 — first touch, last touch, assists and conversion paths, side by side with
@@ -92,10 +93,10 @@ export function AttributionModels({ data, ar }: { data: ModelComparisonData | un
         <>
           {data.coverage && (
             <p data-testid="attribution-models-coverage" className="mt-2 text-xs text-text-secondary">
-              {t.coverage}: <span className="tnum font-semibold text-text-primary" dir="ltr">{num(data.coverage.orders_with_customer)} / {num(data.coverage.orders)}</span>
-              {data.coverage.share_with_customer !== null && <> (<span className="tnum" dir="ltr">{percent(data.coverage.share_with_customer)}</span>)</>}
+              {t.coverage}: <Num className="tnum font-semibold text-text-primary">{num(data.coverage.orders_with_customer)} / {num(data.coverage.orders)}</Num>
+              {data.coverage.share_with_customer !== null && <> (<Num className="tnum">{percent(data.coverage.share_with_customer)}</Num>)</>}
               {data.coverage.revenue_withheld_orders > 0 && (
-                <> · {t.withheld}: <span className="tnum" dir="ltr">{num(data.coverage.revenue_withheld_orders)}</span></>
+                <> · {t.withheld}: <Num className="tnum">{num(data.coverage.revenue_withheld_orders)}</Num></>
               )}
             </p>
           )}
@@ -108,7 +109,7 @@ export function AttributionModels({ data, ar }: { data: ModelComparisonData | un
               <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <h5 className="text-xs font-semibold text-text-primary">{t.paths}</h5>
                 <span className="text-[11px] text-text-muted">
-                  {t.multi}: <span className="tnum" dir="ltr">{num(data.paths.multi_touch_orders)}</span>
+                  {t.multi}: <Num className="tnum">{num(data.paths.multi_touch_orders)}</Num>
                   {data.paths.distinct > data.paths.rows.length && (
                     <> · {ar ? `أكثر ${num(data.paths.rows.length)} من ${num(data.paths.distinct)}` : `top ${num(data.paths.rows.length)} of ${num(data.paths.distinct)}`}</>
                   )}
@@ -121,10 +122,10 @@ export function AttributionModels({ data, ar }: { data: ModelComparisonData | un
                       {p.truncated && <span className="text-text-muted">… ← </span>}
                       {p.steps.map(channelName).join(ar ? ' ← ' : ' → ')}
                     </span>
-                    <span className="tnum text-text-secondary" dir="ltr">
+                    <Num className="tnum text-text-secondary">
                       {num(p.orders)} {t.orders}
                       {p.revenue !== null && <> · {moneyExact(p.revenue, data.currency ?? undefined)}</>}
-                    </span>
+                    </Num>
                   </li>
                 ))}
               </ol>

@@ -598,7 +598,7 @@ function SuccessView({ reference, type, trackUrl, ar, dir }: { reference: string
 
       <div className="mt-6 w-full max-w-md space-y-2.5 text-start">
         <div className="flex items-center justify-between gap-2 rounded-xl border border-border bg-surface px-4 py-3">
-          <span><span className="block text-xs text-text-muted">{ar ? 'رقم الطلب' : 'Request number'}</span><span className="font-mono text-sm font-bold" dir="ltr">{reference}</span></span>
+          <span><span className="block text-xs text-text-muted">{ar ? 'رقم الطلب' : 'Request number'}</span><Num className="font-mono text-sm font-bold">{reference}</Num></span>
           <button type="button" onClick={() => copy('ref', reference)} className="flex items-center gap-1 rounded-md px-2 py-1 text-xs font-semibold text-brand-600 hover:bg-brand-primary-soft">{copied === 'ref' ? <Check size={13} /> : <Copy size={13} />}{ar ? 'نسخ' : 'Copy'}</button>
         </div>
         <div className="flex items-center justify-between gap-2 rounded-xl border border-border bg-surface px-4 py-3">

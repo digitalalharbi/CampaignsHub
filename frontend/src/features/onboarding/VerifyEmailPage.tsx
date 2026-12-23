@@ -8,6 +8,7 @@ import { fetchCurrentUser } from '@/features/auth/api'
 import { useAuth } from '@/stores/auth'
 import { useUi } from '@/stores/ui'
 import { AccessRecovery } from '@/features/auth/AccessRecovery'
+import { Num } from '@/components/ui/Num'
 
 export function VerifyEmailPage() {
   const ar = useUi((s) => s.locale) === 'ar'
@@ -67,7 +68,7 @@ export function VerifyEmailPage() {
         <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-brand-primary-soft text-brand-600"><MailCheck size={26} /></span>
         <div>
           <h1 className="font-heading text-xl font-extrabold text-text-primary">{ar ? 'أكّد بريدك الإلكتروني' : 'Verify your email'}</h1>
-          <p className="mt-1 text-sm text-text-secondary">{ar ? 'أرسلنا رابط تأكيد إلى' : 'We sent a verification link to'} <span className="font-semibold text-text-primary" dir="ltr">{email}</span>.</p>
+          <p className="mt-1 text-sm text-text-secondary">{ar ? 'أرسلنا رابط تأكيد إلى' : 'We sent a verification link to'} <Num className="font-semibold text-text-primary">{email}</Num>.</p>
           <p className="mt-1 text-xs text-text-muted">{ar ? 'لم يُفعَّل مزوّد البريد بعد (بانتظار البيانات) — استخدم زر التطوير أدناه مؤقتًا.' : 'No mail provider is configured yet (awaiting credentials) — use the dev button below for now.'}</p>
         </div>
 

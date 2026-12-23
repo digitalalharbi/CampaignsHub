@@ -6,6 +6,7 @@ import { AccessRecovery } from './AccessRecovery'
 import type { Membership } from './memberships'
 import { useAuth } from '@/stores/auth'
 import { useUi } from '@/stores/ui'
+import { Num } from '@/components/ui/Num'
 
 export type DeniedPortal = 'app' | 'agency' | 'influencers' | 'portal'
 
@@ -57,7 +58,7 @@ export function PortalDeniedCard({
               className="mx-auto mt-4 flex max-w-full items-center justify-center gap-2 rounded-full border border-border bg-surface-secondary px-3 py-1.5 text-xs"
             >
               <span className="shrink-0 whitespace-nowrap text-text-muted">{ar ? 'مسجّل الدخول بحساب' : 'Signed in as'}</span>
-              <span dir="ltr" className="min-w-0 truncate font-semibold text-text-primary">{user.email}</span>
+              <Num className="min-w-0 truncate font-semibold text-text-primary">{user.email}</Num>
             </div>
           ) : null}
 

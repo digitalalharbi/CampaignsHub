@@ -11,6 +11,7 @@ import { useAuth } from '@/stores/auth'
 import { useExternalKpis, useKpis, useUsage, useWorkspaceSettings, useEntitlements } from './api'
 import { useTypeWords } from './typeWords'
 import { UsagePanel } from './UsagePanel'
+import { Num } from '@/components/ui/Num'
 
 const InternalSection = lazyWithReload(() => import('./InternalSection').then((m) => ({ default: m.InternalSection })))
 const ExternalSection = lazyWithReload(() => import('./ExternalSection').then((m) => ({ default: m.ExternalSection })))
@@ -101,8 +102,8 @@ function UsageIndicator({ data, onOpen }: { data: ReturnType<typeof useWorkspace
   return (
     <button type="button" data-testid="usage-indicator" onClick={onOpen} title={t('usageDetails')}
       className="flex items-center gap-3 rounded-xl border border-border bg-surface px-3 py-1.5 text-xs font-semibold text-text-secondary hover:bg-surface-hover">
-      <span>{t('usageRecipients')}: <span dir="ltr" className="tnum">{u?.counts['notif.external_recipients'] ?? 0} / {lim('external_recipients')}</span></span>
-      <span>{t('usageMessages')}: <span dir="ltr" className="tnum">{u?.counts['notif.external_messages'] ?? 0} / {lim('monthly_messages')}</span></span>
+      <span>{t('usageRecipients')}: <Num className="tnum">{u?.counts['notif.external_recipients'] ?? 0} / {lim('external_recipients')}</Num></span>
+      <span>{t('usageMessages')}: <Num className="tnum">{u?.counts['notif.external_messages'] ?? 0} / {lim('monthly_messages')}</Num></span>
     </button>
   )
 }

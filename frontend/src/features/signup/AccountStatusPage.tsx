@@ -19,6 +19,7 @@ import { toApiError } from '@/lib/api/client'
 import { useAuth } from '@/stores/auth'
 import { useUi } from '@/stores/ui'
 import { formatPeriodRange } from '@/lib/period/formatPeriodLabel'
+import { Num } from '@/components/ui/Num'
 
 /**
  * Where an applicant stands, at every point before they have an account (SIGNUP-002).
@@ -372,7 +373,7 @@ export function AccountStatusPage() {
             </p>
             {devCode && (
               <p data-testid="registration-dev-code" className="text-center text-sm text-text-secondary">
-                {c.devCode}: <span className="font-mono font-bold text-text-primary" dir="ltr">{devCode}</span>
+                {c.devCode}: <Num className="font-mono font-bold text-text-primary">{devCode}</Num>
               </p>
             )}
             <OtpField

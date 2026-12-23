@@ -226,7 +226,7 @@ export function FilesLibraryPage() {
                     {f.visibility === 'internal' ? c.vis_internal : c.vis_client}
                   </span>
                   <span className="flex items-center gap-2">
-                    <span className="tnum text-[11px] text-text-muted" dir="ltr">{fmtSize(f.size)}</span>
+                    <Num className="tnum text-[11px] text-text-muted">{fmtSize(f.size)}</Num>
                     {f.download_url && (
                       <a href={f.download_url} target="_blank" rel="noopener noreferrer" title={c.download} aria-label={c.download}
                         className="text-text-secondary hover:text-brand-600"><Download size={13} /></a>
@@ -264,7 +264,7 @@ export function FilesLibraryPage() {
                       {f.visibility === 'internal' ? c.vis_internal : c.vis_client}
                     </span>
                   </td>
-                  <td className="p-3 text-end text-text-secondary"><span className="tnum" dir="ltr">{fmtSize(f.size)}</span></td>
+                  <td className="p-3 text-end text-text-secondary"><Num className="tnum">{fmtSize(f.size)}</Num></td>
                   <td className="p-3 text-text-muted"><Num className="tnum">{fmtDateTime(f.uploaded_at)}</Num></td>
                   <td className="p-3 text-end">
                     {f.download_url ? (

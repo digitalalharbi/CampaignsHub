@@ -11,6 +11,7 @@ import { ProviderMark } from '@/components/ProviderMark'
 import { toApiError, type ApiError } from '@/lib/api/client'
 import { platformLabel } from '@/lib/platforms'
 import { useUi } from '@/stores/ui'
+import { Num } from '@/components/ui/Num'
 
 /**
  * SALLA-EASY-LINK-001 (Owner 2026-12-21) — linking a Salla store when the app runs in Salla's «easy mode».
@@ -135,7 +136,7 @@ export function SallaInstallLink({ projectId, projectName, installUrl, onClose, 
               <MailCheck size={16} className="shrink-0 text-brand-600" aria-hidden />
               <span>
                 {ar ? 'أرسلنا رمزًا من 6 أرقام إلى ' : 'We sent a 6-digit code to '}
-                <span dir="ltr" className="font-semibold" data-testid="salla-install-email">{sent.email}</span>
+                <Num className="font-semibold" data-testid="salla-install-email">{sent.email}</Num>
               </span>
             </p>
             <p className="truncate text-xs text-text-secondary" data-testid="salla-install-store-name">{sent.store_name}</p>

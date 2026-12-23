@@ -3,6 +3,7 @@ import { fetchTenantCapabilities, setTenantCapability } from './api'
 import { toApiError } from '@/lib/api/client'
 import { promptDialog } from '@/stores/dialogs'
 import { ChoiceSelect } from '@/components/ui/Select'
+import { Num } from '@/components/ui/Num'
 
 /**
  * SUPERADMIN-FEATURES-001 — one workspace's own switch for each capability: inherit its plan, force on, or force off.
@@ -31,7 +32,7 @@ export function TenantCapabilitiesPanel({ tenantId, ar }: { tenantId: string; ar
           <li key={c.module} data-testid={`tenant-feature-${c.module}`} data-enabled={c.enabled}
             className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-surface-secondary px-3 py-1.5 text-xs">
             <span className="min-w-0">
-              <span className="font-mono text-text-primary" dir="ltr">{c.module}</span>
+              <Num className="font-mono text-text-primary">{c.module}</Num>
               <span className={`ms-2 text-[11px] ${c.enabled ? 'text-[var(--positive-foreground)]' : 'text-text-muted'}`}>
                 {c.enabled ? (ar ? 'مفعّلة' : 'on') : (ar ? 'غير مفعّلة' : 'off')}{c.reason ? ` · ${c.reason}` : ''}
               </span>

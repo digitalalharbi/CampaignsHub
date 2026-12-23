@@ -10,6 +10,7 @@ import { canAssign, diffLevels, levelsOf, partialOf, useAccessActions, type Acce
 import { AreaChips, AreaToggles, ChipPicker } from './AreaControls'
 import { PORTAL_ROLE_LABEL } from './labels'
 import { SectionToggles } from './SectionToggles'
+import { Num } from '@/components/ui/Num'
 
 type Audience = 'team' | 'client'
 
@@ -66,7 +67,7 @@ export function InviteDialog({ open, onClose, data, ar }: { open: boolean; onClo
     <Modal open={open} onClose={() => { reset(); onClose() }} title={ar ? 'دعوة' : 'Invite'} size="lg">
       <form onSubmit={submit} className="space-y-4" data-testid="invite-dialog">
         {err && <Alert severity="danger" title={ar ? 'لم تُرسل الدعوة' : 'Not sent'}>{err}</Alert>}
-        {sent && <Alert severity="positive" title={ar ? 'أُرسلت الدعوة' : 'Invitation sent'}><span dir="ltr">{sent}</span></Alert>}
+        {sent && <Alert severity="positive" title={ar ? 'أُرسلت الدعوة' : 'Invitation sent'}><Num>{sent}</Num></Alert>}
 
         <Step n={1} title={ar ? 'لمن؟' : 'Who for?'}>
           <ChipPicker<Audience> testId="invite-audience" label={ar ? 'لمن؟' : 'Who for?'} value={audience} onChange={setAudience}

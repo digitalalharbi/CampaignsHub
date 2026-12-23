@@ -5,6 +5,7 @@ import { RefreshCw } from 'lucide-react'
 import { useFitCompact } from '@/components/fit/AgencyFit'
 import { InfoTip } from '@/components/fit/InfoTip'
 import { FIT_TITLE } from '@/styles/scale'
+import { Num } from '@/components/ui/Num'
 
 /**
  * What this page is for, said on the page — UX-IDENTITY-001.
@@ -212,13 +213,13 @@ export function DataFreshness({ lastSyncAt, ar, staleAfterHours, testid = 'data-
       {state !== 'never' && (
         <>
           {word !== null && <span aria-hidden>·</span>}
-          <span dir="ltr" className="tnum">
+          <Num className="tnum">
             {(lastSyncAt as string).slice(0, 16).replace('T', ' ')}
-          </span>
+          </Num>
         </>
       )}
       {word === null && state === 'never' && (
-        <span dir="ltr" className="tnum">{ar ? 'لم تتم بعد' : 'not yet'}</span>
+        <Num className="tnum">{ar ? 'لم تتم بعد' : 'not yet'}</Num>
       )}
     </span>
   )

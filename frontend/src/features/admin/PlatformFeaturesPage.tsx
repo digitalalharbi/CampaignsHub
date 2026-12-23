@@ -5,6 +5,7 @@ import { ErrorState, Skeleton } from '@/components/ui/States'
 import { toApiError } from '@/lib/api/client'
 import { useUi } from '@/stores/ui'
 import { promptDialog } from '@/stores/dialogs'
+import { Num } from '@/components/ui/Num'
 
 /**
  * `/admin/features` — SUPERADMIN-FEATURES-001: a capability on or off for EVERY workspace.
@@ -47,7 +48,7 @@ export function PlatformFeaturesPage() {
             <li key={c.module} data-testid={`feature-${c.module}`} data-disabled={c.platform_disabled}
               className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-surface px-4 py-3">
               <span className="min-w-0">
-                <span className="font-mono text-sm text-text-primary" dir="ltr">{c.module}</span>
+                <Num className="font-mono text-sm text-text-primary">{c.module}</Num>
                 <span className={`ms-2 rounded-full px-2 py-0.5 text-[11px] font-semibold ${c.platform_disabled ? 'bg-danger/10 text-danger' : 'bg-[var(--positive-background)] text-[var(--positive-foreground)]'}`}>
                   {c.platform_disabled ? (ar ? 'موقوفة للجميع' : 'Off for everyone') : (ar ? 'متاحة حسب الخطة' : 'Available by plan')}
                 </span>
@@ -118,7 +119,7 @@ function PlanModules({ ar }: { ar: boolean }) {
                 <tbody>
                   {data.data.modules.map((m) => (
                     <tr key={m.module} className="border-t border-border">
-                      <td className="px-3 py-2 font-mono text-xs text-text-primary"><span dir="ltr">{m.module}</span></td>
+                      <td className="px-3 py-2 font-mono text-xs text-text-primary"><Num>{m.module}</Num></td>
                       {data.data!.plans.map((p) => {
                         const carried = p.modules[m.module] === true
                         return (

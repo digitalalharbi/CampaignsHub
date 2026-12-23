@@ -17,6 +17,7 @@ import { num, useAgentsData } from './AgentsShared'
 import { KIND_WORDS, effectOf } from './agentWords'
 import { PERSONAS, personaName, personaTitle, type Persona } from './personas'
 import type { SpecialistKey } from './api'
+import { Num } from '@/components/ui/Num'
 
 /**
  * OPS-V2-AGENTS-PERF-001 — «إنجاز الوكلاء» (Owner, 2026-12-20: «وش انجز كل موظف والدخول للمتابعة … عملية أكثر»).
@@ -130,7 +131,7 @@ function Performance({ projectId, ar }: { projectId: string; ar: boolean }) {
                   <span className="flex min-w-0 flex-col"><span className="truncate text-base font-bold text-text-primary">{personaName(p, ar)}</span><span className="truncate text-xs text-text-muted" title={personaTitle(p, ar)}>{personaTitle(p, ar)}</span></span>
                 </span>
                 <span className="flex h-11 flex-col items-center justify-center rounded-lg bg-surface-secondary"><span className="text-lg font-bold tabular-nums text-text-primary">{num(t.done)}</span></span>
-                <span className="flex h-11 flex-col items-center justify-center rounded-lg bg-surface-secondary px-1" title={eff.label}><span className="truncate text-sm font-bold tabular-nums text-text-primary" dir="ltr">{eff.value}</span><span className="truncate text-xs text-text-muted">{eff.label}</span></span>
+                <span className="flex h-11 flex-col items-center justify-center rounded-lg bg-surface-secondary px-1" title={eff.label}><Num className="truncate text-sm font-bold tabular-nums text-text-primary">{eff.value}</Num><span className="truncate text-xs text-text-muted">{eff.label}</span></span>
                 <span className="flex justify-center"><span className={`inline-flex size-8 items-center justify-center rounded-full text-sm font-bold tabular-nums ${t.waiting > 0 ? 'bg-info text-white' : 'bg-surface-secondary text-text-muted'}`}>{num(t.waiting)}</span></span>
                 <span aria-hidden className="flex h-8 items-end gap-0.5">
                   {t.week.map((v, i) => <span key={i} className={`flex-1 rounded-t-sm ${i === 6 ? p.disc : 'bg-border'}`} style={{ height: `${Math.max(8, Math.round((v / max) * 100))}%` }} />)}

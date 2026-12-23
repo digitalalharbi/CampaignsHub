@@ -4,6 +4,7 @@ import type { AttributionDisagreement } from './api'
 import { MetricTable, type SortValues } from '@/components/ui/MetricTable'
 import { providerLabel } from '@/features/campaigns/labels'
 import { formatPeriodRange } from '@/lib/period/formatPeriodLabel'
+import { Num } from '@/components/ui/Num'
 
 /**
  * CROSS-PLATFORM-ATTRIBUTION-DEPTH-001 — when each platform's claim parted from the store.
@@ -70,9 +71,9 @@ export function AttributionDisagreementView({ data, ar }: { data: AttributionDis
 
           {active.widest_gap !== null && active.widest_gap.gap > 0 && (
             <p data-testid="disagreement-widest" className="mt-2 text-xs text-text-secondary">
-              {t.widest}: <span className="font-semibold text-text-primary" dir="ltr">{span(active.widest_gap)}</span>
-              {' · '}{t.claimed} <span className="tnum font-semibold text-text-primary" dir="ltr">{num(active.widest_gap.claimed)}</span>
-              {' · '}{t.confirmed} <span className="tnum font-semibold text-text-primary" dir="ltr">{num(active.widest_gap.confirmed)}</span>
+              {t.widest}: <Num className="font-semibold text-text-primary">{span(active.widest_gap)}</Num>
+              {' · '}{t.claimed} <Num className="tnum font-semibold text-text-primary">{num(active.widest_gap.claimed)}</Num>
+              {' · '}{t.confirmed} <Num className="tnum font-semibold text-text-primary">{num(active.widest_gap.confirmed)}</Num>
             </p>
           )}
 
@@ -80,7 +81,7 @@ export function AttributionDisagreementView({ data, ar }: { data: AttributionDis
             <MetricTable
               head={[t.period, t.claimed, t.confirmed, t.gap, t.ratio]}
               rows={active.points.map((p) => [
-                <span key="p" dir="ltr" className="text-text-secondary">{span(p)}</span>,
+                <Num key="p" className="text-text-secondary">{span(p)}</Num>,
                 <span key="c">{num(p.claimed)}</span>,
                 <span key="k">{num(p.confirmed)}</span>,
                 <span key="g" className={p.gap > 0 ? 'font-semibold text-warning' : 'text-text-secondary'}>{p.gap > 0 ? `+${num(p.gap)}` : num(p.gap)}</span>,

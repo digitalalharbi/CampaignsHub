@@ -7,6 +7,7 @@ import { usePlatforms, usePlatformTimeseries, useSummary, type MetricFilters, ty
 import { SPECS } from './metricCatalog'
 import { ContributionBoard } from './ContributionBoard'
 import { providerLabel } from '@/features/campaigns/labels'
+import { Num } from '@/components/ui/Num'
 
 type Range = Parameters<typeof usePlatforms>[1]
 
@@ -102,7 +103,7 @@ export function PerformanceMarketBoard({ data, ar }: { data: MarketData; ar: boo
             className={`flex min-w-0 flex-col items-start gap-1 rounded-xl border px-3 py-2 text-start transition-colors duration-[var(--motion-control)] ${k === key ? 'border-brand-500 bg-brand-500/10' : 'border-border hover:bg-surface-hover'}`}>
             <span className="truncate text-xs text-text-muted">{label(k)}</span>
             <span className="flex flex-wrap items-center gap-1.5">
-              <span dir="ltr" className="tnum text-sm font-bold text-text">{fmt(k, valueOf(current, k))}</span>
+              <Num className="tnum text-sm font-bold text-text">{fmt(k, valueOf(current, k))}</Num>
               <Delta metric={k} change={data.delta?.[k] ?? null} ar={ar} testid={`market-delta-${k}`} />
             </span>
           </button>

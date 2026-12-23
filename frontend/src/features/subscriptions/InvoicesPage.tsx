@@ -110,8 +110,8 @@ function Row({
 }) {
   return (
     <tr data-testid="subscription-invoice-row" data-status={invoice.status} className="border-b border-border last:border-0">
-      <td className="p-3 font-mono font-semibold text-text-primary"><span dir="ltr">{invoice.number}</span></td>
-      <td className="p-3 text-text-secondary"><span dir="ltr">{invoice.issued_at?.slice(0, 10) ?? '—'}</span></td>
+      <td className="p-3 font-mono font-semibold text-text-primary"><Num>{invoice.number}</Num></td>
+      <td className="p-3 text-text-secondary"><Num>{invoice.issued_at?.slice(0, 10) ?? '—'}</Num></td>
       <td className="p-3 text-text-primary">
         <Num>{invoice.total} {invoice.currency}</Num>
         {/* The treatment is named, not only the amount: `zero_rated` and `exempt` both compute to

@@ -241,7 +241,7 @@ export function ContentSummary({
               <li key={s.format} className="flex items-center gap-1.5 text-[11px] text-text-secondary">
                 <span className="h-2 w-2 rounded-full" style={{ background: SLICE[i % SLICE.length] }} aria-hidden />
                 <span className="font-semibold text-text-primary">{creativeKindLabel(s.format, ar)}</span>
-                <span className="tnum" dir="ltr">{Math.round(s.share * 100)}%</span>
+                <Num className="tnum">{Math.round(s.share * 100)}%</Num>
                 <span className="text-text-muted">
                   · {currency ? withMark(Math.round(s.spend).toLocaleString('en-US'), currency) : Math.round(s.spend).toLocaleString('en-US')}
                 </span>

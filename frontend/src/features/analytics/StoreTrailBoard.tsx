@@ -96,7 +96,7 @@ export function SourceRow({ r, prefix, top, groupTotal, total, currency, color, 
         <span className="flex min-w-0 flex-col gap-1">
           {/* A Latin name keeps its own direction (its ellipsis at its end) and sits on the same side as every other name. */}
           <b dir="auto" className={`block truncate text-xs ${ar ? 'text-right' : 'text-left'}`} title={r.name}>{r.name}</b>
-          <span className="block h-1.5 overflow-hidden rounded-full bg-surface" dir="ltr"><span className="block h-full rounded-full" style={{ width: `${Math.max(2, (r.orders / top) * 100)}%`, background: r.color }} /></span>
+          <span dir="ltr" className="block h-1.5 overflow-hidden rounded-full bg-surface"><span className="block h-full rounded-full" style={{ width: `${Math.max(2, (r.orders / top) * 100)}%`, background: r.color }} /></span>
         </span>
         <span className="flex justify-end"><Change now={r.orders} before={r.before} testId={`${prefix}-source-${r.key}-change`} /></span>
         <b className="tnum text-end text-xs text-text-primary"><Num>{num(r.orders)}</Num></b>

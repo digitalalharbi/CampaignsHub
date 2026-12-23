@@ -100,7 +100,7 @@ export function AiConnectWizard({ onClose, initial = null }: { onClose: () => vo
                     className="flex flex-col items-start gap-1 rounded-2xl border border-border bg-surface p-4 text-start transition hover:border-brand-400 hover:bg-surface-hover disabled:cursor-not-allowed disabled:opacity-60"
                     data-testid={`ai-wizard-pick-${a.key}`}
                   >
-                    <span className="text-base font-bold text-text-primary" dir="ltr">{a.label}</span>
+                    <Num className="text-base font-bold text-text-primary">{a.label}</Num>
                     <span className="text-xs text-text-muted">{a.ready ? tx('جاهز للربط', 'Ready to connect') : tx('قريبًا', 'Coming soon')}</span>
                   </button>
                 ))}
@@ -134,7 +134,7 @@ export function AiConnectWizard({ onClose, initial = null }: { onClose: () => vo
               </ol>
               {guide.open && (
                 <a href={guide.open} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 text-sm font-semibold text-brand-700 hover:underline" data-testid="ai-wizard-open">
-                  <ExternalLink size={14} aria-hidden /> {tx('افتح', 'Open')} <span dir="ltr">{guide.label}</span>
+                  <ExternalLink size={14} aria-hidden /> {tx('افتح', 'Open')} <Num>{guide.label}</Num>
                 </a>
               )}
               {guide.note && <p className="text-xs text-text-muted">{ar ? guide.note.ar : guide.note.en}</p>}

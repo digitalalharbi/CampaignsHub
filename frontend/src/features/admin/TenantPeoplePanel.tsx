@@ -89,7 +89,7 @@ function InvitationRow({ tenantId, invitation, ar }: { tenantId: string; invitat
   return (
     <li data-testid={`invitation-${invitation.id}`} className="flex min-w-0 flex-col gap-2 rounded-lg bg-surface-secondary px-3 py-2 text-xs">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="min-w-0 break-all text-text-primary" dir="ltr"><Num>{invitation.email}</Num></span>
+        <Num className="min-w-0 break-all text-text-primary">{invitation.email}</Num>
         <span className="flex flex-wrap items-center gap-2 text-xs text-text-secondary">
           <span>{invitation.role}</span>
           {expired && <span className="rounded-full bg-warning/15 px-2 py-0.5 font-semibold text-warning">{ar ? 'منتهية' : 'Expired'}</span>}

@@ -5,6 +5,7 @@ import { useFitCompact } from '@/components/fit/AgencyFit'
 import { InfoTip } from '@/components/fit/InfoTip'
 import { FIT_CARD, FIT_KPI_VALUE } from '@/styles/scale'
 import { CARD_GAP, CARD_PAD, METRIC_HINT, METRIC_LABEL, METRIC_VALUE, METRIC_VALUE_DENSE } from '@/styles/scale'
+import { Num } from '@/components/ui/Num'
 
 /**
  * UX-KPI-PRESENTATION-001 — one card, and one grid, for every figure the product leads with.
@@ -189,7 +190,7 @@ export function StatCard({
           {hint && <InfoTip text={hint} label={hint} />}
         </span>
         <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-1.5 gap-y-0.5">
-          <span dir="ltr" title={exact} data-testid={testid ? `${testid}-value` : undefined} className={`min-w-0 break-words text-start text-sm font-extrabold tnum ${VALUE_TONE[tone]}`}>{value}</span>
+          <Num title={exact} data-testid={testid ? `${testid}-value` : undefined} className={`min-w-0 break-words text-start text-sm font-extrabold tnum ${VALUE_TONE[tone]}`}>{value}</Num>
           {delta ? <Delta metric={delta.metric} current={delta.current} previous={delta.previous} since={delta.since} testid={testid ? `${testid}-delta` : undefined} /> : trailing}
         </div>
         {spark !== undefined && <div className="min-w-0" data-testid={testid ? `${testid}-spark-row` : undefined}>{spark}</div>}
@@ -207,7 +208,7 @@ export function StatCard({
             <span className="truncate">{label}</span>
             {hint && <InfoTip text={hint} label={hint} />}
           </span>
-          <span dir="ltr" title={exact} data-testid={testid ? `${testid}-value` : undefined} className={`block truncate text-start ${FIT_KPI_VALUE} ${VALUE_TONE[tone]}`}>{value}</span>
+          <Num title={exact} data-testid={testid ? `${testid}-value` : undefined} className={`block truncate text-start ${FIT_KPI_VALUE} ${VALUE_TONE[tone]}`}>{value}</Num>
         </div>
         {delta ? (
           <Delta metric={delta.metric} current={delta.current} previous={delta.previous} since={delta.since} testid={testid ? `${testid}-delta` : undefined} />
@@ -271,14 +272,12 @@ export function StatCard({
           {sentence && hint && <InfoTip text={hint} label={hint} testid={testid ? `${testid}-tip` : undefined} />}
         </span>
 
-        <span
-          dir="ltr"
+        <Num
           title={exact}
           data-testid={testid ? `${testid}-value` : undefined}
-          className={`order-3 mt-1 min-h-9 basis-full text-start ${lead ? METRIC_VALUE : METRIC_VALUE_DENSE} ${VALUE_TONE[tone]}`}
-        >
+          className={`order-3 mt-1 min-h-9 basis-full text-start ${lead ? METRIC_VALUE : METRIC_VALUE_DENSE} ${VALUE_TONE[tone]}`}>
           {value}
-        </span>
+        </Num>
 
         {delta ? (
           <span className="order-2 -my-[4.5px] inline-flex">

@@ -746,8 +746,8 @@ function ProposalLine({ proposal, ar, applied, onApply }: { proposal: StrategyAc
         ? <p className="text-text-muted">{ar ? 'هذه المنصة لا تدعم هذا الهدف عبر واجهتها.' : 'This platform does not offer this objective through its API.'}</p>
         : (
           <p className="text-text-secondary">
-            <span dir="ltr" className="font-mono">{proposal.objective}</span>
-            {proposal.optimization_event && <> · {ar ? 'التحسين لحدث' : 'optimise for'} <span dir="ltr" className="font-mono">{proposal.optimization_event}</span></>}
+            <Num className="font-mono">{proposal.objective}</Num>
+            {proposal.optimization_event && <> · {ar ? 'التحسين لحدث' : 'optimise for'} <Num className="font-mono">{proposal.optimization_event}</Num></>}
           </p>
         )}
       {proposal.measurement_plan.map((m) => (

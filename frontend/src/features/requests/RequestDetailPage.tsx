@@ -139,7 +139,7 @@ export function RequestDetailPage() {
           <div className="mt-3 flex flex-wrap items-center gap-3 rounded-xl border border-success/30 bg-success/10 px-4 py-3 text-sm">
             <span className="font-semibold text-success">{t('converted')}</span>
             <Link to={`/app/clients/${d.conversion.client_id}`} className="font-semibold text-brand-600 hover:underline">{t('view_client')}</Link>
-            <span className="text-text-muted" dir="ltr">·</span>
+            <Num className="text-text-muted">·</Num>
             <Link to={`/campaigns/${d.conversion.project_id}/${d.conversion.campaign_id}`} className="font-semibold text-brand-600 hover:underline">{t('view_campaign')}</Link>
           </div>
         )}
@@ -185,7 +185,7 @@ export function RequestDetailPage() {
             <ol className="space-y-2">
               {d.events.map((e, i) => (
                 <li key={i} className="flex gap-2 text-sm text-text-secondary">
-                  <span className="tnum text-xs text-text-muted" dir="ltr">{e.at?.slice(5, 16).replace('T', ' ')}</span>
+                  <Num className="tnum text-xs text-text-muted">{e.at?.slice(5, 16).replace('T', ' ')}</Num>
                   <span>{e.message ?? e.type}</span>
                 </li>
               ))}
@@ -243,12 +243,12 @@ export function RequestDetailPage() {
                 {d.billing!.map((b) => (
                   <li key={b.quote_id} className="rounded-xl border border-border p-2.5">
                     <Link to="/app/billing" className="flex items-center justify-between gap-2 hover:text-brand-600">
-                      <span className="font-mono text-xs font-semibold text-brand-600" dir="ltr">{b.number}</span>
+                      <Num className="font-mono text-xs font-semibold text-brand-600">{b.number}</Num>
                       <Num className="tnum text-xs font-bold">{withMark(Number(b.total).toLocaleString('en-US'), b.currency)}</Num>
                     </Link>
                     {b.invoice && (
                       <Link to="/app/billing/invoices" className="mt-1 flex items-center justify-between gap-2 border-t border-border pt-1 text-text-secondary hover:text-brand-600">
-                        <span className="font-mono text-[11px]" dir="ltr">{b.invoice.number}</span>
+                        <Num className="font-mono text-[11px]">{b.invoice.number}</Num>
                         <span className={`rounded-full px-1.5 py-0.5 text-[10px] font-semibold ${INVOICE_STATUS[b.invoice.status]?.tone ?? 'bg-surface-hover'}`}>{INVOICE_STATUS[b.invoice.status]?.[lang] ?? b.invoice.status}</span>
                       </Link>
                     )}

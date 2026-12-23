@@ -97,7 +97,7 @@ function TaskMenus({ task, a }: { task: FollowupTask; a: ReturnType<typeof useTa
       {a.menu === 'history' && (
         <ol data-testid={`followup-history-list-${task.id}`} className="mt-2 flex flex-col gap-1 border-s-2 border-border ps-3 text-xs text-text-secondary">
           {(a.history.data?.history ?? []).map((h, i) => (
-            <li key={i}><span className="font-semibold text-text-primary">{h.label}</span> · {h.by} · <span dir="ltr" className="tnum">{h.at ? new Date(h.at).toLocaleString('en-CA') : ''}</span></li>
+            <li key={i}><span className="font-semibold text-text-primary">{h.label}</span> · {h.by} · <Num className="tnum">{h.at ? new Date(h.at).toLocaleString('en-CA') : ''}</Num></li>
           ))}
         </ol>
       )}

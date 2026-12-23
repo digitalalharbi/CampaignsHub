@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import { Check, X } from 'lucide-react'
 import { useUi } from '@/stores/ui'
+import { Num } from '@/components/ui/Num'
 
 /**
  * SUCCESS-MOMENT-001 — one premium confirmation, reusable for every milestone that earns one.
@@ -192,7 +193,7 @@ export function SuccessMoment({
           <p className="mt-4 text-[11px] text-text-muted" data-testid={`${testid}-at`}>
             {atLabel !== undefined && <span>{atLabel} · </span>}
             {/* The stamp itself is LTR whatever the page is — see `facts.ltr`. */}
-            <span dir="ltr" className="tnum">{at}</span>
+            <Num className="tnum">{at}</Num>
           </p>
         )}
 

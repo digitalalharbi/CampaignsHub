@@ -83,13 +83,13 @@ export function ThreeSourcesPanel({ projectId, range, ar }: { projectId: string;
               head={[ar ? 'المنصة' : 'Platform', `${label('platform_reported')} · ${ar ? 'طلبات' : 'orders'}`, `${label('platform_reported')} · ${ar ? 'إيراد' : 'revenue'}`, `${label('store_confirmed')} · ${ar ? 'طلبات' : 'orders'}`, `${label('store_confirmed')} · ${ar ? 'إيراد' : 'revenue'}`, `${label('ga4_measured')} · ${ar ? 'جلسات' : 'sessions'}`, `${label('ga4_measured')} · ${ar ? 'مشتريات' : 'purchases'}`, `${label('ga4_measured')} · ${ar ? 'إيراد' : 'revenue'}`]}
               rows={d.rows.map((r) => [
                 <span key="p" className="font-semibold">{providerLabel(r.platform, locale)}</span>,
-                <span key="a" dir="ltr">{cell(r.platform_reported?.orders)}</span>,
-                <span key="b" dir="ltr">{moneyCell(r.platform_reported?.revenue, r.platform_reported?.currency)}</span>,
-                <span key="c" dir="ltr">{cell(r.store_confirmed?.orders)}</span>,
-                <span key="d" dir="ltr">{moneyCell(r.store_confirmed?.revenue, d.store_currency)}</span>,
-                <span key="e" dir="ltr">{cell(r.ga4_measured?.sessions)}</span>,
-                <span key="f" dir="ltr">{cell(r.ga4_measured?.orders)}</span>,
-                <span key="g" dir="ltr">{moneyCell(r.ga4_measured?.revenue, r.ga4_measured?.currency)}</span>,
+                <Num key="a">{cell(r.platform_reported?.orders)}</Num>,
+                <Num key="b">{moneyCell(r.platform_reported?.revenue, r.platform_reported?.currency)}</Num>,
+                <Num key="c">{cell(r.store_confirmed?.orders)}</Num>,
+                <Num key="d">{moneyCell(r.store_confirmed?.revenue, d.store_currency)}</Num>,
+                <Num key="e">{cell(r.ga4_measured?.sessions)}</Num>,
+                <Num key="f">{cell(r.ga4_measured?.orders)}</Num>,
+                <Num key="g">{moneyCell(r.ga4_measured?.revenue, r.ga4_measured?.currency)}</Num>,
               ])}
               values={d.rows.map((r): SortValues => [r.platform, r.platform_reported?.orders ?? null, r.platform_reported?.revenue ?? null, r.store_confirmed?.orders ?? null, r.store_confirmed?.revenue ?? null, r.ga4_measured?.sessions ?? null, r.ga4_measured?.orders ?? null, r.ga4_measured?.revenue ?? null])}
             />
@@ -104,7 +104,7 @@ export function ThreeSourcesPanel({ projectId, range, ar }: { projectId: string;
               return (
                 <li key={r.platform}>
                   <NoteChip tone="warning" icon={<ProviderMark provider={r.platform} size={14} bare />}
-                    short={<span dir="ltr" className="tnum">{providerLabel(r.platform, locale)} · {num(p)} → {num(st)}</span>}
+                    short={<Num className="tnum">{providerLabel(r.platform, locale)} · {num(p)} → {num(st)}</Num>}
                     full={r.explanation[ar ? 'ar' : 'en']} />
                 </li>
               )
@@ -115,7 +115,7 @@ export function ThreeSourcesPanel({ projectId, range, ar }: { projectId: string;
           <NoteChip testId="three-sources-unattributed" tone="info" short={ar ? `${num(d.store_unattributed.orders)} طلبًا بلا منصة · ${money(d.store_unattributed.revenue, d.store_currency ?? '')}` : `${num(d.store_unattributed.orders)} order(s) with no platform · ${money(d.store_unattributed.revenue, d.store_currency ?? '')}`}
           full={ar ? `في المتجر ${num(d.store_unattributed.orders)} طلبًا غير منسوب إلى أي منصة بقيمة ${money(d.store_unattributed.revenue, d.store_currency ?? '')}. نماذج الإسناد لا تلغي التداخل بين المنصات.` : `The store holds ${num(d.store_unattributed.orders)} order(s) tied to no platform, worth ${money(d.store_unattributed.revenue, d.store_currency ?? '')}. No attribution model removes overlap between platforms.`} />
         )}
-        <NoteChip tone="info" icon={<CalendarClock size={13} />} short={<span dir="ltr" className="tnum"><PeriodText from={d.period?.from} to={d.period?.to} /> · {d.period?.timezone}</span>} full={`${ar ? 'المنطقة الزمنية' : 'Time zone'}: ${d.period?.timezone ?? ''}`} />
+        <NoteChip tone="info" icon={<CalendarClock size={13} />} short={<Num className="tnum"><PeriodText from={d.period?.from} to={d.period?.to} /> · {d.period?.timezone}</Num>} full={`${ar ? 'المنطقة الزمنية' : 'Time zone'}: ${d.period?.timezone ?? ''}`} />
       </div>
     </ChartCard>
   )

@@ -3,6 +3,7 @@ import { Check, ChevronDown, ChevronUp, Search, SlidersHorizontal, X } from 'luc
 import { Modal } from './Modal'
 import { PillSelect } from './Select'
 import { TOUCH_CONTROL, TOUCH_TARGET } from './touch'
+import { Num } from '@/components/ui/Num'
 
 /**
  * The filters, on the page — UX-FILTERS-001.
@@ -702,9 +703,9 @@ export function FilterMulti({
                   </span>
                   <span className="truncate">{o.label}</span>
                   {o.count !== undefined && (
-                    <span className="tnum ms-auto shrink-0 text-xs text-text-muted" dir="ltr">
+                    <Num className="tnum ms-auto shrink-0 text-xs text-text-muted">
                       {o.count}
-                    </span>
+                    </Num>
                   )}
                 </button>
               )

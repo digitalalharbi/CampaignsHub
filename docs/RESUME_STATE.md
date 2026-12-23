@@ -1,3 +1,10 @@
+# CURRENT STATE — 2026-12-23 — amounts with a currency code read in the page's direction, on `fix/report-numbers-direction`
+
+- **#1970 merged `b5589ff13`, deployed (run 51392455552).** Read 20:2x Riyadh in the analytics orders list: the date and the dollar and riyal marks in order.
+- **Owner 20:37 / 20:42:** the same in the reports, «120,025.27 USD» reversed. **Built (NUM-PAGE-DIRECTION-001, batch 2):** a currency code counts as money in `<Num>`; 502 more isolates in 224 files, the KPI tile value and the objective chart readout. Budgets untouched. IMPLEMENTED_NOT_VERIFIED.
+- **Live link cache (REPORT-LINK-INSTANT-001):** the Owner approved switching it on; `production-live-cache.yml` (enable) waited for a runner from 17:38 UTC (cancelled and dispatched again as 51401484265 at 18:01, still queued). Nothing switched yet.
+- **REPORT-ORDERS-ONCE-001 PARTIAL:** build 14.0 → 11.4 s on the profiler, the link still 14.5–19.3 s in the browser.
+
 # CURRENT STATE — 2026-12-23 — dates and money read in the page's direction, on `fix/num-page-direction`
 
 - **Owner 19:47 (orders list screenshot):** the date read backwards and the currency mark sat before the amount, in analytics, reports and the system.

@@ -8,6 +8,7 @@ import { CONTACT_EMAIL, LEGAL_DOCS, findLegalDoc } from './legalContent'
 import { Button } from '@/components/ui/Button'
 import { PublicPageShell } from './PublicPageShell'
 import { useUi } from '@/stores/ui'
+import { Num } from '@/components/ui/Num'
 
 /**
  * The public policy and company pages behind the footer links — privacy, terms, data processing,
@@ -73,8 +74,8 @@ export function PublicInfoPage() {
             {/* Version and effective date — what an acceptance record points at. */}
             {version && (
               <p data-testid="policy-version" className="mt-3 inline-flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-border bg-surface-secondary px-3 py-1.5 text-[12.5px] text-text-secondary">
-                <span>{locale === 'ar' ? 'النسخة' : 'Version'} <span className="font-semibold text-text-primary" dir="ltr">{version.version}</span></span>
-                <span>{locale === 'ar' ? 'سارية من' : 'Effective'} <span className="font-semibold text-text-primary" dir="ltr">{version.effective}</span></span>
+                <span>{locale === 'ar' ? 'النسخة' : 'Version'} <Num className="font-semibold text-text-primary">{version.version}</Num></span>
+                <span>{locale === 'ar' ? 'سارية من' : 'Effective'} <Num className="font-semibold text-text-primary">{version.effective}</Num></span>
                 {version.binding && (
                   <span className="rounded-full bg-surface px-2 py-0.5 font-semibold text-text-muted">
                     {locale === 'ar' ? 'ملزمة عند التسجيل والدفع' : 'Accepted at sign-up and payment'}
@@ -95,7 +96,7 @@ export function PublicInfoPage() {
                     <span className="font-semibold text-text-secondary">
                       {(locale === 'ar' ? operator.legal_name_ar : operator.legal_name_en) ?? operator.legal_name_en ?? operator.legal_name_ar}
                     </span>
-                    {operator.registration_number && <> · {locale === 'ar' ? 'سجل تجاري' : 'Registration'} <span dir="ltr">{operator.registration_number}</span></>}
+                    {operator.registration_number && <> · {locale === 'ar' ? 'سجل تجاري' : 'Registration'} <Num>{operator.registration_number}</Num></>}
                     {operator.jurisdiction && <> · {operator.jurisdiction}</>}
                   </>
                 ) : (

@@ -3,6 +3,7 @@ import { MetricTable } from '@/components/ui/MetricTable'
 import { ChartCard } from './charts'
 import { SPECS } from './metricCatalog'
 import type { Summary } from './api'
+import { Num } from '@/components/ui/Num'
 
 /**
  * TRENDS-BOARD-001 (Owner 2026-12-18) — «المقارنات والاتجاهات»: the period against the equal period before it, drawn the same everywhere.
@@ -53,8 +54,8 @@ export function TrendsBoard({ rows, ar = false, title, testId = 'trends-board' }
           head={[T('المؤشر', 'Metric'), T('الفترة الحالية', 'This period'), ...(hasBefore ? [T('الفترة السابقة', 'Previous period')] : []), T('التغير', 'Change')]}
           rows={rows.map((r) => [
             <span key="l" data-testid={`${testId}-row-${r.metric}`} className="font-semibold text-text-primary">{r.label}</span>,
-            <span key="n" className="tnum font-bold text-text-primary" dir="ltr">{r.now ?? '—'}</span>,
-            ...(hasBefore ? [<span key="b" className="tnum text-text-secondary" dir="ltr">{r.before ?? '—'}</span>] : []),
+            <Num key="n" className="tnum font-bold text-text-primary">{r.now ?? '—'}</Num>,
+            ...(hasBefore ? [<Num key="b" className="tnum text-text-secondary">{r.before ?? '—'}</Num>] : []),
             r.change === null ? <span key="c" className="text-text-muted">—</span> : <Delta key="c" metric={r.metric} change={r.change} direction={r.direction} ar={ar} />,
           ])}
         />

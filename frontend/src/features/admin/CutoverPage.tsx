@@ -166,9 +166,9 @@ export function CutoverPage() {
 
       <p className="mb-5 text-xs text-text-muted">
         {ar ? 'آخر فحص: ' : 'Last checked: '}
-        <span className="tnum" dir="ltr">
+        <Num className="tnum">
           {d.last_checked_at ? d.last_checked_at.slice(0, 19).replace('T', ' ') : (ar ? 'لم يُنفَّذ' : 'never')}
-        </span>
+        </Num>
       </p>
 
       {error && (
@@ -191,7 +191,7 @@ export function CutoverPage() {
           <ul data-testid="parity-mismatches" className="mt-3 grid gap-2">
             {d.parity.mismatches.map((m) => (
               <li key={m.contact} className="rounded-xl bg-surface-secondary px-3.5 py-2.5 text-xs">
-                <span className="font-semibold text-text-primary" dir="ltr">{m.contact}</span>
+                <Num className="font-semibold text-text-primary">{m.contact}</Num>
                 <span className="text-start tnum mt-1 block text-text-secondary">
                   <Num>{ar ? 'العضوية' : 'membership'}: {m.membership.length} · {ar ? 'التوكن' : 'token'}: {m.token.length}</Num>
                 </span>
@@ -209,7 +209,7 @@ export function CutoverPage() {
           <ul data-testid="legacy-holders" className="mt-3 grid gap-1.5">
             {d.legacy_holders.map((h) => (
               <li key={h.contact + h.expires_at} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-surface-secondary px-3 py-2 text-xs">
-                <span className="font-semibold text-text-primary" dir="ltr">{h.contact}</span>
+                <Num className="font-semibold text-text-primary">{h.contact}</Num>
                 <span className="flex items-center gap-2.5 text-xs">
                   {/* Two different problems: one upgrades itself, the other needs a decision. */}
                   <span className={h.has_membership ? 'text-text-muted' : 'font-semibold text-warning'}>
@@ -218,7 +218,7 @@ export function CutoverPage() {
                       : (ar ? 'بلا عضوية — يحتاج معالجة تعارض' : 'no membership — needs a conflict resolved')}
                   </span>
                   {h.expires_at && (
-                    <span className="tnum text-text-muted" dir="ltr">{h.expires_at.slice(0, 10)}</span>
+                    <Num className="tnum text-text-muted">{h.expires_at.slice(0, 10)}</Num>
                   )}
                 </span>
               </li>
@@ -255,7 +255,7 @@ export function CutoverPage() {
                     {REASON_LABELS[c.reason] ? (ar ? REASON_LABELS[c.reason].ar : REASON_LABELS[c.reason].en) : c.reason}
                     {c.tenant_name && ` · ${c.tenant_name}`}
                     {/* The consequence, before the choice. */}
-                    <span className="tnum" dir="ltr"> · {c.client_ids.length} {ar ? 'مساحة' : 'space(s)'}</span>
+                    <Num className="tnum"> · {c.client_ids.length} {ar ? 'مساحة' : 'space(s)'}</Num>
                   </p>
                 </div>
                 <div className="flex gap-2">

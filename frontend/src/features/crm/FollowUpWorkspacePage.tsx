@@ -8,6 +8,7 @@ import { Select } from '@/components/ui/Select'
 import { EmptyState } from '@/components/ui/States'
 import { days as countedDays } from '@/lib/counted'
 import { useUi } from '@/stores/ui'
+import { Num } from '@/components/ui/Num'
 
 /**
  * LEAD-OPERATIONS-001 — the screen the follow-up figures were computed for.
@@ -218,12 +219,12 @@ export function FollowUpWorkspacePage() {
                   <span key="n" className="font-semibold">
                     {row.owner_name ?? (ar ? 'بلا مسؤول' : 'Unassigned')}
                   </span>,
-                  <span key="r" dir="ltr">{count(row.received)}</span>,
-                  <span key="c" dir="ltr">{count(row.contacted)}</span>,
-                  <span key="o" dir="ltr" className={row.overdue > 0 ? 'text-warning' : undefined}>
+                  <Num key="r">{count(row.received)}</Num>,
+                  <Num key="c">{count(row.contacted)}</Num>,
+                  <Num key="o" className={row.overdue > 0 ? 'text-warning' : undefined}>
                     {count(row.overdue)}
-                  </span>,
-                  <span key="cr" dir="ltr">{rate(row.contact_rate)}</span>,
+                  </Num>,
+                  <Num key="cr">{rate(row.contact_rate)}</Num>,
                 ])}
                 values={owners.map((row): SortValues => [
                   row.owner_name ?? '',

@@ -16,6 +16,7 @@ import { AdPoster } from '@/features/content/AdPoster'
 import { TrendPill } from '@/features/analytics/components'
 import { platformColor } from '@/features/analytics/platformColor'
 import { canonicalPlatform } from '@/lib/platforms'
+import { Num } from '@/components/ui/Num'
 
 type Reader = ReturnType<typeof useLiveMetricReader>
 type Row = Record<string, unknown>
@@ -50,7 +51,7 @@ const num = (row: Row, key: string): number | null => (typeof row[key] === 'numb
 function RoasCell({ value }: { value: number | null }) {
   if (value === null || !Number.isFinite(value) || value <= 0) return <span className="text-text-muted">—</span>
 
-  return <span className="tnum font-semibold text-text-primary" dir="ltr">{value.toFixed(2)}×</span>
+  return <Num className="tnum font-semibold text-text-primary">{value.toFixed(2)}×</Num>
 }
 
 /**
@@ -161,7 +162,7 @@ export function TablesView({
    */
   const dayDate = (d: Row) => String(d.date ?? d.day ?? d.metric_date ?? d.bucket ?? '')
   const dayTable = build<Row>('days', [
-    { key: 'day', head: ar ? 'التاريخ' : 'Date', value: (d) => dayDate(d), cell: (d) => <span className="tnum font-bold text-text-primary" dir="ltr">{dayDate(d)}</span> },
+    { key: 'day', head: ar ? 'التاريخ' : 'Date', value: (d) => dayDate(d), cell: (d) => <Num className="tnum font-bold text-text-primary">{dayDate(d)}</Num> },
     metricCol('impressions', ar ? 'الظهور' : 'Impressions', 'impressions', (d) => d, 1),
     metricCol('clicks', ar ? 'النقرات' : 'Clicks', 'clicks', (d) => d, 2),
     spendCol<Row>((d) => d, 3),

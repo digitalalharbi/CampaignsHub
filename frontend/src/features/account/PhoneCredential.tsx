@@ -14,6 +14,7 @@ import { Skeleton } from '@/components/ui/States'
 import { fmtDateTime } from '@/lib/datetime'
 import { toApiError } from '@/lib/api/client'
 import { useUi } from '@/stores/ui'
+import { Num } from '@/components/ui/Num'
 
 /**
  * AUTH-PHONE-001 — the mobile number, from Account security.
@@ -298,9 +299,9 @@ function CurrentState({ data, ar }: { data: PhoneCredentialData; ar: boolean }) 
   return (
     <div className="rounded-xl border border-border bg-surface-secondary p-4">
       <div className="flex flex-wrap items-center gap-3">
-        <span dir="ltr" data-testid="phone-current" className="text-base font-bold tnum text-text-primary">
+        <Num data-testid="phone-current" className="text-base font-bold tnum text-text-primary">
           {data.phone ?? (ar ? 'لا يوجد رقم' : 'No number')}
-        </span>
+        </Num>
         {data.confirmed ? (
           <Badge tone="success" data-testid="phone-state">
             <ShieldCheck size={12} className="inline" /> {ar ? 'موثّق' : 'Confirmed'}
