@@ -11,6 +11,7 @@ use App\Domains\Commerce\Models\CommerceCustomer;
 use App\Domains\Commerce\Models\CommerceOrder;
 use App\Domains\Commerce\Models\StoreTouch;
 use App\Domains\Metrics\Services\AttributionTransparency;
+use App\Domains\Metrics\Services\ReportingTimezone;
 use App\Domains\Metrics\Settings\AttributionWindowPolicy;
 use App\Domains\Projects\Models\Project;
 use App\Domains\Reports\Support\ReportReadMemo;
@@ -56,6 +57,7 @@ final class StoreOrderTrail
         private readonly OrderAttributionResolver $resolver,
         private readonly OrderSourceEvidence $evidence,
         private readonly AttributionTransparency $transparency,
+        private readonly ReportingTimezone $timezones,
     ) {}
 
     /**
@@ -64,14 +66,18 @@ final class StoreOrderTrail
      */
     public function build(string $tenantId, string $projectId, Carbon $from, Carbon $to, bool $excludeDemo = false, bool $withReference = false, int $limit = 40, ?array $threeSources = null, bool $withPrevious = false): array
     {
-        $loaded = $this->orders->forWindow($tenantId, $projectId, $from, $to);
+        // STORE-TRAIL-STORE-DAYS-001 (Owner 2026-12-22 22:28, «تحرى الدقة 100%») — the merchant's days, as the store's own figures
+        // read them (StoreDepth): a UTC day left the first hours of the window's first day out, so the trail counted 81 orders fewer
+        // than the store tab above it and read them as «not read yet».
+        $window = $this->timezones->window($projectId, $from, $to);
+        $loaded = $this->orders->forWindow($tenantId, $projectId, $window['from'], $window['to']);
         $all = $loaded['orders']->reject(static fn (CommerceOrder $o): bool => $excludeDemo && (bool) $o->is_demo)->values();
         $live = $all->filter(static fn (CommerceOrder $o): bool => $o->cancelled_at === null)->values();
 
         $campaigns = ExternalCampaign::withoutGlobalScopes()->where('project_id', $projectId)->get(['id', 'external_id', 'name', 'provider', 'unified_campaign_id']);
         $adSets = ExternalAdSet::withoutGlobalScopes()->where('project_id', $projectId)->get(['id', 'external_id', 'name', 'external_campaign_id']);
         $ads = ExternalAd::withoutGlobalScopes()->where('project_id', $projectId)->get(['id', 'external_id', 'name', 'external_ad_set_id', 'external_campaign_id']);
-        $touches = $this->touchesFor($all, $from);
+        $touches = $this->touchesFor($all, $window['from']);
 
         $rows = [];
         foreach ($all as $order) {
@@ -99,7 +105,7 @@ final class StoreOrderTrail
 
         return [
             'state' => $total === 0 ? 'empty' : 'ready',
-            'period' => ['from' => $from->toDateString(), 'to' => $to->toDateString()],
+            'period' => ['from' => $window['from_date'], 'to' => $window['to_date']],
             'orders' => $total,
             'currency' => $live->first()?->currency,
             'tiers' => $summary['tiers'],
@@ -115,7 +121,7 @@ final class StoreOrderTrail
             // STORE-ATTRIBUTION-WHY-001 — how each claiming platform counts: the window the product asked it for, or its own setting.
             'windows' => $this->windows($projectId, $three),
             // STORE-READ-COMPLETE-001 — what the store says it holds for the days read, against what is stored for them.
-            'read' => $this->readCompleteness($tenantId, $all, $from, $to),
+            'read' => $this->readCompleteness($tenantId, $all, $window['from_date'], $window['to_date']),
             'recent' => $recent,
             'duplicates_collapsed' => $loaded['duplicates_collapsed'],
         ];
@@ -130,7 +136,7 @@ final class StoreOrderTrail
      * @param  Collection<int,CommerceOrder>  $all
      * @return array{reported: int, stored: int, days: int, span: int, missing_days: list<string>}|null
      */
-    private function readCompleteness(string $tenantId, Collection $all, Carbon $from, Carbon $to): ?array
+    private function readCompleteness(string $tenantId, Collection $all, string $first, string $last): ?array
     {
         $ids = $all->pluck('external_account_id')->filter()->map(static fn ($id): string => (string) $id)->unique()->values()->all();
         if ($ids === []) {
@@ -138,8 +144,6 @@ final class StoreOrderTrail
         }
         $shopOf = DB::table('external_accounts')->where('tenant_id', $tenantId)->whereIn('id', $ids)->get(['id', 'provider', 'external_id'])
             ->mapWithKeys(static fn ($a): array => [(string) $a->id => $a->provider.'|'.$a->external_id])->all();
-        $first = $from->toDateString();
-        $last = $to->toDateString();
 
         $reported = [];
         foreach (DB::table('commerce_store_day_counts')->where('tenant_id', $tenantId)->whereIn('external_account_id', $ids)->whereBetween('day', [$first, $last])->get(['external_account_id', 'day', 'reported']) as $row) {
@@ -177,7 +181,7 @@ final class StoreOrderTrail
             'reported' => $sumReported,
             'stored' => $sumStored,
             'days' => count($reported),
-            'span' => (int) $from->copy()->startOfDay()->diffInDays($to->copy()->startOfDay()) + 1,
+            'span' => (int) Carbon::parse($first)->diffInDays(Carbon::parse($last)) + 1,
             'missing_days' => $missing,
         ];
     }
