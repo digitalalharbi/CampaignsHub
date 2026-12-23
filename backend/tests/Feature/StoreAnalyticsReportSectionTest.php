@@ -170,6 +170,11 @@ final class StoreAnalyticsReportSectionTest extends TestCase
         foreach ((array) $detail['insights']['composition'] as $v) {
             $this->assertNull($v);
         }
+        foreach (['payment_mix', 'city_mix'] as $k) {
+            foreach ((array) ($detail['insights'][$k]['rows'] ?? []) as $r) {
+                $this->assertNull($r['net'], $k);
+            }
+        }
     }
 
     public function test_another_projects_store_never_enters(): void

@@ -23,9 +23,11 @@ final class StoreReportDetail
         $money = static fn (mixed $v): mixed => $hideRevenue ? null : $v;
         $i = is_array($depth['insights'] ?? null) ? $depth['insights'] : [];
         $products = is_array($depth['products'] ?? null) ? $depth['products'] : [];
+        // REPORT-CITY-MONEY-001 (Owner 2026-12-23 12:57, «اي تفاصيل بالتحليلات اضيفها في التقارير») — each city's and payment's sales
+        // travel with their orders, as the analytics tab draws them; a link that hides revenue reads them as null.
         $mix = static fn (mixed $m): ?array => is_array($m) ? [
-            'rows' => array_map(static fn ($r): array => ['key' => (string) ($r['key'] ?? ''), 'orders' => (int) ($r['orders'] ?? 0), 'share' => $r['share'] ?? null], array_values((array) ($m['rows'] ?? []))),
-            'other' => is_array($m['other'] ?? null) ? ['orders' => (int) $m['other']['orders'], 'keys' => (int) ($m['other']['keys'] ?? 0), 'share' => $m['other']['share'] ?? null] : null,
+            'rows' => array_map(static fn ($r): array => ['key' => (string) ($r['key'] ?? ''), 'orders' => (int) ($r['orders'] ?? 0), 'net' => $money($r['net'] ?? null), 'share' => $r['share'] ?? null], array_values((array) ($m['rows'] ?? []))),
+            'other' => is_array($m['other'] ?? null) ? ['orders' => (int) $m['other']['orders'], 'keys' => (int) ($m['other']['keys'] ?? 0), 'net' => $money($m['other']['net'] ?? null), 'share' => $m['other']['share'] ?? null] : null,
             'unstated' => (int) ($m['unstated'] ?? 0),
         ] : null;
 
@@ -121,6 +123,20 @@ final class StoreReportDetail
             $d['insights']['coupons']['aov_without'] = null;
             $d['insights']['coupons']['net_with'] = null;
             $d['insights']['coupons']['discount_with'] = null;
+        }
+        foreach (['payment_mix', 'city_mix'] as $k) {
+            if (is_array($d['insights'][$k] ?? null)) {
+                $d['insights'][$k]['rows'] = array_map(static function ($r) {
+                    if (is_array($r)) {
+                        $r['net'] = null;
+                    }
+
+                    return $r;
+                }, (array) ($d['insights'][$k]['rows'] ?? []));
+                if (is_array($d['insights'][$k]['other'] ?? null)) {
+                    $d['insights'][$k]['other']['net'] = null;
+                }
+            }
         }
         if (is_array($d['insights']['composition'] ?? null)) {
             $d['insights']['composition'] = array_map(static fn ($v) => null, $d['insights']['composition']);

@@ -1,3 +1,6 @@
+# CURRENT STATE — 2026-12-23 — a city's sales reach the report as on the analytics tab, on `fix/report-city-money`
+
+- **Found 14:10 on the Karam link:** the report's cities card read «—» for every city's sales; the server's allow-list dropped them. **Built:** REPORT-CITY-MONEY-001. IMPLEMENTED_NOT_VERIFIED.
 # CURRENT STATE — 2026-12-23 — the platform profile, the comparison and the order lines read on Production, on `docs/store-profile-verified`
 
 - **#1959 `9b2d10cf9` and #1958 `4c80aa7c2` merged by the Owner before CI ran (logged in `CHANGE_MANAGEMENT.md` §5), deployed (run 51310384184).**

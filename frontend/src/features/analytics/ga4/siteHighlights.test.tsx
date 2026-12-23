@@ -75,5 +75,6 @@ describe('SITE-HIGHLIGHTS-001 — reading the parts', () => {
     expect(within(screen.getByTestId('site-landing-1')).getByText('/bad%E0%A4%A')).toBeInTheDocument()
     expect(within(screen.getByTestId('site-visitors-bar-orders')).getByTitle('زوار عائدون · 50%')).toBeInTheDocument()
     expect(within(screen.getByTestId('site-visitors-bar-visits')).getByTitle('زوار عائدون · 30%')).toBeInTheDocument()
+    expect(screen.getByTestId('site-visitors-returning-orders-share').textContent).toContain('50%')
   })
 })
