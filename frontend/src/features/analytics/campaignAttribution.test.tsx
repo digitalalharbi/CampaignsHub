@@ -13,7 +13,11 @@ describe('ATTRIB-CAMPAIGN-001 — platform vs store per campaign', () => {
   it('draws each campaign with its verdict and filters by it', () => {
     render(<CampaignAttributionView rows={[row('a', 100, 10, 'over'), row('b', 22, 63, 'under'), row('c', 5, 5, 'match')]} currency="SAR" ar={false} />)
     expect(screen.getByTestId('attribution-campaign-a')).toHaveAttribute('data-verdict', 'over')
-    expect(screen.getByTestId('attribution-campaign-b')).toHaveTextContent('Platform under-claims')
+    expect(screen.getByTestId('attribution-campaign-b')).toHaveTextContent('Store records more')
+    // STORE-NO-CLAIMED-ROAS-001 — no return or profit read from the store's matched revenue, and no platform said to over-claim.
+    expect(screen.getByTestId('attribution-campaign-a')).not.toHaveTextContent('×')
+    expect(screen.getByTestId('attribution-campaign-a')).not.toHaveTextContent('over-claims')
+    expect(screen.getByTestId('attribution-campaign-b')).not.toHaveTextContent('SAR')
     fireEvent.click(screen.getByTestId('attribution-campaigns-filter-over'))
     expect(screen.queryByTestId('attribution-campaign-b')).toBeNull()
     expect(screen.getByTestId('attribution-campaign-a')).toBeInTheDocument()
