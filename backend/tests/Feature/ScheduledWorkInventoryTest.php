@@ -138,6 +138,8 @@ final class ScheduledWorkInventoryTest extends TestCase
         'funding:refresh',
         // FIN-LOOP-001 — daily at 02:40 Riyadh; fixes last month's summary once per project.
         'funding:close-month',
+        // REPORT-LINK-REGION-001 — the free geo database, refreshed when a month old.
+        'geoip:refresh',
     ];
 
     /** @return list<string> the artisan commands the scheduler will actually run */

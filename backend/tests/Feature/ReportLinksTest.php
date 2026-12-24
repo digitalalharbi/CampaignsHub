@@ -14,11 +14,13 @@ use App\Domains\Reports\Services\ShareService;
 use App\Domains\Tenancy\Context\TenantContext;
 use App\Domains\Tenancy\Models\Tenant;
 use App\Models\User;
+use App\Support\Geo\GeoLocator;
 use Database\Seeders\PermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Tests\Support\MmdbFixture;
 use Tests\TestCase;
 
 /**
@@ -226,5 +228,34 @@ final class ReportLinksTest extends TestCase
 
         $this->assertSame(2, $row['recent_views'], 'the nine-day-old view and the preview are not recent views');
         $this->assertSame(2, $row['visitors']);
+    }
+
+    /** REPORT-LINK-REGION-001 — each visitor's country and city, from the server's own geo file; the address never leaves. */
+    public function test_insights_name_the_country_and_city_of_each_visitor_and_never_the_address(): void
+    {
+        $geo = tempnam(sys_get_temp_dir(), 'mmdb');
+        MmdbFixture::write($geo, [
+            '203.0.113.0/24' => ['country' => ['iso_code' => 'SA'], 'subdivisions' => [['names' => ['en' => 'Riyadh Region']]], 'city' => ['names' => ['en' => 'Riyadh']]],
+            '198.51.100.0/24' => ['country' => ['iso_code' => 'AE'], 'city' => ['names' => ['en' => 'Dubai']]],
+        ]);
+        $this->app->instance(GeoLocator::class, new GeoLocator($geo));
+        $link = $this->share();
+        foreach ([['203.0.113.7', 'A', 5], ['203.0.113.8', 'B', 4], ['198.51.100.4', 'C', 3], ['192.0.2.1', 'D', 2]] as [$ip, $ua, $h]) {
+            DB::table('report_share_access_logs')->insert(['id' => (string) Str::uuid(), 'share_id' => $link->id, 'action' => 'view', 'ip' => $ip, 'user_agent' => "Mozilla/5.0 (iPhone) {$ua}", 'detail' => null, 'created_at' => Carbon::now()->subHours($h)]);
+        }
+
+        $res = $this->actingAs($this->owner, 'sanctum')
+            ->getJson("/api/v1/projects/{$this->project->id}/reports/{$this->report->id}/shares/{$link->id}/insights")
+            ->assertOk();
+        @unlink($geo);
+
+        $this->assertTrue($res->json('data.places_available'));
+        $this->assertSame(['country' => 'SA', 'city' => 'Riyadh', 'visitors' => 2], $res->json('data.places.0'));
+        $this->assertContains(['country' => 'AE', 'city' => 'Dubai', 'visitors' => 1], $res->json('data.places'));
+        $this->assertContains(['country' => null, 'city' => null, 'visitors' => 1], $res->json('data.places'), 'an address the file does not hold is unknown');
+        $this->assertSame(['country' => 'SA', 'city' => 'Riyadh'], collect($res->json('data.events'))->firstWhere('visitor', 1)['place']);
+        foreach (['203.0.113', '198.51.100', '192.0.2.1'] as $leak) {
+            $this->assertStringNotContainsString($leak, (string) $res->getContent());
+        }
     }
 }

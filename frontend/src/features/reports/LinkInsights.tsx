@@ -1,9 +1,10 @@
 import { useQuery } from '@tanstack/react-query'
-import { Download, Eye, Laptop, Lock, ShieldCheck, Smartphone, Tablet, UserRound, Users } from 'lucide-react'
+import { Download, Eye, Laptop, Lock, MapPin, ShieldCheck, Smartphone, Tablet, UserRound, Users } from 'lucide-react'
 import { InfoTip } from '@/components/fit/InfoTip'
 import { Num } from '@/components/ui/Num'
 import { Skeleton } from '@/components/ui/States'
 import { linkInsights, type LinkInsights } from './api'
+import { placeName } from '@/lib/placeName'
 
 /*
  * REPORT-LINK-INSIGHTS-001 (Owner 2026-12-24 22:49) — what a client link's opens tell the team, drawn rather than listed, and told
@@ -90,8 +91,8 @@ export function LinkInsightsPanel({ projectId, reportId, shareId, ar, withTotals
         {ar ? 'مشاهدات مجمّعة ومجهولة' : 'Aggregated, anonymous views'}
         <InfoTip
           text={ar
-            ? 'تُقرأ من سجل المشاهدات فقط: لا تُعرض عناوين IP ولا بيانات المتصفح ولا الموقع ولا هوية من شاهد. «زائر 1» جهاز بحسب ترتيب أول مشاهدة على هذا الرابط وحده، ومعاينات الروابط في واتساب وغيره مستبعدة.'
-            : 'Read from the access log only: no IP address, browser data, location or identity is shown. «Visitor 1» is a device by its order of first open on this link alone, and link previews (WhatsApp and the like) are left out.'}
+            ? 'تُقرأ من سجل المشاهدات فقط: لا تُعرض عناوين IP ولا بيانات المتصفح ولا هوية من شاهد، والمنطقة على مستوى الدولة والمدينة فقط. «زائر 1» جهاز بحسب ترتيب أول مشاهدة على هذا الرابط وحده، ومعاينات الروابط في واتساب وغيره مستبعدة. بيانات المواقع: IP Geolocation by DB-IP.'
+            : 'Read from the access log only: no IP address, browser data or identity is shown, and places stop at country and city. «Visitor 1» is a device by its order of first view on this link alone, and link previews (WhatsApp and the like) are left out. Location data: IP Geolocation by DB-IP.'}
           label={ar ? 'كيف تُحسب' : 'How it is counted'}
         />
       </header>
@@ -127,6 +128,23 @@ export function LinkInsightsPanel({ projectId, reportId, shareId, ar, withTotals
               )
             })}
           </div>
+        </div>
+      )}
+
+      {d.places_available && (d.places?.length ?? 0) > 0 && (
+        <div className="rounded-xl border border-border p-2.5" data-testid="link-insights-places">
+          <p className="mb-1.5 flex items-center gap-1 text-2xs text-text-muted"><MapPin size={12} aria-hidden /> {ar ? 'من وين يشاهدون' : 'Where they view from'}</p>
+          <ul className="grid gap-x-4 gap-y-1 sm:grid-cols-2">
+            {d.places!.map((p) => (
+              <li key={`${p.country ?? '-'}|${p.city ?? '-'}`} className="flex min-w-0 items-center gap-2 text-2xs">
+                <span className="min-w-0 flex-1 truncate font-semibold text-text-primary" title={placeName(p.country, p.city, ar)}>{placeName(p.country, p.city, ar)}</span>
+                <span className="h-1.5 w-16 shrink-0 overflow-hidden rounded-full bg-surface-secondary">
+                  <span className={`block h-full rounded-full ${p.country ? 'bg-brand-600' : 'bg-text-muted'}`} style={{ width: `${(p.visitors / Math.max(1, d.visitors)) * 100}%` }} />
+                </span>
+                <Num className="tnum w-6 shrink-0 text-end text-text-secondary">{p.visitors}</Num>
+              </li>
+            ))}
+          </ul>
         </div>
       )}
 
@@ -176,6 +194,7 @@ export function LinkInsightsPanel({ projectId, reportId, shareId, ar, withTotals
                 </span>
                 <span className="inline-flex min-w-0 items-center gap-1 truncate text-text-muted">
                   <Icon size={12} aria-hidden className="shrink-0" /> {ar ? DEVICE[e.device].ar : DEVICE[e.device].en}{BROWSER[e.browser] && BROWSER[e.browser] !== '—' ? ` · ${BROWSER[e.browser]}` : ''}
+                  {e.place && <> · <MapPin size={11} aria-hidden className="shrink-0" />{placeName(e.place.country, e.place.city, ar)}</>}
                 </span>
                 <Num className="tnum ms-auto shrink-0 whitespace-nowrap text-text-secondary">{fmtWhen(e.at, ar, d.timezone)}</Num>
               </li>
