@@ -2,14 +2,13 @@ import { ReportIdentityCards, type IdentityNames } from './ReportIdentityCards'
 import { useProjectFromUrl } from '@/features/projects/useProjectFromUrl'
 import { ColumnPicker } from './ColumnPicker'
 import { DETAIL_LEVELS, formOf, levelSections, type DetailLevelKey } from './reportSetupCatalog'
-import { StatCard } from '@/components/ui/StatCard'
 import { PageIntro } from '@/components/ui/PageIntro'
 import { useEffect, useMemo, useState } from 'react'
 import { providerLabel } from '@/features/campaigns/labels'
 import { canonicalPlatform } from '@/lib/platforms'
 import { fmtDate, fmtDateTime } from '@/lib/datetime'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { AlertTriangle, Check, Copy, CopyPlus, Download, FileText, Layers, LayoutGrid, Link2, ListChecks, Loader2, Pencil, Plus, RefreshCw, Rows3, Send, Share2, SlidersHorizontal, Trash2, Type } from 'lucide-react'
+import { AlertTriangle, Check, Copy, Download, FileText, Link2, ListChecks, Loader2, Pencil, Plus, RefreshCw, Share2, SlidersHorizontal, Type } from 'lucide-react'
 import { productName } from '@/lib/brand'
 import { ShareAnalyticsStrip } from './ShareAnalyticsStrip'
 import { ShareEditDialog } from './ShareEditDialog'
@@ -35,6 +34,8 @@ import {
   pauseShare,
   convertShare,
   startDuplicate,
+  listReportLinks,
+  markLinkSharedWithClient,
   getReportDraft,
   saveReportDraft,
   publishReportDraft,
@@ -54,7 +55,6 @@ import { usePeriod } from '@/lib/period/usePeriod'
 import { Skeleton } from '@/components/ui/States'
 import { ErrorSummary, SelectField, type FieldError } from '@/components/forms'
 import { exportFailureCopy, exportStaleCopy } from './exportFailureCopy'
-import { optionLabel } from '@/components/forms/types'
 import { toApiError } from '@/lib/api/client'
 import { useTaxonomyOptions } from '@/features/taxonomy/taxonomyApi'
 import { SchedulesPanel } from './SchedulesPanel'
@@ -77,28 +77,14 @@ import { AttentionDecisionsPanel } from './AttentionDecisionsPanel'
 import { useProject } from '@/stores/project'
 import { useClientProjectAutoSelect } from '@/features/agency/clientProject'
 import { ProjectChooser } from '@/features/projects/ProjectChooser'
-import { FilterBar, FilterSearch, FilterSelect } from '@/components/ui/FilterBar'
+import { FilterSearch } from '@/components/ui/FilterBar'
 import { useUi } from '@/stores/ui'
 import { reports as countedReports } from '@/lib/counted'
 import { LivePerformanceNotice } from '@/features/disclaimers/PerformanceNotice'
 import { promptDialog } from '@/stores/dialogs'
-import { PeriodText } from '@/components/ui/PeriodText'
 import { ChoiceSelect } from '@/components/ui/Select'
-import { Num } from '@/components/ui/Num'
-
-const STATUS_STYLE: Record<string, string> = {
-  completed: 'bg-[var(--positive-background)] text-success',
-  processing: 'bg-[var(--info-background)] text-info',
-  failed: 'bg-[var(--negative-background)] text-danger',
-  draft: 'bg-surface-secondary text-text-secondary',
-}
-const STATUS_LABEL: Record<string, { ar: string; en: string }> = {
-  completed: { ar: 'مكتمل', en: 'Completed' },
-  processing: { ar: 'قيد المعالجة', en: 'Processing' },
-  failed: { ar: 'فشل', en: 'Failed' },
-  draft: { ar: 'مسودة', en: 'Draft' },
-}
-
+import { LibraryFilters, ReportLibraryCard, inFilter, libraryOrder, type LibraryFilter, type LibraryActions } from './ReportLibrary'
+import type { ReportLinkSummary } from './api'
 
 /**
  * The reader's language (APP-100).
@@ -109,10 +95,6 @@ const STATUS_LABEL: Record<string, { ar: string; en: string }> = {
  */
 const useAr = () => useUi((u) => u.locale) === 'ar'
 
-/** A report status in the reader's language; an unknown code reads as itself rather than blank. */
-const statusLabel = (code: string, ar: boolean) =>
-  STATUS_LABEL[code] ? (ar ? STATUS_LABEL[code].ar : STATUS_LABEL[code].en) : code
-
 export function ReportsPage() {
   const ar = useAr()
   /* EMAIL-DIGESTS-OPERATIONAL-001 — a button in an email carries `?project=`; it is chosen on arrival. */
@@ -120,16 +102,12 @@ export function ReportsPage() {
   const { currentProjectId } = useProject()
   // CONS-CLIENT-PROJECT — a client chosen in the sidebar brings its project with it.
   useClientProjectAutoSelect()
-  const locale = useUi((s) => s.locale)
   const qc = useQueryClient()
-  // Report-type labels come from the taxonomy engine (report.type) — no hardcoded type array.
-  const reportTypes = useTaxonomyOptions('report.type')
-  const typeLabel = (value: string) => {
-    const opt = reportTypes.options.find((o) => o.value === value)
-    return opt ? optionLabel(opt, locale) : value
-  }
-  const [status, setStatus] = useState('')
   const [search, setSearch] = useState('')
+  /* REPORTS-BY-CLIENT-001 — the groups a person looks for a report in, pressed, never picked from a list. */
+  const [group, setGroup] = useState<LibraryFilter>('all')
+  /* After «تكرار لفترة جديدة» is published: its link is offered the moment the copy is ready. */
+  const [linkWhenReady, setLinkWhenReady] = useState<string | null>(null)
   const [builderOpen, setBuilderOpen] = useState(false)
   const [previewId, setPreviewId] = useState<string | null>(null)
   // NASEL 2026-10-29 — deletion is confirmed in a dialog that names the reports and says their links stop; several at once, one confirmation.
@@ -152,17 +130,14 @@ export function ReportsPage() {
   // REPORT-SNAPSHOT-PROTECT-001 — replacing a stored copy is asked for; the copy stays in the report's history.
   const [regenAsk, setRegenAsk] = useState<{ id: string; name: string } | null>(null)
   const [liveOpen, setLiveOpen] = useState(false)
-  const [view, setView] = useState<'table' | 'cards'>('table')
-  const [typeFilter, setTypeFilter] = useState('')
   // REPORT-SCHEDULING: saved documents vs the schedules that produce them.
   const [section, setSection] = useState<'documents' | 'schedules'>('documents')
 
   const params = new URLSearchParams()
-  if (status) params.set('status', status)
   if (search) params.set('search', search)
 
   const list = useQuery({
-    queryKey: ['reports', currentProjectId, status, search],
+    queryKey: ['reports', currentProjectId, search],
     queryFn: () => listReports(currentProjectId!, params.toString()),
     enabled: Boolean(currentProjectId),
     /*
@@ -210,9 +185,53 @@ export function ReportsPage() {
     onSuccess: (d) => { setRowNote(null); setEditorSeed({ state: d.draft }) },
     onError: refusal,
   })
+  /* REPORTS-BY-CLIENT-001 — every link of the project in one read: what each card states about its links. No token, no address. */
+  const linksQuery = useQuery({
+    queryKey: ['report-links', currentProjectId],
+    queryFn: () => listReportLinks(currentProjectId!),
+    enabled: Boolean(currentProjectId),
+  })
+  const linksOf = (id: string): ReportLinkSummary[] => linksQuery.data?.links[id] ?? []
+  const refreshLinks = () => qc.invalidateQueries({ queryKey: ['report-links', currentProjectId] })
+  const copyAddress = async (id: string, shareId: string): Promise<{ result: 'copied' | 'none' | 'unrecoverable' | 'manual'; url?: string }> => {
+    const link = await getCurrentShareLink(currentProjectId!, id, shareId)
+    if (!link.available || !link.url) return { result: link.reason === 'revoked' ? 'none' : 'unrecoverable' }
+    // A browser may refuse the clipboard once the click is behind a network round trip (Safari): the address is then shown to copy by hand.
+    try {
+      await navigator.clipboard.writeText(link.url)
+    } catch {
+      return { result: 'manual', url: link.url }
+    }
+    return { result: 'copied' }
+  }
+  /* Open a link as the client sees it. The tab is opened on the press, so no browser treats it as a pop-up. */
+  const openLink = async (id: string, shareId: string) => {
+    const tab = window.open('about:blank', '_blank')
+    try {
+      const link = await getCurrentShareLink(currentProjectId!, id, shareId)
+      if (link.url && tab) {
+        tab.opener = null
+        tab.location.href = link.url
+        return
+      }
+      tab?.close()
+      setRowNote(ar ? 'أُنشئ هذا الرابط قبل دعم النسخ ولا يمكن فتحه من هنا؛ استخدم العنوان الذي أُرسل سابقًا.' : 'This link predates copy support and cannot be opened from here; use the address you sent earlier.')
+    } catch (e) {
+      tab?.close()
+      refusal(e)
+    }
+  }
+  /* «أُرسل للعميل» — a mark kept beside the link, never on it: the link, its figures and its address do not change. */
+  const markShared = useMutation({ meta: { feedback: 'none' },
+    mutationFn: ({ id, shareId, on }: { id: string; shareId: string; on: boolean }) => markLinkSharedWithClient(currentProjectId!, id, shareId, on),
+    onSuccess: () => { setRowNote(null); refreshLinks() },
+    onError: refusal,
+  })
   /* «نسخ الرابط» — the link as it is. Nothing is created, and with several links the person picks which in the links dialog. */
   const copyLink = useMutation({ meta: { feedback: 'none' },
-    mutationFn: async (id: string): Promise<{ result: 'copied' | 'none' | 'many' | 'unrecoverable' | 'manual'; url?: string }> => {
+    mutationFn: async ({ id, shareId }: { id: string; shareId?: string }): Promise<{ result: 'copied' | 'none' | 'many' | 'unrecoverable' | 'manual'; url?: string }> => {
+      /* REPORTS-BY-CLIENT-001 — a link named on the card (the one sent, or the one pressed) is copied without asking which. */
+      if (shareId) return await copyAddress(id, shareId)
       /*
        * REPORT-COPY-LINK-ACTIVE-001 — Owner 2026-12-01 «نسخ الرابط ما يشتغل»: the Riwaq report had one live link and two
        * paused ones, so «three links» opened the whole share dialog instead of copying. A paused or expired link is not the
@@ -224,17 +243,9 @@ export function ReportsPage() {
       const live = all.filter((x) => !x.paused_at && (x.active ?? true) && (!x.expires_at || Date.parse(x.expires_at) > now))
       const usable = live.length > 0 ? live : all
       if (usable.length > 1) return { result: 'many' }
-      const link = await getCurrentShareLink(currentProjectId!, id, usable[0].id)
-      if (!link.available || !link.url) return { result: link.reason === 'revoked' ? 'none' : 'unrecoverable' }
-      // A browser may refuse the clipboard once the click is behind a network round trip (Safari): the address is then shown to copy by hand.
-      try {
-        await navigator.clipboard.writeText(link.url)
-      } catch {
-        return { result: 'manual', url: link.url }
-      }
-      return { result: 'copied' }
+      return await copyAddress(id, usable[0].id)
     },
-    onSuccess: ({ result, url }, id) => {
+    onSuccess: ({ result, url }, { id }) => {
       if (result === 'many') { setRowNote(null); setShareId(id); return }
       if (result === 'manual') { setRowNote(`${ar ? 'انسخ الرابط:' : 'Copy the link:'} ${url ?? ''}`); return }
       setRowNote({
@@ -254,30 +265,42 @@ export function ReportsPage() {
   })
 
   const allRows = list.data?.reports ?? []
+  const libraryActions: LibraryActions = {
+    open: (r) => openRow(r),
+    editOriginal: (r) => setEditOriginal(r),
+    duplicate: (r) => duplicate.mutate(r.id),
+    manageLinks: (r) => setShareId(r.id),
+    copyLink: (r, shareId) => copyLink.mutate({ id: r.id, shareId }),
+    openLink: (r, shareId) => { void openLink(r.id, shareId) },
+    markShared: (r, shareId, on) => markShared.mutate({ id: r.id, shareId, on }),
+    regenerate: (r) => (r.status === 'completed' ? setRegenAsk({ id: r.id, name: r.name }) : regen.mutate(r.id)),
+    toggleDrilldown: (r, on) => drill.mutate({ id: r.id, on }),
+    send: (r) => setSendNotice({ id: r.id, name: r.name, shareable: r.audience !== 'internal' }),
+    remove: (r) => setConfirmDelete([{ id: r.id, name: r.name }]),
+  }
   /* A draft has no document to preview: opening it opens the editor it is being written in. */
   const openRow = (r: ReportRow | undefined) => {
     if (!r) return
     if (r.is_draft) openDraft.mutate(r.id)
     else setPreviewId(r.id)
   }
-  const presentTypes = [...new Set(allRows.map((r) => r.type))]
-  const rows = typeFilter ? allRows.filter((r) => r.type === typeFilter) : allRows
+  const rows = libraryOrder(allRows.filter((r) => inFilter(r, linksOf(r.id), group)), linksOf)
+  /* A published copy for a new period: its link is offered as soon as it is ready (the Thursday report, in one go). */
+  useEffect(() => {
+    if (!linkWhenReady) return
+    const made = list.data?.reports.find((r) => r.id === linkWhenReady)
+    if (made?.status === 'completed') {
+      setLinkWhenReady(null)
+      setShareId(made.id)
+    } else if (made?.status === 'failed') {
+      setLinkWhenReady(null)
+    }
+  }, [list.data, linkWhenReady])
 
   /*
-   * PRODUCT-VISUAL-001 §16 — the library's own state, which the server already answered.
-   *
-   * `summary` has been on this payload all along — total, completed, processing, failed — and was
-   * read into a variable the page never rendered. So a reader could not tell, without counting rows
-   * by eye, how many documents this project has, whether anything is still generating, or whether
-   * anything failed. «Generation health» is exactly those last two.
-   *
-   * Sharing is the fourth, and it is derived here rather than asked for: a report that has been sent
-   * carries `last_sent_at`. Counted over ALL rows, not the filtered view, so narrowing by type
-   * cannot change what the library is said to hold — the same rule the provenance badge below uses.
+   * PRODUCT-VISUAL-001 §16 → REPORTS-BY-CLIENT-001 (Owner 2026-12-24): the four tiles (reports, processing, failed, sent) became
+   * the groups above the cards, each with its count — the same facts, and pressing one shows those reports.
    */
-  const s = list.data?.summary
-  const sentCount = allRows.filter((r) => r.last_sent_at !== null).length
-
   /*
    * ANALYTICS-PROVENANCE-001 — this page used to print «Demo» beside its title unconditionally, even
    * for a project whose every report was generated from live Snapchat spend.
@@ -318,73 +341,6 @@ export function ReportsPage() {
         }
         badges={<ProvenanceBadge provenance={provenance} />}
         purpose={ar ? 'مستندات محفوظة قابلة للإنشاء والتصدير والمشاركة' : 'Saved documents you can generate, export and share'}
-        /*
-         * ONE summary row, not two — §34.
-         *
-         * Adding these four to the head left the page drawing eight cards over the same four facts
-         * in two vocabularies: «فشل» above «فاشلة», «قيد المعالجة» twice. Seen in Arabic dark at
-         * 1440. The body row is gone and «مكتملة» rides along with the total, where it qualifies
-         * rather than competes — «is anything stuck or broken, and has it gone out» is the question
-         * this library is opened with.
-         */
-        /*
-         * The row is drawn from the first paint, with «—» where the figures will be.
-         *
-         * `undefined` until the summary arrived meant the header GREW by a whole KPI grid the moment
-         * it did, and everything under it dropped with it — far enough that a click aimed at the
-         * filter bar's «reset» landed on what took its place, which is how the firefox gate failed
-         * `reports: narrowing names itself as a chip that can be undone`.
-         *
-         * Four real `StatCard`s rather than four skeletons, because the LABELS are known from the
-         * first frame and only the numbers are not: the reader is told what this page will tell them
-         * and that it does not know yet, which is also the honest reading of «—».
-         */
-        kpis={s === undefined ? (
-          <>
-            <StatCard label={ar ? 'التقارير' : 'Reports'} value="—" tone="brand" dot testid="reports-kpi-total" />
-            <StatCard label={ar ? 'قيد المعالجة' : 'Processing'} value="—" tone="neutral" dot testid="reports-kpi-processing" />
-            <StatCard label={ar ? 'فشل' : 'Failed'} value="—" tone="neutral" dot testid="reports-kpi-failed" />
-            <StatCard label={ar ? 'أُرسلت' : 'Sent'} value="—" tone="neutral" dot testid="reports-kpi-sent" />
-          </>
-        ) : (
-          <>
-            <StatCard
-              label={ar ? 'التقارير' : 'Reports'}
-              value={s.total.toLocaleString('en-US')}
-              hint={ar ? `${s.completed} مكتملة` : `${s.completed} completed`}
-              tone="brand"
-              dot
-              testid="reports-kpi-total"
-            />
-            {/*
-              Processing and failed are kept apart because they need different people: one resolves
-              itself and the other is somebody's to look at. A single «not completed» would merge
-              the two states this page exists to tell apart.
-            */}
-            <StatCard
-              label={ar ? 'قيد المعالجة' : 'Processing'}
-              value={s.processing.toLocaleString('en-US')}
-              tone={s.processing > 0 ? 'info' : 'neutral'}
-              dot
-              testid="reports-kpi-processing"
-            />
-            <StatCard
-              label={ar ? 'فشل' : 'Failed'}
-              value={s.failed.toLocaleString('en-US')}
-              tone={s.failed > 0 ? 'warning' : 'success'}
-              dot
-              testid="reports-kpi-failed"
-            />
-            <StatCard
-              label={ar ? 'أُرسلت' : 'Sent'}
-              value={sentCount.toLocaleString('en-US')}
-              hint={ar ? `من ${allRows.length}` : `of ${allRows.length}`}
-              tone="neutral"
-              dot
-              testid="reports-kpi-sent"
-            />
-          </>
-        )}
         actions={
         <>
         {/*
@@ -455,125 +411,92 @@ export function ReportsPage() {
       ) : (
       <>
       {/*
-        Status and type, on the page — UX-SWEEP-001.
+        REPORTS-BY-CLIENT-001 (Owner 2026-12-24 20:32) — the library as the team uses it.
 
-        SIMPLIFY-003 folded them behind one button because a reports page is opened to FETCH a
-        report. True, and «the completed ones» is how somebody fetches it — a status filter is part
-        of finding the report, not part of configuring the page. Two controls, both visible.
+        «الفريق ادارة المشاريع يدخل يحصل رابط تقرير … بسط تجربة المستخدم وحسن التصنيف». The page was a table with a status list,
+        a type list and eleven controls a row; a report's links were one dialog away. Now: the search box, the groups as pressed
+        choices with their counts (no list to pick from), and a card per report with its links stated and the actions in the order
+        they are done. Every action the row had is on the card; no report, setting or link is changed by the layout.
       */}
-      <FilterBar
-        id="reports"
-        ar={ar}
-        applied={[
-          ...(status === '' ? [] : [{
-            key: `status:${status}`,
-            axis: ar ? 'الحالة' : 'Status',
-            label: statusLabel(status, ar),
-            onRemove: () => setStatus(''),
-          }]),
-          ...(typeFilter === '' ? [] : [{
-            key: `type:${typeFilter}`,
-            axis: ar ? 'النوع' : 'Type',
-            label: typeLabel(typeFilter),
-            onRemove: () => setTypeFilter(''),
-          }]),
-        ]}
-        onReset={() => { setStatus(''); setTypeFilter('') }}
-        trailing={
-          <div className="flex overflow-hidden rounded-lg border border-border">
-            <button onClick={() => setView('table')} aria-label={ar ? 'جدول' : 'Table'} title={ar ? 'جدول' : 'Table'}
-              className={`flex items-center px-2.5 py-1.5 ${view === 'table' ? 'bg-brand-500 text-white' : 'text-text-secondary hover:bg-surface-hover'}`}><Rows3 size={14} /></button>
-            <button onClick={() => setView('cards')} aria-label={ar ? 'بطاقات' : 'Cards'} title={ar ? 'بطاقات' : 'Cards'}
-              className={`flex items-center px-2.5 py-1.5 ${view === 'cards' ? 'bg-brand-500 text-white' : 'text-text-secondary hover:bg-surface-hover'}`}><LayoutGrid size={14} /></button>
-          </div>
-        }
-      >
+      <div className="flex flex-col gap-3 rounded-2xl border border-border bg-surface p-3" data-testid="reports-library-bar">
         <FilterSearch
           value={search}
           placeholder={ar ? 'ابحث في التقارير…' : 'Search reports…'}
           testid="reports-search"
           onChange={setSearch}
         />
-
-        <FilterSelect
-          label={ar ? 'الحالة' : 'Status'}
-          value={status}
-          testid="reports-status"
-          options={[
-            { value: '', label: ar ? 'الكل' : 'All' },
-            { value: 'completed', label: statusLabel('completed', ar) },
-            { value: 'processing', label: statusLabel('processing', ar) },
-            { value: 'failed', label: statusLabel('failed', ar) },
-            { value: 'draft', label: statusLabel('draft', ar) },
-          ]}
-          onChange={setStatus}
-        />
-
-        {presentTypes.length > 1 && (
-          <FilterSelect
-            label={ar ? 'النوع' : 'Type'}
-            value={typeFilter}
-            testid="reports-type"
-            options={[
-              { value: '', label: ar ? 'الكل' : 'All' },
-              ...presentTypes.map((tp) => ({ value: tp, label: typeLabel(tp) })),
-            ]}
-            onChange={setTypeFilter}
-          />
-        )}
-      </FilterBar>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <LibraryFilters rows={allRows} linksOf={linksOf} value={group} onChange={(g) => { setGroup(g); setPicked([]) }} ar={ar} />
+          {rows.length > 0 && (
+            <label className="inline-flex cursor-pointer items-center gap-1.5 text-xs font-semibold text-text-secondary">
+              <input
+                type="checkbox"
+                data-testid="reports-pick-all"
+                checked={rows.every((r) => picked.includes(r.id))}
+                onChange={(e) => setPicked(e.target.checked ? rows.map((r) => r.id) : [])}
+                className="h-4 w-4 accent-brand-600"
+              />
+              {ar ? 'تحديد الكل' : 'Select all'}
+            </label>
+          )}
+        </div>
+      </div>
 
       {rowNote && (
-        <p role="status" data-testid="reports-row-note" className="rounded-xl border border-border bg-surface-secondary px-3 py-2 text-sm text-text-secondary">{rowNote}</p>
+        <p role="status" data-testid="reports-row-note" className="break-words rounded-xl border border-border bg-surface-secondary px-3 py-2 text-sm text-text-secondary">{rowNote}</p>
       )}
-      {/* List */}
-      <div className="overflow-hidden rounded-2xl border border-border bg-surface shadow-[var(--shadow-small)]">
-        {list.isLoading ? (
-          <div className="space-y-2 p-4">
-            <Skeleton className="h-12 w-full" />
-            <Skeleton className="h-12 w-full" />
-          </div>
-        ) : rows.length === 0 ? (
-          <div className="flex flex-col items-center justify-center gap-2 p-12 text-center">
-            <FileText size={28} className="text-text-muted" />
-            <p className="text-sm text-text-secondary">
-              {status || search || typeFilter
-                ? (ar ? 'لا تقارير تطابق البحث أو الفلتر.' : 'No reports match the search or filter.')
-                : (ar ? 'لا توجد تقارير بعد — أنشئ تقريرك الأول.' : 'No reports yet — create your first one.')}
-            </p>
-          </div>
-        ) : view === 'cards' ? (
-          <ReportCards rows={rows} ar={ar} typeLabel={typeLabel} onOpen={(id) => openRow(rows.find((r) => r.id === id))} onEditOriginal={setEditOriginal} onDuplicate={(id) => duplicate.mutate(id)} onCopyLink={(id) => copyLink.mutate(id)} />
-        ) : (
-          <>
-            {/*
-              TYPOGRAPHY-PRODUCT-POLISH-001 — a five-column table does not fit a phone, whichever
-              view somebody chose on a desktop.
+      {linkWhenReady && (
+        <p role="status" data-testid="reports-link-when-ready" className="flex items-center gap-2 rounded-xl border border-brand-500/40 bg-brand-500/5 px-3 py-2 text-sm text-text-primary">
+          <Loader2 size={14} className="shrink-0 animate-spin text-brand-600" aria-hidden />
+          {ar ? 'نُشرت النسخة الجديدة وهي قيد الإنشاء، ولم يُنشأ لها رابط بعد — تنفتح نافذة رابطها هنا حين تجهز.' : 'The new copy is published and being generated, and no link was made for it yet — its link window opens here when it is ready.'}
+        </p>
+      )}
 
-              The table is 720px wide at its narrowest, so on a 390px screen it becomes a sideways
-              scroll through «Monthly — Executive Summary» broken over three lines and a date range
-              broken around its arrow. The choice between table and cards is a choice about a
-              DESKTOP; on a phone the card list is the only one of the two that can be read, so it
-              is what a phone gets. Nothing is hidden — the same rows, the same order, the same
-              names — and the toggle still does what it says the moment there is width for it.
-            */}
-            <div className="sm:hidden" data-testid="reports-phone-cards">
-              <ReportCards rows={rows} ar={ar} typeLabel={typeLabel} onOpen={(id) => openRow(rows.find((r) => r.id === id))} onEditOriginal={setEditOriginal} onDuplicate={(id) => duplicate.mutate(id)} onCopyLink={(id) => copyLink.mutate(id)} />
-            </div>
+      {picked.length > 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-surface-secondary px-3 py-2 text-sm" data-testid="reports-bulk-bar">
+          <span>{ar ? `المحدد: ${countedReports(picked.length, 'ar')}` : `Selected: ${countedReports(picked.length, 'en')}`}</span>
+          <Button
+            type="button"
+            variant="danger"
+            data-testid="reports-bulk-delete"
+            onClick={() => setConfirmDelete(rows.filter((r) => picked.includes(r.id)).map((r) => ({ id: r.id, name: r.name })))}
+          >
+            {ar ? 'حذف المحدد' : 'Delete selected'}
+          </Button>
+        </div>
+      )}
 
-          {picked.length > 0 && (
-            <div className="mb-2 hidden items-center justify-between gap-2 rounded-xl border border-border bg-surface-secondary px-3 py-2 text-sm sm:flex" data-testid="reports-bulk-bar">
-              <span>{ar ? `المحدد: ${countedReports(picked.length, 'ar')}` : `Selected: ${countedReports(picked.length, 'en')}`}</span>
-              <Button
-                type="button"
-                variant="danger"
-                data-testid="reports-bulk-delete"
-                onClick={() => setConfirmDelete(rows.filter((r) => picked.includes(r.id)).map((r) => ({ id: r.id, name: r.name })))}
-              >
-                {ar ? 'حذف المحدد' : 'Delete selected'}
-              </Button>
-            </div>
-          )}
+      {list.isLoading ? (
+        <div className="grid gap-3 lg:grid-cols-2">
+          <Skeleton className="h-48 w-full rounded-2xl" />
+          <Skeleton className="h-48 w-full rounded-2xl" />
+        </div>
+      ) : rows.length === 0 ? (
+        <div className="flex flex-col items-center justify-center gap-2 rounded-2xl border border-border bg-surface p-12 text-center">
+          <FileText size={28} className="text-text-muted" />
+          <p className="text-sm text-text-secondary">
+            {search || group !== 'all'
+              ? (ar ? 'لا تقارير في هذا التصنيف أو البحث.' : 'No reports in this group or search.')
+              : (ar ? 'لا توجد تقارير بعد — أنشئ تقريرك الأول.' : 'No reports yet — create your first one.')}
+          </p>
+        </div>
+      ) : (
+        <div className="grid min-w-0 gap-3 lg:grid-cols-2 lg:[&>*:last-child:nth-child(odd)]:col-span-2" data-testid="reports-library">
+          {rows.map((r) => (
+            <ReportLibraryCard
+              key={r.id}
+              r={r}
+              links={linksOf(r.id)}
+              linksKnown={linksQuery.isSuccess}
+              ar={ar}
+              actions={libraryActions}
+              picked={picked.includes(r.id)}
+              onPick={(on) => setPicked((cur) => (on ? [...cur, r.id] : cur.filter((id) => id !== r.id)))}
+              exportSlot={<ExportChips report={r} ar={ar} onExport={(f) => exp.mutate({ id: r.id, format: f })} />}
+            />
+          ))}
+        </div>
+      )}
 
           <Modal
             open={confirmDelete !== null}
@@ -611,62 +534,6 @@ export function ReportsPage() {
               <p>{ar ? 'سيتوقف رابط العميل لكل تقرير منها فورًا، ولن يفتح بعد ذلك.' : 'Each report’s client link stops working immediately and will not open again.'}</p>
             </div>
           </Modal>
-
-          <div className="hidden overflow-x-auto sm:block">
-            <table className="w-full min-w-[720px] text-sm">
-              <thead>
-                <tr className="border-b border-border text-text-muted">
-                  <th data-col="actions" className="w-8 p-3 text-start">
-                    <input
-                      type="checkbox"
-                      aria-label={ar ? 'تحديد كل التقارير' : 'Select every report'}
-                      data-testid="reports-pick-all"
-                      checked={rows.length > 0 && rows.every((r) => picked.includes(r.id))}
-                      onChange={(e) => setPicked(e.target.checked ? rows.map((r) => r.id) : [])}
-                      className="h-4 w-4 accent-brand-600"
-                    />
-                  </th>
-                  <th className="p-3 text-start font-semibold">{ar ? 'التقرير' : 'Report'}</th>
-                  <th className="p-3 text-start font-semibold">{ar ? 'الفترة' : 'Period'}</th>
-                  <th className="p-3 text-start font-semibold">{ar ? 'الحالة' : 'Status'}</th>
-                  <th className="p-3 text-start font-semibold">{ar ? 'أُنشئ' : 'Created'}</th>
-                  {/*
-                    TABLE-NUMERIC-ALIGNMENT-001 §58 — a CONTROL column, declaring itself as one.
-                    End-aligning it is right: buttons belong on the trailing edge, away from the
-                    text somebody is reading. The marker is what lets the guard below say «no
-                    numeric column is end-aligned» without keeping a list of the tables where
-                    end-alignment happens to be correct — a list of allowed exceptions is the
-                    exemption list this requirement exists to retire.
-                  */}
-                  <th data-col="actions" className="p-3 text-end font-semibold">{ar ? 'إجراءات' : 'Actions'}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((r) => (
-                  <ReportRowView
-                    key={r.id}
-                    report={r}
-                    typeLabel={typeLabel(r.type)}
-                    onPreview={() => openRow(r)}
-                    onEditOriginal={() => setEditOriginal(r)}
-                    onCopyLink={() => copyLink.mutate(r.id)}
-                    onShare={() => setShareId(r.id)}
-                    onDuplicate={() => duplicate.mutate(r.id)}
-                    onRegenerate={() => (r.status === 'completed' ? setRegenAsk({ id: r.id, name: r.name }) : regen.mutate(r.id))}
-                    onExport={(f) => exp.mutate({ id: r.id, format: f })}
-                    onTogglePdfDrilldown={(on) => drill.mutate({ id: r.id, on })}
-                    onSend={() => setSendNotice({ id: r.id, name: r.name, shareable: r.audience !== 'internal' })}
-                    picked={picked.includes(r.id)}
-                    onPick={(on) => setPicked((cur) => (on ? [...cur, r.id] : cur.filter((id) => id !== r.id)))}
-                    onDelete={() => setConfirmDelete([{ id: r.id, name: r.name }])}
-                  />
-                ))}
-              </tbody>
-            </table>
-          </div>
-          </>
-        )}
-      </div>
 
       </>
       )}
@@ -714,9 +581,12 @@ export function ReportsPage() {
             projectId={currentProjectId}
             seed={editorSeed}
             onClose={() => { setEditorSeed(null); invalidate() }}
-            onCreated={() => {
+            onCreated={(made) => {
               setEditorSeed(null)
-              setRowNote(ar ? 'نُشر التقرير كتقرير مستقل وهو قيد التوليد. لم يُنشأ له رابط؛ أنشئ رابطه من «مشاركة» عند اكتماله.' : 'The report was published as an independent report and is being generated. No link was made for it; create one from “Share” once it completes.')
+              setRowNote(null)
+              /* REPORTS-BY-CLIENT-001 — the copy's link is the next step, so it is offered as soon as the copy is ready. Nothing is made until the person creates it. */
+              if (made?.id) setLinkWhenReady(made.id)
+              else setRowNote(ar ? 'نُشر التقرير كتقرير مستقل وهو قيد التوليد. لم يُنشأ له رابط؛ أنشئ رابطه من «رابط جديد» عند اكتماله.' : 'The report was published as an independent report and is being generated. No link was made for it; create one from “New link” once it completes.')
               invalidate()
             }}
           />
@@ -810,7 +680,7 @@ export function ReportsPage() {
       )}
       {shareId && (
         currentProjectId
-          ? <ShareManager projectId={currentProjectId} reportId={shareId} onClose={() => setShareId(null)} />
+          ? <ShareManager projectId={currentProjectId} reportId={shareId} onClose={() => { setShareId(null); void refreshLinks() }} />
           : <ScopeLostDialog ar={ar} onClose={() => setShareId(null)} />
       )}
       {sectionsId && (
@@ -842,158 +712,6 @@ export function ReportsPage() {
       )}
       <LivePerformanceNotice variant="compact" />
     </div>
-  )
-}
-
-function ReportRowView({
-  report,
-  typeLabel,
-  onPreview,
-  onEditOriginal,
-  onCopyLink,
-  onShare,
-  onDuplicate,
-  onRegenerate,
-  onExport,
-  onTogglePdfDrilldown,
-  onSend,
-  onDelete,
-  picked,
-  onPick,
-}: {
-  picked: boolean
-  onPick: (on: boolean) => void
-  report: ReportRow
-  typeLabel: string
-  onPreview: () => void
-  onShare: () => void
-  /** REPORT-DUPLICATE-001 — opens the editor on an independent draft; nothing is made until it is saved or published. */
-  onDuplicate: () => void
-  /** «تعديل الأصل» — the edits that are saved on THIS report and keep its link. */
-  onEditOriginal: () => void
-  /** «نسخ الرابط» — the current link, as it is. */
-  onCopyLink: () => void
-  onRegenerate: () => void
-  onExport: (f: ReportFormat) => void
-  /** REPORT-DRILLDOWN-001 — the PDF's optional per-platform section; off by default. */
-  onTogglePdfDrilldown: (on: boolean) => void
-  onSend: () => void
-  onDelete: () => void
-}) {
-  const ar = useAr()
-  return (
-    <tr className="border-b border-border last:border-0 hover:bg-surface-secondary">
-      <td className="w-8 p-3">
-        <input type="checkbox" aria-label={ar ? `تحديد «${report.name}»` : `Select “${report.name}”`} data-testid="reports-pick" checked={picked} onChange={(e) => onPick(e.target.checked)} className="h-4 w-4 accent-brand-600" />
-      </td>
-      <td className="p-3">
-        <button onClick={onPreview} className="text-start font-semibold text-text-primary hover:text-brand-600">
-          {report.name}
-        </button>
-        <div className="text-xs text-text-muted">{typeLabel}</div>
-      </td>
-      <td className="p-3 text-text-secondary">
-        {/*
-          `dir="ltr"`, and the row below it already knew that.
-
-          In the Arabic dark review of `/app/reports` this cell printed «2026- → 2026-09-02 10-01»:
-          a date range is an LTR run, and left in an RTL cell the bidi algorithm reorders it around
-          the arrow and the wrap lands mid-date. The card rendering of the same range sets `dir`
-          and was correct; this one did not. `whitespace-nowrap` keeps the two dates on one line so
-          there is no wrap to land badly in the first place.
-        */}
-        <Num className="tnum whitespace-nowrap"><PeriodText from={report.period.from} to={report.period.to} /></Num>
-      </td>
-      <td className="p-3">
-        <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold ${STATUS_STYLE[report.status]}`}>
-          {report.status === 'processing' && <Loader2 size={12} className="animate-spin" />}
-          {statusLabel(report.status, ar)}
-        </span>
-        {report.status === 'failed' && report.error && <div className="mt-1 max-w-[220px] truncate text-xs text-danger" title={report.error}>{report.error}</div>}
-        {/*
-          A failed EXPORT, stated where the failed REPORT is already stated.
-          The button beside it turns red and retries; this is the part that says what went wrong, so
-          an operator is not left to guess from an icon whether to click again or call somebody.
-        */}
-        {report.exports.some((e) => e.status === 'failed') && (
-          <div data-testid={`export-failure-note-${report.id}`} className="mt-1 max-w-[260px] text-xs leading-snug text-danger">
-            {(() => {
-              const worst = [...report.exports].reverse().find((e) => e.status === 'failed')!
-              return `${worst.format.toUpperCase()}: ${exportFailureCopy(worst.failure_reason, ar)}`
-            })()}
-          </div>
-        )}
-      </td>
-      <td className="p-3 text-text-muted"><span className="tnum">{report.created_at ? fmtDate(report.created_at) : '—'}</span></td>
-      <td className="p-3">
-        <div className="flex items-center justify-end gap-1">
-          {/* REPORT-SNAPSHOT-PROTECT-001 — the copies a rebuild replaced, and putting one back. Self-contained: this line is the whole mount. */}
-          <ReportVersionHistory report={report} />
-          {report.status === 'completed' && (
-            <>
-              <ExportChips report={report} ar={ar} onExport={onExport} />
-              {(() => {
-                const on = report.config?.breakdowns?.pdf?.platform_drilldown === true
-                return (
-                  <button
-                    type="button"
-                    data-testid={`pdf-drilldown-${report.id}`}
-                    aria-pressed={on}
-                    onClick={() => onTogglePdfDrilldown(!on)}
-                    title={ar
-                      ? (on ? 'ملف PDF يتضمن تفصيل كل منصة — اضغط للإيقاف، ثم أعد التصدير' : 'إضافة تفصيل كل منصة إلى ملف PDF — ثم أعد التصدير')
-                      : (on ? 'The PDF includes each platform in detail — click to turn off, then export again' : 'Add each platform in detail to the PDF — then export again')}
-                    className={`inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-xs font-semibold hover:bg-surface-hover ${on ? 'border-brand-500 text-brand-600' : 'border-border text-text-muted'}`}
-                  >
-                    <Layers size={12} /> {ar ? 'تفصيل المنصات' : 'Platform detail'}
-                  </button>
-                )
-              })()}
-              <IconBtn title={ar ? 'مشاركة رابط آمن' : 'Share a secure link'} onClick={onShare}><Share2 size={15} /></IconBtn>
-              <IconBtn title={ar ? 'الإرسال بالبريد غير متاح' : 'Email sending is not available'} onClick={onSend}><Send size={15} /></IconBtn>
-            </>
-          )}
-          {report.is_draft ? (
-            /* A draft has one thing to do with it: carry on in the editor, where it is saved again or published. */
-            <button type="button" data-testid={`report-draft-continue-${report.id}`} onClick={onPreview} className={ROW_ACTION}>
-              <Pencil size={13} /> {ar ? 'متابعة تحرير المسودة' : 'Continue editing draft'}
-            </button>
-          ) : (
-            <>
-              <RowActions ar={ar} id={report.id} onEditOriginal={onEditOriginal} onDuplicate={onDuplicate} onCopyLink={onCopyLink} />
-              {/* The name, the identity names, the scope and the sections are under «تعديل الأصل»: four icons beside «تكرار» is how the two were confused. */}
-              <IconBtn title={ar ? 'إعادة الإنشاء' : 'Regenerate'} onClick={onRegenerate}><RefreshCw size={15} /></IconBtn>
-            </>
-          )}
-          <IconBtn title={ar ? 'حذف' : 'Delete'} onClick={onDelete} danger><Trash2 size={15} /></IconBtn>
-        </div>
-      </td>
-    </tr>
-  )
-}
-
-const ROW_ACTION = 'inline-flex items-center gap-1 whitespace-nowrap rounded-lg border border-border px-2 py-1 text-xs font-semibold text-text-secondary hover:bg-surface-hover hover:text-text-primary'
-
-/**
- * REPORT-DUPLICATE-001 — three actions that were easy to mistake for one another, each said in words.
- *
- * «تعديل الأصل» changes THIS report and keeps the link already sent. «تكرار» starts a different report from this one's
- * settings, as a draft, and touches neither this report nor its link. «نسخ الرابط» copies the link as it is and changes
- * nothing. The table row and the phone card draw the same three, in the same order, from this one component.
- */
-function RowActions({ ar, id, onEditOriginal, onDuplicate, onCopyLink }: { ar: boolean; id: string; onEditOriginal: () => void; onDuplicate: () => void; onCopyLink: () => void }) {
-  return (
-    <>
-      <button type="button" data-testid={`report-edit-original-${id}`} onClick={onEditOriginal} className={ROW_ACTION} title={ar ? 'تعديل هذا التقرير نفسه — رابطه المُرسَل يبقى كما هو' : 'Edit this same report — the link already sent stays the same'}>
-        <Pencil size={13} /> {ar ? 'تعديل الأصل' : 'Edit original'}
-      </button>
-      <button type="button" data-testid={`report-duplicate-${id}`} onClick={onDuplicate} className={ROW_ACTION} title={ar ? 'نسخة مستقلة تُفتح كمسودة في محرر التقرير — لا يُنشر شيء ولا يُنشأ رابط حتى تقرر' : 'An independent copy, opened as a draft in the report editor — nothing is published and no link is made until you decide'}>
-        <CopyPlus size={13} /> {ar ? 'تكرار' : 'Duplicate'}
-      </button>
-      <button type="button" data-testid={`report-copy-link-${id}`} onClick={onCopyLink} className={ROW_ACTION} title={ar ? 'نسخ الرابط الحالي كما هو — لا يُنشأ رابط جديد' : 'Copy the current link as it is — no new link is made'}>
-        <Copy size={13} /> {ar ? 'نسخ الرابط' : 'Copy link'}
-      </button>
-    </>
   )
 }
 
@@ -1058,18 +776,6 @@ function SharePreferencesNote({ ar, prefs, testid, children }: { ar: boolean; pr
           : (ar ? 'كلمة المرور وتاريخ الانتهاء لا يُنسخان من رابط الأصل.' : 'The password and the expiry date are never copied from the original link.')}
       </p>
     </div>
-  )
-}
-
-function IconBtn({ children, title, onClick, danger }: { children: React.ReactNode; title: string; onClick: () => void; danger?: boolean }) {
-  return (
-    <button
-      onClick={onClick}
-      title={title}
-      className={`flex h-8 w-8 items-center justify-center rounded-lg text-text-muted hover:bg-surface-hover ${danger ? 'hover:text-danger' : 'hover:text-text-primary'}`}
-    >
-      {children}
-    </button>
   )
 }
 
@@ -1238,7 +944,7 @@ const DIFF_GROUPS: Array<{ keys: string[]; ar: string; en: string }> = [
   { keys: ['audience'], ar: 'الجمهور', en: 'audience' },
 ]
 
-export function ReportBuilder({ projectId, onClose, onCreated, seed }: { projectId: string; onClose: () => void; onCreated: () => void; seed?: BuilderSeed }) {
+export function ReportBuilder({ projectId, onClose, onCreated, seed }: { projectId: string; onClose: () => void; onCreated: (made?: ReportRow) => void; seed?: BuilderSeed }) {
   const ar = useAr()
   const start = seed?.state
   const [name, setName] = useState(start ? (start.name ?? seed?.suggestedName ?? '') : '')
@@ -1337,7 +1043,7 @@ export function ReportBuilder({ projectId, onClose, onCreated, seed }: { project
         currency: 'SAR',
         scope,
       }),
-    onSuccess: onCreated,
+    onSuccess: (made: ReportRow) => onCreated(made),
   })
   /*
    * REPORT-DUPLICATE-001 — the draft's three ways out, and what «unsaved» means.
@@ -1411,7 +1117,7 @@ export function ReportBuilder({ projectId, onClose, onCreated, seed }: { project
   const publish = useMutation({
     mutationFn: (body: Record<string, unknown>) =>
       draftId ? publishReportDraft(projectId, draftId, body) : createReport(projectId, { ...body, ...(seed?.sourceId ? { source_report_id: seed.sourceId } : {}) }),
-    onSuccess: onCreated,
+    onSuccess: (made: ReportRow) => onCreated(made),
   })
   const preview = useMutation({ meta: { feedback: 'none' },
     mutationFn: (body: Record<string, unknown>) => {
@@ -2231,55 +1937,6 @@ function ShareAccessHistory({
         </div>
       )}
     </Modal>
-  )
-}
-
-/**
- * The report list as cards — the phone's only readable form, and the desktop's «cards» view.
- *
- * One component rather than two copies: the pair drifted the moment one of them gained a field, and
- * a reader switching orientation would find a different list of facts about the same report.
- */
-function ReportCards({
-  rows, ar, typeLabel, onOpen, onEditOriginal, onDuplicate, onCopyLink,
-}: {
-  rows: ReportRow[]
-  ar: boolean
-  typeLabel: (type: string) => string
-  onOpen: (id: string) => void
-  onEditOriginal: (r: ReportRow) => void
-  onDuplicate: (id: string) => void
-  onCopyLink: (id: string) => void
-}) {
-  return (
-    <div className="grid grid-cols-1 gap-3 p-3 sm:grid-cols-2 xl:grid-cols-3">
-      {rows.map((r) => (
-        <div key={r.id} className="flex min-w-0 flex-col gap-2 rounded-xl border border-border bg-surface p-4 transition-colors hover:border-brand-400">
-          <button
-            onClick={() => onOpen(r.id)}
-            data-testid="report-card"
-            className="flex min-w-0 flex-col gap-2 text-start"
-          >
-            <div className="flex items-start justify-between gap-2">
-              <span className="line-clamp-2 min-w-0 font-bold text-text-primary">{r.name}</span>
-              <span className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold ${STATUS_STYLE[r.status] ?? ''}`}>
-                {statusLabel(r.status, ar)}
-              </span>
-            </div>
-            <span className="text-[11px] text-text-muted">{typeLabel(r.type)}</span>
-            <Num className="tnum text-[11px] text-text-muted">
-              {r.period.from && r.period.to ? <PeriodText from={r.period.from} to={r.period.to} /> : '…'}
-            </Num>
-          </button>
-          {/* The same three actions as the table row, so a phone can tell them apart too. A draft is opened by its card. */}
-          {!r.is_draft && (
-            <div className="flex flex-wrap gap-1.5 border-t border-border pt-2" data-testid={`report-card-actions-${r.id}`}>
-              <RowActions ar={ar} id={`card-${r.id}`} onEditOriginal={() => onEditOriginal(r)} onDuplicate={() => onDuplicate(r.id)} onCopyLink={() => onCopyLink(r.id)} />
-            </div>
-          )}
-        </div>
-      ))}
-    </div>
   )
 }
 

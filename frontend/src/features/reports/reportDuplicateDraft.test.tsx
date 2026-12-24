@@ -153,7 +153,8 @@ describe('«تكرار» opens the editor on an independent draft', () => {
     expect(vi.mocked(publishReportDraft).mock.calls[0].slice(0, 2)).toEqual(['p1', 'd9'])
     expect(createReport).toHaveBeenCalledTimes(1)
     expect(createShare).not.toHaveBeenCalled()
-    expect(await screen.findByTestId('reports-row-note')).toHaveTextContent('لم يُنشأ له رابط')
+    // REPORTS-BY-CLIENT-001 — no link is made by publishing; its window is offered once the copy is ready.
+    expect(await screen.findByTestId('reports-link-when-ready')).toHaveTextContent('لم يُنشأ لها رابط')
   })
 
   it('«نشر التقرير» straight from the editor creates the independent report, not a draft, and no link', async () => {
@@ -212,16 +213,15 @@ describe('«تكرار» opens the editor on an independent draft', () => {
     expect(startDuplicate).not.toHaveBeenCalled()
   })
 
-  it('names the three actions apart on the row and on the phone card, in both languages', async () => {
+  it('names the three actions apart on the report’s card, in both languages, and a draft carries only «continue»', async () => {
     const { unmount } = renderWithProviders(<ReportsPage />, { locale: 'ar' })
-    expect(await screen.findByTestId('report-edit-original-r1')).toHaveTextContent('تعديل الأصل')
-    expect(screen.getByTestId('report-duplicate-r1')).toHaveTextContent('تكرار')
-    expect(screen.getByTestId('report-copy-link-r1')).toHaveTextContent('نسخ الرابط')
-    const card = within(screen.getByTestId('reports-phone-cards'))
-    expect(card.getByTestId('report-edit-original-card-r1')).toHaveTextContent('تعديل الأصل')
-    expect(card.getByTestId('report-duplicate-card-r1')).toHaveTextContent('تكرار')
-    expect(card.getByTestId('report-copy-link-card-r1')).toHaveTextContent('نسخ الرابط')
-    expect(card.queryByTestId('report-card-actions-d1')).not.toBeInTheDocument()
+    const card = within(await screen.findByTestId('report-library-card-r1'))
+    expect(card.getByTestId('report-edit-original-r1')).toHaveTextContent('تعديل الأصل')
+    expect(card.getByTestId('report-duplicate-r1')).toHaveTextContent('تكرار لفترة جديدة')
+    expect(card.getByTestId('report-copy-link-r1')).toHaveTextContent('نسخ الرابط')
+    const draft = within(screen.getByTestId('report-library-card-d1'))
+    expect(draft.getByTestId('report-draft-continue-d1')).toBeInTheDocument()
+    expect(draft.queryByTestId('report-duplicate-d1')).not.toBeInTheDocument()
 
     fireEvent.click(screen.getByTestId('report-edit-original-r1'))
     const dialog = await screen.findByTestId('edit-original-dialog')
@@ -424,8 +424,8 @@ describe('the draft editor on a 390px phone', () => {
   for (const locale of ['ar', 'en'] as const) {
     it(`opens from the phone card and keeps every action and field usable (${locale})`, async () => {
       renderWithProviders(<ReportsPage />, { locale })
-      const card = within(await screen.findByTestId('reports-phone-cards'))
-      fireEvent.click(card.getByTestId('report-duplicate-card-r1'))
+      const card = within(await screen.findByTestId('report-library-card-r1'))
+      fireEvent.click(card.getByTestId('report-duplicate-r1'))
 
       const banner = await screen.findByTestId('rb-draft-banner')
       expect(nameField().value).toBe(locale === 'ar' ? 'نسخة من August' : 'Copy of August')

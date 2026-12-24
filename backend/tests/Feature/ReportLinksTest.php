@@ -1,0 +1,149 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature;
+
+use App\Domains\Access\Models\Permission;
+use App\Domains\Access\Models\Role;
+use App\Domains\ClientWorkspaces\Models\ClientWorkspace;
+use App\Domains\Projects\Models\Project;
+use App\Domains\Reports\Models\Report;
+use App\Domains\Reports\Models\ReportShare;
+use App\Domains\Reports\Services\ShareService;
+use App\Domains\Tenancy\Context\TenantContext;
+use App\Domains\Tenancy\Models\Tenant;
+use App\Models\User;
+use Database\Seeders\PermissionSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
+use Tests\TestCase;
+
+/**
+ * REPORTS-BY-CLIENT-001 (Owner 2026-12-24) — a project's client links in one read, and the mark for the one the client holds.
+ */
+final class ReportLinksTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private Tenant $tenant;
+
+    private User $owner;
+
+    private Project $project;
+
+    private Report $report;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->seed(PermissionSeeder::class);
+        $this->tenant = Tenant::create(['name' => 'A', 'slug' => 'a', 'status' => 'active']);
+        app(TenantContext::class)->setTenantId($this->tenant->id);
+        $role = Role::create(['tenant_id' => $this->tenant->id, 'name' => 'O', 'slug' => 'o']);
+        $role->givePermissionTo(...Permission::pluck('key')->all());
+        $this->owner = User::create(['name' => 'O', 'email' => 'o@a.test', 'password' => 'secret123']);
+        $this->grantMembership($this->owner, $this->tenant);
+        $this->owner->assignRole($role);
+        $ws = ClientWorkspace::create(['name' => 'C', 'slug' => 'c', 'mode' => 'managed']);
+        $this->project = Project::create(['client_workspace_id' => $ws->id, 'name' => 'A', 'status' => 'active']);
+        $this->report = Report::create(['project_id' => $this->project->id, 'name' => 'R', 'type' => 'executive', 'status' => 'completed', 'currency' => 'SAR', 'data' => ['kpis' => []]]);
+        app(TenantContext::class)->forget();
+    }
+
+    private function share(array $attrs = []): ReportShare
+    {
+        app(TenantContext::class)->setTenantId($this->tenant->id);
+        [$share] = app(ShareService::class)->create($this->report, [], null);
+        if ($attrs !== []) {
+            $share->forceFill($attrs)->saveQuietly();
+        }
+        app(TenantContext::class)->forget();
+
+        return $share;
+    }
+
+    public function test_it_lists_each_reports_links_with_their_state_and_leaves_revoked_ones_out(): void
+    {
+        $open = $this->share(['view_count' => 7, 'last_viewed_at' => Carbon::parse('2026-12-20 10:00:00')]);
+        $paused = $this->share(['paused_at' => Carbon::now()]);
+        $this->share(['revoked_at' => Carbon::now()]);
+        $expired = $this->share(['expires_at' => Carbon::now()->subDay()]);
+
+        $links = $this->actingAs($this->owner, 'sanctum')
+            ->getJson("/api/v1/projects/{$this->project->id}/report-links")
+            ->assertOk()->json("data.links.{$this->report->id}");
+
+        $this->assertCount(3, $links, 'a revoked link is not offered');
+        $byId = collect($links)->keyBy('id');
+        $this->assertSame('active', $byId[$open->id]['state']);
+        $this->assertSame(7, $byId[$open->id]['view_count']);
+        $this->assertSame('paused', $byId[$paused->id]['state']);
+        $this->assertSame('expired', $byId[$expired->id]['state']);
+        $this->assertNull($byId[$open->id]['shared_with_client_at']);
+        $this->assertArrayNotHasKey('token', $byId[$open->id]);
+        $this->assertArrayNotHasKey('url', $byId[$open->id]);
+    }
+
+    public function test_a_link_is_marked_as_sent_and_the_mark_can_be_taken_back(): void
+    {
+        $share = $this->share();
+        $url = "/api/v1/projects/{$this->project->id}/reports/{$this->report->id}/shares/{$share->id}/shared-with-client";
+
+        $this->actingAs($this->owner, 'sanctum')->postJson($url, ['shared' => true])->assertOk()->assertJsonPath('data.id', $share->id);
+        $listed = $this->getJson("/api/v1/projects/{$this->project->id}/report-links")->json("data.links.{$this->report->id}.0.shared_with_client_at");
+        $this->assertNotNull($listed);
+
+        $this->postJson($url, ['shared' => false])->assertOk()->assertJsonPath('data.shared_with_client_at', null);
+        $this->assertNull($this->getJson("/api/v1/projects/{$this->project->id}/report-links")->json("data.links.{$this->report->id}.0.shared_with_client_at"));
+    }
+
+    public function test_marking_changes_nothing_else_on_the_link(): void
+    {
+        // Owner 2026-12-24 20:40: the links are with the clients — the mark never writes the link row, nor the report.
+        $share = $this->share(['view_count' => 3]);
+        $row = fn (): array => (array) DB::table('report_shares')->where('id', $share->id)->first();
+        $report = fn (): array => (array) DB::table('reports')->where('id', $this->report->id)->first();
+        [$linkBefore, $reportBefore] = [$row(), $report()];
+
+        $url = "/api/v1/projects/{$this->project->id}/reports/{$this->report->id}/shares/{$share->id}/shared-with-client";
+        $this->actingAs($this->owner, 'sanctum')->postJson($url, ['shared' => true])->assertOk();
+        $this->assertSame($linkBefore, $row());
+        $this->assertSame($reportBefore, $report());
+        $this->assertSame(1, DB::table('report_share_client_marks')->where('share_id', $share->id)->count());
+
+        $this->postJson($url, ['shared' => false])->assertOk();
+        $this->assertSame($linkBefore, $row());
+        $this->assertSame(0, DB::table('report_share_client_marks')->where('share_id', $share->id)->count());
+    }
+
+    public function test_a_revoked_link_cannot_be_marked_and_a_link_of_another_report_is_not_found(): void
+    {
+        $revoked = $this->share(['revoked_at' => Carbon::now()]);
+        $base = "/api/v1/projects/{$this->project->id}/reports/{$this->report->id}/shares";
+        $this->actingAs($this->owner, 'sanctum')->postJson("{$base}/{$revoked->id}/shared-with-client", ['shared' => true])->assertStatus(409);
+
+        app(TenantContext::class)->setTenantId($this->tenant->id);
+        $other = Report::create(['project_id' => $this->project->id, 'name' => 'S', 'type' => 'executive', 'status' => 'completed', 'currency' => 'SAR', 'data' => ['kpis' => []]]);
+        [$foreign] = app(ShareService::class)->create($other, [], null);
+        app(TenantContext::class)->forget();
+        $this->postJson("{$base}/{$foreign->id}/shared-with-client", ['shared' => true])->assertNotFound();
+    }
+
+    public function test_another_tenant_reads_none_of_these_links(): void
+    {
+        $this->share();
+        $other = Tenant::create(['name' => 'B', 'slug' => 'b', 'status' => 'active']);
+        app(TenantContext::class)->setTenantId($other->id);
+        $role = Role::create(['tenant_id' => $other->id, 'name' => 'O', 'slug' => 'o']);
+        $role->givePermissionTo(...Permission::pluck('key')->all());
+        $stranger = User::create(['name' => 'S', 'email' => 's@b.test', 'password' => 'secret123']);
+        $this->grantMembership($stranger, $other);
+        $stranger->assignRole($role);
+        app(TenantContext::class)->forget();
+
+        $res = $this->actingAs($stranger, 'sanctum')->getJson("/api/v1/projects/{$this->project->id}/report-links");
+        $this->assertContains($res->status(), [403, 404], 'another tenant reaches this project');
+    }
+}
