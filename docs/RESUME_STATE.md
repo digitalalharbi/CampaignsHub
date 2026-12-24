@@ -1,3 +1,9 @@
+# CURRENT STATE — 2026-12-24 — «يُبلَّغ» and the rule results notice, on `feat/rule-notify`
+
+- **Owner 08:35 «اكمل وش باقي لك».** After the tasks side board (#1979, waiting on CI), the next design item was «يُبلَّغ» in the rule builder; reading the code showed a rule that executes on its own told nobody what it did.
+- **Built (OPS-V2-RULE-NOTIFY-001):** `action.notify` (أنت · مدير المشروع · المالية), one results notice per run that changed something, the row in the builder. IMPLEMENTED_NOT_VERIFIED.
+- **Not built:** «انقل لمنصة» (the rebalance engine, not a rule action), «وقت وفّروه» (no record states it), per-agent memory, assigning a task to an agent. Production reads of the OPS rows wait for the Owner's Chrome (not connected this morning).
+
 # CURRENT STATE — 2026-12-23 — the store windows people read are kept built ahead, on `perf/store-warm`
 
 - **Owner 23:03 «اكمل دون الرجوع لديك تفويض كامل».** After #1975 a second open of a window is 0.27–0.51 s; the first open of a window nobody read still built for 4–7 s.

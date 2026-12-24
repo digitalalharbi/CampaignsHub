@@ -9,6 +9,8 @@ export interface RuleCondition { metric: string; operator: Operator; value: numb
 
 export interface RuleScope { platforms?: string[]; account_ids?: string[]; campaign_ids?: string[]; ad_set_ids?: string[]; ad_ids?: string[]; objectives?: string[] }
 
+export type RuleNotify = 'me' | 'pm' | 'finance'
+
 export interface RuleInput {
   name: string
   enabled: boolean
@@ -17,7 +19,8 @@ export interface RuleInput {
   logic: 'all' | 'any'
   scope: RuleScope
   conditions: RuleCondition[]
-  action: { type: string; percent?: number | null }
+  /** OPS-V2-RULE-NOTIFY-001 — `notify`: «يُبلَّغ», who the rule tells (`me` the person who set it, `pm` the project's managers, `finance`); absent = `me`. */
+  action: { type: string; percent?: number | null; notify?: RuleNotify[] }
   schedule: { frequency: string; at?: string | null; weekday?: number | null; timezone?: string | null }
   cooldown_hours: number
   min_spend: number | null
@@ -25,6 +28,8 @@ export interface RuleInput {
 
 export interface AutomationRule extends RuleInput {
   id: string
+  /** Who set the rule: «أنت» in «يُبلَّغ» is that person. */
+  created_by?: number | null
   last_run_at: string | null
   next_run_at: string | null
   /** no_change_required | acted | matched_not_acted | failed */
