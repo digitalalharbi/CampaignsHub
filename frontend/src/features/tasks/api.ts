@@ -70,6 +70,16 @@ export interface TaskCounts {
   done: number
 }
 
+/** OPS-V2-TASKS-SIDE-001 — the side board, over the same filtered ledger as the counts. */
+export interface TaskBoardData {
+  /** Open tasks by the source each card shows (alert, delivery, manual…). */
+  sources: Record<string, number>
+  /** Open tasks each person holds; `id: null` is nobody. */
+  owners: Array<{ id: number | null; name: string | null; n: number }>
+  /** Completed and last written today (the reader's day); `holder` is who held it, not who closed it. */
+  closed_today: { n: number; items: Array<{ id: string; title: string; holder: string | null }> }
+}
+
 export interface TaskPage {
   tasks: Task[]
   total: number
@@ -77,6 +87,8 @@ export interface TaskPage {
   lastPage: number
   /** Computed over the whole filtered ledger, never over the rows that fitted on this page. */
   counts: TaskCounts
+  /** Absent from an older server: the side board is then not drawn (never a fake zero). */
+  board?: TaskBoardData | null
 }
 
 /**
@@ -101,7 +113,7 @@ export async function listTasks(f?: TaskFilters & { page?: number; perPage?: num
   const res = await getEnvelope<Task[]>(`/tasks?${params.toString()}`)
   const tasks = res.data ?? []
   const meta = res.meta as
-    | { total?: number; current_page?: number; last_page?: number; counts?: Partial<TaskCounts> }
+    | { total?: number; current_page?: number; last_page?: number; counts?: Partial<TaskCounts>; board?: TaskBoardData }
     | undefined
   const c = meta?.counts
 
@@ -120,6 +132,7 @@ export async function listTasks(f?: TaskFilters & { page?: number; perPage?: num
       overdue: Number(c?.overdue ?? tasks.filter((t) => t.is_overdue).length),
       done: Number(c?.done ?? tasks.filter((t) => t.status === 'completed').length),
     },
+    board: meta?.board ?? null,
   }
 }
 

@@ -12,6 +12,8 @@ import { FilterBar, FilterChips, FilterSearch } from '@/components/ui/FilterBar'
 import { QueryFailure } from '@/components/ui/QueryFailure'
 import { PRIORITY_META, STATUS_META, priorityLabel, statusLabel } from './labels'
 import { FitPage } from '@/components/fit/FitPage'
+import { TasksSide } from './TasksSide'
+import { useColumns } from '@/components/fit/useColumns'
 import { BoardTile } from '@/components/board/Board'
 import { TILE_ROW } from '@/components/board/boardTone'
 import { daysLabel, daysLate } from '@/features/notifications/briefDates'
@@ -97,6 +99,11 @@ export function TasksPage() {
   const fit = useFitRows({ rowHeight: TASK_ROW + 6, reserve: 44 + 76, min: 3, max: 25, fallback: 10 })
   const perPage = fit.rows
   const canTransfer = useAuth((s) => s.hasPermission('users.view'))
+  /*
+   * OPS-V2-TASKS-SIDE-001 — beside the cards from 1280px, as the design draws it. Below that the board comes after the cards, inside
+   * their scroll box: the work first and its reading after it (VIZ-OPS-001), and the cards keep the height the page fits them in.
+   */
+  const wide = useColumns([[1280, 2]], 1) === 2
 
   // SCOPE-DRIVES-PAGE-001 — the client on the bar narrows the queue and its counts.
   const scope = useAgencyListScope()
@@ -229,7 +236,9 @@ export function TasksPage() {
         </>
       }
     >
-      <div ref={fit.ref} className="flex min-h-0 flex-1 flex-col gap-2">
+      {/* OPS-V2-TASKS-SIDE-001 — the cards, and the side board beside them on a wide screen (under them below xl). */}
+      <div className={`flex min-h-0 flex-1 gap-3 ${wide ? 'flex-row' : 'flex-col'}`}>
+      <div ref={fit.ref} className={`flex min-h-0 flex-1 flex-col gap-2 ${wide ? 'basis-3/4' : ''}`}>
         {/* TASKS-CLICK-STEPS-001 — the list may grow while a «تحويل» panel is open; at rest it fits (`data-fit-scroll`). */}
         <div className="min-h-0 flex-1 overflow-y-auto" data-fit-scroll data-testid="tasks-list-box">
           {q.isLoading ? (
@@ -253,6 +262,7 @@ export function TasksPage() {
               ))}
             </ul>
           )}
+          {!wide && q.data?.board && <div className="mt-3"><TasksSide board={q.data.board} ar={ar} /></div>}
         </div>
 
         {/*
@@ -304,6 +314,12 @@ export function TasksPage() {
           total={summary.total}
           onPage={setPage}
         />
+      </div>
+      {wide && q.data?.board && (
+        <div className="min-h-0 basis-1/4 overflow-y-auto">
+          <TasksSide board={q.data.board} ar={ar} />
+        </div>
+      )}
       </div>
 
       {selected && (

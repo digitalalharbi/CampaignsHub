@@ -8,6 +8,7 @@ use App\Domains\Projects\Access\ProjectReach;
 use App\Domains\Projects\Models\Project;
 use App\Domains\Tasks\Models\Task;
 use App\Domains\Tasks\Resources\TaskResource;
+use App\Domains\Tasks\Services\TaskBoard;
 use App\Domains\Tasks\Services\TaskSources;
 use App\Domains\Tenancy\Context\TenantContext;
 use App\Domains\Tenancy\Services\ClientScopeResolver;
@@ -135,6 +136,9 @@ final class TaskController extends Controller
             ->whereNotIn('status', ['completed', 'cancelled'])
             ->count();
 
+        // OPS-V2-TASKS-SIDE-001 — the side board of the approved design, over the same filtered scope as these counts.
+        $board = TaskBoard::of($counting, self::OPEN_STATUSES);
+
         TaskSources::attach($page->items());
 
         return ApiResponse::success(
@@ -146,6 +150,7 @@ final class TaskController extends Controller
                 'current_page' => $page->currentPage(),
                 'last_page' => $page->lastPage(),
                 'counts' => ['open' => $open, 'done' => $done, 'overdue' => $overdue],
+                'board' => $board,
             ],
         );
     }
