@@ -40,7 +40,7 @@ const SURFACES: Array<{ path: string; project?: boolean; projectPath?: boolean; 
   { path: '/agency/analytics', project: true, firstScreen: ['analytics-filters', 'analytics-daily'] },
   // CONTENT-LIBRARY-SNAP-001 — the bare address is the library: its tabs and the creatives table answer the page's question.
   { path: '/agency/content', project: true, firstScreen: ['library-tabs', 'creatives-table'] },
-  { path: '/agency/reports', project: true, firstScreen: ['reports-hero', 'reports-library-bar'] },
+  { path: '/agency/reports', project: true, firstScreen: ['reports-hero', 'reports-filters'] },
   // INTEG-PROJECT-SPACE-001 — the centre is the selected project's space; without one it is the chooser.
   { path: '/agency/integrations', project: true, firstScreen: ['integrations-intro', 'connection-hub'] },
   { path: '/agency/alerts', firstScreen: [] },

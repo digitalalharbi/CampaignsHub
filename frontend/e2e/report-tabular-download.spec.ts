@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { readFileSync } from 'node:fs'
-import { API_HEADERS, AUTH } from './helpers'
+import { API_HEADERS, AUTH, openReportExports } from './helpers'
 import { buildGeneratedClientReport } from './report-builder'
 
 /**
@@ -41,6 +41,8 @@ test('export → download → the XLSX and CSV a person receives are real files 
   /** Click a format's export button, wait for the queue, and download through the UI link. */
   const downloadThrough = async (format: 'xlsx' | 'csv'): Promise<Buffer> => {
     await page.reload()
+    // REPORTS-BY-CLIENT-001 — the formats sit in the row's «تصدير» menu.
+    await openReportExports(page, reportId)
     const exportBtn = page.getByTestId(`export-${format}-${reportId}`)
     await expect(exportBtn, `the ${format} export button`).toBeVisible({ timeout: 20_000 })
     const [exportReq] = await Promise.all([
@@ -67,6 +69,7 @@ test('export → download → the XLSX and CSV a person receives are real files 
     })
 
     await page.reload()
+    await openReportExports(page, reportId)
     const link = page.getByTestId(`download-${format}-${reportId}`)
     await expect(link).toBeVisible({ timeout: 20_000 })
     await expect(link).toHaveAttribute('href', new RegExp(`${token}$`))   // fresh token, this export

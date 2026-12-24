@@ -25,7 +25,8 @@ test.describe('the advertiser portal opens on its data, with its filters on it',
    * which makes them information rather than configuration, and it never folded them.
    */
   const PAGES = [
-    { id: 'reports', path: '/app/reports' },
+    // REPORTS-BY-CLIENT-001 — the reports are grouped by a row of pressed choices (with the client, has a link, no link…), not a list.
+    { id: 'reports', path: '/app/reports', chips: 'reports-groups' },
     { id: 'files', path: '/app/files' },
     // TASKS-CLICK-STEPS-001 — the tasks page has no list at all: status is a row of chips, pressed rather than chosen.
     { id: 'tasks', path: '/app/tasks', chips: 'tasks-status' },

@@ -956,3 +956,23 @@ export async function offeredChoices(control: Locator): Promise<Array<{ value: s
   await control.click() // the pill's own press closes it; Escape would also close a dialog around it
   return out
 }
+
+/**
+ * REPORTS-BY-CLIENT-001 / REPORTS-TABLE-001 — a report's formats and PDF options sit in its row's «تصدير» menu.
+ *
+ * The row is brought to the middle of the screen first: the menu closes on a scroll (as every menu of this kind does), so a
+ * panel that opened below the fold would close the moment a click scrolled to it. It is opened again if a late layout move
+ * closed it, and the formats are looked for only once it shows them.
+ */
+export async function openReportExports(page: Page, reportId: string): Promise<void> {
+  const row = page.getByTestId(`report-row-${reportId}`)
+  await row.waitFor({ state: 'visible', timeout: 20_000 })
+  // The row settles once the project's links are read (its links cell is drawn then): a menu opened before that moves out from
+  // under the pointer and closes.
+  await expect(row.locator('[data-testid^="report-new-link-empty-"], [data-testid^="report-links-toggle-"]').first()).toBeVisible({ timeout: 20_000 })
+  await row.evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' as ScrollBehavior }))
+  await expect(async () => {
+    await page.getByTestId(`report-export-open-${reportId}`).click()
+    await expect(page.getByTestId(`report-exports-${reportId}`)).toBeVisible({ timeout: 1_500 })
+  }).toPass({ timeout: 20_000 })
+}

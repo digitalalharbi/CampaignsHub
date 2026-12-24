@@ -77,13 +77,13 @@ import { AttentionDecisionsPanel } from './AttentionDecisionsPanel'
 import { useProject } from '@/stores/project'
 import { useClientProjectAutoSelect } from '@/features/agency/clientProject'
 import { ProjectChooser } from '@/features/projects/ProjectChooser'
-import { FilterSearch } from '@/components/ui/FilterBar'
+import { FilterBar, FilterSearch } from '@/components/ui/FilterBar'
 import { useUi } from '@/stores/ui'
 import { reports as countedReports } from '@/lib/counted'
 import { LivePerformanceNotice } from '@/features/disclaimers/PerformanceNotice'
 import { promptDialog } from '@/stores/dialogs'
 import { ChoiceSelect } from '@/components/ui/Select'
-import { LibraryFilters, ReportLibraryTable, inFilter, libraryOrder, type LibraryFilter, type LibraryActions } from './ReportLibrary'
+import { LibraryFilters, ReportLibraryTable, groupName, inFilter, libraryOrder, type LibraryFilter, type LibraryActions } from './ReportLibrary'
 import type { ReportLinkSummary } from './api'
 
 /**
@@ -422,17 +422,30 @@ export function ReportsPage() {
         choices with their counts (no list to pick from), and a card per report with its links stated and the actions in the order
         they are done. Every action the row had is on the card; no report, setting or link is changed by the layout.
       */}
-      <div className="flex flex-col gap-3 rounded-2xl border border-border bg-surface p-3" data-testid="reports-library-bar">
+
+      {/*
+        The shared filter bar (search, the groups as pressed choices, the applied group as a chip that undoes it), so the reports page
+        narrows the way every other page does. No select list: a group is pressed, never picked from a list.
+      */}
+      <FilterBar
+        id="reports"
+        ar={ar}
+        applied={group === 'all' ? [] : [{
+          key: `group:${group}`,
+          axis: ar ? 'التصنيف' : 'Group',
+          label: groupName(group, ar),
+          onRemove: () => setGroup('all'),
+        }]}
+        onReset={() => setGroup('all')}
+      >
         <FilterSearch
           value={search}
           placeholder={ar ? 'ابحث في التقارير…' : 'Search reports…'}
           testid="reports-search"
           onChange={setSearch}
         />
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <LibraryFilters rows={allRows} linksOf={linksOf} value={group} onChange={(g) => { setGroup(g); setPicked([]); setPickedLinks([]) }} ar={ar} />
-        </div>
-      </div>
+        <LibraryFilters rows={allRows} linksOf={linksOf} value={group} onChange={(g) => { setGroup(g); setPicked([]); setPickedLinks([]) }} ar={ar} />
+      </FilterBar>
 
       {rowNote && (
         <p role="status" data-testid="reports-row-note" className="break-words rounded-xl border border-border bg-surface-secondary px-3 py-2 text-sm text-text-secondary">{rowNote}</p>

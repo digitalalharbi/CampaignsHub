@@ -442,6 +442,12 @@ const FILTERS: Array<{ key: LibraryFilter; ar: string; en: string; always?: bool
   { key: 'attention', ar: 'تحتاج متابعة', en: 'Needs a look' },
 ]
 
+/** A group's name in the reader's language: the applied chip says which group narrows the list. */
+export const groupName = (g: LibraryFilter, ar: boolean): string => {
+  const f = FILTERS.find((x) => x.key === g)
+  return f ? (ar ? f.ar : f.en) : g
+}
+
 /** The groups as pressed choices, each with its count; a group with nothing in it is offered only when it always applies. */
 export function LibraryFilters({ rows, linksOf, value, onChange, ar }: {
   rows: ReportRow[]

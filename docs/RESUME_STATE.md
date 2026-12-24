@@ -1,3 +1,8 @@
+# CURRENT STATE — 2026-12-24 — the reports table read on Production; its browser specs fixed, on `fix/reports-table-specs`
+
+- **#2000 merged `3eb73fac7` (Owner, CI red on the old-list specs; logged in `CHANGE_MANAGEMENT.md` §5), deployed (run 51654079060, `index-DCTkvzH4.js`).** Read 22:45 Riyadh at 1470 and 390 px: REPORTS-TABLE-001 VERIFIED.
+- **Built here (REPORTS-TABLE-SPECS-001):** the search and groups back in the shared `FilterBar` (the group as a chip that undoes it); the export specs open the row's «تصدير» menu through `openReportExports`. IMPLEMENTED_NOT_VERIFIED until CI.
+
 # CURRENT STATE — 2026-12-24 — the reports library as a table, opens as bars, unused links removed in one step, on `feat/reports-table`
 
 - **Owner 21:36–21:37:** a table, not cards; a creative side; the opens made clear; pick the marginal links for removal.
