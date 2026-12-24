@@ -1,3 +1,7 @@
+# CURRENT STATE — 2026-12-24 — every client link and the saved report read on a phone on Production, on `docs/saved-report-phone-verified`
+
+- **#1993 and #1994 merged (auto-merge, checks green), deployed.** At 360 px the Experts Live saved report and Ettifaq's tables cut nothing and leave no empty cell. SAVED-REPORT-PHONE-FIT-001 VERIFIED.
+
 # CURRENT STATE — 2026-12-24 — every client link read on a phone; the saved report page fits too, on `fix/saved-report-phone-fit`
 
 - **Owner 17:22 «هل لكل التقارير صحيح متوافقة للجوال 100%»:** one active link per project (11 links, every view) read at 360 px on Production. The live links fit. The saved report page (Experts Live) cut its card labels and its best content and drew «1.55K USD» beside «USD 1.94».
