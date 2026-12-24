@@ -1,3 +1,7 @@
+# CURRENT STATE — 2026-12-24 — the whole report read on a phone on Production, on `docs/report-phone-verified`
+
+- **#1991 merged `11539e785` (auto-merge; chromium shard 3/6 re-run once after the runner's web server stopped), deployed (run 51601983910).** The dashboard's ad cards read their whole name on two lines at 390 px. REPORT-PHONE-FIT-001 VERIFIED (320 px and a real phone not read).
+
 # CURRENT STATE — 2026-12-24 — the report read on a phone on Production; the dashboard's ad card names, on `fix/report-ad-card-name-phone`
 
 - **#1990 merged `b14c54af3` (auto-merge, every check green; firefox and webkit shard 4/5 re-run once: `project-lifecycle.spec.ts` and `pwa-install.spec.ts`, neither in the diff), deployed on the third attempt (two SSH dial timeouts).**
