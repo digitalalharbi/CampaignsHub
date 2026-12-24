@@ -6,6 +6,7 @@ namespace Tests\Feature;
 
 use App\Domains\Access\Models\Permission;
 use App\Domains\Access\Models\Role;
+use App\Domains\Access\Support\WorkspaceRolePresets;
 use App\Domains\Agents\Contracts\ProposalExecutor;
 use App\Domains\Agents\Models\ActionProposal;
 use App\Domains\Agents\Models\AgentAutonomyGrant;
@@ -257,6 +258,48 @@ final class AutomationRulesTest extends TestCase
         $this->assertSame('notified', AutomationRuleAction::withoutGlobalScopes()->sole()->status);
         $this->assertSame(0, ActionProposal::withoutGlobalScopes()->count());
         $this->assertSame(1, AppNotification::withoutGlobalScopes()->where('user_id', $this->owner->id)->where('type', 'automation_rule')->count());
+    }
+
+    public function test_a_direct_run_tells_whoever_set_it_what_it_did_in_one_notice(): void
+    {
+        // OPS-V2-RULE-NOTIFY-001 — like a platform's «Automated rule results»: what was done, to which object, once per run.
+        $id = $this->rule(['mode' => 'auto'])->json('data.id');
+        $this->runRule($id)->assertOk();
+
+        $n = AppNotification::withoutGlobalScopes()->where('user_id', $this->owner->id)->where('type', 'automation_rule')->sole();
+        $this->assertSame('القاعدة «Cut losers»: تم التنفيذ 1', $n->title_ar);
+        $this->assertSame('• Loser — أُوقف', $n->message_ar);
+        $this->assertSame('• Loser — paused', $n->message);
+        $this->assertSame('info', $n->severity);
+    }
+
+    public function test_a_run_that_only_files_requests_leaves_the_telling_to_the_requests(): void
+    {
+        $id = $this->rule()->json('data.id');
+        $this->runRule($id)->assertOk();
+
+        $this->assertSame(0, AppNotification::withoutGlobalScopes()->where('type', 'automation_rule')->count());
+    }
+
+    public function test_the_rule_tells_whom_its_notify_names(): void
+    {
+        $finance = Role::create(['tenant_id' => $this->tenant->id, 'name' => 'Finance', 'slug' => 'finance-x']);
+        $finance->givePermissionTo('funding.manage', 'clients.view_all');
+        $pm = Role::create(['tenant_id' => $this->tenant->id, 'name' => 'PM', 'slug' => WorkspaceRolePresets::PROJECT_MANAGER]);
+        $pm->givePermissionTo('campaigns.view');
+        $accountant = $this->member('fin@a.test', $finance);
+        $manager = $this->member('pm@a.test', $pm);
+        $this->project->forceFill(['account_manager_id' => $manager->id])->save();
+
+        $this->rule(['action' => ['notify' => ['me', 'me']]])->assertStatus(422);
+        $this->rule(['action' => ['notify' => ['everyone']]])->assertStatus(422);
+        $id = $this->rule(['mode' => 'monitor', 'action' => ['notify' => ['pm', 'finance']]])->json('data.id');
+        $this->assertSame(['pm', 'finance'], AutomationRule::withoutGlobalScopes()->findOrFail($id)->action['notify']);
+        $this->runRule($id)->assertOk();
+
+        $told = AppNotification::withoutGlobalScopes()->where('type', 'automation_rule')->pluck('user_id')->map(fn ($i) => (int) $i)->sort()->values()->all();
+        // The owner's role here holds every permission, finance's included, so finance names him too.
+        $this->assertSame([$this->owner->id, $accountant->id, $manager->id], $told);
     }
 
     public function test_the_cooldown_keeps_the_same_object_from_being_acted_on_twice(): void

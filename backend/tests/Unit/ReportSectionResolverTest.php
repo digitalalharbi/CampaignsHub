@@ -89,7 +89,7 @@ final class ReportSectionResolverTest extends TestCase
         $this->assertSame([
             'kpis', 'trends', 'platform_comparison', 'budget_pacing', 'funnel', 'content_performance', 'content_format_comparison', 'content_groups',
             'site_measurement', 'store_analytics', 'store_attribution', 'store_customers', 'store_match', 'store_trail', 'store_trail_totals', 'store_trail_platforms', 'store_trail_versus', 'store_trail_products', 'ga4_overview', 'ga4_acquisition', 'ga4_platform_gap', 'ga4_tables', 'ga4_attribution', 'ga4_attribution_platforms', 'ga4_attribution_versus', 'ga4_pulse', 'ga4_classification', 'ga4_products', 'ga4_highlights', 'ga4_gap_reasons', 'audience_targeting', 'audience_regions', 'audience_cities', 'audience_gender', 'audience_age', 'audience_devices', 'audience_placements', 'audience_interests', 'audience_professional', 'audience_site', 'audience_spend', 'recommendations', 'detailed_tables', 'daily_records', 'account_breakdown', 'objective_breakdown', 'advanced_segmentation',
-        ], $this->registry->keys());
+        ], $this->registry->sectionKeys());
     }
 
     public function test_a_client_report_starts_without_detailed_tables_or_advanced_segmentation(): void
@@ -106,7 +106,7 @@ final class ReportSectionResolverTest extends TestCase
     {
         $resolved = $this->resolve([], $this->fullPayload(), audience: 'internal');
 
-        $this->assertSame($this->registry->keys(), $resolved->visible());
+        $this->assertSame($this->registry->sectionKeys(), $resolved->visible());
     }
 
     public function test_disabled_by_operator_removes_the_sections_keys_from_the_payload(): void

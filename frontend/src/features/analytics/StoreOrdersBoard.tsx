@@ -211,7 +211,8 @@ function Curve({ trend }: { trend: Array<{ date: string; orders: number; net: nu
   )
 }
 
-function SalesCard({ d, ar }: { d: BoardDepth; ar: boolean }) {
+function SalesCard({ d, ar, curve = true, detail = true }: { d: BoardDepth; ar: boolean; curve?: boolean; detail?: boolean }) {
+  const drawn = curve && (d.trend?.length ?? 0) >= 2
   const cur = d.currency ?? ''
   const before = salesBeforeDiscounts(d.sales)
   const s = d.sales
@@ -228,7 +229,7 @@ function SalesCard({ d, ar }: { d: BoardDepth; ar: boolean }) {
   return (
     <div className="grid items-stretch gap-4 @4xl:grid-cols-3">
       {/* A single day draws no curve: the card is left out and the detail takes the row (Owner 2026-12-16, no empty space). */}
-      {(d.trend?.length ?? 0) >= 2 && <Card testId="store-board-hero" className="@4xl:col-span-2">
+      {drawn && <Card testId="store-board-hero" className={detail ? '@4xl:col-span-2' : '@4xl:col-span-3'}>
         <Title>{ar ? 'المبيعات خلال الفترة' : 'Sales over the period'}</Title>
         <Curve trend={d.trend ?? []} />
         {(d.trend?.length ?? 0) >= 2 && (
@@ -237,7 +238,7 @@ function SalesCard({ d, ar }: { d: BoardDepth; ar: boolean }) {
           </div>
         )}
       </Card>}
-      <Card testId="store-board-ladder" className={(d.trend?.length ?? 0) >= 2 ? '' : '@4xl:col-span-3'}>
+      {detail && <Card testId="store-board-ladder" className={drawn ? '' : '@4xl:col-span-3'}>
         <Title>{ar ? 'تفاصيل المبيعات' : 'Sales detail'}</Title>
         <ol className="flex flex-col">
           {ladder.map((r) => {
@@ -253,7 +254,7 @@ function SalesCard({ d, ar }: { d: BoardDepth; ar: boolean }) {
             )
           })}
         </ol>
-      </Card>
+      </Card>}
     </div>
   )
 }
@@ -520,33 +521,34 @@ const SPAN: Record<number, string> = { 1: '@4xl:col-span-1', 2: '@4xl:col-span-2
 /** The last card fills what its row leaves: two columns at medium width, three when wide. */
 const lastSpan = (count: number) => `${count % 2 === 1 ? '@xl:col-span-2' : ''} ${SPAN[count % 3 === 0 ? 1 : 4 - (count % 3)]}`
 
-export function StoreOrdersBoard({ d, ar, spend = null, compare, projectId = null, range = null, sources = null }: { d: BoardDepth; ar: boolean; spend?: number | null; compare?: ThreeSourcesPayload; projectId?: string | null; range?: { from: string; to: string } | null; sources?: ReactNode }) {
+export function StoreOrdersBoard({ d, ar, spend = null, compare, projectId = null, range = null, sources = null, hidden = [] }: { /** REPORT-PART-SWITCHES-001 — the cards a report switched off; the analytics page hides none. */ hidden?: readonly string[]; d: BoardDepth; ar: boolean; spend?: number | null; compare?: ThreeSourcesPayload; projectId?: string | null; range?: { from: string; to: string } | null; sources?: ReactNode }) {
   const i = d.insights
+  const on = (part: string) => !hidden.includes(part)
   /*
    * STORE-BOARD-EVEN-001 (Owner 2026-12-16) — «الأبعاد متساوية لجميع أجزاء الصفحة». One three-column grid for every part: each card
    * is one column, each row's cards share one height, and a row left short widens its last card so no gap is left.
    */
   const cards: Array<[string, ReactNode]> = [
-    ...((i?.status_mix.length ?? 0) > 0 ? [['status', <StatusCard d={d} ar={ar} />] as [string, ReactNode]] : []),
-    ...((i?.payment_mix.rows.length ?? 0) > 0 ? [['payment', <PaymentCard d={d} ar={ar} />] as [string, ReactNode]] : []),
-    ...rankings(d, ar),
+    ...(on('store_status') && (i?.status_mix.length ?? 0) > 0 ? [['status', <StatusCard d={d} ar={ar} />] as [string, ReactNode]] : []),
+    ...(on('store_payment') && (i?.payment_mix.rows.length ?? 0) > 0 ? [['payment', <PaymentCard d={d} ar={ar} />] as [string, ReactNode]] : []),
+    ...rankings(d, ar).filter(([k]) => on(`store_${k}`)),
   ]
 
   return (
     <div data-testid="store-orders-board" className="@container flex min-w-0 flex-col gap-4">
-      <KpiRows d={d} ar={ar} spend={spend} />
-      <SalesCard d={d} ar={ar} />
+      {on('store_kpis') && <KpiRows d={d} ar={ar} spend={spend} />}
+      {(on('store_sales_detail') || (on('store_sales_trend') && (d.trend?.length ?? 0) >= 2)) && <SalesCard d={d} ar={ar} curve={on('store_sales_trend')} detail={on('store_sales_detail')} />}
       {/* STORE-SOURCE-BOARD-001 — the attribution centre, the sources ring, the source tracking and the match grades are one board now. */}
       {projectId && range ? <TrailPart projectId={projectId} range={range} ar={ar} compare={compare} /> : sources}
-      <div data-testid="store-board-grid" className="grid grid-cols-1 items-stretch gap-4 @xl:grid-cols-2 @4xl:grid-cols-3">
+      {cards.length > 0 && <div data-testid="store-board-grid" className="grid grid-cols-1 items-stretch gap-4 @xl:grid-cols-2 @4xl:grid-cols-3">
         {cards.map(([k, node], n) => (
           <div key={k} className={`min-w-0 ${n === cards.length - 1 ? lastSpan(cards.length) : ''}`}>{node}</div>
         ))}
-      </div>
+      </div>}
       {/* STORE-COUPONS-BOARD-001 — the coupons as sales, one board, on the analytics tab and in every report (codes only here). */}
-      {i && i.coupons.orders_with_coupon > 0 && <CouponsBoard c={i.coupons} live={d.orders.live} ar={ar} pair={(n) => dualOf(n, d.currency ?? '', d.rates)} />}
+      {on('store_coupons') && i && i.coupons.orders_with_coupon > 0 && <CouponsBoard c={i.coupons} live={d.orders.live} ar={ar} pair={(n) => dualOf(n, d.currency ?? '', d.rates)} />}
       {/* STORE-WHEN-BUY-001 — the busiest days, the week and the hours above the week-by-hour grid, in one card. */}
-      {i && i.heatmap.max > 0 && <Heatmap h={i.heatmap} ar={ar} top={<WhenBuyPanels h={i.heatmap} trend={(d.trend ?? []).map((t) => ({ date: t.date, orders: t.orders, net: d.currency ? t.net : null }))} ar={ar} pair={(n) => dualOf(n, d.currency ?? '', d.rates)} />} />}
+      {on('store_when_buy') && i && i.heatmap.max > 0 && <Heatmap h={i.heatmap} ar={ar} top={<WhenBuyPanels h={i.heatmap} trend={(d.trend ?? []).map((t) => ({ date: t.date, orders: t.orders, net: d.currency ? t.net : null }))} ar={ar} pair={(n) => dualOf(n, d.currency ?? '', d.rates)} />} />}
       {projectId && range && <CustomersPart projectId={projectId} range={range} ar={ar} currency={d.currency ?? null} />}
       {projectId && range && <OrdersFeed projectId={projectId} range={range} ar={ar} rates={d.rates} />}
     </div>

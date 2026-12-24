@@ -45,6 +45,8 @@ final class ReportSection
          * this component under. Grouping only: which views may DRAW it is `ReportViews::DRAWS`.
          */
         public readonly string $view = 'dashboard',
+        /** REPORT-PART-SWITCHES-001 — the section this is a card of (`ReportParts`), or null for a section. */
+        public readonly ?string $parent = null,
     ) {}
 
     public function defaultFor(string $audience): bool
@@ -63,6 +65,7 @@ final class ReportSection
             'default_client' => $this->clientDefault,
             'default_internal' => $this->internalDefault,
             'view' => $this->view,
+            'parent' => $this->parent,
         ];
     }
 }

@@ -295,8 +295,15 @@ export function PublicReport({ token: tokenProp, embedded = false }: { token?: s
           <div className="relative">
             {report.settings.watermark && <ReportWatermark locale={locale} trace={report.settings.trace_mark ?? null} />}
             <div className="relative z-[1]">
-              {/* Owner 2026-12-23 22:00 «ازالة اي شروحات»: the title stands alone; no sentence under it explains the report. */}
-              <h1 className="mb-4 font-heading text-xl font-extrabold tracking-tight sm:text-2xl">{report.name}</h1>
+              {/*
+                Owner 2026-12-23 22:00 «ازالة اي شروحات»: the title stands alone; no sentence under it explains the report.
+                REPORT-TITLE-GAP-001 (Owner 2026-12-24) — the space under it is the wrapper's: the global heading reset
+                (`h1 { margin: 0 }`, unlayered in tokens.css) wins over a margin utility on the heading itself, so `mb-4` there
+                was read as 0 and the title sat on the tab bar.
+              */}
+              <div className="mb-4 sm:mb-5">
+                <h1 className="font-heading text-xl font-extrabold tracking-tight sm:text-2xl">{report.name}</h1>
+              </div>
 
               {/*
                 A live link is a dashboard the client filters; a snapshot link is the document that was

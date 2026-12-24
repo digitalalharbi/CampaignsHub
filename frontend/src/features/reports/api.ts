@@ -1305,6 +1305,8 @@ export interface ResolvedSectionRow {
   breakdown: boolean
   /** REPORT-COMPOSITION-CONTROL-001 — the main section this component is grouped under. */
   view?: string
+  /** REPORT-PART-SWITCHES-001 — the section this row is a card of. */
+  parent?: string | null
   visible: boolean
   reason: SectionReason | null
   because: string | null

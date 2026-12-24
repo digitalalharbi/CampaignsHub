@@ -46,7 +46,10 @@ use App\Domains\Projects\Access\ProjectAbilities;
 use App\Domains\Projects\Context\ProjectContext;
 use App\Domains\Projects\Lifecycle\ProjectLifecycle;
 use App\Domains\Projects\Lifecycle\ProjectStateMachine;
+use App\Domains\Reports\Models\ReportShare;
 use App\Domains\Reports\Sections\ReportSectionRegistry;
+use App\Domains\Reports\Services\LiveReportCache;
+use App\Domains\Reports\Services\LiveReportWarmer;
 use App\Domains\Reports\Support\ReportReadMemo;
 use App\Domains\Subscriptions\Models\Subscription;
 use App\Domains\Subscriptions\Models\SubscriptionPayment;
@@ -320,6 +323,18 @@ class AppServiceProvider extends ServiceProvider
          */
         Subscription::observe(SubscriptionAuditObserver::class);
         SubscriptionPayment::observe(SubscriptionPaymentAuditObserver::class);
+
+        /*
+         * REPORT-LINK-WARM-AHEAD-001 — a live link is built before its first reader opens it: its page's opening question is
+         * queued the moment the link is made (after the transaction that made it), on the `live-refresh` queue, off the request.
+         * Nothing here when the live cache is off.
+         */
+        ReportShare::created(static function (ReportShare $share): void {
+            if (! LiveReportCache::enabled() || ! $share->isLive()) {
+                return;
+            }
+            DB::afterCommit(static fn () => app(LiveReportWarmer::class)->warmOpening($share));
+        });
 
         /*
          * Login rate limiter. Production stays strict (6/min/IP, env-overridable).

@@ -21,6 +21,8 @@ export interface TreeRow {
   title_ar: string
   title_en: string
   view?: string
+  /** REPORT-PART-SWITCHES-001 — the section this row is a card of, or absent for a section. */
+  parent?: string | null
 }
 
 /**
@@ -67,6 +69,23 @@ export function CompositionTree({
 }) {
   const groups = VIEW_KEYS.map((view) => ({ view, items: rows.filter((r) => (r.view ?? 'dashboard') === view) }))
     .filter((g) => g.items.length > 0 || offersViews)
+  /*
+   * REPORT-PART-SWITCHES-001 — a card sits under its section where both are listed in the same main section; a card drawn in another
+   * main section than its section's own is listed there by itself, so the Owner finds every card under the tab it is seen in.
+   */
+  const nest = (items: TreeRow[]) => {
+    const here = new Set(items.map((r) => r.key))
+    const under = (r: TreeRow) => (r.parent && here.has(r.parent) ? r.parent : null)
+    const out: Array<{ row: TreeRow; depth: number }> = []
+    const walk = (row: TreeRow, depth: number) => {
+      out.push({ row, depth })
+      items.filter((r) => under(r) === row.key).forEach((r) => walk(r, depth + 1))
+    }
+    items.filter((r) => under(r) === null).forEach((r) => walk(r, 0))
+
+    return out
+  }
+  const hasParts = (items: TreeRow[], key: string) => items.some((r) => r.parent === key)
   const onCount = VIEW_KEYS.filter((v) => viewState(v) === 'on').length
 
   return (
@@ -107,8 +126,8 @@ export function CompositionTree({
             </header>
             {items.length > 0 && (
               <ul className={`grid gap-x-4 px-3 py-1 sm:grid-cols-2 ${state === 'on' ? '' : 'opacity-50'}`}>
-                {items.map((row) => (
-                  <li key={row.key} data-testid={`${testid}-row-${row.key}`} data-withheld={rowState?.(row)} className="flex min-w-0 items-center justify-between gap-2 py-1.5">
+                {nest(items).map(({ row, depth }) => (
+                  <li key={row.key} data-testid={`${testid}-row-${row.key}`} data-withheld={rowState?.(row)} data-depth={depth} className={`flex min-w-0 items-center justify-between gap-2 py-1.5 ${depth > 0 ? 'border-s-2 border-border ps-3' : hasParts(items, row.key) ? 'mt-1 border-t border-border font-bold sm:col-span-2' : ''}`}>
                     <span className="min-w-0 truncate text-sm text-text-primary">{ar ? row.title_ar : row.title_en}</span>
                     {control(row)}
                   </li>

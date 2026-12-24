@@ -255,6 +255,28 @@ describe('the automated rules page', () => {
 
     await waitFor(() => expect(saveRule).toHaveBeenCalledWith('proj', expect.objectContaining({ name: 'Sales only', scope: { objectives: ['sales'] } }), undefined))
   })
+
+  it('says who is told, keeps one on, and saves the choice in the action (OPS-V2-RULE-NOTIFY-001)', async () => {
+    vi.mocked(saveRule).mockResolvedValue({ ...rule, id: 'r4' })
+    renderWithProviders(<AutomationPage />, { locale: 'en' })
+
+    const create = await screen.findByTestId('automation-new')
+    await waitFor(() => expect(create).not.toBeDisabled())
+    fireEvent.click(create)
+    const builder = await screen.findByTestId('rule-builder')
+    fireEvent.change(within(builder).getByTestId('rule-name'), { target: { value: 'Tell finance' } })
+    const me = within(builder).getByTestId('rule-notify-me')
+    expect(me).toHaveAttribute('aria-checked', 'true')
+    expect(me).toHaveTextContent('You')
+    expect(me).toBeDisabled() // the last one on stays on
+    fireEvent.click(within(builder).getByTestId('rule-notify-finance'))
+    expect(me).not.toBeDisabled()
+    fireEvent.click(me)
+    expect(within(builder).getByTestId('rule-notify-finance')).toBeDisabled()
+    fireEvent.click(within(builder).getByTestId('rule-save'))
+
+    await waitFor(() => expect(saveRule).toHaveBeenCalledWith('proj', expect.objectContaining({ name: 'Tell finance', action: expect.objectContaining({ notify: ['finance'] }) }), undefined))
+  })
 })
 
 describe('the rule card counts the conditions it does not draw', () => {

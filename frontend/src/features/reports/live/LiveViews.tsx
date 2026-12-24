@@ -40,7 +40,7 @@ import { Ga4ReportBlocks, ga4PartShown, storeHasContent, WEBSITE_PARTS, WebsiteS
 import { FormatComparisonReportBlock } from '../FormatComparisonBlocks'
 import type { useLiveMetricReader } from './liveMetrics'
 import type { LiveLoad } from './useLivePayload'
-import { hasStoreParts, sectionShown, type ReportSectionKey } from '../reportSections'
+import { hasStoreParts, partShown, sectionShown, type ReportSectionKey } from '../reportSections'
 import type { AudienceParts } from '@/features/audience/types'
 import { resultWords } from './leadResults'
 import { sortKeysFor, useContentExplorer } from './contentExplorerLogic'
@@ -198,6 +198,7 @@ function LiveAttention({ payload, ar, onOpenContent }: { payload: LivePayload; a
  */
 function SummaryHeadline({ payload, ar, onOpenWebsite, onOpenStore }: { payload: LivePayload; ar: boolean; onOpenWebsite?: () => void; onOpenStore?: () => void }) {
   const store = (payload as { store_analytics?: { store?: StoreHeadlineData | null } | null }).store_analytics?.store ?? null
+  if (store !== null && sectionOn(payload, 'store_analytics') && !partShown(payload, 'store_headline')) return null
   if (store !== null && sectionOn(payload, 'store_analytics')) return <Suspense fallback={null}><StoreHeadline store={store} ar={ar} onOpen={onOpenStore} /></Suspense>
 
   return <WebsiteStrip payload={payload} ar={ar} onOpen={onOpenWebsite} />
@@ -251,7 +252,7 @@ export function StandardView({ payload, reader, currency, locale, onOpenContent,
         </section>
       )}
       <TrendAndDistribution payload={payload} ar={ar} currency={currency} />
-      {sectionOn(payload, 'platform_comparison') && (
+      {sectionOn(payload, 'platform_comparison') && partShown(payload, 'platform_table') && (
         <LivePlatformComparison payload={payload} currency={currency} locale={ar ? 'ar' : 'en'} />
       )}
       <LiveCampaignBreakdown payload={payload} currency={currency} ar={ar} />
@@ -260,7 +261,7 @@ export function StandardView({ payload, reader, currency, locale, onOpenContent,
         : <ObjectiveLeaders payload={payload} ar={ar} reader={reader} />)}
       {sectionOn(payload, 'content_performance') && (
         <section className="flex flex-col gap-4">
-          <ContentStrip
+          {partShown(payload, 'content_best') && <ContentStrip
             title={`${ar ? 'أفضل المحتوى' : 'Best content'}${basisLine(payload.ads_basis, ar) ? ` — ${basisLine(payload.ads_basis, ar)}` : ''}`}
             items={(payload.ads ?? []).slice(0, 6)}
             testid="standard-best-content"
@@ -271,8 +272,8 @@ export function StandardView({ payload, reader, currency, locale, onOpenContent,
             ranked
             columns={3}
             empty={ar ? 'لا محتوى بنتائج قابلة للترتيب في هذه الفترة' : 'No content with rankable results in this period'}
-          />
-          <ContentStrip
+          />}
+          {partShown(payload, 'content_weakest') && <ContentStrip
             title={ar ? 'محتوى بفرصة للتحسين' : 'Content with room to improve'}
             items={(payload.ads_weakest ?? []).slice(0, 3)}
             testid="standard-weakest-content"
@@ -280,7 +281,7 @@ export function StandardView({ payload, reader, currency, locale, onOpenContent,
             locale={locale}
             onOpen={onOpenContent}
             columns={3}
-          />
+          />}
         </section>
       )}
       {sectionOn(payload, 'funnel') && <FunnelSection payload={payload} ar={ar} currency={currency} />}
@@ -311,8 +312,8 @@ export function DashboardView({
   return (
     <div data-testid="live-mode-dashboard" className="flex flex-col gap-5">
       <LiveKpiBoard payload={payload} reader={reader} ar={ar} keys={kpiKeysFor(payload, reader)} />
-      {sectionOn(payload, 'trends') && <LiveTrendsBoard payload={payload} reader={reader} ar={ar} />}
-      <LiveScopeCounts payload={payload} ar={ar} />
+      {sectionOn(payload, 'trends') && partShown(payload, 'trends_compare') && <LiveTrendsBoard payload={payload} reader={reader} ar={ar} />}
+      {sectionOn(payload, 'kpis') && partShown(payload, 'scope_counts') && <LiveScopeCounts payload={payload} ar={ar} />}
       {/* CLIENT-FACING-PRESENTATION-001 — «at what cost» before «where»; shown only where it says something. */}
       {/* OBJECTIVE-PATHS-001 — one total, its split by objective, one card per objective. */}
       {/* Shown where there is more than one objective; one objective is already the KPI board above. */}
@@ -327,7 +328,7 @@ export function DashboardView({
       {splitDiffers(payload) && <ObjectiveSplit payload={payload} ar={ar} reader={reader} />}
       {/* The charts come before the tables: the reader sees the shape of the period first, then the rows. */}
       <TrendAndDistribution payload={payload} ar={ar} currency={currency} />
-      {sectionOn(payload, 'platform_comparison') && (
+      {sectionOn(payload, 'platform_comparison') && partShown(payload, 'platform_table') && (
         <div>
           <LivePlatformComparison
             payload={payload}
@@ -355,6 +356,7 @@ export function DashboardView({
       {sectionOn(payload, 'advanced_segmentation') && <BusinessStreamsSection streams={payload.business_streams} coverTotal={payload.business_streams_cover_total === true} currency={currency} ar={ar} />}
       {sectionOn(payload, 'content_performance') && (
         <section className="flex flex-col gap-5">
+          {partShown(payload, 'content_best') && (
           <div>
             <SectionTitle action={canGo('content') ? <GoTo testid="live-goto-content" ar={ar} label={ar ? 'كل المحتوى' : 'All content'} onClick={() => goTo('content')} /> : undefined}>
               {ar ? 'أفضل المحتوى' : 'Best content'}
@@ -373,14 +375,15 @@ export function DashboardView({
               restWhere={{ ar: '«المحتوى»', en: 'Content' }}
             />
           </div>
-          <ContentStrip
+          )}
+          {partShown(payload, 'content_weakest') && <ContentStrip
             title={ar ? 'أضعف المحتوى' : 'Weakest content'}
             items={(payload.ads_weakest ?? []).slice(0, 4)}
             testid="live-weakest-content"
             currency={currency}
             locale={locale}
             onOpen={onOpenContent}
-          />
+          />}
 
           {/*
             REPORT-FORMAT-HEADING-REMOVED-001 — Owner 2026-12-01 on the Riwaq link: «أداء أنواع المحتوى» stood as a title over
@@ -511,7 +514,7 @@ export function PlatformsView({
   return (
     <div data-testid="live-mode-platforms" className="flex flex-col gap-5">
       {/* The SAME market board the analytics Platforms tab draws (PerformanceMarketBoard): metric chips with movement, contribution strip, ranking and one line per platform. */}
-      <Suspense fallback={null}><PerformanceMarketReport ar={ar} whole={whole} rows={wholeRows} /></Suspense>
+      {partShown(whole, 'platforms_market') && <Suspense fallback={null}><PerformanceMarketReport ar={ar} whole={whole} rows={wholeRows} /></Suspense>}
       <div role="tablist" aria-label={ar ? 'المنصات' : 'Platforms'} className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
         {idle.map((p) => (
           <div key={p} data-testid={`live-platform-idle-${p}`} className="min-w-0 overflow-hidden rounded-2xl border border-dashed border-border bg-surface">
@@ -675,7 +678,7 @@ function PlatformDetail({
 
       {sectionOn(payload, 'content_performance') && (
         <>
-          <ContentStrip
+          {partShown(payload, 'content_best') && <ContentStrip
             title={ar ? `أفضل محتوى على ${name}` : `Best content on ${name}`}
             items={(payload.ads ?? []).slice(0, 4)}
             testid="live-platform-best-content"
@@ -687,15 +690,15 @@ function PlatformDetail({
             basis={payload.ads_basis}
             action={goToContent ? <GoTo testid="live-platform-goto-content" ar={ar} label={ar ? 'كل محتوى المنصة' : 'All content on this platform'} onClick={() => goToContent(platform)} /> : undefined}
             empty={ar ? 'لا يوجد محتوى بأرقام على هذه المنصة في هذه الفترة.' : 'No content with figures on this platform in this period.'}
-          />
-          <ContentStrip
+          />}
+          {partShown(payload, 'content_weakest') && <ContentStrip
             title={ar ? `أضعف محتوى على ${name}` : `Weakest content on ${name}`}
             items={(payload.ads_weakest ?? []).slice(0, 4)}
             testid="live-platform-weakest-content"
             currency={currency}
             locale={locale}
             onOpen={onOpenContent}
-          />
+          />}
         </>
       )}
     </section>
@@ -788,7 +791,7 @@ function ContentBody({ payload, currency, locale, onOpenContent, onOpenGroup }: 
     <div className="flex flex-col gap-5">
       {/* CONTENT-FORMAT-COMPARISON-001 — «مقارنة أنواع المحتوى» lives in the «المحتوى» tab only; drawn where the server named it. */}
       <FormatComparisonReportBlock payload={payload} ar={ar} />
-      <ContentStrip
+      {partShown(payload, 'content_best') && <ContentStrip
         title={ar ? 'الأفضل أداءً' : 'Best performing'}
         items={(payload.ads ?? []).slice(0, 4)}
         testid="live-content-best"
@@ -796,19 +799,20 @@ function ContentBody({ payload, currency, locale, onOpenContent, onOpenGroup }: 
         locale={locale}
         onOpen={onOpenContent}
         ranked
-      />
-      <ContentStrip
+      />}
+      {partShown(payload, 'content_weakest') && <ContentStrip
         title={ar ? 'الأضعف أداءً' : 'Weakest performing'}
         items={(payload.ads_weakest ?? []).slice(0, 4)}
         testid="live-content-weakest"
         currency={currency}
         locale={locale}
         onOpen={onOpenContent}
-      />
+      />}
 
       {/* CONTENT-GROUPS-SETTING-001 — «المحتوى في كل المنصات» is its own switch in the report settings, under «المحتوى». */}
       {onOpenGroup && sectionOn(payload, 'content_groups') && <Suspense fallback={null}><ContentGroupStrip rows={rows} currency={currency} ar={ar} onOpen={onOpenGroup} /></Suspense>}
 
+      {partShown(payload, 'content_all') && (
       <section data-testid="live-content-all">
         <SectionTitle
           action={(
@@ -891,6 +895,7 @@ function ContentBody({ payload, currency, locale, onOpenContent, onOpenGroup }: 
           </>
         )}
       </section>
+      )}
     </div>
   )
 }

@@ -1,3 +1,24 @@
+# CURRENT STATE — 2026-12-24 — every card of a report has a switch of its own, on `feat/report-part-switches`
+
+- **Owner 11:21–11:33:** hide «تفاصيل المنصات» on the Karam link; make sure every setting works; give each part its own show / hide.
+- **Read on Production (test link, all 47 sections on, then off):** every section obeyed its switch; the scope counts had none and read «0 منصات نشطة»; two store switches do nothing beside the sources board.
+- **Built (REPORT-PART-SWITCHES-001):** 30 cards under their sections, off = absent on the server, untouched links byte-identical. Report files changed under the 2026-12-17 amendment, fingerprints re-recorded. IMPLEMENTED_NOT_VERIFIED.
+
+# CURRENT STATE — 2026-12-24 — «يُبلَّغ» and the rule results notice, on `feat/rule-notify`
+
+- **Owner 08:35 «اكمل وش باقي لك».** After the tasks side board (#1979, waiting on CI), the next design item was «يُبلَّغ» in the rule builder; reading the code showed a rule that executes on its own told nobody what it did.
+- **Built (OPS-V2-RULE-NOTIFY-001):** `action.notify` (أنت · مدير المشروع · المالية), one results notice per run that changed something, the row in the builder. IMPLEMENTED_NOT_VERIFIED.
+- **Not built:** «انقل لمنصة» (the rebalance engine, not a rule action), «وقت وفّروه» (no record states it), per-agent memory, assigning a task to an agent. Production reads of the OPS rows wait for the Owner's Chrome (not connected this morning).
+
+# CURRENT STATE — 2026-12-24 — how fast the reports are, read on Production; the month's store reads kept warm, on `perf/store-warm-notes`
+- **Owner 09:58 «هل التقارير سريعة ؟».** Read in the Owner's browser 10:00–10:06 Riyadh. Karam's client link: the summary's figures complete in 1.8 s (`/live` 505 ms), platforms 1.3 s, content 1.1 s, tables 1.1 s, store 1.1 s (was about 3.6 s before STORE-WARM-001). Agency reports list 1.5 s. Analytics: summary 1.9 s, performance board 1.0 s, store 1.0 s, site 1.4 s, content 1.5 s (creatives/pulse 1.5 s). One cold read: the first store tab of «هذا الشهر» took 8.0 s (orders) and 7.0 s (trail), warm afterwards.
+- **Built (STORE-WARM-002):** later pages are not noted and rolling windows are kept ahead of past dates (cap 24 → 32). IMPLEMENTED_NOT_VERIFIED.
+- **#1979 merged `5cd1315e7`, deployed (run 51530866579):** OPS-V2-TASKS-SIDE-001 VERIFIED at 1470 px and through a 390 px frame. **#1980** («يُبلَّغ») waits on CI (Firefox and WebKit failed on `agents-assistant`, `project-lifecycle`, `agency-portal`, outside its diff; failed jobs re-run once). **#1978** (link prefetch) still waits on the Owner's merge.
+# CURRENT STATE — 2026-12-24 — the tasks board's side column of the approved design, on `feat/tasks-side-board`
+- **Owner 08:35 «اكمل وش باقي لك»** with the approved operations design open. Read against the ledger: the tasks board's side column was the part still not built; assigning a task to an agent, «وقت وفّروه», per-agent memory, «انقل لمنصة» and «يُبلَّغ» stay recorded as not built.
+- **Built (OPS-V2-TASKS-SIDE-001):** `meta.board` on `GET tasks` and `TasksSide` beside the cards from 1280 px, after them below. IMPLEMENTED_NOT_VERIFIED.
+- **#1978** (link prefetch) still waits on the Owner's merge: only WebKit is red, on specs outside its diff (two comments on the PR).
+
 # CURRENT STATE — 2026-12-23 — a shared link asks for its first answers while the page loads, on `perf/shared-link-prefetch`
 
 - **Measured on Production (Karam link):** the figures' request waited for the bundle and then for the link's description and identity; figures at ≈3.6 s.

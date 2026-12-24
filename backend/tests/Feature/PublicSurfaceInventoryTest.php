@@ -187,6 +187,8 @@ final class PublicSurfaceInventoryTest extends TestCase
         'POST api/v1/requests/uploads/start',
         'POST api/v1/requests/verify/check',
         'POST api/v1/requests/verify/start',
+        // SALLA-SNIPPET-001 — the same script from the Salla app's snippet: no key, accepted only from the store's own domain, empty 204 always.
+        'POST api/v1/store-tracker/salla/{storeId}',
         // STORE-TRAIL-001 — the store's own first-party script: a storefront visitor has no session. Signed key in the URL, throttled, empty 204 always.
         'POST api/v1/store-tracker/{key}',
         'POST api/v1/support/tickets',

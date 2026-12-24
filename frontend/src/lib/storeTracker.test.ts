@@ -112,4 +112,46 @@ describe('the store tracker script', () => {
     expect(w.chStoreTracker).toBeUndefined()
     expect(sent).toHaveLength(0)
   })
+
+  it('runs from the Salla app snippet with no key: waits for the store id, then sends to that store (SALLA-SNIPPET-001)', () => {
+    vi.useFakeTimers()
+    const urls: string[] = []
+    vi.stubGlobal('fetch', vi.fn((url: string, init: { body: string }) => { urls.push(url); sent.push(...JSON.parse(init.body)); return Promise.resolve(new Response(null)) }))
+    const tag = document.createElement('script')
+    tag.setAttribute('src', 'https://campaignshub.io/store-tracker.js')
+    tag.setAttribute('data-platform', 'salla')
+    document.head.appendChild(tag)
+    window.history.pushState({}, '', '/?utm_source=snapchat&utm_campaign=123')
+    delete w.chStoreTracker
+    delete w.CH_STORE_KEY
+    w.dataLayer = []
+    new Function(source).call(window)
+    expect(sent).toHaveLength(0)
+    ;(window as unknown as { salla?: unknown }).salla = { config: { get: (k: string) => (k === 'store.id' ? 1351013681 : null) } }
+    vi.advanceTimersByTime(600)
+    expect(urls[0]).toBe('https://api.campaignshub.io/api/v1/store-tracker/salla/1351013681')
+    expect(sent.some((e) => e.k === 'visit' && String(e.u).includes('utm_campaign=123'))).toBe(true)
+    delete (window as unknown as { salla?: unknown }).salla
+    tag.remove()
+    vi.useRealTimers()
+  })
+
+  it('takes the order, checkout and add to cart from Salla\'s own ecommerce events (SALLA-EVENTS-001)', () => {
+    let tracker: { track: (name: string, p: Record<string, unknown>) => void } | undefined
+    ;(window as unknown as { Salla?: unknown }).Salla = {
+      onReady: (cb: () => void) => cb(),
+      analytics: { registerTracker: (t: typeof tracker) => { tracker = t } },
+    }
+    load()
+    expect(tracker).toBeDefined()
+    tracker!.track('Product Added', { cart_id: 55, product_id: '1' })
+    tracker!.track('Checkout Started', {})
+    tracker!.track('Order Completed', { order_id: 308199191, total: '199.00', currency: 'SAR', coupon: 'KARAM10', products: [{ quantity: 2 }, { quantity: 1 }], email: 'x@y.z' })
+    tracker!.track('Order Completed', { order_id: 308199191, total: 199, currency: 'SAR' })
+    expect(sent.map((e) => e.k)).toEqual(['cart', 'checkout', 'order'])
+    expect(sent[0].ca).toBe('55')
+    expect(sent[2]).toMatchObject({ o: '308199191', val: 199, cur: 'SAR', cp: 'KARAM10', n: 3 })
+    expect(JSON.stringify(sent)).not.toContain('x@y.z')
+    delete (window as unknown as { Salla?: unknown }).Salla
+  })
 })

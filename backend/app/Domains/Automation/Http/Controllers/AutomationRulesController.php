@@ -320,6 +320,8 @@ final class AutomationRulesController extends Controller
             'next_run_at' => $r->next_run_at?->toIso8601String(), 'last_result' => $r->last_result,
             // AUTO-RULES-AGENTS-009 — an agent's draft says so until a person deletes it.
             'origin' => $r->origin ?? 'person', 'drafted_by_agent' => $r->drafted_by_agent,
+            // OPS-V2-RULE-NOTIFY-001 — «أنت» in «يُبلَّغ» is the person who set it.
+            'created_by' => $r->created_by,
         ];
     }
 

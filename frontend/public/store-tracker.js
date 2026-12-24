@@ -2,6 +2,7 @@
  * CampaignsHub store tracker (STORE-TRAIL-001) — a small first-party script a store loads on its storefront.
  *
  *   <script src="https://campaignshub.io/store-tracker.js" data-key="STORE-KEY" defer></script>
+ *   <script src="https://campaignshub.io/store-tracker.js" data-platform="salla" defer></script>   (the Salla app's snippet)
  *
  * It reports:
  *   1. a visit that arrives from an ad (a utm_* parameter or a platform click id);
@@ -17,10 +18,22 @@
   'use strict'
   var w = window, d = document, n = navigator
   if (w.chStoreTracker) return
-  var tag = d.currentScript || d.querySelector('script[data-key][src*="store-tracker"]')
+  var tag = d.currentScript || (d.querySelector('script[data-key][src*="store-tracker"]') || d.querySelector('script[data-platform][src*="store-tracker"]'))
   var key = (tag && tag.getAttribute('data-key')) || w.CH_STORE_KEY
-  var api = ((tag && tag.getAttribute('data-api')) || 'https://api.campaignshub.io/api/v1') + '/store-tracker/' + key
-  if (!key) return
+  var base = ((tag && tag.getAttribute('data-api')) || 'https://api.campaignshub.io/api/v1') + '/store-tracker/'
+  // SALLA-SNIPPET-001 — loaded by the CampaignsHub app's snippet on every store that installed it, the tag carries no key: the
+  // store is named by Salla's own storefront (its store id), and the server accepts it only from that store's own domain.
+  var sallaStore = function () {
+    var id = tag && tag.getAttribute('data-salla-store')
+    if (!id || /[{}]/.test(id)) {
+      try { var s = w.salla; id = s && s.config && typeof s.config.get === 'function' ? s.config.get('store.id') : null } catch (e) { id = null }
+    }
+    id = id == null ? '' : String(id).trim()
+    return /^[0-9]{1,20}$/.test(id) ? id : null
+  }
+  var salla = !key && !!(tag && tag.getAttribute('data-platform') === 'salla')
+  if (!key && !salla) return
+  var api = key ? base + key : null
 
   // The browser's own «do not track» can never be overruled by the store; the store's consent switch can only narrow further.
   var optedOut = n.doNotTrack === '1' || w.doNotTrack === '1' || n.globalPrivacyControl === true
@@ -45,6 +58,8 @@
   var queue = function () { try { return JSON.parse(get('ch_q') || '[]') } catch (e) { return [] } }
   var send = function (events) {
     if (!events.length) return true
+    if (!api) { var sid = sallaStore(); if (sid) api = base + 'salla/' + sid }
+    if (!api) return false // the storefront has not named its store yet: kept and sent once it has
     var body = JSON.stringify(events)
     try {
       if (n.sendBeacon && n.sendBeacon(api, new Blob([body], { type: 'text/plain' }))) return true
@@ -144,14 +159,51 @@
 
   // STORE-JOURNEY-001 — Salla's own storefront SDK (Twilight), when the page carries it: the add to cart it announces, and the
   // customer id once the shopper signs in. It may load after this script, so it is looked for for a short while, then left alone.
+  // SALLA-EVENTS-001 — Salla's own storefront ecommerce events (Device Mode: `Salla.analytics.registerTracker`), emitted by Salla on
+  // every store whatever its theme and whether or not it has Tag Manager. When they are there they are the source of the order,
+  // the checkout and the add to cart; the theme hooks below are kept only for a storefront that does not offer them.
+  var official = false
+  var count = function (products) {
+    var c = 0
+    try { (products || []).forEach(function (p) { c += num(p && p.quantity) || 1 }) } catch (x) { c = 0 }
+    return c || null
+  }
+  var events = function () {
+    var S = w.Salla
+    if (official) return true
+    if (!S || !S.analytics || typeof S.analytics.registerTracker !== 'function') return false
+    official = true
+    var register = function () {
+      try {
+        S.analytics.registerTracker({
+          name: 'campaignshub',
+          track: function (name, p) {
+            try {
+              p = p || {}
+              if (name === 'Order Completed') order(p.order_id, { val: num(p.total != null ? p.total : p.revenue), cur: p.currency ? String(p.currency).slice(0, 3) : null, cp: p.coupon ? String(p.coupon).slice(0, 64) : null, n: count(p.products) })
+              else if (name === 'Checkout Started') step('checkout')
+              else if (name === 'Product Added') step('cart', { ca: p.cart_id != null && p.cart_id !== '' ? String(p.cart_id) : null })
+            } catch (e) { /* one odd payload never breaks the store */ }
+          }
+        })
+        note('registered with Salla ecommerce events')
+      } catch (e) { official = false }
+    }
+    if (typeof S.onReady === 'function') S.onReady(register)
+    else register()
+    return true
+  }
+
   var hooked = false
   var hook = function () {
-    var s = w.salla
-    if (hooked || !s) return hooked
+    if (hooked || (!w.salla && !w.Salla)) return hooked
+    var s = w.salla || {}
     hooked = true
+    events()
+    if (!key && queue().length && allowed()) report({ id: rand(), v: visitor(), k: 'visit', t: Date.now(), u: 'https://' + location.host + '/' }) // flush what waited for the store id
     identified()
     try {
-      if (s.cart && s.cart.event && typeof s.cart.event.onItemAdded === 'function') {
+      if (!official && s.cart && s.cart.event && typeof s.cart.event.onItemAdded === 'function') {
         s.cart.event.onItemAdded(function (response) { identified(); step('cart', { ca: cartId(response) }) })
         note('hooked: cart item added')
       }
@@ -160,11 +212,11 @@
         note('hooked: sign-in')
       }
     } catch (e) { /* a theme without the SDK is not ours to break */ }
-    if (/\/checkout/i.test(location.pathname)) step('checkout')
+    if (!official && /\/checkout/i.test(location.pathname)) step('checkout')
     return true
   }
   var tries = 0
-  var wait = function () { if (!hook() && ++tries < 20) setTimeout(wait, 500) }
+  var wait = function () { var h = hook(); if (h && !official) events(); if ((!h || !official) && ++tries < 20) setTimeout(wait, 500) }
   wait()
 
   w.chStoreTracker = { order: order, step: step, consent: function (on) { consented = on !== false } }

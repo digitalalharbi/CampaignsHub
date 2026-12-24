@@ -137,6 +137,24 @@ final class StoreTrailTest extends TestCase
         $this->assertSame('555', StoreTouch::query()->where('kind', 'order')->firstOrFail()->order_external_id);
     }
 
+    public function test_the_salla_app_snippet_writes_only_from_the_stores_own_domain(): void
+    {
+        $this->store->forceFill(['external_id' => '1351013681', 'metadata' => ['domain' => 'https://karamalnakhil.com/ar']])->save();
+        $body = json_encode([['id' => 'o-9', 'v' => 'visitor-1', 'k' => 'order', 'o' => '9']]);
+        $post = fn (array $headers) => $this->call('POST', '/api/v1/store-tracker/salla/1351013681', [], [], [], ['CONTENT_TYPE' => 'text/plain'] + $headers, $body)->assertNoContent();
+
+        $post([]);
+        $post(['HTTP_ORIGIN' => 'https://evil.example']);
+        $this->call('POST', '/api/v1/store-tracker/salla/999', [], [], [], ['CONTENT_TYPE' => 'text/plain', 'HTTP_ORIGIN' => 'https://karamalnakhil.com'], $body)->assertNoContent();
+        $this->assertSame(0, StoreTouch::query()->count(), 'no origin, another site or another store id writes nothing');
+
+        $post(['HTTP_ORIGIN' => 'https://www.karamalnakhil.com']);
+        $post(['HTTP_REFERER' => 'https://karamalnakhil.com/ar/checkout']);
+        $this->assertSame(1, StoreTouch::query()->count(), 'the store\'s own domain is accepted, and a retry is one row');
+        $this->assertSame((string) $this->store->id, (string) StoreTouch::query()->firstOrFail()->external_account_id);
+        $this->postJson('/api/v1/store-tracker/salla/not-a-number', [])->assertStatus(404);
+    }
+
     public function test_a_visit_with_no_ad_evidence_is_not_kept(): void
     {
         $key = StoreTrackerKey::for((string) $this->store->id);

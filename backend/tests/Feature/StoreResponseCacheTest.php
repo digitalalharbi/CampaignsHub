@@ -145,6 +145,32 @@ final class StoreResponseCacheTest extends TestCase
         Carbon::setTestNow();
     }
 
+    public function test_past_dates_and_later_pages_never_push_the_rolling_windows_out(): void
+    {
+        // STORE-WARM-002 — Production 2026-12-24: «هذا الشهر» opened cold after readings of past dates filled the notes.
+        $cache = app(StoreResponseCache::class);
+        $tenant = (string) Str::uuid();
+        $project = (string) Str::uuid();
+        Carbon::setTestNow(Carbon::parse('2026-12-23 20:00:00', 'Asia/Riyadh'));
+        $cache->answer('orders', $tenant, $project, Carbon::parse('2026-12-01')->startOfDay(), Carbon::parse('2026-12-23')->endOfDay(), ['page' => 1]);
+        $cache->answer('trail', $tenant, $project, Carbon::parse('2026-12-01')->startOfDay(), Carbon::parse('2026-12-23')->endOfDay());
+
+        for ($i = 0; $i < 40; $i++) {
+            Carbon::setTestNow(Carbon::parse('2026-12-23 20:00:00', 'Asia/Riyadh')->addMinutes($i + 1));
+            $day = Carbon::parse('2026-10-01')->addDays($i);
+            $cache->answer('journey', $tenant, $project, $day->copy()->startOfDay(), $day->copy()->addDays(6)->endOfDay());
+            $cache->answer('orders', $tenant, $project, Carbon::parse('2026-12-01')->startOfDay(), Carbon::parse('2026-12-23')->endOfDay(), ['page' => $i + 2]);
+        }
+
+        Carbon::setTestNow(Carbon::parse('2026-12-24 00:30:00', 'Asia/Riyadh'));
+        $windows = $cache->readWindows($project);
+        $month = array_values(array_filter($windows, static fn (array $w): bool => $w['from']->toDateString() === '2026-12-01' && $w['to']->toDateString() === '2026-12-24'));
+        $this->assertSame(['orders', 'trail'], array_map(static fn (array $w): string => $w['endpoint'], $month));
+        $this->assertSame([['page' => 1]], array_values(array_map(static fn (array $w): array => $w['params'], array_filter($month, static fn (array $w): bool => $w['endpoint'] === 'orders'))));
+        $this->assertCount(32, $windows);
+        Carbon::setTestNow();
+    }
+
     public function test_a_warmed_window_is_served_to_the_next_reader_without_building(): void
     {
         $cache = app(StoreResponseCache::class);

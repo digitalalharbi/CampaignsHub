@@ -9,6 +9,7 @@ use App\Domains\Campaigns\Models\UnifiedCampaign;
 use App\Domains\Projects\Concerns\BelongsToProject;
 use App\Domains\Tenancy\Models\Concerns\BelongsToTenant;
 use App\Domains\Tenancy\Models\Concerns\HasUuidKey;
+use App\Support\Eloquent\MemoisesCastReads;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -29,6 +30,7 @@ final class CommerceOrder extends Model
     use BelongsToProject;
     use BelongsToTenant;
     use HasUuidKey;
+    use MemoisesCastReads;
 
     protected $fillable = [
         'tenant_id', 'project_id', 'external_account_id', 'commerce_customer_id', 'provider',

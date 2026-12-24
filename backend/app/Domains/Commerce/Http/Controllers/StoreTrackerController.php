@@ -37,6 +37,41 @@ final class StoreTrackerController extends Controller
             return $empty;
         }
 
+        $this->recordAll($request, $account);
+
+        return $empty;
+    }
+
+    /**
+     * SALLA-SNIPPET-001 — the script as the CampaignsHub app's snippet loads it on every Salla store that installed the app, with no
+     * key. The store is named by its Salla id and its events are kept only when the browser sent them from that store's own domain
+     * (Origin, else Referer): a page elsewhere cannot write touches against a store by naming its id. A store whose domain is not
+     * known yet is not written to. Always the same empty 204.
+     */
+    public function collectSalla(Request $request, string $storeId): Response
+    {
+        $empty = response()->noContent()->header('Access-Control-Allow-Origin', '*');
+
+        $from = self::domainOf((string) ($request->headers->get('Origin') ?: $request->headers->get('Referer') ?: ''));
+        if ($from === null) {
+            return $empty;
+        }
+
+        $account = ExternalAccount::withoutGlobalScopes()
+            ->where('provider', 'salla')->where('external_id', $storeId)
+            ->orderByDesc('updated_at')->get()
+            ->first(fn (ExternalAccount $a): bool => self::domainOf((string) ($a->metadata['domain'] ?? '')) === $from);
+        if ($account === null) {
+            return $empty;
+        }
+
+        $this->recordAll($request, $account);
+
+        return $empty;
+    }
+
+    private function recordAll(Request $request, ExternalAccount $account): void
+    {
         // `sendBeacon` and a no-cors `fetch` can only send text/plain, so the body is read as raw JSON whatever the header says.
         $body = json_decode(mb_substr((string) $request->getContent(), 0, 40000), true);
         $events = is_array($body) ? (array_is_list($body) ? $body : [$body]) : [];
@@ -46,8 +81,22 @@ final class StoreTrackerController extends Controller
                 $this->record($account, $event);
             }
         }
+    }
 
-        return $empty;
+    /** A domain as a bare lower-case host without «www.» («https://www.Shop.sa/x» → «shop.sa»), or null. */
+    private static function domainOf(string $value): ?string
+    {
+        $value = trim($value);
+        if ($value === '') {
+            return null;
+        }
+        $host = parse_url(str_contains($value, '://') ? $value : 'https://'.$value, PHP_URL_HOST);
+        if (! is_string($host) || $host === '') {
+            return null;
+        }
+        $host = strtolower($host);
+
+        return str_starts_with($host, 'www.') ? substr($host, 4) : $host;
     }
 
     /** @param  array<string,mixed>  $event */

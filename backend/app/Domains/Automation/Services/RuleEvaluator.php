@@ -9,6 +9,7 @@ use App\Domains\Agents\Services\ProposalService;
 use App\Domains\Automation\Models\AutomationRule;
 use App\Domains\Automation\Models\AutomationRuleAction;
 use App\Domains\Automation\Models\AutomationRuleRun;
+use App\Domains\Automation\Support\RuleAudience;
 use App\Domains\Automation\Support\RuleCatalog;
 use App\Domains\Automation\Support\RuleReadings;
 use App\Domains\Campaigns\Management\WriteCapabilityRegistry;
@@ -51,6 +52,7 @@ final class RuleEvaluator
         private readonly NotificationDispatcher $notifications,
         private readonly DisplayCurrencyAdapter $display,
         private readonly FundingBalance $funding,
+        private readonly RuleAudience $audience,
     ) {}
 
     /** @var array<string, array<string, mixed>|null> the project's budget reading, once per run (RULES-BUDGET-END-001) */
@@ -106,6 +108,9 @@ final class RuleEvaluator
                 'failed' => $count(static fn ($r) => $r['status'] === 'failed'),
                 'status' => 'done', 'finished_at' => Carbon::now(),
             ])->save();
+            if (! $dryRun) {
+                $this->report($rule, $run);
+            }
         } catch (Throwable $e) {
             report($e);
             $run->forceFill(['status' => 'failed', 'error' => mb_substr($e->getMessage(), 0, 300), 'finished_at' => Carbon::now()])->save();
@@ -716,11 +721,20 @@ final class RuleEvaluator
 
     private function notify(AutomationRule $rule, array $t, array $read, string $type): void
     {
-        if ($rule->created_by === null) {
-            return;
+        // OPS-V2-RULE-NOTIFY-001 — everyone the rule's «يُبلَّغ» names (the person who set it when it names nobody).
+        foreach ($this->audience->users($rule) as $userId) {
+            $this->notifyOne($rule, $t, $read, $type, $userId);
         }
+    }
+
+    /**
+     * @param  array<string, mixed>  $t
+     * @param  array<string, mixed>  $read
+     */
+    private function notifyOne(AutomationRule $rule, array $t, array $read, string $type, int $userId): void
+    {
         $this->notifications->dispatch([
-            'tenant_id' => (string) $rule->tenant_id, 'user_id' => $rule->created_by, 'project_id' => (string) $rule->project_id,
+            'tenant_id' => (string) $rule->tenant_id, 'user_id' => $userId, 'project_id' => (string) $rule->project_id,
             'type' => 'automation_rule', 'severity' => 'warning',
             'title' => "Rule «{$rule->name}» matched: ".($t['name'] ?? $t['external_id']),
             'message' => $this->describe($read).($type !== 'notify' ? ' — action: '.$type.' (monitor only).' : ''),
@@ -730,6 +744,81 @@ final class RuleEvaluator
             'source' => 'automation', 'entity_type' => 'automation_rule', 'entity_id' => (string) $rule->getKey(),
             'action_url' => '/automation', 'dedup_extra' => $t['external_id'],
         ]);
+    }
+
+    /**
+     * OPS-V2-RULE-NOTIFY-001 — once a run has changed something on a platform, the rule's «يُبلَّغ» is told what it did, one notice
+     * per run, in the manner of a platform's «Automated rule results»: what was done to which object, before → after, what failed
+     * or was stopped, and how many requests wait for approval. A run that only filed requests tells nobody here: each request
+     * already reaches the people who decide it (its own pending notice). The rows are this run's own records, never a recount.
+     */
+    private function report(AutomationRule $rule, AutomationRuleRun $run): void
+    {
+        $rows = AutomationRuleAction::withoutGlobalScopes()->where('run_id', $run->getKey())
+            ->whereIn('status', ['executed', 'proposed', 'blocked', 'failed'])->orderBy('created_at')->get();
+        $done = $rows->whereIn('status', ['executed', 'blocked', 'failed']);
+        if ($done->isEmpty()) {
+            return;
+        }
+
+        $n = fn (string $status): int => $rows->where('status', $status)->count();
+        $parts = array_filter([
+            ['تم التنفيذ', 'Done', $n('executed')], ['بانتظار الموافقة', 'Waiting for approval', $n('proposed')],
+            ['تعذّر التنفيذ', 'Could not be done', $n('failed') + $n('blocked')],
+        ], static fn (array $p): bool => $p[2] > 0);
+        $head = static fn (int $i): string => implode(' · ', array_map(static fn (array $p): string => $p[$i].' '.$p[2], $parts));
+
+        $lines = static fn (bool $ar): string => implode("\n", array_merge(
+            $done->take(10)->map(fn (AutomationRuleAction $a): string => '• '.($a->target_name ?: $a->target_external_id).' — '.self::happened($a, $ar))->all(),
+            $done->count() > 10 ? [$ar ? '• و'.($done->count() - 10).' أخرى' : '• and '.($done->count() - 10).' more'] : [],
+        ));
+
+        foreach ($this->audience->users($rule) as $userId) {
+            $this->notifications->dispatch([
+                'tenant_id' => (string) $rule->tenant_id, 'user_id' => $userId, 'project_id' => (string) $rule->project_id,
+                'type' => 'automation_rule', 'severity' => $n('failed') + $n('blocked') > 0 ? 'warning' : 'info',
+                'title' => "Rule «{$rule->name}»: ".$head(1),
+                'message' => $lines(false),
+                'title_ar' => "القاعدة «{$rule->name}»: ".$head(0),
+                'message_ar' => $lines(true),
+                'source' => 'automation', 'entity_type' => 'automation_rule', 'entity_id' => (string) $rule->getKey(),
+                'action_url' => '/automation', 'dedup_extra' => 'run:'.$run->getKey(),
+            ]);
+        }
+    }
+
+    /** What happened to one object, in words: the change and its figures, or why it was not made. */
+    private static function happened(AutomationRuleAction $a, bool $ar): string
+    {
+        if ($a->status === 'failed') {
+            return $ar ? 'تعذّر التنفيذ على المنصة' : 'the platform did not make the change';
+        }
+        if ($a->status === 'blocked') {
+            return $ar ? 'أوقفته الضمانات قبل التنفيذ' : 'stopped by the safeguards before it was made';
+        }
+        $before = (array) ($a->before ?? []);
+        $after = (array) ($a->after ?? []);
+
+        return match ($a->action) {
+            'pause' => $ar ? 'أُوقف' : 'paused',
+            'resume' => $ar ? 'شُغّل' : 'resumed',
+            'budget_increase', 'budget_decrease' => ($ar
+                ? ($a->action === 'budget_increase' ? 'رُفعت الميزانية اليومية من ' : 'خُفضت الميزانية اليومية من ')
+                : ($a->action === 'budget_increase' ? 'daily budget raised from ' : 'daily budget lowered from '))
+                .self::money($before['daily_budget'] ?? null).($ar ? ' إلى ' : ' to ').self::money($after['daily_budget'] ?? null)
+                .(isset($after['currency']) && $after['currency'] ? ' '.$after['currency'] : ''),
+            default => $ar ? 'تم التنفيذ' : 'done',
+        };
+    }
+
+    private static function money(mixed $v): string
+    {
+        if (! is_numeric($v)) {
+            return '—';
+        }
+        $f = (float) $v;
+
+        return number_format($f, floor($f) === $f ? 0 : 2);
     }
 
     /** @param array<string, mixed> $read */
