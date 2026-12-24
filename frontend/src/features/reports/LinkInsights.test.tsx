@@ -11,8 +11,10 @@ vi.mock('./api', async (orig) => ({
     hours: Array.from({ length: 24 }, (_, h) => (h === 10 ? 4 : h === 20 ? 2 : 0)),
     weekdays: [3, 1, 0, 0, 2, 0, 0],
     timezone: 'Asia/Riyadh',
+    places: [{ country: 'SA', city: 'Riyadh', visitors: 2 }, { country: null, city: null, visitors: 1 }],
+    places_available: true,
     events: [
-      { action: 'view', at: '2026-12-24T07:10:00Z', visitor: 1, device: 'phone', browser: 'safari', reason: null },
+      { action: 'view', at: '2026-12-24T07:10:00Z', visitor: 1, device: 'phone', browser: 'safari', reason: null, place: { country: 'SA', city: 'Riyadh' } },
       { action: 'denied', at: '2026-12-23T17:00:00Z', visitor: null, device: 'desktop', browser: 'edge', reason: 'password' },
     ],
   }),
@@ -32,6 +34,9 @@ describe('the views panel of a client link', () => {
     expect(screen.getByTestId('link-insights-weekdays')).toHaveTextContent('الأحد')
     expect(screen.getByTestId('link-insights-events')).toHaveTextContent('زائر 1')
     expect(screen.getByTestId('link-insights-events')).toHaveTextContent('كلمة مرور خاطئة')
+    expect(screen.getByTestId('link-insights-places')).toHaveTextContent('الرياض، السعودية')
+    expect(screen.getByTestId('link-insights-places')).toHaveTextContent('غير معروف')
+    expect(screen.getByTestId('link-insights-events')).toHaveTextContent('الرياض')
     expect(panel.textContent).not.toMatch(/\d+\.\d+\.\d+\.\d+|IP:/)
   })
 

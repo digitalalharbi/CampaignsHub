@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Console\Commands\GeoipRefreshCommand;
 use App\Console\Commands\MailDiagnoseCommand;
 use App\Console\Commands\ProvisionAgencyCommand;
 use App\Console\Commands\ProvisionPlatformCommand;
@@ -159,6 +160,8 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withCommands([
+        // REPORT-LINK-REGION-001 — the monthly free geo database, kept on the server (no address leaves it).
+        GeoipRefreshCommand::class,
         // PROJECT-LIFECYCLE-001 — ops: id-scoped, dry-run by default, never delete.
         ApplyArchiveEffectsCommand::class,
         ProjectSnapshotCommand::class,

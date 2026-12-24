@@ -110,6 +110,8 @@ Schedule::command('funding:close-month')->dailyAt('02:40')->timezone('Asia/Riyad
 // PERF-SYNC-ISOLATION-001 — the half-hourly sweep above asks 3 days back; this daily pass re-asks the
 // fortnight in which providers restate (late attribution, corrected spend). Same command, same
 // ledger rows (`scheduled_runs.command` is the artisan name), same assigned-accounts-only gate.
+// REPORT-LINK-REGION-001 — the DB-IP City Lite file is refreshed when it is a month old (a no-op on other days).
+Schedule::command('geoip:refresh')->dailyAt('04:20')->timezone('Asia/Riyadh')->withoutOverlapping();
 Schedule::command('integrations:sync --days=14')->dailyAt('03:50')->timezone('Asia/Riyadh')->withoutOverlapping();
 
 // SALLA-ONBOARD-001 — a store uninstalled 30 days ago has its synced data removed (the retention the merchant is promised).

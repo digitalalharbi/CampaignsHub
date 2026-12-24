@@ -972,7 +972,23 @@ export async function openReportExports(page: Page, reportId: string): Promise<v
   await expect(row.locator('[data-testid^="report-new-link-empty-"], [data-testid^="report-links-toggle-"]').first()).toBeVisible({ timeout: 20_000 })
   await row.evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' as ScrollBehavior }))
   await expect(async () => {
-    await page.getByTestId(`report-export-open-${reportId}`).click()
+    // A press on the summary toggles the menu: press it only when the menu is closed.
+    if (!(await page.getByTestId(`report-exports-${reportId}`).isVisible())) await page.getByTestId(`report-export-open-${reportId}`).click()
     await expect(page.getByTestId(`report-exports-${reportId}`)).toBeVisible({ timeout: 1_500 })
   }).toPass({ timeout: 20_000 })
+}
+
+/**
+ * Do one thing inside a report row's «تصدير» menu, reopening it if it closed in between.
+ *
+ * The menu is a hover menu: it closes when the pointer leaves it and on any scroll, and a row that is redrawn while a report or an
+ * export finishes can move it out from under the pointer. So the step and the opening are retried together, and a step that
+ * already happened (a click that sent its request) is not repeated: `act` resolves once and the loop ends there.
+ */
+export async function inReportExports(page: Page, reportId: string, act: () => Promise<unknown>): Promise<void> {
+  await openReportExports(page, reportId)
+  await expect(async () => {
+    if (!(await page.getByTestId(`report-exports-${reportId}`).isVisible())) await page.getByTestId(`report-export-open-${reportId}`).click()
+    await act()
+  }).toPass({ timeout: 30_000 })
 }

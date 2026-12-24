@@ -6,6 +6,7 @@ namespace App\Domains\Reports\Services;
 
 use App\Domains\Reports\Models\Report;
 use App\Domains\Reports\Models\ReportShare;
+use App\Support\Geo\GeoLocator;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
@@ -22,16 +23,22 @@ use Illuminate\Support\Facades\DB;
  * - «who» is «زائر 1، زائر 2…»: a device's order of first appearance on THIS link, from a one-way hash of address and browser
  *   string salted with the link's own id (the same device on two links is two visitors, and nobody's address can be read back);
  * - «on what» is a device class and a browser family, read from the browser string here and never returned;
+ * - «from where» is a country and a city, read from the server's own geo file (REPORT-LINK-REGION-001) and no finer;
  * - «when» is the moment, the hour of the day and the day of the week, on the report's own clock;
  * - a refused open says why in words (wrong password), nothing more.
  *
- * No address, no browser string, no location and no identity leave this method. Link previews and crawlers are left out with the
+ * No address, no browser string, no position finer than a city and no identity leave this method. Link previews and crawlers are left out with the
  * same rule as `ShareAnalytics::humanOnly`, and counted apart.
  */
 final class ShareInsights
 {
     /** The events returned, newest first. */
     private const EVENTS = 60;
+
+    /** The places listed, most visitors first. */
+    private const PLACES = 8;
+
+    public function __construct(private readonly GeoLocator $geo) {}
 
     /**
      * @return array{
@@ -51,16 +58,29 @@ final class ShareInsights
 
         // Every device that opened the link, in the order it first appeared: its label is that order.
         $visitors = $human()->where('action', 'view')
-            ->selectRaw("{$key} as v, min(created_at) as first_at, min(user_agent) as ua, count(distinct (created_at at time zone ?)::date) as days", [$id, $tz])
+            ->selectRaw("{$key} as v, min(created_at) as first_at, min(user_agent) as ua, min(ip) as ip, count(distinct (created_at at time zone ?)::date) as days", [$id, $tz])
             ->groupBy('v')->orderBy('first_at')->get();
         $order = [];
         $devices = ['phone' => 0, 'tablet' => 0, 'desktop' => 0, 'unknown' => 0];
         $returning = 0;
+        /*
+         * REPORT-LINK-REGION-001 (Owner 2026-12-24 23:22 «حدد المنطقة … زي اي نظام عالمي») — each visitor's country and city, read
+         * here from the server's own geo file (`GeoLocator`), at city level and no finer; the address itself never leaves.
+         */
+        $placeOf = [];
+        $places = [];
         foreach ($visitors as $i => $v) {
             $order[(string) $v->v] = $i + 1;
             $devices[self::device((string) ($v->ua ?? ''))]++;
             $returning += (int) $v->days > 1 ? 1 : 0;
+            $place = $this->geo->locate($v->ip === null ? null : (string) $v->ip);
+            $placeOf[(string) $v->v] = $place === null ? null : ['country' => $place['country'], 'city' => $place['city'] ?? $place['region']];
+            $k = $place === null ? '' : $place['country'].'|'.($place['city'] ?? $place['region'] ?? '');
+            $places[$k] ??= ['country' => $place['country'] ?? null, 'city' => $place === null ? null : ($place['city'] ?? $place['region']), 'visitors' => 0];
+            $places[$k]['visitors']++;
         }
+        $places = array_values($places);
+        usort($places, static fn (array $a, array $b): int => $b['visitors'] <=> $a['visitors']);
 
         $counts = $human()->selectRaw('action, count(*) as n')->groupBy('action')->pluck('n', 'action');
         $all = (int) DB::table('report_share_access_logs')->where('share_id', $id)->where('action', 'view')->count();
@@ -88,6 +108,7 @@ final class ShareInsights
                 'device' => self::device($ua),
                 'browser' => self::browser($ua),
                 'reason' => $e->action === 'denied' ? self::reason((string) ($e->detail ?? '')) : null,
+                'place' => $placeOf[(string) $e->v] ?? null,
             ];
         }
 
@@ -102,6 +123,8 @@ final class ShareInsights
             'hours' => $hours,
             'weekdays' => $weekdays,
             'timezone' => $tz,
+            'places' => array_slice($places, 0, self::PLACES),
+            'places_available' => $this->geo->available(),
             'events' => $events,
         ];
     }

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { API_HEADERS, AUTH, csrfHeaders, selectProject, openReportExports } from './helpers'
+import { API_HEADERS, AUTH, csrfHeaders, selectProject, inReportExports } from './helpers'
 
 /**
  * REPORT-DRILLDOWN-001 — the PDF's optional platform drill-down, switched on by the operator.
@@ -56,11 +56,10 @@ test('the operator switches the PDF platform drill-down on and off, and the prin
 
   await page.goto('/reports')
   // REPORTS-BY-CLIENT-001 — the PDF's options sit in the row's «تصدير» menu.
-  await openReportExports(page, reportId)
   const toggle = page.getByTestId(`pdf-drilldown-${reportId}`)
-  await expect(toggle).toBeVisible({ timeout: 20_000 })
+  await inReportExports(page, reportId, () => expect(toggle).toBeVisible({ timeout: 1_500 }))
   await expect(toggle).toHaveAttribute('aria-pressed', 'false')
-  await toggle.click()
+  await inReportExports(page, reportId, () => toggle.click({ timeout: 2_000 }))
   await expect(toggle).toHaveAttribute('aria-pressed', 'true', { timeout: 15_000 })
 
   const report = (await (await page.request.get(`/api/v1/projects/${projectId}/reports/${reportId}`, { headers: API_HEADERS })).json()).data
@@ -75,8 +74,7 @@ test('the operator switches the PDF platform drill-down on and off, and the prin
   }
 
   await page.goto('/reports')
-  await openReportExports(page, reportId)
-  await page.getByTestId(`pdf-drilldown-${reportId}`).click()
+  await inReportExports(page, reportId, () => page.getByTestId(`pdf-drilldown-${reportId}`).click({ timeout: 2_000 }))
   await expect(page.getByTestId(`pdf-drilldown-${reportId}`)).toHaveAttribute('aria-pressed', 'false', { timeout: 15_000 })
   await printPage('document')
   await expect(page.locator('.doc-root')).toBeVisible({ timeout: 30_000 })

@@ -42,8 +42,9 @@ async function eachAppearance(page: Page, check: (where: string) => Promise<void
     }
 
     // Measure the page the reader settles on, not a colour caught halfway through the 300ms control
-    // transition (CONTROL-FEEL-001) that follows a theme or language switch.
-    await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished.catch(() => undefined))))
+    // transition (CONTROL-FEEL-001) that follows a theme or language switch. A spinner (a report still
+    // being generated) runs forever and never finishes, so only animations that end are waited for.
+    await page.evaluate(() => Promise.all(document.getAnimations().filter((a) => a.effect?.getTiming().iterations !== Infinity).map((a) => a.finished.catch(() => undefined))))
 
     const dir = await page.locator('html').getAttribute('dir')
     const theme = await page.locator('html').getAttribute('data-theme')
@@ -150,7 +151,7 @@ for (const p of PAGES) {
 
           // The theme was toggled a moment ago and controls ease their colour (CONTROL-FEEL-001): measure the settled
           // colours, not a frame halfway between the two themes.
-          await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished.catch(() => undefined))))
+          await page.evaluate(() => Promise.all(document.getAnimations().filter((a) => a.effect?.getTiming().iterations !== Infinity).map((a) => a.finished.catch(() => undefined))))
 
           const contrast = await label.evaluate((el) => {
             const rgb = (s: string) => (s.match(/[\d.]+/g) ?? []).slice(0, 3).map(Number)
