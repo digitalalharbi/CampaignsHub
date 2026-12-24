@@ -305,7 +305,10 @@ export interface LinkInsights {
   hours: number[]
   weekdays: number[]
   timezone: string
-  events: Array<{ action: 'view' | 'download' | 'denied'; at: string; visitor: number | null; device: 'phone' | 'tablet' | 'desktop' | 'unknown'; browser: string; reason: 'password' | 'out_of_scope' | 'other' | null }>
+  /** REPORT-LINK-REGION-001 — visitors by country and city (ISO country code, the city's English name), from the server's own geo file. */
+  places?: Array<{ country: string | null; city: string | null; visitors: number }>
+  places_available?: boolean
+  events: Array<{ action: 'view' | 'download' | 'denied'; at: string; visitor: number | null; device: 'phone' | 'tablet' | 'desktop' | 'unknown'; browser: string; reason: 'password' | 'out_of_scope' | 'other' | null; place?: { country: string; city: string | null } | null }>
 }
 
 export const linkInsights = (p: string, reportId: string, shareId: string) =>
