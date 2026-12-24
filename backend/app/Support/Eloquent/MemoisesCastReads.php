@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Support\Eloquent;
 
+use Illuminate\Support\Carbon;
+
 /**
  * REPORT-BUILD-CAST-MEMO-001 (Owner 2026-12-24 10:24, «تحقق من سرعة التقرير ثقيل بالتحميل») — a stored date or amount is parsed once,
  * not once per read.
@@ -27,12 +29,16 @@ namespace App\Support\Eloquent;
  */
 trait MemoisesCastReads
 {
-    /** @var array<string, \DateTimeInterface> */
+    /** @var array<string, Carbon> */
     private static array $castDateReads = [];
 
     /** @var array<string, string> */
     private static array $castDecimalReads = [];
 
+    /**
+     * @param  mixed  $value
+     * @return Carbon
+     */
     protected function asDateTime($value)
     {
         if (! is_string($value) || $value === '') {
@@ -51,6 +57,11 @@ trait MemoisesCastReads
         return clone $read;
     }
 
+    /**
+     * @param  mixed  $value
+     * @param  int  $decimals
+     * @return string
+     */
     protected function asDecimal($value, $decimals)
     {
         if (! is_string($value) && ! is_int($value)) {
