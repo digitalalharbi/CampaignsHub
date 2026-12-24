@@ -1,3 +1,9 @@
+# CURRENT STATE — 2026-12-24 — rule notices, the month's store reads and a faster live build read on Production, on `docs/verify-notify-build`
+
+- **Merged by the Owner before CI (logged in `CHANGE_MANAGEMENT.md` §5):** #1981 `27444f388`, #1983 `df006b67a`, #1980 `863b1aaf4`; deployed (runs 51536798966 and 51546294422; #1981's own deploy and #1982's first attempt failed on an SSH dial timeout).
+- **Read on Production:** REPORT-TITLE-GAP-001 (20 px under the title), STORE-WARM-002 (store tab «هذا الشهر»: orders 277 ms, trail 275 ms, were 8.0 s and 7.0 s) and REPORT-BUILD-CAST-MEMO-001 (the new Karam link's cold build 12.3 s, was 19.9 s) VERIFIED; «يُبلَّغ» seen in the rule builder (results notice not yet read); REPORT-LINK-WARM-AHEAD-001 not yet read on a new link.
+- **This PR's CI is the first full run over `main` with #1980 and #1983 in it.**
+
 # CURRENT STATE — 2026-12-24 — every card of a report has a switch of its own, on `feat/report-part-switches`
 
 - **Owner 11:21–11:33:** hide «تفاصيل المنصات» on the Karam link; make sure every setting works; give each part its own show / hide.
