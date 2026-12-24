@@ -1069,7 +1069,8 @@ function ExecutiveSlide({ data }: { data: ReportData }) {
         Six columns made the seventh a second row of one, which grew this slide past the print fit floor (0.811 < 0.85) and failed every PDF;
         a row that matches the card count keeps it one row.
       */}
-      <div className={`grid grid-cols-2 items-stretch gap-3 ${cards.length >= 7 ? 'md:grid-cols-4' : 'md:grid-cols-3'} ${kpiRowClass(cards.length, 'xl')}`}>
+      {/* SAVED-REPORT-PHONE-FIT-001 — an odd number of cards left an empty cell beside the last one on a phone: there the last card spans the row. */}
+      <div className={`grid grid-cols-2 items-stretch gap-3 max-md:[&>*:last-child:nth-child(odd)]:col-span-2 ${cards.length >= 7 ? 'md:grid-cols-4' : 'md:grid-cols-3'} ${kpiRowClass(cards.length, 'xl')}`}>
         {cards.map((m) => (
           <Kpi
             key={m.key}
