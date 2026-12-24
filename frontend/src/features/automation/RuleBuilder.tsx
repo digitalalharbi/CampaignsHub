@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
-  ArrowDown, ArrowLeft, ArrowRight, BarChart3, CalendarClock, Eye, Hand, Layers, LayoutGrid, Lock, Play, Plus, SlidersHorizontal, Target, Trash2, Zap,
+  ArrowDown, ArrowLeft, ArrowRight, BarChart3, CalendarClock, Eye, Hand, Layers, LayoutGrid, Lock, Play, Plus, Send, SlidersHorizontal, Target, Trash2, Zap,
 } from 'lucide-react'
-import { getMetricSupport, getTargets, previewRule, saveRule, type AutomationRule, type Catalog, type DryRunResult, type RuleCondition, type RuleInput, type RuleLevel, type RuleMode } from './api'
+import { getMetricSupport, getTargets, previewRule, saveRule, type AutomationRule, type Catalog, type DryRunResult, type RuleCondition, type RuleInput, type RuleLevel, type RuleMode, type RuleNotify } from './api'
 import { FREQ_WORDS, LEVEL_WORDS, MODE_WORDS, OP, WEEKDAY_WORDS } from './ruleCopy'
 import { actionIcon, actionTone, bound, lastDays, metricIcon } from './ruleIcons'
 import { Button } from '@/components/ui/Button'
@@ -13,6 +13,7 @@ import { toApiError } from '@/lib/api/client'
 import { platformLabel, sortPlatforms } from '@/lib/platforms'
 import { days } from '@/lib/counted'
 import { ChoiceSelect } from '@/components/ui/Select'
+import { useAuth } from '@/stores/auth'
 
 const EMPTY: RuleInput = {
   name: '', enabled: true, mode: 'recommend', level: 'campaign', logic: 'all', scope: {},
@@ -59,6 +60,9 @@ export function RuleBuilder({ projectId, catalog, rule, draft = null, ar, onClos
     onSuccess: () => { void qc.invalidateQueries({ queryKey: ['automation'] }); onClose() },
   })
   const set = <K extends keyof RuleInput>(k: K, v: RuleInput[K]) => setF((x) => ({ ...x, [k]: v }))
+  const me = useAuth((s) => s.user?.id ?? null)
+  /** «أنت» when the reader set the rule (or is setting it now); otherwise the one who did. */
+  const mine = !rule || rule.created_by == null || String(rule.created_by) === me
   const setScope = (k: keyof RuleInput['scope'], v: string[]) => setF((x) => ({ ...x, scope: { ...x.scope, [k]: v.length ? v : undefined } }))
   const setCond = (i: number, c: Partial<RuleCondition>) => setF((x) => ({ ...x, conditions: x.conditions.map((o, j) => (j === i ? { ...o, ...c } : o)) }))
   const toggleIn = (k: 'platforms' | 'objectives', v: string) => {
@@ -280,6 +284,26 @@ export function RuleBuilder({ projectId, catalog, rule, draft = null, ar, onClos
                 <input className={field} type="text" inputMode="numeric" pattern="\d{2}:\d{2}" dir="ltr" value={f.schedule.at ?? '09:00'} onChange={(e) => set('schedule', { ...f.schedule, at: e.target.value })} aria-label={ar ? 'الوقت' : 'Time'} />
               </Row>
             )}
+
+            {/* OPS-V2-RULE-NOTIFY-001 — «يُبلَّغ» of the approved builder: who is told what the rule found and what it did. One stays on. */}
+            <Row icon={<Send size={16} />} label={ar ? 'يُبلَّغ' : 'Who is told'} testid="rule-notify">
+              {(['me', 'pm', 'finance'] as RuleNotify[]).map((k) => {
+                const chosen: RuleNotify[] = f.action.notify?.length ? f.action.notify : ['me']
+                const on = chosen.includes(k)
+                const words = k === 'me'
+                  ? (mine ? { ar: 'أنت', en: 'You' } : { ar: 'صاحب القاعدة', en: 'Who set it' })
+                  : k === 'pm' ? { ar: 'مدير المشروع', en: 'Project manager' } : { ar: 'المالية', en: 'Finance' }
+
+                return (
+                  <button key={k} type="button" role="checkbox" aria-checked={on} data-testid={`rule-notify-${k}`}
+                    disabled={on && chosen.length === 1}
+                    onClick={() => set('action', { ...f.action, notify: on ? chosen.filter((x) => x !== k) : [...chosen, k] })}
+                    className={`inline-flex h-9 items-center gap-1.5 rounded-full border px-3.5 text-sm font-semibold ${on ? 'border-brand-600 bg-brand-600 text-white' : 'border-border bg-surface text-text-primary hover:border-brand-400'} disabled:cursor-default`}>
+                    {ar ? words.ar : words.en}
+                  </button>
+                )
+              })}
+            </Row>
 
             <div className="flex flex-col gap-3 border-t border-border pt-3">
               <button type="button" onClick={() => setNarrow((v) => !v)} aria-expanded={narrow} data-testid="rule-narrow"

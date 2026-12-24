@@ -71,6 +71,8 @@ final class RuleInput
             'action' => ['required', 'array'],
             'action.type' => ['required', Rule::in(array_keys(RuleCatalog::ACTIONS))],
             'action.percent' => ['nullable', 'numeric', 'min:1', 'max:50'],
+            // OPS-V2-RULE-NOTIFY-001 — «يُبلَّغ»: who the rule tells; absent = the person who set it, as before.
+            'action.notify' => ['nullable', 'array', 'min:1', 'max:3'], 'action.notify.*' => ['string', 'distinct', Rule::in(RuleAudience::WHO)],
             'schedule' => ['required', 'array'],
             'schedule.frequency' => ['required', Rule::in(array_keys(RuleCatalog::FREQUENCIES))],
             'schedule.at' => ['nullable', 'regex:/^\d{2}:\d{2}$/'],
