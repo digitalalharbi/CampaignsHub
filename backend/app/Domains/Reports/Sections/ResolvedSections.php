@@ -48,10 +48,20 @@ final class ResolvedSections
         public readonly bool $availabilityJudged,
     ) {}
 
-    /** @return list<string> in reading order */
+    /** @return list<string> the visible SECTIONS in reading order; the cards inside them are named by `partsOff()` */
     public function visible(): array
     {
-        return array_keys(array_filter($this->entries, static fn (array $e): bool => $e['visible']));
+        return array_keys(array_filter($this->entries, static fn (array $e): bool => $e['visible'] && $e['section']->parent === null));
+    }
+
+    /**
+     * REPORT-PART-SWITCHES-001 — the cards switched off inside a section that is shown.
+     *
+     * @return list<string>
+     */
+    public function partsOff(): array
+    {
+        return array_keys(array_filter($this->entries, fn (array $e): bool => $e['section']->parent !== null && ! $e['visible'] && $this->isVisible($e['section']->parent)));
     }
 
     /** @return array<string, string> section key => reason */
@@ -136,7 +146,7 @@ final class ResolvedSections
 
         $payload[self::PAYLOAD_KEY] = $this->visible();
 
-        return $payload;
+        return ReportParts::apply($payload, $this->partsOff());
     }
 
     /**
@@ -154,6 +164,7 @@ final class ResolvedSections
                 'title_en' => $entry['section']->titleEn,
                 'breakdown' => $entry['section']->breakdown,
                 'view' => $entry['section']->view,
+                'parent' => $entry['section']->parent,
                 'visible' => $entry['visible'],
                 'reason' => $entry['reason'],
                 'because' => $entry['because'],

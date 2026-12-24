@@ -3,7 +3,7 @@ import type { FormatComparisonPayload, FormatIntelligencePayload } from '@/featu
 import { kpiRowClass } from './kpiRow'
 import { DataMetricTable, type Column, type Row as TableRow } from '@/components/ui/MetricTable'
 import { coalescePages } from './pagedPages'
-import { frozenBeforeWebsiteTab, hasStoreParts, sectionShown, withDailyRecordsSlides, withAudienceSlides, withFormatComparisonSlides, withGa4Slides, withStreamsSlide, type PrintEvidence } from './reportSections'
+import { frozenBeforeWebsiteTab, hasStoreParts, partShown, sectionShown, withDailyRecordsSlides, withAudienceSlides, withFormatComparisonSlides, withGa4Slides, withStreamsSlide, type PrintEvidence } from './reportSections'
 import { Ga4Slide, type WithGa4Sections } from './Ga4ReportBlocks'
 import { FormatComparisonSlide } from './FormatComparisonBlocks'
 import { AudienceSlideBody } from '@/features/audience/AudienceBlocks'
@@ -1024,7 +1024,7 @@ function ExecutiveSlide({ data }: { data: ReportData }) {
   // REPORT-SECTION-SURFACES-001 — the trend and the spend split are sections of their own.
   // REPORT-FILTERS-FUNCTIONAL-001 — spend not chosen is not carried: no split of it and no line of it, never a total of 0.
   const spendCarried = carries(data.kpis, 'spend')
-  const showSplit = sectionShown(data, 'platform_comparison') && spendCarried
+  const showSplit = sectionShown(data, 'platform_comparison') && partShown(data, 'spend_split') && spendCarried
   const donut = (data.platforms ?? []).map((p) => ({ name: plat(String(p.provider)), value: Number(p.spend ?? 0) }))
   const totalSpend = donut.reduce((a, b) => a + b.value, 0)
   /*
@@ -1040,7 +1040,7 @@ function ExecutiveSlide({ data }: { data: ReportData }) {
     ...(spendCarried ? [{ key: 'spend', name: 'الإنفاق', color: 'var(--brand-600)', kind: 'money' as const }] : []),
     ...(carries(data.kpis, trend.key) ? [{ key: trend.key, name: trend.name, color: 'var(--info)', kind: trend.kind }] : []),
   ]
-  const showTrend = sectionShown(data, 'trends') && trendLines.length > 0
+  const showTrend = sectionShown(data, 'trends') && partShown(data, 'trends_chart') && trendLines.length > 0
   const cmp = data.comparison
   const who = (cmp?.contributors ?? []).map((c) => plat(String(c))).join('، ')
   return (

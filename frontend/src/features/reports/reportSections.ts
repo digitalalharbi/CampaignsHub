@@ -56,6 +56,53 @@ export interface WithReportSections {
   report_sections?: ReportSectionKey[] | string[]
 }
 
+/**
+ * REPORT-PART-SWITCHES-001 — a card inside a section, with a switch of its own (`ReportParts` on the server). The server names only the
+ * cards that are OFF, so a payload without the list draws every card, as before.
+ */
+export type ReportPartKey =
+  | 'summary_platform_cards'
+  | 'summary_trend'
+  | 'summary_split'
+  | 'summary_platform_table'
+  | 'store_headline'
+  | 'trends_compare'
+  | 'scope_counts'
+  | 'trends_chart'
+  | 'spend_split'
+  | 'platform_table'
+  | 'ads_funnel'
+  | 'platforms_market'
+  | 'content_best'
+  | 'content_weakest'
+  | 'content_all'
+  | 'store_kpis'
+  | 'store_sales_trend'
+  | 'store_sales_detail'
+  | 'store_status'
+  | 'store_payment'
+  | 'store_cities'
+  | 'store_products'
+  | 'store_coupons'
+  | 'store_when_buy'
+  | 'store_trail_sources'
+  | 'store_trail_why'
+  | 'store_orders_funnel'
+  | 'daily_chart'
+  | 'daily_table'
+  | 'content_table'
+
+/** The cards a report switched off, as the server names them. */
+export function partsOff(payload: object | null | undefined): string[] {
+  const off = (payload as { report_parts_off?: unknown } | null | undefined)?.report_parts_off
+
+  return Array.isArray(off) ? off as string[] : []
+}
+
+export function partShown(payload: object | null | undefined, key: ReportPartKey): boolean {
+  return !partsOff(payload).includes(key)
+}
+
 export function sectionShown(payload: WithReportSections | null | undefined, key: ReportSectionKey): boolean {
   const list = payload?.report_sections
 
@@ -235,7 +282,7 @@ export function withGa4Slides<S extends { id: string; type: string; order: numbe
 export function dailyRecordsChosen(data: WithReportSections | null | undefined): boolean {
   const list = data?.report_sections
 
-  return Array.isArray(list) && (list as string[]).includes('daily_records')
+  return Array.isArray(list) && (list as string[]).includes('daily_records') && partShown(data, 'daily_table')
 }
 
 /**

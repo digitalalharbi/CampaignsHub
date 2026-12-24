@@ -3,6 +3,7 @@ import { canonicalPlatform } from '@/lib/platforms'
 import { StoreOrdersBoard, type BoardDepth } from '@/features/analytics/StoreOrdersBoard'
 
 import { StoreIntelligenceParts } from '@/features/analytics/StoreIntelligenceBoards'
+import { partsOff } from './reportSections'
 import { depthFromStoreBlock, type StoreBlockForBoard } from './storeReportDetail'
 
 /**
@@ -27,7 +28,7 @@ export function StoreReportTab({ store, label, ar, spend = null, parts, promo = 
       {store && <span className="inline-flex w-fit items-center gap-1.5 rounded-full bg-success/10 px-2.5 py-1 text-xs font-bold text-success"><StoreIcon size={13} aria-hidden />{label}</span>}
       {/* STORE-BOARD-001 (Owner 2026-12-15) — «ثم تطوير نفس هذا الجزء في التقارير»: the same orders board as analytics, whole figures. */}
       {/* STORE-SOURCE-BOARD-001 — the real-sources board sits right under the sales, where the analytics store tab draws it. */}
-      {store && <StoreOrdersBoard d={depthFromStoreBlock(store) as BoardDepth} ar={ar} spend={spend} sources={parts ? <StoreIntelligenceParts payload={parts} ar={ar} only="trail" spend={sourceSpend} /> : null} />}
+      {store && <StoreOrdersBoard d={depthFromStoreBlock(store) as BoardDepth} ar={ar} spend={spend} hidden={partsOff(parts)} sources={parts ? <StoreIntelligenceParts payload={parts} ar={ar} only="trail" spend={sourceSpend} /> : null} />}
       {/* STORE-REPORT-SECTIONS-001 — the store's match, customers and order grades, each only where the server named its section AND sent its figures. */}
       {parts && <StoreIntelligenceParts payload={parts} ar={ar} skip={store ? ['trail'] : []} spend={sourceSpend} />}
     </section>

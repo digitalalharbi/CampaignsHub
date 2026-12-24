@@ -11,6 +11,7 @@ import { Num } from '@/components/ui/Num'
 import { MetricTable, type SortValues } from '@/components/ui/MetricTable'
 import type { Locale } from '@/stores/ui'
 import type { LivePayload } from '../api'
+import { partShown } from '../reportSections'
 import type { ReportAd } from '../ReportAdsSection'
 import { attentionAction, attentionHeadline, type AttentionItem } from '../attention'
 import { ContentTile } from './LiveContent'
@@ -79,6 +80,12 @@ export function ExecutiveSummary({
   const [platform, setPlatform] = useState<string | null>(null)
   const { result } = headlineKeys(payload, reader)
   const source = resultSource(payload, reader, result, ar)
+  // REPORT-PART-SWITCHES-001 — each card of the summary is a switch of its own under its section.
+  const cardsOn = sectionOn('platform_comparison') && partShown(payload, 'summary_platform_cards')
+  const trendOn = sectionOn('trends') && partShown(payload, 'summary_trend')
+  const splitOn = sectionOn('platform_comparison') && partShown(payload, 'summary_split')
+  const tableOn = sectionOn('platform_comparison') && partShown(payload, 'summary_platform_table')
+  const bestOn = partShown(payload, 'content_best')
   const funnelShown = sectionOn('funnel') && (payload.funnel ?? []).filter((s) => s.reported).length >= 2
 
   const platformRows = (payload.platforms ?? []).filter((p) => shownPlatform(p, source))
@@ -86,35 +93,35 @@ export function ExecutiveSummary({
   // One platform: its card, its donut (a single 100% slice) and its table all say the same thing.
   // The compact page states it once — in the KPI row — and spends the room on the trend and the funnel.
   const coverageNeeded = (payload.freshness ?? []).some((f) => f.state === 'awaiting_credentials' && isAdPlatform(f.provider))
-  const improveShown = sectionOn('content_performance') && (payload.ads_weakest ?? []).length > 0
+  const improveShown = sectionOn('content_performance') && partShown(payload, 'content_weakest') && (payload.ads_weakest ?? []).length > 0
 
   return (
     <div data-testid="live-mode-summary" className="flex flex-col gap-4">
       {/* The platforms summary is the Owner's chosen main view (CLIENT-REPORT-FRAMING-001): it leads. */}
-      {sectionOn('platform_comparison') && <PlatformCards payload={payload} ar={ar} source={source} selected={platform} onSelect={setPlatform} />}
+      {cardsOn && <PlatformCards payload={payload} ar={ar} source={source} selected={platform} onSelect={setPlatform} />}
 
       {sectionOn('kpis') && <ResultsBoard payload={payload} reader={reader} ar={ar} result={result} />}
 
-      {(sectionOn('trends') || sectionOn('platform_comparison') || funnelShown) && (
+      {(trendOn || (manyPlatforms && splitOn) || funnelShown) && (
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-          {sectionOn('trends') && (
-            <TrendPanel payload={payload} reader={reader} ar={ar} currency={currency} source={source} wide={!(manyPlatforms && sectionOn('platform_comparison')) && !funnelShown} />
+          {trendOn && (
+            <TrendPanel payload={payload} reader={reader} ar={ar} currency={currency} source={source} wide={!(manyPlatforms && splitOn) && !funnelShown} />
           )}
-          {manyPlatforms && sectionOn('platform_comparison') && (
-            <ResultsSplit payload={payload} ar={ar} source={source} wide={!sectionOn('trends')} selected={platform} onSelect={setPlatform} />
+          {manyPlatforms && splitOn && (
+            <ResultsSplit payload={payload} ar={ar} source={source} wide={!trendOn} selected={platform} onSelect={setPlatform} />
           )}
           {!manyPlatforms && funnelShown && <FunnelPanel payload={payload} ar={ar} narrow />}
         </div>
       )}
 
-      {manyPlatforms && sectionOn('platform_comparison') && (
+      {manyPlatforms && tableOn && (
         <PlatformComparison payload={payload} reader={reader} ar={ar} source={source} selected={platform} onSelect={setPlatform} wide />
       )}
 
-      {sectionOn('content_performance') && (
+      {sectionOn('content_performance') && (bestOn || improveShown) && (
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-          <ContentBlock kind="best" half={improveShown} payload={payload} locale={locale} currency={currency} platform={platform} onClear={() => setPlatform(null)} onOpen={onOpenContent} />
-          <ContentBlock kind="improve" half payload={payload} locale={locale} currency={currency} platform={platform} onClear={() => setPlatform(null)} onOpen={onOpenContent} />
+          {bestOn && <ContentBlock kind="best" half={improveShown} payload={payload} locale={locale} currency={currency} platform={platform} onClear={() => setPlatform(null)} onOpen={onOpenContent} />}
+          <ContentBlock kind="improve" half={bestOn} payload={payload} locale={locale} currency={currency} platform={platform} onClear={() => setPlatform(null)} onOpen={onOpenContent} />
         </div>
       )}
 

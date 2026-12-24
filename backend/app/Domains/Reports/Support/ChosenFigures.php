@@ -88,7 +88,7 @@ final class ChosenFigures
 
     /** Blocks that hold no KPI figure of their own and are not this function's to rewrite. `links` has no switch and is listed in the audit. */
     private const NOT_FIGURES = [
-        'preview', 'disclaimer', 'freshness', 'freshness_summary', 'report_sections', 'report_views', 'sections', 'available', 'applied', 'settings',
+        'preview', 'disclaimer', 'freshness', 'freshness_summary', 'report_sections', 'report_parts_off', 'report_views', 'sections', 'available', 'applied', 'settings',
         'links', 'outline', 'slides', 'columns', 'report_columns', 'breakdowns', 'reported', 'reported_by_platform', 'kpi_labels',
         'store_funnel', 'site_measurement', 'objective_analytics', 'results', 'verified_result',
         // STORE-REPORT-SECTIONS-001 — the store's own vocabulary (orders, customers, grades); only its money follows the revenue switch, above.

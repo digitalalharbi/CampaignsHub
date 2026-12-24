@@ -13,6 +13,7 @@ use App\Domains\Projects\Context\ProjectContext;
 use App\Domains\Projects\Models\Project;
 use App\Domains\Reports\Models\Report;
 use App\Domains\Reports\Models\ReportShare;
+use App\Domains\Reports\Sections\ReportParts;
 use App\Domains\Reports\Services\ExportReadinessGate;
 use App\Domains\Reports\Services\ShareService;
 use App\Domains\Tenancy\Models\Tenant;
@@ -100,7 +101,8 @@ final class ShareSectionOverridesTest extends TestCase
 
         $this->assertSame(
             ['kpis', 'trends', 'platform_comparison', 'budget_pacing', 'funnel', 'content_performance', 'content_format_comparison', 'content_groups', 'site_measurement', 'store_analytics', 'store_attribution', 'store_customers', 'store_match', 'store_trail', 'store_trail_totals', 'store_trail_platforms', 'store_trail_versus', 'store_trail_products', 'ga4_overview', 'ga4_acquisition', 'ga4_platform_gap', 'ga4_tables', 'ga4_attribution', 'ga4_attribution_platforms', 'ga4_attribution_versus', 'ga4_pulse', 'ga4_classification', 'ga4_products', 'ga4_highlights', 'ga4_gap_reasons', 'audience_targeting', 'audience_regions', 'audience_cities', 'audience_gender', 'audience_age', 'audience_devices', 'audience_placements', 'audience_interests', 'audience_professional', 'audience_site', 'audience_spend', 'recommendations', 'detailed_tables', 'daily_records', 'account_breakdown', 'objective_breakdown', 'advanced_segmentation'],
-            $rows->keys()->all(),
+            // REPORT-PART-SWITCHES-001 — the cards inside the sections follow them on the same list.
+            array_slice($rows->keys()->all(), 0, -count(ReportParts::definitions())),
         );
         $this->assertSame('hidden_by_report', $rows['trends']['state']);
         $this->assertSame('hidden_by_report', $rows['detailed_tables']['state'], 'a client report hides the tables by default');

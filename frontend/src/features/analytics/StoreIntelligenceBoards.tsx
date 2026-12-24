@@ -43,7 +43,7 @@ export function withParts(trail: StoreTrailPayload, parts: TrailParts = {}): { t
   }
 }
 
-export function StoreIntelligencePart({ which, data, ar, currency, compare = null, spend = null, parts = {} }: { which: StorePartKind; data: unknown; ar: boolean; currency: string | null; compare?: ThreeSourcesPayload | null; spend?: TrailSpend | null; parts?: TrailParts }) {
+export function StoreIntelligencePart({ which, data, ar, currency, compare = null, spend = null, parts = {}, hidden = [] }: { hidden?: readonly string[]; which: StorePartKind; data: unknown; ar: boolean; currency: string | null; compare?: ThreeSourcesPayload | null; spend?: TrailSpend | null; parts?: TrailParts }) {
   if (which === 'attribution') {
     const t = data as ThreeSourcesPayload
 
@@ -55,7 +55,7 @@ export function StoreIntelligencePart({ which, data, ar, currency, compare = nul
   if (which === 'trail') {
     const { trail, show } = withParts(data as StoreTrailPayload, parts)
 
-    return <div data-testid="report-store-trail" className="min-w-0"><StoreTrailBoard data={trail} ar={ar} compare={compare} spend={spend} show={show} /></div>
+    return <div data-testid="report-store-trail" className="min-w-0"><StoreTrailBoard data={trail} ar={ar} compare={compare} spend={spend} show={{ ...show, sources: !hidden.includes('store_trail_sources'), why: !hidden.includes('store_trail_why') }} /></div>
   }
 
   return <div data-testid="report-store-match" className="min-w-0"><StoreMatchGradesBoard data={data as StoreMatchPayload} ar={ar} /></div>
@@ -74,6 +74,8 @@ type Carrier = { currency?: string | null; report_sections?: unknown; store_attr
 export function StoreIntelligenceParts({ payload, ar, only, skip = [], spend = null }: { payload: object; ar: boolean; only?: StorePartKind; skip?: StorePartKind[]; spend?: TrailSpend | null }) {
   const p = payload as Carrier
   const unified = !!p.store_trail
+  const listed = (payload as { report_parts_off?: unknown }).report_parts_off
+  const off = Array.isArray(listed) ? listed as string[] : []
   const compare = Array.isArray((p.store_attribution as ThreeSourcesPayload | undefined)?.rows) ? p.store_attribution as ThreeSourcesPayload : null
 
   return (
@@ -83,7 +85,7 @@ export function StoreIntelligenceParts({ payload, ar, only, skip = [], spend = n
         if ((unified && (k === 'attribution' || k === 'match')) || skip.includes(k)) return null
 
         return (!only || only === k) && data
-          ? <StoreIntelligencePart key={k} which={k} data={data} ar={ar} currency={p.currency ?? null} compare={compare} spend={spend} parts={{ platforms: p.store_trail_platforms ?? null, versus: p.store_trail_versus ?? null, totals: p.store_trail_totals ?? null, products: p.store_trail_products ?? null }} />
+          ? <StoreIntelligencePart key={k} which={k} data={data} ar={ar} currency={p.currency ?? null} compare={compare} spend={spend} hidden={off} parts={{ platforms: p.store_trail_platforms ?? null, versus: p.store_trail_versus ?? null, totals: p.store_trail_totals ?? null, products: p.store_trail_products ?? null }} />
           : null
       })}
     </>

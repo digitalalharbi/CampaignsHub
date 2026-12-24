@@ -12,7 +12,7 @@ import { Num } from '@/components/ui/Num'
 import { ratio } from '@/features/analytics/format'
 import type { LivePayload } from '../api'
 import { spendHiddenByLink, type useLiveMetricReader } from './liveMetrics'
-import { sectionShown } from '../reportSections'
+import { partShown, sectionShown } from '../reportSections'
 import { resultWords } from './leadResults'
 import { withMark } from '@/lib/money/mark'
 
@@ -182,10 +182,10 @@ export function useSpendCharting(payload: LivePayload, currency: string) {
 export function TrendAndDistribution({ payload, ar, currency }: { payload: LivePayload; ar: boolean; currency: string }) {
   const { spendChartable, platformSpendRank } = useSpendCharting(payload, currency)
   // One card per section: the trend belongs to `trends`, the spend split to `platform_comparison`.
-  const trend = sectionShown(payload, 'trends')
+  const trend = sectionShown(payload, 'trends') && partShown(payload, 'trends_chart')
   // A link that hides spend has no spend split to draw, and no spend line to apologise for.
   const noSpend = spendHiddenByLink(payload)
-  const split = sectionShown(payload, 'platform_comparison') && !noSpend
+  const split = sectionShown(payload, 'platform_comparison') && partShown(payload, 'spend_split') && !noSpend
   if (!trend && !split) return null
   const words = resultWords(payload, ar)
 
