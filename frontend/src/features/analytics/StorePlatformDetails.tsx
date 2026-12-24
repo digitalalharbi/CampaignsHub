@@ -50,8 +50,9 @@ function Delta({ now, before, testId }: { now: number; before: number | null | u
 function Tile({ label, value, testId, delta, tone }: { label: string; value: string; testId?: string; delta?: ReactNode; tone?: string }) {
   return (
     <span data-testid={testId} className="flex min-w-0 flex-col gap-0.5 rounded-xl bg-surface px-3 py-2">
-      <span className="flex items-center justify-between gap-1.5"><span className="truncate text-2xs font-semibold text-text-muted">{label}</span>{delta}</span>
-      <b className="tnum truncate text-base font-extrabold leading-tight" style={{ color: tone ?? 'var(--text-primary)' }}><Num>{value}</Num></b>
+      <span className="flex items-center justify-between gap-1.5"><span className="min-w-0 break-words text-2xs font-semibold text-text-muted">{label}</span>{delta}</span>
+      {/* REPORT-PHONE-FIT-001 — a figure wider than a phone's half card («117,849.16 USD» at 360 px) takes a second line rather than losing digits. */}
+      <b className="tnum break-words text-base font-extrabold leading-tight" style={{ color: tone ?? 'var(--text-primary)' }}><Num>{value}</Num></b>
     </span>
   )
 }

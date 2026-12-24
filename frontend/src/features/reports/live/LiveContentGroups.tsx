@@ -63,7 +63,7 @@ export function ContentGroupStrip({ rows, currency, ar, onOpen }: { rows: Report
               {/* CONTENT-GROUPS-COVER-001 — the same card as «كل المحتوى»: cover, name, platforms, figures at the foot. */}
               <AdPoster preview={cover?.preview ?? null} name={g.label} className={CONTENT_CARD_COVER} testid="live-content-group-poster" fit="cover" forClient provider={cover?.provider ?? null} />
               <div className="min-w-0">
-                <div dir="auto" className="truncate text-start text-sm font-bold text-text-primary" title={g.label}>{g.label}</div>
+                <div dir="auto" className="truncate text-start text-sm font-bold text-text-primary max-sm:line-clamp-2 max-sm:min-h-[2.5rem] max-sm:whitespace-normal max-sm:break-words" title={g.label}>{g.label}</div>
                 <div className="mt-0.5 flex items-center gap-1.5 text-[11px] text-text-muted">
                   {g.providers.map((p) => <ProviderMark key={p} provider={p} size={16} />)}
                   <span className="tnum ms-auto whitespace-nowrap"><Num>{ar ? `${g.items.length} إعلانات` : `${g.items.length} ads`}</Num></span>

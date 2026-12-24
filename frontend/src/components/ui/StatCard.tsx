@@ -198,14 +198,20 @@ export function StatCard({
     )
   }
 
-  /* AF2 — the compact card of a fitted `/agency` page: label, big figure, movement; the hint is a tooltip. */
+  /*
+   * AF2 — the compact card of a fitted `/agency` page: label, big figure, movement; the hint is a tooltip.
+   *
+   * REPORT-PHONE-FIT-001 (Owner 2026-12-24, «متوافق التقرير كامل للجوال 100%»): half a phone's width held «المبيعات قبل الخصومات» and
+   * «409K USD» beside a movement pill, and cut both to «المبيعات قب…» and «…SD». The row wraps, so a movement too wide for it drops under
+   * the figure, and the label wraps rather than being cut. Where everything fits — every fitted desktop page — nothing moves.
+   */
   if (compact) {
     return (
-      <div data-testid={testid} className={`flex min-w-0 items-center justify-between gap-2 px-3 py-2 ${FIT_CARD}`}>
+      <div data-testid={testid} className={`flex min-w-0 flex-wrap items-center justify-between gap-x-2 gap-y-1 px-3 py-2 ${FIT_CARD}`}>
         <div className="min-w-0">
           <span className="flex min-w-0 items-center gap-1 text-xs font-semibold text-text-secondary">
             {dot && <span className={`h-2 w-2 shrink-0 rounded-full ${DOT[tone]}`} aria-hidden />}
-            <span className="truncate">{label}</span>
+            <span className="min-w-0 break-words" title={typeof label === 'string' ? label : undefined}>{label}</span>
             {hint && <InfoTip text={hint} label={hint} />}
           </span>
           <Num title={exact} data-testid={testid ? `${testid}-value` : undefined} className={`block truncate text-start ${FIT_KPI_VALUE} ${VALUE_TONE[tone]}`}>{value}</Num>

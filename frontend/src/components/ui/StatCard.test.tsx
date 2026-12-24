@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { screen, within } from '@testing-library/react'
 import { StatCard, StatGrid } from './StatCard'
+import { FitCompactProvider } from '@/components/fit/AgencyFit'
 import { renderWithProviders } from '@/test/utils'
 
 /**
@@ -298,5 +299,25 @@ describe('StatCard hint as a sentence (NO-TEXT, 2026-12-19)', () => {
     expect(screen.getByRole('button', { name: /The sum of what each platform reported/ })).toBeInTheDocument()
     // the sentence is not printed under the figure
     expect(screen.getByTestId('t').querySelector('span.min-h-\\[1\\.125rem\\]')?.textContent ?? '').toBe('')
+  })
+})
+
+/**
+ * REPORT-PHONE-FIT-001 (Owner 2026-12-24, «متوافق التقرير كامل للجوال 100%»): on a phone the store headline's compact card cut
+ * «المبيعات قبل الخصومات» and its figure beside the movement pill. The row wraps and the label wraps; nothing is cut to make room.
+ */
+describe('the compact card wraps instead of cutting', () => {
+  it('lets the movement drop under the figure and the label take a second line', () => {
+    renderWithProviders(
+      <FitCompactProvider value>
+        <StatCard label="المبيعات قبل الخصومات" value="409K USD" testid="g" delta={{ metric: 'revenue', current: 120, previous: 100 }} />
+      </FitCompactProvider>,
+    )
+    const card = screen.getByTestId('g')
+    expect(card.className).toContain('flex-wrap')
+    const label = within(card).getByText('المبيعات قبل الخصومات')
+    expect(label.className).toContain('break-words')
+    expect(label.className).not.toContain('truncate')
+    expect(label).toHaveAttribute('title', 'المبيعات قبل الخصومات')
   })
 })

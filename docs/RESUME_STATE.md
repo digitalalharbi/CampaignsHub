@@ -1,3 +1,9 @@
+# CURRENT STATE — 2026-12-24 — the whole report fits a phone, on `fix/report-phone-fit`
+
+- **#1989 merged by the Owner `2b89a6ec3`, deployed (run 51572143417).** Read 14:30 Riyadh at 390 px: city and product names whole. STORE-RANK-NAMES-PHONE-001 VERIFIED.
+- **Owner 14:08 «متوافق التقرير كامل للجوال 100%»:** every view of the Karam link read at 390 and 360 px; nothing scrolls sideways, eight places cut a label, a name or a figure.
+- **Built (REPORT-PHONE-FIT-001, NUM-COMPACT-ORDER-001):** those places wrap instead of cut, and «409K USD» now reads in the order of «71 USD». IMPLEMENTED_NOT_VERIFIED.
+
 # CURRENT STATE — 2026-12-24 — rule notices, the month's store reads and a faster live build read on Production, on `docs/verify-notify-build`
 
 - **Merged by the Owner before CI (logged in `CHANGE_MANAGEMENT.md` §5):** #1981 `27444f388`, #1983 `df006b67a`, #1980 `863b1aaf4`; deployed (runs 51536798966 and 51546294422; #1981's own deploy and #1982's first attempt failed on an SSH dial timeout).

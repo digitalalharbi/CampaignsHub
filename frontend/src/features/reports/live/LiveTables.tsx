@@ -225,7 +225,8 @@ export function TablesView({
             <AdPoster preview={c.preview ?? null} name={c.name ?? ''} provider={c.provider ?? null} forClient fit="cover" className="h-11 w-11" />
           </span>
           <span className="flex min-w-0 flex-col">
-            <span className="truncate font-semibold text-text-primary hover:text-brand-600 hover:underline" title={c.name ?? undefined}>{c.name ?? '—'}</span>
+            {/* REPORT-PHONE-FIT-001 — a phone has no hover to read a cut name: there it takes two lines, in its own direction, so «18Nov 2026ــ Ajwa…» no longer reads «Nov 2026…». */}
+            <span dir="auto" className="truncate font-semibold text-text-primary hover:text-brand-600 hover:underline max-sm:line-clamp-2 max-sm:whitespace-normal max-sm:break-words" title={c.name ?? undefined}>{c.name ?? '—'}</span>
             <span className="text-xs text-text-muted"><ProviderName provider={String(c.provider ?? '')} locale={locale} size={12} /></span>
           </span>
         </button>

@@ -120,8 +120,9 @@ export function WhenBuyPanels({ h, trend, ar, pair }: { h: StoreInsightsPayload[
 function Tile({ testId, label, value, second, delta, tone }: { testId: string; label: string; value: string; second?: string | null; delta?: ReactNode; tone?: string }) {
   return (
     <div data-testid={testId} className="flex min-w-0 flex-col gap-0.5 rounded-xl bg-surface px-3 py-2">
-      <span className="flex items-center justify-between gap-1.5"><span className="truncate text-2xs font-semibold text-text-muted">{label}</span>{delta}</span>
-      <b className="tnum truncate text-base font-extrabold leading-tight" style={{ color: tone ?? 'var(--text-primary)' }}><Num>{value}</Num></b>
+      <span className="flex items-center justify-between gap-1.5"><span className="min-w-0 break-words text-2xs font-semibold text-text-muted">{label}</span>{delta}</span>
+      {/* REPORT-PHONE-FIT-001 — a figure wider than a phone's half card («117,849.16 USD» at 360 px) takes a second line rather than losing digits. */}
+      <b className="tnum break-words text-base font-extrabold leading-tight" style={{ color: tone ?? 'var(--text-primary)' }}><Num>{value}</Num></b>
       {second && <span className="tnum truncate text-2xs text-text-muted"><Num>{second}</Num></span>}
     </div>
   )

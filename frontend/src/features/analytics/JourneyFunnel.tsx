@@ -162,7 +162,7 @@ function JourneyFooter({ facts, rows, ar }: { facts: JourneyFacts; rows: Row[]; 
           <div className={`grid gap-2 ${parts.length === 3 ? 'grid-cols-3' : parts.length === 2 ? 'grid-cols-2' : 'grid-cols-1'}`}>
             {parts.map((p) => (
               <div key={p.key} data-testid={`journey-footer-${p.key}`} className="flex min-w-0 flex-col gap-0.5 rounded-xl border border-border bg-surface px-2.5 py-2 sm:px-3">
-                <span className="inline-flex min-w-0 items-center gap-1.5 text-[11px] font-semibold text-text-secondary sm:text-xs"><span aria-hidden className={`size-2 shrink-0 rounded-full ${p.dot}`} /><span className="truncate">{p.label}</span></span>
+                <span className="inline-flex min-w-0 items-center gap-1.5 text-[11px] font-semibold text-text-secondary sm:text-xs"><span aria-hidden className={`size-2 shrink-0 rounded-full ${p.dot}`} /><span className="min-w-0 break-words leading-tight">{p.label}</span></span>
                 <span className="flex min-w-0 flex-wrap items-baseline gap-x-1.5">
                   <Num className="tnum text-sm font-extrabold text-text-primary sm:text-base">{num(p.value)}</Num>
                   <Num className="tnum text-[11px] text-text-muted">{percent(share(p.value), share(p.value) < 0.1 && share(p.value) > 0 ? 1 : 0)}</Num>
