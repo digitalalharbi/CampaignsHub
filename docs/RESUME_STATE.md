@@ -1,6 +1,6 @@
 # CURRENT STATE — 2026-12-25 — members' activity on the team board, on `feat/member-activity`
 
-- **#2006 merged `d093a7417` (Owner), deploy queued** (run 51675466594; its deploy job waited for a runner). PR CIs of the closed #2003 and the merged #2005 were cancelled to free one.
+- **#2006 merged `d093a7417` (Owner), deployed** (run 51675466594, after its deploy job waited 12 minutes for a runner; PR CIs of the closed #2003 and the merged #2005 were cancelled to free one). Read 01:27–01:30 Riyadh: «عند العميل» unmarks on a second press, «تراجع» marks the same link again, the views dialog reads the list's 78. REPORT-SENT-MARK-UNDO-001 and REPORT-LINK-VIEWS-ONE-COUNT-001 VERIFIED. Early merges of #2002, #2005, #2006 logged in `CHANGE_MANAGEMENT.md` §5.
 - **Built:** MEMBER-ACTIVITY-001. The data is each member's last sign-in (when, country and city, device), sign-ins and working days in 30 days, and areas of work, from the workspace's own audit trail, for `settings.manage`, with no address. IMPLEMENTED_NOT_VERIFIED.
 - **Local evidence:** `MemberActivityTest` 2; route, surface, glossary and access suites 90; vitest settings, lib and styles; `tsc -b`.
 
