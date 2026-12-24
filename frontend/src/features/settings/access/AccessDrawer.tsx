@@ -5,11 +5,12 @@ import { Button } from '@/components/ui/Button'
 import { Alert } from '@/components/ui/Alert'
 import { toApiError } from '@/lib/api/client'
 import { fmtDate } from '@/lib/datetime'
-import { canAssign, diffLevels, diffSections, levelsOf, partialOf, useAccessActions, useAccessHistory, type AccessData, type AccessInvitation, type AccessMember, type Level, type SectionStates } from './accessApi'
+import { canAssign, diffLevels, diffSections, levelsOf, partialOf, useAccessActions, useAccessHistory, useMemberActivity, type AccessData, type AccessInvitation, type AccessMember, type Level, type SectionStates } from './accessApi'
 import { AreaChips, AreaToggles, ChipPicker } from './AreaControls'
 import { ACTION_LABEL, PORTAL_ROLE_LABEL } from './labels'
 import { SectionToggles } from './SectionToggles'
 import { Num } from '@/components/ui/Num'
+import { ActivityPanel } from './MemberActivity'
 
 export type DrawerSubject = { kind: 'member'; row: AccessMember } | { kind: 'invitation'; row: AccessInvitation }
 
@@ -32,6 +33,7 @@ function DrawerBody({ subject, onClose, data, ar }: { subject: DrawerSubject; on
   const team = row.audience === 'team'
   const isMember = subject.kind === 'member'
   const member = isMember ? subject.row : null
+  const activity = useMemberActivity()
   // OWNER-DOWNGRADE-001 — another workspace manager may move an owner to a different category (a mistaken promotion is
   // reversible). An owner is still never narrowed in place: only the category picker is offered, with a confirmation.
   const ownerMovable = member !== null && member.is_owner && !member.is_self && data.me.is_owner && team
@@ -92,6 +94,9 @@ function DrawerBody({ subject, onClose, data, ar }: { subject: DrawerSubject; on
         {member?.last_login_at && <span>· {ar ? 'آخر دخول' : 'Last sign-in'} {fmtDate(member.last_login_at)}</span>}
         {subject.kind === 'invitation' && <span>· {ar ? 'ينتهي' : 'Expires'} {fmtDate(subject.row.expires_at)}</span>}
       </div>
+
+      {/* MEMBER-ACTIVITY-001 — the member's sign-ins, place, device and areas of work, for the managers who open this drawer. */}
+      {member && <ActivityPanel a={activity.data?.members[member.id]} lastLogin={member.last_login_at} ar={ar} days={activity.data?.days ?? 30} />}
 
       {!team ? (
         <section className="space-y-3 rounded-xl border border-border p-3 text-sm" data-testid="drawer-portal">

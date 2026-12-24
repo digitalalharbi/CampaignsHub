@@ -6,7 +6,7 @@ import { QueryFailure } from '@/components/ui/QueryFailure'
 import { fmtDate } from '@/lib/datetime'
 import { clients as countedClients } from '@/lib/counted'
 import { useUi } from '@/stores/ui'
-import { useAccess, type AccessData, type AccessInvitation, type AccessMember, type Scope } from './accessApi'
+import { useAccess, useMemberActivity, type AccessData, type AccessInvitation, type AccessMember, type Scope } from './accessApi'
 import { ChipPicker } from './AreaControls'
 import { InviteDialog } from './InviteDialog'
 import { AccessDrawer, type DrawerSubject } from './AccessDrawer'
@@ -14,6 +14,7 @@ import { CategoriesPanel } from './CategoriesPanel'
 import { AccessAuditLog } from './AccessAuditLog'
 import { PORTAL_ROLE_LABEL, STATUS_LABEL } from './labels'
 import { Num } from '@/components/ui/Num'
+import { ActivityCell } from './MemberActivity'
 
 type Filter = 'all' | 'team' | 'client' | 'invites'
 
@@ -159,6 +160,8 @@ function ScopeChip({ scope, ar }: { scope: Scope; ar: boolean }) {
 }
 
 function MemberRow({ row, ar, onOpen }: { row: AccessMember; ar: boolean; onOpen: () => void }) {
+  // MEMBER-ACTIVITY-001 — the pulse, the last sign-in and where from; the drawer carries the rest.
+  const activity = useMemberActivity()
   return (
     <li>
       <button type="button" onClick={onOpen} data-testid={`access-row-member-${row.email}`} className="flex w-full min-w-0 flex-wrap items-center gap-x-3 gap-y-1 py-2.5 text-start hover:bg-surface-secondary/50">
@@ -169,7 +172,7 @@ function MemberRow({ row, ar, onOpen }: { row: AccessMember; ar: boolean; onOpen
         <CategoryChip row={row} ar={ar} />
         <ScopeChip scope={row.scope} ar={ar} />
         <StatusChip status={row.status} ar={ar} />
-        <span className="tnum text-xs text-text-muted">{row.last_login_at ? fmtDate(row.last_login_at) : '—'}</span>
+        <ActivityCell a={activity.data?.members[row.id]} lastLogin={row.last_login_at} ar={ar} />
       </button>
     </li>
   )
