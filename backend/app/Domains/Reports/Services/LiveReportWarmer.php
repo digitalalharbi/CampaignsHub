@@ -7,6 +7,8 @@ namespace App\Domains\Reports\Services;
 use App\Domains\Reports\Jobs\RefreshLiveReportJob;
 use App\Domains\Reports\Models\Report;
 use App\Domains\Reports\Models\ReportShare;
+use App\Domains\Reports\Support\ReportPeriod;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 
 /**
@@ -93,7 +95,104 @@ final class LiveReportWarmer
             }
         }
 
+        /*
+         * REPORT-LINK-WARM-AHEAD-001 — a link nobody has opened yet has asked nothing, so the loop above never reached it and its
+         * first reader built it on the request (the Karam Alnakhil link of 2026-12-24: 20 s). A link made or whose report was
+         * changed in the last three days, and that no page has asked anything since, is built ahead on the question its page asks
+         * when it first opens.
+         */
+        foreach ($this->unasked($since, array_keys($this->cache->askedShares())) as $share) {
+            $out['links']++;
+            foreach ($this->warmOpening($share, $now, $after) as $state) {
+                $out['questions']++;
+                $out[$state]++;
+            }
+        }
+
         return $out;
+    }
+
+    /**
+     * REPORT-LINK-WARM-AHEAD-001 — queue a build of the question a link's page asks when it first opens, in the product's two
+     * languages, unless a stored answer is younger than `$after`. Called by the sweep and right after a live link is made.
+     *
+     * @return list<'queued'|'fresh'|'skipped'>
+     */
+    public function warmOpening(ReportShare $share, ?Carbon $now = null, ?int $after = null): array
+    {
+        if (! LiveReportCache::enabled()) {
+            return [];
+        }
+        $now ??= Carbon::now();
+        $after ??= max(0, (int) config('reports.live_cache.warm_after_seconds', 480));
+        $report = Report::withoutGlobalScopes()->find($share->report_id);
+        if ($report === null || ! $share->isActive() || ! $share->isLive()) {
+            return ['skipped'];
+        }
+
+        $query = self::opening($report, $now->copy()->utc()->toDateString());
+        $currency = (string) $report->currency;
+        $states = [];
+        $previous = app()->getLocale();
+        try {
+            foreach (['ar', 'en'] as $locale) {
+                app()->setLocale($locale);
+                $key = $this->cache->key($share, $report, $query, $currency);
+                $age = $this->cache->storedAge($key);
+                if ($age !== null && $age < $after) {
+                    $states[] = 'fresh';
+
+                    continue;
+                }
+                RefreshLiveReportJob::dispatch((string) $share->getKey(), $query, $currency, $key, $locale);
+                $states[] = 'queued';
+            }
+        } finally {
+            app()->setLocale($previous);
+        }
+
+        return $states;
+    }
+
+    /**
+     * The window a link's page asks for when it first opens, as `LiveSharedReport` and `useLivePayload` ask it: a fixed report
+     * asks no window; a rolling one reads from its own start to today (REPORT-ROLLING-FROM-START-001), or the last 30 days when
+     * it states no start or a start after today. `$today` is the UTC date, as the page's `toISOString()` gives it.
+     *
+     * @return array<string, string>
+     */
+    public static function opening(Report $report, string $today): array
+    {
+        if (ReportPeriod::modeOfReport($report) === 'fixed') {
+            return [];
+        }
+        $start = $report->period_start?->toDateString();
+        if ($start !== null && $start <= $today) {
+            return ['from' => $start, 'to' => $today];
+        }
+
+        return ['from' => Carbon::parse($today, 'UTC')->subDays(29)->toDateString(), 'to' => $today];
+    }
+
+    /**
+     * Live links made, or whose report was changed, since `$since` and that no page has asked anything in that time; the newest
+     * first, at most 30 a run.
+     *
+     * @param  list<string|int>  $asked
+     * @return iterable<ReportShare>
+     */
+    private function unasked(int $since, array $asked): iterable
+    {
+        $from = Carbon::createFromTimestamp($since);
+        $changed = Report::withoutGlobalScopes()->where('updated_at', '>=', $from)->pluck('id');
+
+        return ReportShare::withoutGlobalScopes()
+            ->whereNotIn('id', array_map('strval', $asked))
+            ->where(static fn (Builder $q): Builder => $q->where('created_at', '>=', $from)->orWhereIn('report_id', $changed))
+            ->orderByDesc('created_at')
+            ->limit(30)
+            ->get()
+            ->filter(static fn (ReportShare $s): bool => $s->isActive() && $s->isLive());
     }
 
     /**

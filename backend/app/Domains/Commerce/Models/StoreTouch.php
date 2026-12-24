@@ -5,12 +5,14 @@ declare(strict_types=1);
 namespace App\Domains\Commerce\Models;
 
 use App\Domains\Tenancy\Models\Concerns\HasUuidKey;
+use App\Support\Eloquent\MemoisesCastReads;
 use Illuminate\Database\Eloquent\Model;
 
 /** STORE-TRAIL-001 — one event the store's own script reported: a visit with ad evidence, a sign-in, an add to cart, a checkout, or the order. */
 final class StoreTouch extends Model
 {
     use HasUuidKey;
+    use MemoisesCastReads;
 
     protected $fillable = [
         'tenant_id', 'external_account_id', 'kind', 'visitor_id', 'order_external_id', 'occurred_at',

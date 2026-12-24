@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use App\Domains\Reports\Jobs\RefreshLiveReportJob;
+use App\Domains\Reports\Models\Report;
 use App\Domains\Reports\Models\ReportShare;
 use App\Domains\Reports\Services\LiveReportCache;
 use App\Domains\Reports\Services\LiveReportWarmer;
@@ -129,5 +130,59 @@ final class LiveReportWarmTest extends TestCase
         config(['reports.live_cache.enabled' => false]);
         $this->open('from=2026-10-01&to=2026-10-21');
         $this->assertSame([], app(LiveReportCache::class)->askedShares());
+    }
+
+    /**
+     * REPORT-LINK-WARM-AHEAD-001 (Owner 2026-12-24 10:24, «تحقق من سرعة التقرير ثقيل بالتحميل») — a new link's first reader waited for a
+     * 20 s build: nobody had asked it anything, so the sweep never reached it.
+     */
+    public function test_a_link_nobody_opened_yet_is_built_ahead_on_the_question_its_page_opens_with(): void
+    {
+        Queue::fake();
+        $out = app(LiveReportWarmer::class)->warm();
+
+        $this->assertSame(2, $out['queued'], 'the opening question, in Arabic and in English');
+        $locales = [];
+        Queue::assertPushedOn('live-refresh', RefreshLiveReportJob::class, function (RefreshLiveReportJob $job) use (&$locales): bool {
+            $locales[] = $job->locale;
+
+            return $job->shareId === (string) $this->share->getKey() && $job->query === [];
+        });
+        $this->assertEqualsCanonicalizing(['ar', 'en'], $locales);
+
+        // Built, the page's own first read is answered from it.
+        Queue::assertPushed(RefreshLiveReportJob::class, function (RefreshLiveReportJob $job): bool {
+            $this->assertSame('stored', app(LiveReportCache::class)->refreshNow($job->shareId, $job->query, $job->currency, $job->key, $job->locale));
+
+            return true;
+        });
+        $served = $this->getJson("/api/v1/reports/shared/{$this->raw}/live")->assertOk()->json('data.delivery');
+        $this->assertSame('last_confirmed', $served['source']);
+
+        // Once a page has asked, the asked loop owns the link; the opening is not queued twice.
+        Queue::fake();
+        $this->assertSame(0, app(LiveReportWarmer::class)->warm()['queued']);
+    }
+
+    public function test_the_opening_question_is_the_one_the_page_asks(): void
+    {
+        $report = Report::withoutGlobalScopes()->findOrFail($this->share->report_id);
+        $this->assertSame([], LiveReportWarmer::opening($report, '2026-10-21'), 'a fixed report asks no window');
+
+        $report->config = ['period_mode' => 'rolling'];
+        $this->assertSame(['from' => '2026-10-01', 'to' => '2026-10-21'], LiveReportWarmer::opening($report, '2026-10-21'), 'a rolling report reads from its own start');
+        $this->assertSame(['from' => '2026-09-01', 'to' => '2026-09-30'], LiveReportWarmer::opening($report, '2026-09-30'), 'a start after today: the last 30 days, as `isoDaysAgo(30)`');
+    }
+
+    public function test_a_live_link_is_queued_as_soon_as_it_is_made_and_a_snapshot_link_is_not(): void
+    {
+        Queue::fake();
+        [$share] = $this->liveLink();
+        Queue::assertPushed(RefreshLiveReportJob::class, fn (RefreshLiveReportJob $job): bool => $job->shareId === (string) $share->getKey());
+
+        Queue::fake();
+        config(['reports.live_cache.enabled' => false]);
+        $this->liveLink();
+        Queue::assertNothingPushed();
     }
 }
