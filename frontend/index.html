@@ -42,6 +42,33 @@
         }
       })()
     </script>
+    <!--
+      REPORT-LINK-PREFETCH-001 — a shared report link asks for its own description and identity while the bundle is still
+      downloading, instead of after it: measured on Production, the link's figures waited for the bundle (about 0.9 s) and
+      then for these two answers (about 0.9 s) before asking for the figures. The page takes each answer once
+      (`features/reports/sharedPrefetch.ts`); a password, a second load or any failure asks again exactly as before.
+    -->
+    <script>
+      (function () {
+        try {
+          var m = /^\/r\/([A-Za-z0-9_-]{10,80})\/?$/.exec(window.location.pathname)
+          if (!m || typeof fetch !== 'function') return
+          var base = '/api/v1/reports/shared/' + encodeURIComponent(m[1])
+          var accept = { headers: { Accept: 'application/json' } }
+          window.__chShared = {
+            token: m[1],
+            meta: fetch(base, accept).then(function (r) {
+              return r.json().then(function (b) { return { status: r.status, envelope: b } })
+            }).catch(function () { return null }),
+            branding: fetch(base + '/branding', accept).then(function (r) {
+              return r.ok ? r.json().then(function (b) { return b && b.data ? b.data : null }) : null
+            }).catch(function () { return null }),
+          }
+        } catch (e) {
+          /* Nothing asked here: the page asks for itself. */
+        }
+      })()
+    </script>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <!-- viewport-fit=cover is what makes env(safe-area-inset-*) mean something on an iPhone (NOV-MOBILE-001). -->
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />

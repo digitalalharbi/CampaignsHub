@@ -25,6 +25,14 @@
 - **Built (OPS-V2-TASKS-SIDE-001):** `meta.board` on `GET tasks` and `TasksSide` beside the cards from 1280 px, after them below. IMPLEMENTED_NOT_VERIFIED.
 - **#1978** (link prefetch) still waits on the Owner's merge: only WebKit is red, on specs outside its diff (two comments on the PR).
 
+# CURRENT STATE — 2026-12-23 — a shared link asks for its first answers while the page loads, on `perf/shared-link-prefetch`
+
+- **Measured on Production (Karam link):** the figures' request waited for the bundle and then for the link's description and identity; figures at ≈3.6 s.
+- **Built (REPORT-LINK-PREFETCH-001):** `index.html` asks for the description and identity on `/r/{token}` while the bundle downloads; the page takes each once. IMPLEMENTED_NOT_VERIFIED.
+- **Read on Production at 390 px (Owner's browser):** the store funnel and its footer fit; JOURNEY-FOOTER-001 VERIFIED.
+- **#1977 STORE-WARM-001 merged `423eb94e` (all checks green), deployed (run 51435105631) and VERIFIED:** after midnight the never-read window 17–23 Dec answered trail 230 ms, depth 216 ms, funnel 397 ms (the trail's own build is 1.8–3.8 s).
+- **#1978's red check** is `pwa-install.spec.ts` on webkit shard 4/5, red on four other branches' runs too (comment on the PR); WebKit can't be installed here to reproduce it.
+
 # CURRENT STATE — 2026-12-23 — the store windows people read are kept built ahead, on `perf/store-warm`
 
 - **Owner 23:03 «اكمل دون الرجوع لديك تفويض كامل».** After #1975 a second open of a window is 0.27–0.51 s; the first open of a window nobody read still built for 4–7 s.

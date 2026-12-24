@@ -1,4 +1,5 @@
 import { sharedBase, sharedPath } from '@/features/reports/sharedBase'
+import { takePrefetched } from '@/features/reports/sharedPrefetch'
 import type { AdGroup, AdPlatformGroup, AdsReading, ReportAd } from './ReportAdsSection'
 import type { RosterRow } from './ReportCreativeRoster'
 import type { ObjectivePerformance } from './InteractiveReport'
@@ -335,6 +336,12 @@ export const createLiveLink = (p: string, body: Record<string, unknown>) =>
 
 /** Public (unauthenticated) shared report fetch. Sends the optional password via header. */
 export async function fetchSharedReport(token: string, password?: string) {
+  // REPORT-LINK-PREFETCH-001 — the first load takes the answer `index.html` already asked for; a password always asks again.
+  const asked = password ? null : takePrefetched(token, 'meta')
+  if (asked) {
+    const got = await asked
+    if (got) return { status: got.status, envelope: got.envelope as Awaited<ReturnType<Response['json']>> }
+  }
   const res = await fetch(`${sharedBase(token)}`, {
     headers: { Accept: 'application/json', ...(password ? { 'X-Report-Password': password } : {}) },
   })
@@ -348,8 +355,12 @@ export async function fetchSharedReport(token: string, password?: string) {
  * an endpoint somebody will enumerate, and a shared report link is exactly where a stranger has a
  * URL and time.
  */
-export const sharedBranding = (token: string) =>
-  getData<SharedBranding>(`${sharedPath(token)}/branding`)
+export const sharedBranding = async (token: string): Promise<SharedBranding> => {
+  // REPORT-LINK-PREFETCH-001 — taken once from the answer `index.html` asked for; anything else asks the server.
+  const asked = takePrefetched(token, 'branding')
+  const got = asked ? await asked : null
+  return got ? (got as SharedBranding) : getData<SharedBranding>(`${sharedPath(token)}/branding`)
+}
 
 /**
  * REPORT-IDENTITY-001 — the two identities a report for this project WILL carry.
