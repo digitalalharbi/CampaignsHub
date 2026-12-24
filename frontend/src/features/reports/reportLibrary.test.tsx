@@ -16,10 +16,10 @@ vi.mock('./api', async (orig) => {
   return {
     ...actual,
     listReports: vi.fn(), listReportLinks: vi.fn(), markLinkSharedWithClient: vi.fn(), getCurrentShareLink: vi.fn(), listShares: vi.fn(),
-    createShare: vi.fn(), deleteReport: vi.fn(), regenerateReport: vi.fn(), startDuplicate: vi.fn(), createReport: vi.fn(), listReportSections: vi.fn(),
+    createShare: vi.fn(), revokeShare: vi.fn(), deleteReport: vi.fn(), regenerateReport: vi.fn(), startDuplicate: vi.fn(), createReport: vi.fn(), listReportSections: vi.fn(),
   }
 })
-import { createReport, createShare, getCurrentShareLink, listReportLinks, listReportSections, listReports, listShares, markLinkSharedWithClient, regenerateReport, startDuplicate } from './api'
+import { createReport, createShare, revokeShare, getCurrentShareLink, listReportLinks, listReportSections, listReports, listShares, markLinkSharedWithClient, regenerateReport, startDuplicate } from './api'
 
 /*
  * REPORTS-BY-CLIENT-001 (Owner 2026-12-24) — the reports page as the project team uses it: find the client's report, copy its link,
@@ -61,7 +61,7 @@ describe('the reports library — groups and order', () => {
   })
 })
 
-describe('the reports page — one card per report, with its links', () => {
+describe('the reports page — a table, one row per report, with its links', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     useProject.setState({ currentProjectId: 'p1' })
@@ -71,35 +71,63 @@ describe('the reports page — one card per report, with its links', () => {
   })
   afterEach(() => signOut())
 
-  it('states each link and offers no select list and no table', async () => {
+  it('a table, one row per report: its links open under it, each with its opens, and no select list anywhere', async () => {
     renderWithProviders(<ReportsPage />, { locale: 'ar' })
-    const sent = within(await screen.findByTestId('report-library-card-r-sent'))
-    expect(sent.getByTestId('report-link-s-sent')).toHaveTextContent('فعّال')
-    expect(sent.getByTestId('report-link-s-sent')).toHaveTextContent('114')
-    expect(sent.getByTestId('report-link-sent-s-sent')).toHaveAttribute('aria-pressed', 'true')
-    expect(sent.getByTestId('report-link-s-paused')).toHaveTextContent('موقوف')
-    expect(within(screen.getByTestId('report-library-card-r-none')).getByText('لا يوجد رابط لهذا التقرير بعد.')).toBeInTheDocument()
+    const row = within(await screen.findByTestId('report-row-r-sent'))
+    await waitFor(() => expect(row.getByTestId('report-sent-quick-r-sent')).toHaveTextContent('عند العميل'))
+    expect(row.getByTestId('report-links-toggle-r-sent')).toHaveTextContent('1 فعّال')
+    expect(row.getByTestId('report-links-toggle-r-sent')).toHaveTextContent('1 موقوف')
+    fireEvent.click(row.getByTestId('report-links-toggle-r-sent'))
+    expect(screen.getByTestId('report-link-s-sent')).toHaveTextContent('114')
+    expect(screen.getByTestId('report-link-sent-s-sent')).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByTestId('report-link-s-paused')).toHaveTextContent('موقوف')
+    expect(within(screen.getByTestId('report-row-r-none')).getByTestId('report-new-link-empty-r-none')).toHaveTextContent('إنشاء رابط')
     expect(screen.queryByRole('combobox')).toBeNull()
     expect(document.querySelector('select')).toBeNull()
-    expect(document.querySelector('table')).toBeNull()
+    expect(document.querySelector('table')).not.toBeNull()
+  })
+
+  it('the unused links are picked for removal in one press, and only a confirmation removes them — the report and its sent link untouched', async () => {
+    vi.mocked(revokeShare).mockResolvedValue({} as never)
+    renderWithProviders(<ReportsPage />, { locale: 'ar' })
+    // s-paused is off and not with the client; s-old and s-sent are open and opened, so they are not «unused».
+    fireEvent.click(await screen.findByTestId('reports-pick-unused-links'))
+    expect(screen.getByTestId('reports-links-bulk-bar')).toHaveTextContent('1')
+    expect(revokeShare).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByTestId('reports-links-bulk-delete'))
+    const dialog = within(await screen.findByTestId('reports-links-delete-dialog'))
+    expect(dialog.getByText('Week 2')).toBeInTheDocument()
+    fireEvent.click(screen.getByTestId('reports-links-delete-confirm'))
+    await waitFor(() => expect(revokeShare).toHaveBeenCalledTimes(1))
+    expect(revokeShare).toHaveBeenCalledWith('p1', 'r-sent', 's-paused')
+    expect(await screen.findByTestId('reports-row-note')).toHaveTextContent('التقارير نفسها لم تتغير')
+  })
+
+  it('a link with the client picked by hand is named in the confirmation', async () => {
+    renderWithProviders(<ReportsPage />, { locale: 'ar' })
+    fireEvent.click(await screen.findByTestId('report-links-toggle-r-sent'))
+    fireEvent.click(screen.getByTestId('report-link-pick-s-sent'))
+    fireEvent.click(screen.getByTestId('reports-links-bulk-delete'))
+    expect(await screen.findByTestId('reports-links-delete-dialog')).toHaveTextContent('هذا الرابط عند العميل')
+    expect(revokeShare).not.toHaveBeenCalled()
   })
 
   it('the groups narrow the cards and carry their counts', async () => {
     renderWithProviders(<ReportsPage />, { locale: 'ar' })
-    await screen.findByTestId('report-library-card-r-sent')
+    await screen.findByTestId('report-row-r-sent')
     await waitFor(() => expect(screen.getByTestId('reports-group-shared')).toHaveTextContent('1'))
     fireEvent.click(screen.getByTestId('reports-group-shared'))
-    expect(screen.getByTestId('report-library-card-r-sent')).toBeInTheDocument()
-    expect(screen.queryByTestId('report-library-card-r-old')).toBeNull()
+    expect(screen.getByTestId('report-row-r-sent')).toBeInTheDocument()
+    expect(screen.queryByTestId('report-row-r-old')).toBeNull()
     fireEvent.click(screen.getByTestId('reports-group-nolink'))
-    expect(screen.getByTestId('report-library-card-r-none')).toBeInTheDocument()
-    expect(screen.queryByTestId('report-library-card-r-sent')).toBeNull()
+    expect(screen.getByTestId('report-row-r-none')).toBeInTheDocument()
+    expect(screen.queryByTestId('report-row-r-sent')).toBeNull()
   })
 
   it('«أُرسل للعميل» marks the link beside it and creates, rebuilds or shares nothing', async () => {
     vi.mocked(markLinkSharedWithClient).mockResolvedValue({ id: 's-old', shared_with_client_at: '2026-12-24T17:00:00Z' })
     renderWithProviders(<ReportsPage />, { locale: 'ar' })
-    const toggle = await screen.findByTestId('report-link-sent-s-old')
+    const toggle = await screen.findByTestId('report-sent-quick-r-old')
     expect(toggle).toHaveAttribute('aria-pressed', 'false')
     fireEvent.click(toggle)
     await waitFor(() => expect(markLinkSharedWithClient).toHaveBeenCalledWith('p1', 'r-old', 's-old', true))
@@ -112,7 +140,7 @@ describe('the reports page — one card per report, with its links', () => {
     Object.assign(navigator, { clipboard: { writeText } })
     vi.mocked(getCurrentShareLink).mockResolvedValue({ available: true, reason: null, url: 'https://campaignshub.io/r/sent', path: '/r/sent', mode: 'live', active: true })
     renderWithProviders(<ReportsPage />, { locale: 'ar' })
-    await waitFor(() => expect(screen.getByTestId('report-link-sent-s-sent')).toBeInTheDocument())
+    await waitFor(() => expect(screen.getByTestId('report-sent-quick-r-sent')).toBeInTheDocument())
     fireEvent.click(screen.getByTestId('report-copy-link-r-sent'))
     await waitFor(() => expect(writeText).toHaveBeenCalledWith('https://campaignshub.io/r/sent'))
     expect(getCurrentShareLink).toHaveBeenCalledWith('p1', 'r-sent', 's-sent')
@@ -149,9 +177,9 @@ describe('the reports page — one card per report, with its links', () => {
 
   it('reads in English', async () => {
     renderWithProviders(<ReportsPage />, { locale: 'en' })
-    const card = within(await screen.findByTestId('report-library-card-r-sent'))
-    expect(card.getByTestId('report-link-sent-s-sent')).toHaveTextContent('With client')
-    expect(card.getByTestId('report-duplicate-r-sent')).toHaveTextContent('Duplicate for a new period')
+    const row = within(await screen.findByTestId('report-row-r-sent'))
+    await waitFor(() => expect(row.getByTestId('report-sent-quick-r-sent')).toHaveTextContent('With client'))
+    expect(row.getByTestId('report-duplicate-r-sent')).toHaveTextContent('Duplicate')
     expect(screen.getByTestId('reports-group-shared')).toHaveTextContent('With the client')
   })
 })

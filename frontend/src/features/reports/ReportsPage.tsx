@@ -83,7 +83,7 @@ import { reports as countedReports } from '@/lib/counted'
 import { LivePerformanceNotice } from '@/features/disclaimers/PerformanceNotice'
 import { promptDialog } from '@/stores/dialogs'
 import { ChoiceSelect } from '@/components/ui/Select'
-import { LibraryFilters, ReportLibraryCard, inFilter, libraryOrder, type LibraryFilter, type LibraryActions } from './ReportLibrary'
+import { LibraryFilters, ReportLibraryTable, inFilter, libraryOrder, type LibraryFilter, type LibraryActions } from './ReportLibrary'
 import type { ReportLinkSummary } from './api'
 
 /**
@@ -112,6 +112,10 @@ export function ReportsPage() {
   const [previewId, setPreviewId] = useState<string | null>(null)
   // NASEL 2026-10-29 — deletion is confirmed in a dialog that names the reports and says their links stop; several at once, one confirmation.
   const [picked, setPicked] = useState<string[]>([])
+  /* REPORTS-BY-CLIENT-001 (Owner 21:37 «تحديد الروابط الهامش للحذف») — links picked for removal, as `reportId:shareId`, and their confirmation. */
+  const [pickedLinks, setPickedLinks] = useState<string[]>([])
+  const [confirmLinks, setConfirmLinks] = useState(false)
+  const [removingLinks, setRemovingLinks] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState<Array<{ id: string; name: string }> | null>(null)
   const [deleting, setDeleting] = useState(false)
   /*
@@ -426,19 +430,7 @@ export function ReportsPage() {
           onChange={setSearch}
         />
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <LibraryFilters rows={allRows} linksOf={linksOf} value={group} onChange={(g) => { setGroup(g); setPicked([]) }} ar={ar} />
-          {rows.length > 0 && (
-            <label className="inline-flex cursor-pointer items-center gap-1.5 text-xs font-semibold text-text-secondary">
-              <input
-                type="checkbox"
-                data-testid="reports-pick-all"
-                checked={rows.every((r) => picked.includes(r.id))}
-                onChange={(e) => setPicked(e.target.checked ? rows.map((r) => r.id) : [])}
-                className="h-4 w-4 accent-brand-600"
-              />
-              {ar ? 'تحديد الكل' : 'Select all'}
-            </label>
-          )}
+          <LibraryFilters rows={allRows} linksOf={linksOf} value={group} onChange={(g) => { setGroup(g); setPicked([]); setPickedLinks([]) }} ar={ar} />
         </div>
       </div>
 
@@ -466,10 +458,20 @@ export function ReportsPage() {
         </div>
       )}
 
+      {pickedLinks.length > 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-danger/40 bg-danger/5 px-3 py-2 text-sm" data-testid="reports-links-bulk-bar">
+          <span>{ar ? `روابط محددة للحذف: ${pickedLinks.length}` : `Links picked for removal: ${pickedLinks.length}`}</span>
+          <span className="flex flex-wrap gap-2">
+            <Button type="button" variant="secondary" data-testid="reports-links-unpick" onClick={() => setPickedLinks([])}>{ar ? 'إلغاء التحديد' : 'Clear'}</Button>
+            <Button type="button" variant="danger" data-testid="reports-links-bulk-delete" onClick={() => setConfirmLinks(true)}>{ar ? 'حذف الروابط المحددة' : 'Remove the picked links'}</Button>
+          </span>
+        </div>
+      )}
+
       {list.isLoading ? (
-        <div className="grid gap-3 lg:grid-cols-2">
-          <Skeleton className="h-48 w-full rounded-2xl" />
-          <Skeleton className="h-48 w-full rounded-2xl" />
+        <div className="space-y-2 rounded-2xl border border-border bg-surface p-3">
+          <Skeleton className="h-12 w-full" />
+          <Skeleton className="h-12 w-full" />
         </div>
       ) : rows.length === 0 ? (
         <div className="flex flex-col items-center justify-center gap-2 rounded-2xl border border-border bg-surface p-12 text-center">
@@ -481,22 +483,77 @@ export function ReportsPage() {
           </p>
         </div>
       ) : (
-        <div className="grid min-w-0 gap-3 lg:grid-cols-2 lg:[&>*:last-child:nth-child(odd)]:col-span-2" data-testid="reports-library">
-          {rows.map((r) => (
-            <ReportLibraryCard
-              key={r.id}
-              r={r}
-              links={linksOf(r.id)}
-              linksKnown={linksQuery.isSuccess}
-              ar={ar}
-              actions={libraryActions}
-              picked={picked.includes(r.id)}
-              onPick={(on) => setPicked((cur) => (on ? [...cur, r.id] : cur.filter((id) => id !== r.id)))}
-              exportSlot={<ExportChips report={r} ar={ar} onExport={(f) => exp.mutate({ id: r.id, format: f })} />}
-            />
-          ))}
-        </div>
+        <ReportLibraryTable
+          rows={rows}
+          linksOf={linksOf}
+          linksKnown={linksQuery.isSuccess}
+          ar={ar}
+          actions={libraryActions}
+          picked={picked}
+          onPick={setPicked}
+          pickedLinks={pickedLinks}
+          onPickLinks={setPickedLinks}
+          exportSlot={(r) => <ExportChips report={r} ar={ar} onExport={(f) => exp.mutate({ id: r.id, format: f })} />}
+        />
       )}
+
+          <Modal
+            open={confirmLinks}
+            onClose={() => (removingLinks ? undefined : setConfirmLinks(false))}
+            title={ar ? `حذف ${pickedLinks.length} من الروابط` : `Remove ${pickedLinks.length} links`}
+            footer={(
+              <div className="flex justify-end gap-2">
+                <Button type="button" variant="secondary" disabled={removingLinks} onClick={() => setConfirmLinks(false)}>{ar ? 'إلغاء' : 'Cancel'}</Button>
+                <Button
+                  type="button"
+                  variant="danger"
+                  data-testid="reports-links-delete-confirm"
+                  loading={removingLinks}
+                  onClick={async () => {
+                    setRemovingLinks(true)
+                    let done = 0
+                    try {
+                      for (const key of pickedLinks) {
+                        const [reportId, shareId] = key.split(':')
+                        await revokeShare(currentProjectId!, reportId, shareId)
+                        done += 1
+                      }
+                      setPickedLinks([])
+                      setConfirmLinks(false)
+                      setRowNote(ar ? `حُذف ${done} من الروابط. التقارير نفسها لم تتغير.` : `${done} links were removed. The reports themselves did not change.`)
+                    } catch (e) {
+                      refusal(e)
+                      setConfirmLinks(false)
+                    } finally {
+                      setRemovingLinks(false)
+                      void refreshLinks()
+                    }
+                  }}
+                >
+                  {ar ? 'حذف الروابط' : 'Remove the links'}
+                </Button>
+              </div>
+            )}
+          >
+            <div data-testid="reports-links-delete-dialog" className="flex flex-col gap-2 text-sm text-text-secondary">
+              <ul className="flex max-h-72 flex-col gap-1 overflow-y-auto">
+                {pickedLinks.map((key) => {
+                  const [reportId, shareId] = key.split(':')
+                  const report = allRows.find((r) => r.id === reportId)
+                  const l = linksOf(reportId).find((x) => x.id === shareId)
+                  if (!l) return null
+                  return (
+                    <li key={key} className="flex flex-wrap items-center gap-x-2 rounded-lg border border-border px-2.5 py-1.5 text-xs">
+                      <b className="min-w-0 break-words text-text-primary">{report?.name ?? ''}</b>
+                      <span className="text-text-muted">· {l.state === 'active' ? (ar ? 'فعّال' : 'active') : (ar ? 'موقوف' : 'off')} · {l.mode === 'live' ? (ar ? 'أرقام مباشرة' : 'live') : (ar ? 'نسخة محفوظة' : 'saved copy')} · {l.view_count} {ar ? 'فتح' : 'opens'}</span>
+                      {l.shared_with_client_at && <span className="font-bold text-danger">{ar ? '— هذا الرابط عند العميل' : '— the client holds this link'}</span>}
+                    </li>
+                  )
+                })}
+              </ul>
+              <p>{ar ? 'الرابط المحذوف يتوقف نهائيًا ولا يرجع، ومن عنده الرابط ما يقدر يفتحه. التقرير نفسه وبقية روابطه تبقى كما هي.' : 'A removed link stops for good and cannot come back; whoever holds it can no longer open it. The report and its other links stay as they are.'}</p>
+            </div>
+          </Modal>
 
           <Modal
             open={confirmDelete !== null}

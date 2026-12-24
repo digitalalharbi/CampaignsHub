@@ -4,13 +4,13 @@ import { API_HEADERS, AUTH, selectProject } from './helpers'
 /**
  * TYPOGRAPHY-PRODUCT-POLISH-001 → REPORTS-BY-CLIENT-001 (Owner 2026-12-24) — the report list a phone can read.
  *
- * The list was a table on a desktop and cards on a phone. It is now one card per report at every width, with the report's links
- * stated on it: no table, no select list, and no sideways scroll at 390px. What this catches that a unit test cannot: the layout is
- * CSS, so it is only true if the built stylesheet says so at that width.
+ * One table at every width (Owner 21:36: «جدول … وليست مربعات»). On a phone its rows stack (`.stack-rows`), so nothing scrolls
+ * sideways, and there is no select list. What this catches that a unit test cannot: the stacking is CSS, so it is only true if the
+ * built stylesheet says so at that width.
  */
 test.use({ storageState: AUTH.advertiser })
 
-test('the report list is the same cards on a phone and on a desktop, with no table and no sideways scroll', async ({ page }) => {
+test('the report table stacks its rows on a phone and keeps its columns on a desktop, with no sideways scroll', async ({ page }) => {
   /*
    * Open a project that HAS reports. The app opens the advertiser's default project, and a spec that
    * creates a project for this advertiser moves that default to one with no reports — the list was
@@ -33,15 +33,16 @@ test('the report list is the same cards on a phone and on a desktop, with no tab
   await expect
     .poll(async () => await page.locator('[data-testid="report-card"]:visible').count(), { timeout: 20000 })
     .toBeGreaterThan(0)
-  expect(await page.locator('main table:visible').count(), 'the list is cards, not a table').toBe(0)
   expect(await page.locator('main select:visible').count(), 'no list to pick from on the reports page').toBe(0)
+  // Stacked: the column heads are not laid out on a phone.
+  expect(await page.locator('[data-testid="reports-library"] thead:visible').count(), 'the column heads are laid out on a phone').toBe(0)
 
   const overflow = await page.evaluate(() =>
     document.documentElement.scrollWidth - document.documentElement.clientWidth)
   expect(overflow, 'the reports page scrolls sideways on a phone').toBeLessThanOrEqual(0)
 
-  // The same cards on a desktop.
+  // The same table on a desktop, with its column heads.
   await page.setViewportSize({ width: 1440, height: 900 })
-  await expect.poll(async () => await page.locator('[data-testid="report-card"]:visible').count(), { timeout: 20000 }).toBeGreaterThan(0)
-  expect(await page.locator('main table:visible').count()).toBe(0)
+  await expect.poll(async () => await page.locator('[data-testid="reports-library"] thead:visible').count(), { timeout: 20000 }).toBe(1)
+  expect(await page.locator('[data-testid="report-card"]:visible').count()).toBeGreaterThan(0)
 })

@@ -215,11 +215,11 @@ describe('«تكرار» opens the editor on an independent draft', () => {
 
   it('names the three actions apart on the report’s card, in both languages, and a draft carries only «continue»', async () => {
     const { unmount } = renderWithProviders(<ReportsPage />, { locale: 'ar' })
-    const card = within(await screen.findByTestId('report-library-card-r1'))
+    const card = within(await screen.findByTestId('report-row-r1'))
     expect(card.getByTestId('report-edit-original-r1')).toHaveTextContent('تعديل الأصل')
-    expect(card.getByTestId('report-duplicate-r1')).toHaveTextContent('تكرار لفترة جديدة')
+    expect(card.getByTestId('report-duplicate-r1')).toHaveTextContent('تكرار')
     expect(card.getByTestId('report-copy-link-r1')).toHaveTextContent('نسخ الرابط')
-    const draft = within(screen.getByTestId('report-library-card-d1'))
+    const draft = within(screen.getByTestId('report-row-d1'))
     expect(draft.getByTestId('report-draft-continue-d1')).toBeInTheDocument()
     expect(draft.queryByTestId('report-duplicate-d1')).not.toBeInTheDocument()
 
@@ -424,7 +424,7 @@ describe('the draft editor on a 390px phone', () => {
   for (const locale of ['ar', 'en'] as const) {
     it(`opens from the phone card and keeps every action and field usable (${locale})`, async () => {
       renderWithProviders(<ReportsPage />, { locale })
-      const card = within(await screen.findByTestId('report-library-card-r1'))
+      const card = within(await screen.findByTestId('report-row-r1'))
       fireEvent.click(card.getByTestId('report-duplicate-r1'))
 
       const banner = await screen.findByTestId('rb-draft-banner')

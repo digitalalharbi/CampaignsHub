@@ -27,6 +27,8 @@ test('export button → queue → download → the downloaded Arabic PDF is a va
 
   // 3. Click THIS report's PDF export button (stable per-report test-id — real UI action).
   await page.reload()
+  // REPORTS-BY-CLIENT-001 — the formats sit in the row's «تصدير» menu.
+  await page.getByTestId(`report-export-open-${reportId}`).click({ timeout: 15_000 })
   const exportBtn = page.getByTestId(`export-pdf-${reportId}`)
   await expect(exportBtn).toBeVisible({ timeout: 15_000 })
   const [exportReq] = await Promise.all([
