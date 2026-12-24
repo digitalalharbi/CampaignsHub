@@ -58,7 +58,6 @@ const EXEMPT: Record<string, string> = {
     + 'on a PDF page, which has no sort, hover or scroller. Out of scope by kind',
   'src/features/reports/ReportLibrary.tsx': 'REPORTS-BY-CLIENT-001 — the list of reports (Owner 2026-12-24: a table, not cards): a selection checkbox, a name, a period, links and controls per row, '
     + 'with one figure (opens) drawn as a bar against the busiest row. Rows stack on a phone (`.stack-rows`) and a report\'s links open under its row. Out of scope by KIND, like the report list it replaces',
-  'src/features/reports/ReportsPage.tsx': 'a list of reports and a share access log — identifiers, times and controls, with nothing a reader compares across rows. Out of scope by KIND, not waiting to be migrated',
   'src/features/reports/PrintDocument.tsx': 'a printed page has no sort control, no hover and no scroller, and those three are most of what the primitive is. Out of scope by kind',
   'src/features/content/CreativesPage.tsx': 'the list view of a grid: selection checkboxes and media previews per row',
   'src/features/content/library/CreativesTable.tsx': 'CONTENT-LIBRARY-SNAP-001 — a creative list, not an analytical table: a selection checkbox and a cover per row, and only identifiers (name, format, platform, status, campaign, date) with no figure a reader compares across rows. Out of scope by kind',

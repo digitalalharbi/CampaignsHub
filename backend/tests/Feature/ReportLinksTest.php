@@ -18,6 +18,7 @@ use Database\Seeders\PermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Tests\TestCase;
 
 /**
@@ -145,5 +146,85 @@ final class ReportLinksTest extends TestCase
 
         $res = $this->actingAs($stranger, 'sanctum')->getJson("/api/v1/projects/{$this->project->id}/report-links");
         $this->assertContains($res->status(), [403, 404], 'another tenant reaches this project');
+    }
+
+    /**
+     * REPORT-LINK-INSIGHTS-001 — a link's opens are told in aggregates and anonymous labels: visitors by first appearance, device
+     * classes, hours and days, and the events with a device class and browser family. No address and no browser string leave.
+     */
+    public function test_insights_count_visitors_and_devices_and_never_return_an_address_or_a_browser_string(): void
+    {
+        $link = $this->share();
+        $iphone = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Version/18.0 Mobile/15E148 Safari/604.1';
+        $mac = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 Chrome/131.0 Safari/537.36';
+        $rows = [
+            ['view', '203.0.113.7', $iphone, null, '2026-12-20 07:10:00'],  // 10:10 Riyadh, a Sunday
+            ['view', '203.0.113.7', $iphone, null, '2026-12-22 05:40:00'],  // the same phone, another day: a returning visitor
+            ['view', '198.51.100.4', $mac, null, '2026-12-21 18:05:00'],
+            ['download', '198.51.100.4', $mac, null, '2026-12-21 18:06:00'],
+            ['denied', '198.51.100.9', $mac, 'bad password', '2026-12-21 19:00:00'],
+            ['view', '66.249.66.1', 'WhatsApp/2.23.20 A', null, '2026-12-21 19:30:00'],
+        ];
+        foreach ($rows as [$action, $ip, $ua, $detail, $at]) {
+            DB::table('report_share_access_logs')->insert(['id' => (string) Str::uuid(), 'share_id' => $link->id, 'action' => $action, 'ip' => $ip, 'user_agent' => $ua, 'detail' => $detail, 'created_at' => $at]);
+        }
+        DB::table('reports')->where('id', $this->report->id)->update(['timezone' => 'Asia/Riyadh']);
+
+        $res = $this->actingAs($this->owner, 'sanctum')
+            ->getJson("/api/v1/projects/{$this->project->id}/reports/{$this->report->id}/shares/{$link->id}/insights")
+            ->assertOk();
+        $d = $res->json('data');
+
+        $this->assertSame(2, $d['visitors'], 'the preview fetch is not a visitor');
+        $this->assertSame(1, $d['returning']);
+        $this->assertSame(3, $d['opens']);
+        $this->assertSame(1, $d['downloads']);
+        $this->assertSame(1, $d['denied']);
+        $this->assertSame(1, $d['bot_opens']);
+        $this->assertSame(['phone' => 1, 'tablet' => 0, 'desktop' => 1, 'unknown' => 0], $d['devices']);
+        $this->assertSame(1, $d['hours'][10], 'hours are the report\'s own clock');
+        $this->assertSame(1, $d['weekdays'][0], 'Sunday first');
+        $first = collect($d['events'])->firstWhere('at', Carbon::parse('2026-12-20 07:10:00')->toIso8601String());
+        $this->assertSame(1, $first['visitor']);
+        $this->assertSame('phone', $first['device']);
+        $this->assertSame('safari', $first['browser']);
+        $this->assertSame('password', collect($d['events'])->firstWhere('action', 'denied')['reason']);
+
+        $body = (string) $res->getContent();
+        foreach (['203.0.113.7', '198.51.100.4', '198.51.100.9', 'Mozilla', 'iPhone OS', 'bad password', 'WhatsApp'] as $leak) {
+            $this->assertStringNotContainsString($leak, $body);
+        }
+    }
+
+    public function test_insights_of_another_projects_link_answer_not_found(): void
+    {
+        $other = Report::withoutGlobalScopes()->create(['tenant_id' => $this->tenant->id, 'project_id' => Project::withoutGlobalScopes()->create(['tenant_id' => $this->tenant->id, 'client_workspace_id' => $this->project->client_workspace_id, 'name' => 'B', 'status' => 'active'])->id, 'name' => 'S', 'type' => 'executive', 'status' => 'completed', 'currency' => 'SAR', 'data' => ['kpis' => []]]);
+        $link = $this->share();
+
+        $this->actingAs($this->owner, 'sanctum')
+            ->getJson("/api/v1/projects/{$this->project->id}/reports/{$other->id}/shares/{$link->id}/insights")
+            ->assertNotFound();
+    }
+
+    /** REPORT-LINK-ACTIVITY-001 — the list says how many people-looking views a link had in the last five days, and on how many devices. */
+    public function test_the_list_counts_recent_views_and_devices_and_leaves_previews_out(): void
+    {
+        $link = $this->share(['view_count' => 4]);
+        $phone = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) Mobile Safari/604.1';
+        foreach ([
+            ['203.0.113.7', $phone, Carbon::now()->subDays(1)],
+            ['203.0.113.7', $phone, Carbon::now()->subDays(9)],
+            ['198.51.100.4', 'Mozilla/5.0 (Macintosh) Chrome/131.0', Carbon::now()->subDays(2)],
+            ['66.249.66.1', 'WhatsApp/2.23.20 A', Carbon::now()->subHours(3)],
+        ] as [$ip, $ua, $at]) {
+            DB::table('report_share_access_logs')->insert(['id' => (string) Str::uuid(), 'share_id' => $link->id, 'action' => 'view', 'ip' => $ip, 'user_agent' => $ua, 'detail' => null, 'created_at' => $at]);
+        }
+
+        $row = $this->actingAs($this->owner, 'sanctum')
+            ->getJson("/api/v1/projects/{$this->project->id}/report-links")
+            ->assertOk()->json("data.links.{$this->report->id}.0");
+
+        $this->assertSame(2, $row['recent_views'], 'the nine-day-old view and the preview are not recent views');
+        $this->assertSame(2, $row['visitors']);
     }
 }

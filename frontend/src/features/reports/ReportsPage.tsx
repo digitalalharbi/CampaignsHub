@@ -6,11 +6,12 @@ import { PageIntro } from '@/components/ui/PageIntro'
 import { useEffect, useMemo, useState } from 'react'
 import { providerLabel } from '@/features/campaigns/labels'
 import { canonicalPlatform } from '@/lib/platforms'
-import { fmtDate, fmtDateTime } from '@/lib/datetime'
+import { fmtDate } from '@/lib/datetime'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { AlertTriangle, Check, Copy, Download, FileText, Link2, ListChecks, Loader2, Pencil, Plus, RefreshCw, Share2, SlidersHorizontal, Type } from 'lucide-react'
 import { productName } from '@/lib/brand'
 import { ShareAnalyticsStrip } from './ShareAnalyticsStrip'
+import { LinkInsightsPanel } from './LinkInsights'
 import { ShareEditDialog } from './ShareEditDialog'
 import {
   createReport,
@@ -43,7 +44,6 @@ import {
   getCurrentShareLink,
   renameReport,
   resumeShare,
-  shareLogs,
 } from './api'
 import type { CreatedShare, GenericNameKind, ReportDetail, ReportEditorState, ReportFormat, ReportRow, SharePreferences, ShareRow } from './api'
 import { Button } from '@/components/ui/Button'
@@ -77,13 +77,13 @@ import { AttentionDecisionsPanel } from './AttentionDecisionsPanel'
 import { useProject } from '@/stores/project'
 import { useClientProjectAutoSelect } from '@/features/agency/clientProject'
 import { ProjectChooser } from '@/features/projects/ProjectChooser'
-import { FilterBar, FilterSearch } from '@/components/ui/FilterBar'
 import { useUi } from '@/stores/ui'
 import { reports as countedReports } from '@/lib/counted'
 import { LivePerformanceNotice } from '@/features/disclaimers/PerformanceNotice'
 import { promptDialog } from '@/stores/dialogs'
 import { ChoiceSelect } from '@/components/ui/Select'
-import { LibraryFilters, ReportLibraryTable, groupName, inFilter, libraryOrder, type LibraryFilter, type LibraryActions } from './ReportLibrary'
+import { ReportLibraryTable, ReportsToolbar, inFilter, isUnusedLink, libraryOrder, linkKey, sortLibrary, type LibraryFilter, type LibraryActions, type LibrarySort } from './ReportLibrary'
+import { FitCompactProvider } from '@/components/fit/AgencyFit'
 import type { ReportLinkSummary } from './api'
 
 /**
@@ -106,6 +106,9 @@ export function ReportsPage() {
   const [search, setSearch] = useState('')
   /* REPORTS-BY-CLIENT-001 — the groups a person looks for a report in, pressed, never picked from a list. */
   const [group, setGroup] = useState<LibraryFilter>('all')
+  const [sort, setSort] = useState<LibrarySort>({ key: 'default', dir: 'desc' })
+  /** The link whose open statistics are shown (REPORT-LINK-INSIGHTS-001). */
+  const [insightsFor, setInsightsFor] = useState<{ reportId: string; shareId: string } | null>(null)
   /* After «تكرار لفترة جديدة» is published: its link is offered the moment the copy is ready. */
   const [linkWhenReady, setLinkWhenReady] = useState<string | null>(null)
   const [builderOpen, setBuilderOpen] = useState(false)
@@ -231,6 +234,28 @@ export function ReportsPage() {
     onSuccess: () => { setRowNote(null); refreshLinks() },
     onError: refusal,
   })
+  /*
+   * Owner 2026-12-24 23:40 «ايقاف الرابط لانه مهم مثل النسخ» — the link's own switches on its line: pause or resume it (reversible,
+   * the address and settings stay), extend it a month. The same calls the links dialog makes.
+   */
+  const pauseLink = useMutation({ meta: { feedback: 'none' },
+    mutationFn: ({ id, shareId, on }: { id: string; shareId: string; on: boolean }) => (on ? pauseShare : resumeShare)(currentProjectId!, id, shareId),
+    onSuccess: (_r, v) => {
+      setRowNote(v.on ? (ar ? 'تم إيقاف الرابط — عنوانه وإعداداته باقية، وتقدر تفعّله متى ما احتجت.' : 'The link is paused — its address and settings stay; activate it any time.') : (ar ? 'تم تفعيل الرابط بنفس عنوانه.' : 'The link is active again at the same address.'))
+      refreshLinks()
+      void qc.invalidateQueries({ queryKey: ['shares', currentProjectId, v.id] })
+    },
+    onError: refusal,
+  })
+  const extendLink = useMutation({ meta: { feedback: 'none' },
+    mutationFn: ({ id, shareId }: { id: string; shareId: string }) => renewShare(currentProjectId!, id, shareId, new Date(Date.now() + 30 * 864e5).toISOString().slice(0, 10)),
+    onSuccess: (_r, v) => {
+      setRowNote(ar ? 'مُدّد الرابط شهرًا من اليوم.' : 'The link is extended a month from today.')
+      refreshLinks()
+      void qc.invalidateQueries({ queryKey: ['shares', currentProjectId, v.id] })
+    },
+    onError: refusal,
+  })
   /* «نسخ الرابط» — the link as it is. Nothing is created, and with several links the person picks which in the links dialog. */
   const copyLink = useMutation({ meta: { feedback: 'none' },
     mutationFn: async ({ id, shareId }: { id: string; shareId?: string }): Promise<{ result: 'copied' | 'none' | 'many' | 'unrecoverable' | 'manual'; url?: string }> => {
@@ -281,6 +306,10 @@ export function ReportsPage() {
     toggleDrilldown: (r, on) => drill.mutate({ id: r.id, on }),
     send: (r) => setSendNotice({ id: r.id, name: r.name, shareable: r.audience !== 'internal' }),
     remove: (r) => setConfirmDelete([{ id: r.id, name: r.name }]),
+    insights: (r, shareId) => setInsightsFor({ reportId: r.id, shareId }),
+    pause: (r, shareId, on) => pauseLink.mutate({ id: r.id, shareId, on }),
+    extend: (r, shareId) => extendLink.mutate({ id: r.id, shareId }),
+    revoke: (r, shareId) => { setPickedLinks([linkKey(r.id, shareId)]); setConfirmLinks(true) },
   }
   /* A draft has no document to preview: opening it opens the editor it is being written in. */
   const openRow = (r: ReportRow | undefined) => {
@@ -288,7 +317,7 @@ export function ReportsPage() {
     if (r.is_draft) openDraft.mutate(r.id)
     else setPreviewId(r.id)
   }
-  const rows = libraryOrder(allRows.filter((r) => inFilter(r, linksOf(r.id), group)), linksOf)
+  const rows = sortLibrary(libraryOrder(allRows.filter((r) => inFilter(r, linksOf(r.id), group)), linksOf), linksOf, sort)
   /* A published copy for a new period: its link is offered as soon as it is ready (the Thursday report, in one go). */
   useEffect(() => {
     if (!linkWhenReady) return
@@ -312,6 +341,9 @@ export function ReportsPage() {
    * The rows already know: each report carries `is_demo`. Derive from ALL of them, not the filtered
    * view, so narrowing by type cannot change what the project is said to be.
    */
+  /** Links that serve no one (never opened or off, and not with the client), among the reports shown. */
+  const unusedLinkKeys = rows.flatMap((r) => linksOf(r.id).filter(isUnusedLink).map((l) => linkKey(r.id, l.id)))
+
   const demoReports = allRows.filter((r) => r.is_demo).length
   const provenance: Provenance | undefined = allRows.length === 0
     ? undefined
@@ -330,6 +362,11 @@ export function ReportsPage() {
         addition that matters here: a reader landing on «التقارير» could not tell whether they were
         looking at one project's documents or every project's, and that is the first thing they need.
       */}
+      {/*
+        Owner 2026-12-24 22:42 «قلل الابعاد قد ما تقدر الاجزاء العلوية»: the header is the shared one in its one-row form — scope,
+        title, badge and the two actions on one line; the purpose stays as the info tip beside the title.
+      */}
+      <FitCompactProvider value>
       <PageIntro
         testid="reports-hero"
         title={ar ? 'التقارير' : 'Reports'}
@@ -363,16 +400,14 @@ export function ReportsPage() {
             why costs one line and turns a dead control into an instruction.
           */}
           <Button
-            size="lg"
             data-testid="new-live-link"
             disabled={!currentProjectId}
             title={!currentProjectId ? (ar ? 'اختر مشروعًا أولًا' : 'Choose a project first') : undefined}
             onClick={() => setLiveOpen(true)}
           >
-            <Link2 size={18} /> {ar ? 'تقرير رابط' : 'Link Report'}
+            <Link2 size={16} /> {ar ? 'تقرير رابط' : 'Link Report'}
           </Button>
           <Button
-            size="lg"
             variant="secondary"
             disabled={!currentProjectId}
             title={!currentProjectId ? (ar ? 'اختر مشروعًا أولًا' : 'Choose a project first') : undefined}
@@ -380,12 +415,13 @@ export function ReportsPage() {
             data-testid="open-report-builder"
             onClick={() => setBuilderOpen(true)}
           >
-            <Plus size={18} /> {ar ? 'تقرير محفوظ' : 'Saved report'}
+            <Plus size={16} /> {ar ? 'تقرير محفوظ' : 'Saved report'}
           </Button>
         </div>
         </>
         }
       />
+      </FitCompactProvider>
 
       {!currentProjectId && (
         <div data-testid="reports-need-project">
@@ -393,22 +429,27 @@ export function ReportsPage() {
         </div>
       )}
 
-      {/* Section switcher — the documents themselves vs the schedules that produce them. */}
-      <div className="inline-flex rounded-xl border border-border bg-surface-secondary p-1">
-        {([['documents', ar ? 'التقارير' : 'Reports'], ['schedules', ar ? 'الجدولة' : 'Schedules']] as const).map(([id, label]) => (
-          <button
-            key={id}
-            data-testid={`reports-section-${id}`}
-            aria-pressed={section === id}
-            onClick={() => setSection(id)}
-            className={`rounded-lg px-4 py-1.5 text-sm font-semibold transition-colors ${
-              section === id ? 'bg-surface text-text-primary shadow-[var(--shadow-small)]' : 'text-text-secondary hover:text-text-primary'
-            }`}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
+      {/*
+        One toolbar row (Owner 22:42): search, the groups with their counts, the group in force, the unused links to pick, and the
+        switch to the schedules — where the section switch and the filter bar used to take three rows between them.
+      */}
+      {currentProjectId && (
+        <ReportsToolbar
+          ar={ar}
+          search={search}
+          onSearch={setSearch}
+          rows={allRows}
+          linksOf={linksOf}
+          group={group}
+          onGroup={(g) => { setGroup(g); setPicked([]); setPickedLinks([]) }}
+          unused={unusedLinkKeys.length}
+          onPickUnused={() => setPickedLinks((had) => [...new Set([...had, ...unusedLinkKeys])])}
+          section={section}
+          onSection={setSection}
+          sort={sort}
+          onSort={setSort}
+        />
+      )}
 
       {section === 'schedules' ? (
         <SchedulesPanel projectId={currentProjectId!} />
@@ -423,29 +464,6 @@ export function ReportsPage() {
         they are done. Every action the row had is on the card; no report, setting or link is changed by the layout.
       */}
 
-      {/*
-        The shared filter bar (search, the groups as pressed choices, the applied group as a chip that undoes it), so the reports page
-        narrows the way every other page does. No select list: a group is pressed, never picked from a list.
-      */}
-      <FilterBar
-        id="reports"
-        ar={ar}
-        applied={group === 'all' ? [] : [{
-          key: `group:${group}`,
-          axis: ar ? 'التصنيف' : 'Group',
-          label: groupName(group, ar),
-          onRemove: () => setGroup('all'),
-        }]}
-        onReset={() => setGroup('all')}
-      >
-        <FilterSearch
-          value={search}
-          placeholder={ar ? 'ابحث في التقارير…' : 'Search reports…'}
-          testid="reports-search"
-          onChange={setSearch}
-        />
-        <LibraryFilters rows={allRows} linksOf={linksOf} value={group} onChange={(g) => { setGroup(g); setPicked([]); setPickedLinks([]) }} ar={ar} />
-      </FilterBar>
 
       {rowNote && (
         <p role="status" data-testid="reports-row-note" className="break-words rounded-xl border border-border bg-surface-secondary px-3 py-2 text-sm text-text-secondary">{rowNote}</p>
@@ -507,7 +525,12 @@ export function ReportsPage() {
           pickedLinks={pickedLinks}
           onPickLinks={setPickedLinks}
           exportSlot={(r) => <ExportChips report={r} ar={ar} onExport={(f) => exp.mutate({ id: r.id, format: f })} />}
+          sort={sort}
+          onSort={setSort}
         />
+      )}
+      {insightsFor && currentProjectId && (
+        <ShareAccessHistory projectId={currentProjectId} reportId={insightsFor.reportId} shareId={insightsFor.shareId} onClose={() => setInsightsFor(null)} />
       )}
 
           <Modal
@@ -1876,7 +1899,7 @@ export function ShareManager({ projectId, reportId, onClose }: { projectId: stri
                       </button>
                     )}
                     <button onClick={() => setLogsFor(s.id)} className="text-xs font-semibold text-text-secondary hover:underline">
-                      {ar ? 'سجل الفتح' : 'Access history'}
+                      {ar ? 'المشاهدات' : 'Views'}
                     </button>
                     {/* Pause / resume leads the actions: it is the urgent one, and it keeps everything. */}
                     {(s.active || s.paused_at) && (
@@ -1961,51 +1984,15 @@ function ShareAccessHistory({
   onClose: () => void
 }) {
   const ar = useAr()
-  const logs = useQuery({
-    queryKey: ['share-logs', projectId, reportId, shareId],
-    queryFn: () => shareLogs(projectId, reportId, shareId),
-  })
-
-  const label = (action: string) =>
-    action === 'view' ? (ar ? 'فتح' : 'Opened')
-      : action === 'download' ? (ar ? 'تنزيل' : 'Downloaded')
-        : action === 'denied' ? (ar ? 'رُفض' : 'Denied')
-          : action
 
   return (
-    <Modal open onClose={onClose} title={ar ? 'سجل فتح الرابط' : 'Link access history'} size="md">
+    <Modal open onClose={onClose} title={ar ? 'مشاهدات الرابط' : 'The link’s views'} size="lg">
       <ShareAnalyticsStrip projectId={projectId} reportId={reportId} shareId={shareId} />
-      {logs.isLoading ? (
-        <Skeleton className="h-24 w-full" />
-      ) : (logs.data?.length ?? 0) === 0 ? (
-        <p className="py-6 text-center text-sm text-text-muted">
-          {ar ? 'لم يُفتح هذا الرابط بعد.' : 'This link has not been opened yet.'}
-        </p>
-      ) : (
-        <div className="max-h-80 overflow-y-auto" data-testid="share-log-list">
-          <table className="w-full text-start text-sm">
-            <thead className="text-xs text-text-muted">
-              <tr>
-                <th className="p-2 text-start font-semibold">{ar ? 'الحدث' : 'Event'}</th>
-                <th className="p-2 text-start font-semibold">{ar ? 'الوقت' : 'When'}</th>
-                <th className="p-2 text-start font-semibold">IP</th>
-              </tr>
-            </thead>
-            <tbody>
-              {logs.data!.map((l, i) => (
-                <tr key={i} className="border-t border-border">
-                  <td className="p-2">
-                    <span className={l.action === 'denied' ? 'font-semibold text-danger' : ''}>{label(l.action)}</span>
-                    {l.detail && <span className="ms-1 text-xs text-text-muted">({l.detail})</span>}
-                  </td>
-                  <td className="p-2 text-xs text-text-secondary"><span className="tnum">{fmtDateTime(l.created_at)}</span></td>
-                  <td className="p-2 text-xs text-text-muted"><span className="tnum">{l.ip ?? '—'}</span></td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
+      {/*
+        REPORT-LINK-INSIGHTS-001 (Owner 2026-12-24 22:49) — the history was a table of raw IP addresses. It is now the link's opens as
+        anonymous visitors, device classes, hours and days, read from a server answer that carries no address and no browser string.
+      */}
+      <LinkInsightsPanel projectId={projectId} reportId={reportId} shareId={shareId} ar={ar} withTotals={false} />
     </Modal>
   )
 }

@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { ReportsPage } from './ReportsPage'
-import { inFilter, libraryOrder } from './ReportLibrary'
+import { inFilter, libraryOrder, likelyWithClient, linkPulse, sortLibrary } from './ReportLibrary'
 import { renderWithProviders, signInWith, signOut } from '@/test/utils'
 import { useProject } from '@/stores/project'
 import type { ReportLinkSummary, ReportRow } from './api'
@@ -16,10 +16,10 @@ vi.mock('./api', async (orig) => {
   return {
     ...actual,
     listReports: vi.fn(), listReportLinks: vi.fn(), markLinkSharedWithClient: vi.fn(), getCurrentShareLink: vi.fn(), listShares: vi.fn(),
-    createShare: vi.fn(), revokeShare: vi.fn(), deleteReport: vi.fn(), regenerateReport: vi.fn(), startDuplicate: vi.fn(), createReport: vi.fn(), listReportSections: vi.fn(),
+    createShare: vi.fn(), revokeShare: vi.fn(), pauseShare: vi.fn(), resumeShare: vi.fn(), renewShare: vi.fn(), deleteReport: vi.fn(), regenerateReport: vi.fn(), startDuplicate: vi.fn(), createReport: vi.fn(), listReportSections: vi.fn(),
   }
 })
-import { createReport, createShare, revokeShare, getCurrentShareLink, listReportLinks, listReportSections, listReports, listShares, markLinkSharedWithClient, regenerateReport, startDuplicate } from './api'
+import { createReport, createShare, pauseShare, renewShare, resumeShare, revokeShare, getCurrentShareLink, listReportLinks, listReportSections, listReports, listShares, markLinkSharedWithClient, regenerateReport, startDuplicate } from './api'
 
 /*
  * REPORTS-BY-CLIENT-001 (Owner 2026-12-24) — the reports page as the project team uses it: find the client's report, copy its link,
@@ -45,6 +45,29 @@ const links: Record<string, ReportLinkSummary[]> = {
   'r-old': [link('s-old', { view_count: 95 })],
   'r-sent': [link('s-sent', { shared_with_client_at: '2026-12-03T09:00:00Z', view_count: 114 }), link('s-paused', { state: 'paused', mode: 'snapshot' })],
 }
+
+describe('REPORTS-TABLE-SORT-001 and REPORT-LINK-ACTIVITY-001 — order by a column, and a link\'s pulse', () => {
+  const linksOf = (id: string) => links[id] ?? []
+  it('orders by views, highest first, and turns on the second press; a report never viewed sorts last either way', () => {
+    expect(sortLibrary(rows, linksOf, { key: 'views', dir: 'desc' }).map((r) => r.id).slice(0, 2)).toEqual(['r-sent', 'r-old'])
+    expect(sortLibrary(rows, linksOf, { key: 'views', dir: 'asc' }).map((r) => r.id).slice(0, 2)).toEqual(['r-none', 'd1'])
+    expect(sortLibrary(rows, linksOf, { key: 'name', dir: 'asc' })[0].id).toBe('d1')
+    expect(sortLibrary(rows, linksOf, { key: 'default', dir: 'desc' })).toBe(rows)
+  })
+  it('is busy with a view in the last five days, idle when the last view is older, and nothing without a view', () => {
+    const old = new Date(Date.now() - 9 * 86_400_000).toISOString()
+    expect(linkPulse(link('a', { recent_views: 3 }))).toBe('busy')
+    expect(linkPulse(link('b', { recent_views: 0, last_viewed_at: old }))).toBe('idle')
+    expect(linkPulse(link('c', { recent_views: 0, last_viewed_at: new Date().toISOString() }))).toBe('none')
+    expect(linkPulse(link('d', { view_count: 0 }))).toBe('none')
+  })
+  it('suggests «عند العميل؟» only for an open, unmarked link viewed lately on more than one device', () => {
+    expect(likelyWithClient(link('a', { recent_views: 2, visitors: 2 }))).toBe(true)
+    expect(likelyWithClient(link('b', { recent_views: 2, visitors: 1 }))).toBe(false)
+    expect(likelyWithClient(link('c', { recent_views: 2, visitors: 3, state: 'paused' }))).toBe(false)
+    expect(likelyWithClient(link('d', { recent_views: 2, visitors: 3, shared_with_client_at: '2026-12-03T09:00:00Z' }))).toBe(false)
+  })
+})
 
 describe('the reports library — groups and order', () => {
   const linksOf = (id: string) => links[id] ?? []
@@ -101,6 +124,35 @@ describe('the reports page — a table, one row per report, with its links', () 
     await waitFor(() => expect(revokeShare).toHaveBeenCalledTimes(1))
     expect(revokeShare).toHaveBeenCalledWith('p1', 'r-sent', 's-paused')
     expect(await screen.findByTestId('reports-row-note')).toHaveTextContent('التقارير نفسها لم تتغير')
+  })
+
+  it('«إيقاف» pauses the client\'s link from its row and «تفعيل» activates a paused one; neither touches anything else', async () => {
+    vi.mocked(pauseShare).mockResolvedValue({} as never)
+    vi.mocked(resumeShare).mockResolvedValue({} as never)
+    renderWithProviders(<ReportsPage />, { locale: 'ar' })
+    const row = within(await screen.findByTestId('report-row-r-sent'))
+    await waitFor(() => expect(row.getByTestId('report-pause-r-sent')).toHaveAttribute('aria-pressed', 'false'))
+    fireEvent.click(row.getByTestId('report-pause-r-sent'))
+    await waitFor(() => expect(pauseShare).toHaveBeenCalledWith('p1', 'r-sent', 's-sent'))
+    expect(await screen.findByTestId('reports-row-note')).toHaveTextContent('تم إيقاف الرابط')
+    fireEvent.click(row.getByTestId('report-links-toggle-r-sent'))
+    const paused = screen.getByTestId('report-link-pause-s-paused')
+    expect(paused).toHaveTextContent('تفعيل')
+    fireEvent.click(paused)
+    await waitFor(() => expect(resumeShare).toHaveBeenCalledWith('p1', 'r-sent', 's-paused'))
+    expect(revokeShare).not.toHaveBeenCalled()
+    expect(renewShare).not.toHaveBeenCalled()
+  })
+
+  it('a column header orders the rows, and pressed again reverses them', async () => {
+    renderWithProviders(<ReportsPage />, { locale: 'ar' })
+    await screen.findByTestId('report-row-r-sent')
+    const order = () => screen.getAllByTestId(/^report-row-/).map((el) => el.getAttribute('data-testid'))
+    fireEvent.click(screen.getByTestId('reports-sort-views'))
+    expect(order().slice(0, 2)).toEqual(['report-row-r-sent', 'report-row-r-old'])
+    expect(screen.getByTestId('reports-sort-views').closest('th')).toHaveAttribute('aria-sort', 'descending')
+    fireEvent.click(screen.getByTestId('reports-sort-views'))
+    expect(order().slice(-2)).toEqual(['report-row-r-old', 'report-row-r-sent'])
   })
 
   it('a link with the client picked by hand is named in the confirmation', async () => {

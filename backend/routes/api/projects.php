@@ -595,6 +595,7 @@ Route::middleware(['auth:sanctum', 'tenant', 'portal:app,agency', 'project'])->p
     // REPORTS-BY-CLIENT-001 — the project's links at a glance, and the one the client holds.
     Route::get('report-links', [ReportLinksController::class, 'index'])->middleware('project.can:reports.view')->name('reports.links.index');
     Route::post('reports/{report}/shares/{share}/shared-with-client', [ReportLinksController::class, 'shared'])->middleware('project.can:reports.manage')->name('reports.shares.shared');
+    Route::get('reports/{report}/shares/{share}/insights', [ReportLinksController::class, 'insights'])->middleware('project.can:reports.view')->name('reports.shares.insights');
     // REPORT-DRILLDOWN-001 — the live link's platform and content drill-downs, as its recipient sees them.
     Route::get('reports/{report}/shares/{share}/live/platform/{provider}', [LiveDrilldownController::class, 'platform'])->middleware('project.can:reports.view')->name('reports.shares.live.platform')->whereUuid(['report', 'share'])->where('provider', '[a-z_]{2,32}');
     Route::get('reports/{report}/shares/{share}/live/content/{key}', [LiveDrilldownController::class, 'content'])->middleware('project.can:reports.view')->name('reports.shares.live.content')->whereUuid(['report', 'share']);
