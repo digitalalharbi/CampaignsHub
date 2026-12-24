@@ -547,7 +547,7 @@ function AdCard({
         {/* CLIENT-CONTENT-001 — the client portal sends no content name (the agency's naming); the card then leads with its platform. */}
         {ad.name ? (
           // REPORT-PHONE-FIT-001 — a phone has no hover to read a cut name: there it takes two lines, as the live content cards do.
-          <div dir="auto" className="truncate text-start text-sm font-bold text-text-primary max-sm:line-clamp-2 max-sm:min-h-[2.5rem] max-sm:whitespace-normal max-sm:break-words" title={ad.name}>
+          <div dir="auto" className="truncate text-start text-sm font-bold text-text-primary max-sm:line-clamp-2 max-sm:whitespace-normal max-sm:break-words" title={ad.name}>
             {ad.name}
           </div>
         ) : null}
