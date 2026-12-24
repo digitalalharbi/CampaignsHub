@@ -135,4 +135,23 @@ describe('the store tracker script', () => {
     tag.remove()
     vi.useRealTimers()
   })
+
+  it('takes the order, checkout and add to cart from Salla\'s own ecommerce events (SALLA-EVENTS-001)', () => {
+    let tracker: { track: (name: string, p: Record<string, unknown>) => void } | undefined
+    ;(window as unknown as { Salla?: unknown }).Salla = {
+      onReady: (cb: () => void) => cb(),
+      analytics: { registerTracker: (t: typeof tracker) => { tracker = t } },
+    }
+    load()
+    expect(tracker).toBeDefined()
+    tracker!.track('Product Added', { cart_id: 55, product_id: '1' })
+    tracker!.track('Checkout Started', {})
+    tracker!.track('Order Completed', { order_id: 308199191, total: '199.00', currency: 'SAR', coupon: 'KARAM10', products: [{ quantity: 2 }, { quantity: 1 }], email: 'x@y.z' })
+    tracker!.track('Order Completed', { order_id: 308199191, total: 199, currency: 'SAR' })
+    expect(sent.map((e) => e.k)).toEqual(['cart', 'checkout', 'order'])
+    expect(sent[0].ca).toBe('55')
+    expect(sent[2]).toMatchObject({ o: '308199191', val: 199, cur: 'SAR', cp: 'KARAM10', n: 3 })
+    expect(JSON.stringify(sent)).not.toContain('x@y.z')
+    delete (window as unknown as { Salla?: unknown }).Salla
+  })
 })
