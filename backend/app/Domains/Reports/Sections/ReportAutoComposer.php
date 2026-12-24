@@ -68,6 +68,10 @@ final class ReportAutoComposer
 
         $sections = [];
         foreach ($this->registry->all() as $section) {
+            // REPORT-PART-SWITCHES-001 — the composer decides sections; a card inside one stays the operator's own choice.
+            if ($section->parent !== null) {
+                continue;
+            }
             [$decision, $reason] = $this->decide($section->key, $resolved->reasonFor($section->key), $objective['value']);
             $sections[] = [
                 'key' => $section->key,

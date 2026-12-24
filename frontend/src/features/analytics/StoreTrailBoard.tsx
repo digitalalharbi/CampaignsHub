@@ -382,7 +382,7 @@ const Disc = ({ children, first = false }: { children: ReactNode; first?: boolea
   <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-border bg-surface ${first ? '' : '-ms-2.5'}`}>{children}</span>
 )
 
-export function AdsVersusStore({ ads, data, ar, words = SIDE_WORDS.store, prefix = 'store-trail' }: { ads: AdsTotals; data: StoreTrailPayload; ar: boolean; words?: (typeof SIDE_WORDS)['store']; prefix?: string }) {
+export function AdsVersusStore({ ads, data, ar, words = SIDE_WORDS.store, prefix = 'store-trail', why = true }: { why?: boolean; ads: AdsTotals; data: StoreTrailPayload; ar: boolean; words?: (typeof SIDE_WORDS)['store']; prefix?: string }) {
   const t = T(ar)
   const pick = (pair: readonly [string, string]) => (ar ? pair[0] : pair[1])
   if (ads.claimed === null || data.orders <= 0) return null
@@ -476,7 +476,7 @@ export function AdsVersusStore({ ads, data, ar, words = SIDE_WORDS.store, prefix
         {prevAds !== null && <li className="inline-flex items-center gap-1.5 rounded-full bg-surface-secondary/60 px-2.5 py-1 text-xs font-semibold text-text-secondary">{t('من الإعلانات', 'From ads')}<b className="tnum text-text-primary"><Num>{num(fromAds)}</Num></b><Change now={fromAds} before={prevAds} /></li>}
       </ul>
 
-      <WhyGap ar={ar} platforms={ads.platforms} store={store ?? stores[0] ?? null} coupon={(data.others ?? []).some((o) => o.kind === 'coupon')} prefix={prefix} />
+      {why && <WhyGap ar={ar} platforms={ads.platforms} store={store ?? stores[0] ?? null} coupon={(data.others ?? []).some((o) => o.kind === 'coupon')} prefix={prefix} />}
     </section>
   )
 }
@@ -536,7 +536,7 @@ function WhyGap({ ar, platforms, store, coupon, prefix }: { ar: boolean; platfor
  * STORE-TRAIL-PARTS-001 — which parts that name platforms the board draws: a report draws what its sections sent, the analytics tab what
  * its reader switched on. The store's own totals and its sources by group are always drawn.
  */
-export interface TrailShow { platforms?: boolean; versus?: boolean; totals?: boolean; products?: boolean }
+export interface TrailShow { platforms?: boolean; versus?: boolean; totals?: boolean; products?: boolean; /** REPORT-PART-SWITCHES-001 — «من وين جت الطلبات» and «ليش الفرق؟», each a card a report can switch off. */ sources?: boolean; why?: boolean }
 
 export default function StoreTrailBoard({ data, ar, show = {} }: { data: StoreTrailPayload | undefined; ar: boolean; compare?: ThreeSourcesPayload | null; spend?: TrailSpend | null; show?: TrailShow }) {
   const [active, setActive] = useState<string | null>(null)
@@ -619,14 +619,14 @@ export default function StoreTrailBoard({ data, ar, show = {} }: { data: StoreTr
         { testId: 'store-trail-tier-unknown', label: t('غير مباشر', 'Indirect'), value: num(unknown), foot: `${percent(data.orders > 0 ? unknown / data.orders : null, 0)} · ${money(unknownRevenue, cur)}`, delta: <Change now={unknown} before={prev?.unknown} /> },
       ]} />
 
-      <section data-testid="store-trail-sources-card" className="min-w-0 rounded-2xl border border-border bg-surface p-4">
+      {show.sources !== false && <section data-testid="store-trail-sources-card" className="min-w-0 rounded-2xl border border-border bg-surface p-4">
         <h3 className="mb-3 truncate text-sm font-extrabold text-text-primary">{t('من وين جت الطلبات', 'Where the orders came from')}</h3>
         <SourceGroups groups={groups} total={data.orders} currency={cur} active={active} onActive={setActive} ar={ar}
           donut={<Donut testId="store-trail-donut" active={active} onActive={setActive} size="h-32 w-32" total={num(data.orders)} totalLabel={t('طلب', 'orders')}
             parts={groups.map((g) => ({ key: g.key, label: g.label, value: g.total, color: g.key === 'unknown' ? 'var(--text-muted)' : g.color }))} />} />
-      </section>
+      </section>}
 
-      {showTotals && data.ads && <AdsVersusStore ads={data.ads} data={data} ar={ar} />}
+      {showTotals && data.ads && <AdsVersusStore ads={data.ads} data={data} ar={ar} why={show.why !== false} />}
 
       {/* STORE-PLATFORM-DETAILS-001 — each platform's own figures, folded away until opened: a sub-part, never on the board directly. */}
       <StorePlatformDetails data={data} ar={ar} rows={showPlatforms || showVersus ? detailRows : []} products={showProducts ? data.products ?? null : null} />

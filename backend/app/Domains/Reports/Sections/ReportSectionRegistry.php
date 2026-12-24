@@ -49,7 +49,8 @@ final class ReportSectionRegistry
 
     public function __construct()
     {
-        foreach (self::definitions() as $section) {
+        // REPORT-PART-SWITCHES-001 — after the sections, the cards inside them: one list for every builder, link, template and tool.
+        foreach ([...self::definitions(), ...ReportParts::definitions()] as $section) {
             $this->sections[$section->key] = $section;
         }
 
@@ -678,6 +679,16 @@ final class ReportSectionRegistry
     public function keys(): array
     {
         return array_keys($this->sections);
+    }
+
+    /**
+     * REPORT-PART-SWITCHES-001 — the sections alone. A card follows its section, so whatever judges views judges these.
+     *
+     * @return list<string>
+     */
+    public function sectionKeys(): array
+    {
+        return array_keys(array_filter($this->sections, static fn (ReportSection $s): bool => $s->parent === null));
     }
 
     public function has(string $key): bool

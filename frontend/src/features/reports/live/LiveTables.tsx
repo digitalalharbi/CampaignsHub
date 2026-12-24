@@ -6,7 +6,7 @@ import { ChartCard } from '@/features/analytics/charts'
 import type { LivePayload } from '../api'
 import type { ReportAd } from '../ReportAdsSection'
 import { spendHiddenByLink, type useLiveMetricReader } from './liveMetrics'
-import { sectionShown } from '../reportSections'
+import { partShown, sectionShown } from '../reportSections'
 import { DailyMeasureChart } from './DailyMeasureChart'
 import { LeadFigure } from './LeadFigure'
 import { asContent } from './LiveContent'
@@ -258,17 +258,17 @@ export function TablesView({
       )}
 
       {/* REPORT-COMPOSITION-CONTROL-001 — the daily record is its own component, off for a new client report. REPORT-WEBSITE-TAB-001 — drawn as the interactive chart; the rows stay in the CSV / XLSX download. */}
-      {sectionShown(payload, 'daily_records') && <DailyMeasureChart payload={payload} reader={reader} ar={ar} />}
+      {sectionShown(payload, 'daily_records') && partShown(payload, 'daily_chart') && <DailyMeasureChart payload={payload} reader={reader} ar={ar} />}
 
       {/* LIVE-LINK-DAILY-LOG-001 — «السجل اليومي» is back as a table (it had become the chart alone): one row a day, eight to a page, newest first. */}
-      {sectionShown(payload, 'daily_records') && (
+      {sectionShown(payload, 'daily_records') && partShown(payload, 'daily_table') && (
         <Block ar={ar} title={ar ? 'السجل اليومي' : 'Daily log'} testid="tables-days" empty={days.length === 0}>
           {/* TABLE-FITS-PHONE-001 — a date needs no more than its ten characters, so three figures fit beside it at 360px. */}
           <MetricTable pageSize={8} nameMinWidth={76} head={dayTable.head} rows={dayTable.rows} values={dayTable.values} initialSort={{ column: 0, dir: 'desc' }} />
         </Block>
       )}
 
-      {sectionShown(payload, 'content_performance') && (
+      {sectionShown(payload, 'content_performance') && partShown(payload, 'content_table') && (
         <Block ar={ar} title={ar ? 'كل المحتوى الذي عُرض' : 'All content that ran'} testid="tables-content" empty={roster.length === 0}>
           <MetricTable pageSize={8} nameMinWidth={80} head={conTable.head} rows={conTable.rows} values={conTable.values} initialSort={{ column: sortIndex(conTable.keys, money ? 'spend' : 'results'), dir: 'desc' }} />
         </Block>

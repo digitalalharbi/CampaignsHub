@@ -59,7 +59,7 @@ final class ReportSectionSurfaces
         $settings = $report->sectionSettings();
 
         $off = $share === null ? [] : array_keys($this->hiddenByLink($share));
-        foreach (ReportViews::undrawn($this->viewsFor($report, $share), $this->registry->keys()) as $key) {
+        foreach (ReportViews::undrawn($this->viewsFor($report, $share), $this->registry->sectionKeys()) as $key) {
             $off[] = $key;
         }
 
