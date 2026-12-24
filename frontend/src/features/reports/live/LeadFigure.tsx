@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { Num } from '@/components/ui/Num'
 
 /**
  * REPORT-TABLES-USUAL-001 — Owner 2026-12-03 («الخطوط اسفل كل رقم مزعجة جدا … هذا الانسب … وفق العادة»): the one way a table of
@@ -14,7 +15,8 @@ export function LeadFigure({ text, value, max, color }: { text: ReactNode; value
       <span className="h-1.5 w-14 shrink-0 overflow-hidden rounded-full bg-surface-secondary max-sm:hidden" aria-hidden>
         <span className="block h-full rounded-full" style={{ width: `${Math.round(share * 100)}%`, background: color }} />
       </span>
-      <span className="tnum font-semibold text-text-primary">{text}</span>
+      {/* NUM-COMPACT-ORDER-001 — the figure reads through `<Num>`, so «1.59K USD» takes the order «883 USD» beside it takes. */}
+      <Num className="tnum font-semibold text-text-primary">{text}</Num>
     </span>
   )
 }

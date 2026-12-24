@@ -2,7 +2,7 @@ import { describe, expect, it, beforeEach } from 'vitest'
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { render, screen } from '@testing-library/react'
-import { Num, NumKeepsLtr, numDirection } from './Num'
+import { Num, NumKeepsLtr, numDirection, isolatedCompact } from './Num'
 import { useUi } from '@/stores/ui'
 
 /**
@@ -47,6 +47,47 @@ describe('a figure reads in its own order and words read in the page order', () 
     expect(screen.getByTestId('a')).toHaveAttribute('dir', 'rtl')
     expect(screen.getByTestId('b')).toHaveAttribute('dir', 'ltr')
     expect(screen.getByTestId('c')).toHaveAttribute('dir', 'ltr')
+  })
+})
+
+/**
+ * NUM-COMPACT-ORDER-001 (Owner 2026-12-24): «409K USD» read the other way from «71 USD» on the same board — the K and the code were one
+ * left to right run. A compact amount is isolated on its own; an amount that ends in a digit keeps its single text node.
+ */
+describe('a compact amount reads in the same order as a plain one', () => {
+  beforeEach(() => {
+    useUi.setState({ locale: 'ar' })
+  })
+
+  it('isolates the compact amount and nothing else', () => {
+    render(<><Num data-testid="k">409K USD</Num><Num data-testid="p">71 USD</Num><Num data-testid="w">1.2K طلب</Num></>)
+    const k = screen.getByTestId('k')
+    expect(k).toHaveAttribute('dir', 'rtl')
+    expect(k).toHaveTextContent('409K USD')
+    const inner = k.querySelector('bdi')
+    expect(inner).not.toBeNull()
+    expect(inner).toHaveAttribute('dir', 'ltr')
+    expect(inner?.textContent).toBe('409K')
+    // Ends in a digit: already reads in order, stays one text node.
+    expect(screen.getByTestId('p').querySelector('bdi')).toBeNull()
+    expect(screen.getByTestId('p').childNodes).toHaveLength(1)
+    // No currency code: the word already breaks the run.
+    expect(screen.getByTestId('w').querySelector('bdi')).toBeNull()
+  })
+
+  it('splits every compact amount of a run, and leaves a run without one as it is', () => {
+    expect(isolatedCompact('71 USD')).toBe('71 USD')
+    expect(isolatedCompact('4.2M')).toBe('4.2M')
+    const parts = isolatedCompact('1.5M SAR من 2.1M SAR') as unknown[]
+    expect(Array.isArray(parts)).toBe(true)
+    expect(parts.filter((p) => typeof p !== 'string')).toHaveLength(2)
+  })
+
+  it('keeps the left to right isolate on an English page', () => {
+    useUi.setState({ locale: 'en' })
+    render(<Num data-testid="e">409K USD</Num>)
+    expect(screen.getByTestId('e')).toHaveAttribute('dir', 'ltr')
+    expect(screen.getByTestId('e').querySelector('bdi')).toBeNull()
   })
 })
 

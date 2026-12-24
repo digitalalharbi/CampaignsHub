@@ -94,6 +94,23 @@ export function NumKeepsLtr({ children }: { children: ReactNode }) {
   return <KeepLtr.Provider value>{children}</KeepLtr.Provider>
 }
 
+/*
+ * NUM-COMPACT-ORDER-001 (Owner 2026-12-24, «متوافق التقرير كامل للجوال 100%»): one board drew «USD 71» beside «409K USD». In the page
+ * order the amount and its code are two runs — but a compact amount ends in a Latin letter (K, M, B), and a Latin letter, a space and a
+ * Latin code are ONE left to right run, so the code jumped back to the end. The amount is isolated on its own, so «409K USD» reads in the
+ * same order as «71 USD». Only that case is split: an amount that ends in a digit already reads in that order, and its text node stays
+ * whole for whatever reads it.
+ */
+const COMPACT_FIGURE = /([-+\u2212]?\d[\d.,]*[KMB])(?=\s)/g
+
+/** The children of an isolate that follows the page: a compact amount beside its currency code drawn in its own left to right isolate. */
+export function isolatedCompact(text: string): ReactNode {
+  if (!CURRENCY_CODE.test(text) || !/\d[KMB]\s/.test(text)) return text
+  const parts = text.split(COMPACT_FIGURE)
+
+  return parts.map((part, i) => (i % 2 === 1 ? <bdi key={i} dir="ltr">{part}</bdi> : part))
+}
+
 export function Num({ children, className, title, 'data-testid': testId, 'aria-hidden': ariaHidden }: { children: ReactNode; className?: string; title?: string; 'data-testid'?: string; 'aria-hidden'?: boolean | 'true' | 'false' }) {
   const locale = useUi((s) => s.locale)
   const keepLtr = useContext(KeepLtr)
@@ -115,7 +132,7 @@ export function Num({ children, className, title, 'data-testid': testId, 'aria-h
 
   return (
     <bdi ref={ref} dir={fromChildren} className={className} title={title} data-testid={testId} aria-hidden={ariaHidden}>
-      {children}
+      {fromChildren === 'rtl' ? isolatedCompact(plainText(children) ?? '') : children}
     </bdi>
   )
 }

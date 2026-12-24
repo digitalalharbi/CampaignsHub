@@ -152,7 +152,8 @@ export const ContentTile = memo(function ContentTile({
       </div>
       <div className="min-w-0">
         {/* REPORT-COMPACT-001 — `dir="auto"`: a Latin ad name in an Arabic page was cut from the wrong end. */}
-        <div dir="auto" className="truncate text-start text-sm font-bold text-text-primary" title={content.name ?? undefined}>{content.name ?? '—'}</div>
+        {/* REPORT-PHONE-FIT-001 — a phone has no hover to read a cut name: there it takes two lines, reserved on every card so a row stays even. */}
+        <div dir="auto" className="truncate text-start text-sm font-bold text-text-primary max-sm:line-clamp-2 max-sm:min-h-[2.5rem] max-sm:whitespace-normal max-sm:break-words" title={content.name ?? undefined}>{content.name ?? '—'}</div>
         {provider && (
           <div className="mt-0.5 flex items-center gap-1.5 text-[11px] text-text-muted">
             <ProviderName provider={provider} locale={locale === 'ar' ? 'ar' : 'en'} size={16} />

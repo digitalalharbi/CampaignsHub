@@ -2,6 +2,9 @@ import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { MetricStrip, reading, type MetricItem } from './MetricStrip'
 
+/** The figure's own isolate by its whole drawn text — a compact amount sits in an isolate of its own inside it (NUM-COMPACT-ORDER-001). */
+const wholeFigure = (text: string) => (_: string, el: Element | null) => el?.tagName === 'BDI' && el.parentElement?.closest('bdi') === null && el.textContent === text
+
 const item = (over: Partial<MetricItem> = {}): MetricItem => ({
   key: 'spend',
   label: 'Spend',
@@ -197,7 +200,8 @@ describe('the compact value keeps the exact one within reach', () => {
       `closest('[title]')` rather than the text node's own element: the digits are wrapped in a bidi
       isolate now (KPI-ALIGNMENT-002), and the title belongs on the value, not on the isolate.
     */
-    expect(screen.getByText('4.85M SAR').closest('[title]')).toHaveAttribute('title', '4,850,321 SAR')
+    // NUM-COMPACT-ORDER-001: the compact amount is its own isolate inside the figure's, so the figure is found by its whole text.
+    expect(screen.getByText(wholeFigure('4.85M SAR')).closest('[title]')).toHaveAttribute('title', '4,850,321 SAR')
   })
 
   it('attaches no title when nothing was abbreviated', () => {
@@ -242,7 +246,7 @@ describe('the value is placed by the reader’s direction, not by its own', () =
       />,
     )
 
-    const isolate = screen.getByText('56.3K SAR')
+    const isolate = screen.getByText(wholeFigure('56.3K SAR'))
     expect(isolate.tagName.toLowerCase(), 'the digits are not in a bidi isolate').toBe('bdi')
     // NUM-PAGE-DIRECTION-001 (Owner 2026-12-23 «120,025.27 USD لاحظ مقلوبة»): an amount with its currency code reads in the
     // Arabic page's order; its digits stay a left-to-right run inside the isolate.
