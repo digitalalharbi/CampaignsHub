@@ -1,3 +1,9 @@
+# CURRENT STATE — 2026-12-24 — the tasks board's side column of the approved design, on `feat/tasks-side-board`
+
+- **Owner 08:35 «اكمل وش باقي لك»** with the approved operations design open. Read against the ledger: the tasks board's side column was the part still not built; assigning a task to an agent, «وقت وفّروه», per-agent memory, «انقل لمنصة» and «يُبلَّغ» stay recorded as not built.
+- **Built (OPS-V2-TASKS-SIDE-001):** `meta.board` on `GET tasks` and `TasksSide` beside the cards from 1280 px, after them below. IMPLEMENTED_NOT_VERIFIED.
+- **#1978** (link prefetch) still waits on the Owner's merge: only WebKit is red, on specs outside its diff (two comments on the PR).
+
 # CURRENT STATE — 2026-12-23 — the store windows people read are kept built ahead, on `perf/store-warm`
 
 - **Owner 23:03 «اكمل دون الرجوع لديك تفويض كامل».** After #1975 a second open of a window is 0.27–0.51 s; the first open of a window nobody read still built for 4–7 s.
