@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { readFileSync } from 'node:fs'
-import { API_HEADERS, AUTH, openReportExports } from './helpers'
+import { API_HEADERS, AUTH, inReportExports } from './helpers'
 import { buildGeneratedClientReport } from './report-builder'
 
 /**
@@ -42,12 +42,10 @@ test('export → download → the XLSX and CSV a person receives are real files 
   const downloadThrough = async (format: 'xlsx' | 'csv'): Promise<Buffer> => {
     await page.reload()
     // REPORTS-BY-CLIENT-001 — the formats sit in the row's «تصدير» menu.
-    await openReportExports(page, reportId)
     const exportBtn = page.getByTestId(`export-${format}-${reportId}`)
-    await expect(exportBtn, `the ${format} export button`).toBeVisible({ timeout: 20_000 })
     const [exportReq] = await Promise.all([
       page.waitForRequest((r) => r.url().includes(`/reports/${reportId}/export`) && r.method() === 'POST'),
-      exportBtn.click(),
+      inReportExports(page, reportId, () => exportBtn.click({ timeout: 2_000 })),
     ])
     expect(JSON.parse(exportReq.postData() || '{}')).toMatchObject({ format })
 
@@ -69,9 +67,8 @@ test('export → download → the XLSX and CSV a person receives are real files 
     })
 
     await page.reload()
-    await openReportExports(page, reportId)
     const link = page.getByTestId(`download-${format}-${reportId}`)
-    await expect(link).toBeVisible({ timeout: 20_000 })
+    await inReportExports(page, reportId, () => expect(link).toBeVisible({ timeout: 1_500 }))
     await expect(link).toHaveAttribute('href', new RegExp(`${token}$`))   // fresh token, this export
     const href = (await link.getAttribute('href'))!
 
@@ -127,7 +124,7 @@ test('export → download → the XLSX and CSV a person receives are real files 
       return Buffer.from(await response.body())
     }
 
-    const [download] = await Promise.all([page.waitForEvent('download'), link.click()])
+    const [download] = await Promise.all([page.waitForEvent('download'), inReportExports(page, reportId, () => link.click({ timeout: 2_000 }))])
     const path = await download.path()
     expect(path, `the browser saved no ${format} file`).toBeTruthy()
 

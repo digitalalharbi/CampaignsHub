@@ -617,7 +617,7 @@ export function ReportsToolbar({ ar, search, onSearch, rows, linksOf, group, onG
       {([['documents', ar ? 'التقارير' : 'Reports'], ['schedules', ar ? 'المجدولة' : 'Scheduled']] as const).map(([id, label]) => (
         <button key={id} type="button" data-testid={`reports-section-${id}`} aria-pressed={section === id} onClick={() => onSection(id)}
           className={`h-7 rounded-md px-2.5 text-2xs font-semibold ${section === id ? 'bg-surface text-text-primary' : 'text-text-secondary hover:text-text-primary'}`}>
-          {label}
+          <span>{label}</span>
         </button>
       ))}
     </div>
@@ -716,7 +716,7 @@ export function LibraryFilters({ rows, linksOf, value, onChange, ar }: {
         return (
           <button key={f.key} type="button" aria-pressed={on} data-testid={`reports-group-${f.key}`} onClick={() => onChange(f.key)}
             className={`inline-flex h-7 min-w-0 items-center justify-center gap-1 whitespace-nowrap rounded-full border px-2.5 text-2xs font-semibold max-md:px-1 max-md:text-2xs ${on ? 'border-brand-600 bg-brand-600 text-white' : 'border-border text-text-secondary hover:bg-surface-hover hover:text-text-primary'}`}>
-            {ar ? f.ar : f.en}
+            <span className="min-w-0 truncate">{ar ? f.ar : f.en}</span>
             <Num className={`tnum rounded-full px-1.5 text-2xs ${on ? 'bg-white/20' : 'bg-surface-secondary'}`}>{n.toLocaleString('en-US')}</Num>
           </button>
         )
