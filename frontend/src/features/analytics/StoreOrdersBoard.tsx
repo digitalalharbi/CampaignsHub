@@ -344,20 +344,27 @@ function RankTable({ testId, title, rows, cur, rates }: { testId: string; title:
   return (
     <Card testId={testId}>
       <Title>{title}</Title>
-      <div className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-4 text-sm">
-        {rows.map((r, i) => {
-          const v = dualOf(r.amount, cur, rates)
-          return (
-            <div key={r.key} className={`col-span-3 grid grid-cols-subgrid items-center py-2.5 ${i > 0 ? 'border-t border-border/60' : ''}`}>
-              <span className="flex min-w-0 items-center gap-2">
-                {r.color ? <Dot color={r.color} /> : <span className="tnum grid h-5 w-5 shrink-0 place-items-center rounded-full bg-brand-600/15 text-xs font-bold text-brand-600"><Num>{num(i + 1)}</Num></span>}
-                <span className={`truncate ${r.mono ? 'font-mono text-xs font-bold' : ''}`} dir="auto" title={r.name}>{r.name}</span>
-              </span>
-              <span className="flex items-center gap-2"><span className="tnum text-text-secondary"><Num>{r.count}</Num></span><Bar pct={r.share} color={r.color ?? 'var(--brand-500)'} /></span>
-              <span className="flex min-w-0 flex-col items-end"><b className="tnum truncate"><Num>{v.main}</Num></b>{v.second && <span className="tnum truncate text-xs text-text-muted"><Num>{v.second}</Num></span>}</span>
-            </div>
-          )
-        })}
+      {/*
+        STORE-RANK-NAMES-PHONE-001 (Owner 2026-12-24 13:41, a phone picture of the Karam link: «اسماء المدن ماهي واضحة … بالجوال») — in a
+        card narrower than 28rem the name has a line of its own, whole and wrapping, and the count, bar and amount sit under it;
+        wider, the three columns line up as before. The two auto columns had left a city two letters («الر…») on a phone.
+      */}
+      <div className="@container/rank">
+        <div className="grid grid-cols-1 items-center gap-x-4 text-sm @md/rank:grid-cols-[minmax(0,1fr)_auto_auto]">
+          {rows.map((r, i) => {
+            const v = dualOf(r.amount, cur, rates)
+            return (
+              <div key={r.key} data-testid={`${testId}-row`} className={`grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1.5 py-2.5 @md/rank:col-span-3 @md/rank:grid-cols-subgrid @md/rank:gap-y-0 ${i > 0 ? 'border-t border-border/60' : ''}`}>
+                <span className="col-span-2 flex min-w-0 items-start gap-2 @md/rank:col-span-1 @md/rank:items-center">
+                  {r.color ? <Dot color={r.color} /> : <span className="tnum grid h-5 w-5 shrink-0 place-items-center rounded-full bg-brand-600/15 text-xs font-bold text-brand-600"><Num>{num(i + 1)}</Num></span>}
+                  <span data-testid={`${testId}-name`} className={`min-w-0 break-words @md/rank:line-clamp-2 ${r.mono ? 'font-mono text-xs font-bold' : 'font-semibold'}`} dir="auto" title={r.name}>{r.name}</span>
+                </span>
+                <span className="flex min-w-0 items-center gap-2 ps-7 @md/rank:ps-0"><span className="tnum text-text-secondary"><Num>{r.count}</Num></span><Bar pct={r.share} color={r.color ?? 'var(--brand-500)'} /></span>
+                <span className="flex min-w-0 flex-col items-end"><b className="tnum truncate"><Num>{v.main}</Num></b>{v.second && <span className="tnum truncate text-xs text-text-muted"><Num>{v.second}</Num></span>}</span>
+              </div>
+            )
+          })}
+        </div>
       </div>
     </Card>
   )

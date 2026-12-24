@@ -101,6 +101,14 @@ describe('the store tab mirrors the website tab', () => {
     expect(screen.getByTestId('store-board-status')).toBeInTheDocument()
     expect(screen.getByTestId('store-board-cities')).toHaveTextContent('Riyadh')
     expect(screen.getByTestId('store-board-products')).toHaveTextContent('3,000.00')
+    // STORE-RANK-NAMES-PHONE-001 (Owner 2026-12-24, «اسماء المدن ماهي واضحة … بالجوال») — on a narrow card a name has a line of its
+    // own and wraps; it is cut only once the card is wide enough for the three columns, and then to two lines, not one.
+    for (const name of [...screen.getAllByTestId('store-board-cities-name'), ...screen.getAllByTestId('store-board-products-name')]) {
+      expect(name.className).toContain('break-words')
+      expect(name.className.split(' ')).not.toContain('truncate')
+      expect(name.className).toContain('@md/rank:line-clamp-2')
+    }
+    expect(screen.getAllByTestId('store-board-cities-row')[0].className).toContain('@md/rank:grid-cols-subgrid')
   })
 
   it('without a dated rate states the reporting currency alone, never a guessed second figure', async () => {

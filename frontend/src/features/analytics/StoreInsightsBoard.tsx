@@ -213,7 +213,7 @@ function ProductGallery({ rows, ar, cur, compact = false }: { rows: ProductRow[]
               <span className="absolute start-2 top-2 grid h-6 min-w-6 place-items-center rounded-full bg-brand-600 px-1.5 text-xs font-extrabold text-white"><Num>{num(i + 1)}</Num></span>
             </div>
             <div className="flex min-w-0 flex-col gap-1 p-2.5">
-              <span className="truncate text-xs font-bold text-text-primary" dir="auto" title={r.name}>{r.name}</span>
+              <span className="line-clamp-2 break-words text-xs font-bold text-text-primary" dir="auto" title={r.name}>{r.name}</span>
               <span className="tnum text-sm font-extrabold text-text-primary"><Num>{money(r.revenue, cur)}</Num></span>
               <span className="tnum text-xs text-text-muted">{ar ? 'الكمية' : 'Qty'} <Num>{num(r.quantity)}</Num> · <Num>{num(r.orders)}</Num> {ar ? 'طلب' : 'orders'}</span>
               <div className="h-1.5 overflow-hidden rounded-full bg-surface-secondary"><div className="h-full rounded-full bg-success" style={{ width: `${(r.revenue / total) * 100}%` }} /></div>
@@ -378,9 +378,9 @@ function CityBars({ mix, ar, cur }: { mix: StoreMix; ar: boolean; cur: string })
       <ul data-testid="store-cities" className="flex flex-col gap-2.5">
         {rows.map((r) => (
           <li key={r.key} className="flex min-w-0 flex-col gap-1">
-            <div className="flex min-w-0 items-baseline justify-between gap-2 text-xs">
-              <span className="min-w-0 truncate font-bold text-text-primary" dir="auto" title={r.key}>{r.key}</span>
-              <span className="tnum shrink-0 text-text-muted"><Num>{num(r.orders)}</Num> {ar ? 'طلب' : 'orders'}{r.net == null ? null : <> · <Num>{money(r.net, cur)}</Num></>}</span>
+            <div className="flex min-w-0 flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5 text-xs">
+              <span className="min-w-0 break-words font-bold text-text-primary" dir="auto" title={r.key}>{r.key}</span>
+              <span className="tnum ms-auto shrink-0 text-text-muted"><Num>{num(r.orders)}</Num> {ar ? 'طلب' : 'orders'}{r.net == null ? null : <> · <Num>{money(r.net, cur)}</Num></>}</span>
             </div>
             <div className="h-2 overflow-hidden rounded-full bg-surface-secondary"><div className="h-full rounded-full bg-brand-600" style={{ width: `${(r.orders / top) * 100}%` }} /></div>
           </li>
