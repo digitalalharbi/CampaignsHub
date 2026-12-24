@@ -78,7 +78,7 @@ export function PageIntro({
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
           <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
             {eyebrow !== undefined && eyebrow !== '' && (
-              <span data-testid={testid ? `${testid}-eyebrow` : undefined} className="max-w-[16rem] truncate text-xs font-semibold text-text-muted">{eyebrow} ·</span>
+              <span data-testid={testid ? `${testid}-eyebrow` : undefined} className="max-w-[16rem] truncate text-xs font-semibold text-text-muted">{eyebrow}<span aria-hidden> ·</span></span>
             )}
             <h1 className={`${FIT_TITLE} min-w-0 max-w-full break-words text-text-primary`}>{title}</h1>
             {badges}

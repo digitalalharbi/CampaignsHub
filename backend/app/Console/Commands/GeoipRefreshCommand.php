@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Console\Commands;
 
+use App\Domains\Ops\Services\ScheduledRunRows;
 use App\Support\Geo\GeoLocator;
 use App\Support\Geo\MmdbReader;
 use Illuminate\Console\Command;
@@ -32,6 +33,7 @@ final class GeoipRefreshCommand extends Command
         $target = GeoLocator::path();
         if (! $this->option('force') && is_file($target) && filemtime($target) > Carbon::now()->subDays(32)->getTimestamp()) {
             $this->info('The geo database is fresh.');
+            app(ScheduledRunRows::class)->report(0);
 
             return self::SUCCESS;
         }
@@ -57,6 +59,8 @@ final class GeoipRefreshCommand extends Command
                 }
                 rename($tmp, $target);
                 $this->info("The geo database is updated from {$month->format('Y-m')}.");
+                // One file replaced: the ops page tells a day that changed the file from a day that left it.
+                app(ScheduledRunRows::class)->report(1);
 
                 return self::SUCCESS;
             } catch (Throwable $e) {
