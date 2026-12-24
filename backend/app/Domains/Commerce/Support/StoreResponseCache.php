@@ -50,7 +50,7 @@ final class StoreResponseCache
     public const READER_TIMEZONE = 'Asia/Riyadh';
 
     /** At most this many windows are noted per project; the least recently read go first. */
-    private const MAX_NOTES = 24;
+    private const MAX_NOTES = 32;
 
     /** A note is written again only once this old, so a busy page does not write the registry on every read. */
     private const NOTE_EVERY_SECONDS = 600;
@@ -242,8 +242,9 @@ final class StoreResponseCache
     /** @param  array<string, mixed>  $params */
     private function noteRead(string $endpoint, string $tenantId, string $projectId, Carbon $from, Carbon $to, array $params): void
     {
-        // A search is one reader's question of the moment: not something to keep building.
-        if (! $this->enabled() || trim((string) ($params['q'] ?? '')) !== '') {
+        // A search is one reader's question of the moment: not something to keep building. Nor is a page past the first
+        // (STORE-WARM-002): every reader opens on page one, and one person paging through a list used to fill the notes.
+        if (! $this->enabled() || trim((string) ($params['q'] ?? '')) !== '' || (int) ($params['page'] ?? 1) > 1) {
             return;
         }
 
@@ -257,7 +258,13 @@ final class StoreResponseCache
         }
 
         $notes[$id] = ['endpoint' => $endpoint, 'shape' => $shape, 'params' => $params, 'at' => $now];
-        uasort($notes, static fn ($a, $b): int => (int) ($b['at'] ?? 0) <=> (int) ($a['at'] ?? 0));
+        /*
+         * STORE-WARM-002 — Production 2026-12-24: «هذا الشهر» on a store's analytics opened cold (orders 8.0 s, trail 7.0 s) while
+         * its depth and funnel were warm. Readings of past dates (fixed windows) had pushed the month's notes out of the newest 24.
+         * The windows that roll with the day — the ones the morning reader asks for — are kept ahead of fixed dates.
+         */
+        $rank = static fn ($n): array => [(((array) ($n['shape'] ?? []))['kind'] ?? null) === 'fixed' ? 1 : 0, -(int) ($n['at'] ?? 0)];
+        uasort($notes, static fn ($a, $b): int => $rank($a) <=> $rank($b));
         Cache::put($this->notesKey($projectId), array_slice($notes, 0, self::MAX_NOTES, true), self::WARM_FOR_SECONDS);
 
         $projects = Cache::get(self::PROJECTS_KEY, []);
