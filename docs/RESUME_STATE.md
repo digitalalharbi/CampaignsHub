@@ -1,3 +1,9 @@
+# CURRENT STATE — 2026-12-25 — members' activity on the team board, on `feat/member-activity`
+
+- **#2006 merged `d093a7417` (Owner), deploy queued** (run 51675466594; its deploy job waited for a runner). PR CIs of the closed #2003 and the merged #2005 were cancelled to free one.
+- **Built:** MEMBER-ACTIVITY-001. The data is each member's last sign-in (when, country and city, device), sign-ins and working days in 30 days, and areas of work, from the workspace's own audit trail, for `settings.manage`, with no address. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** `MemberActivityTest` 2; route, surface, glossary and access suites 90; vitest settings, lib and styles; `tsc -b`.
+
 # CURRENT STATE — 2026-12-25 — «عند العميل» takes the mark back; one views count, on `fix/sent-mark-undo`
 
 - **#2002 and #2005 merged by the Owner** (`1becd37b2`, `8548a4ae4`); #2002 deployed (run 51668309904), #2005 deploying (run 51674643536). Read on Production 00:40 Riyadh: 4 rows of 45 px, no select, no sideways scroll, sort by views both ways and back; the views dialog shows no address.

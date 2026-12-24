@@ -16,6 +16,7 @@ use App\Domains\Notifications\Http\Controllers\TeamNotificationsController;
 use App\Domains\Settings\Http\Controllers\AccessCenterController;
 use App\Domains\Settings\Http\Controllers\BrandingController;
 use App\Domains\Settings\Http\Controllers\ExternalRecipientController;
+use App\Domains\Settings\Http\Controllers\MemberActivityController;
 use App\Domains\Settings\Http\Controllers\NotificationChannelTestController;
 use App\Domains\Settings\Http\Controllers\NotificationPreferenceController;
 use App\Domains\Settings\Http\Controllers\NotificationVerifyController;
@@ -89,6 +90,8 @@ Route::middleware(['auth:sanctum', 'tenant', 'portal:app,agency,influencers'])->
     // ACCESS-SECTIONS-001 — edit a member after the invitation (category, areas, sections, clients) in one save; the access log.
     Route::put('access/members/{user}', [AccessCenterController::class, 'updateMember'])->whereUuid('user')->name('access.members.update');
     Route::get('access/audit', [AccessCenterController::class, 'audit'])->name('access.audit');
+    // MEMBER-ACTIVITY-001 — members' last sign-in, place, device and areas of work, from this workspace's own audit trail.
+    Route::get('access/activity', MemberActivityController::class)->name('access.activity');
     Route::get('access/history', [AccessCenterController::class, 'history'])->name('access.history');
 
     // Notification preferences (per-user).

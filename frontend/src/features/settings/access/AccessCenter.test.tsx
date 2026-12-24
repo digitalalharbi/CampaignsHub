@@ -7,6 +7,18 @@ import { AccessCenter } from './AccessCenter'
 const mut = () => ({ mutate: vi.fn(), mutateAsync: vi.fn().mockResolvedValue({}), isPending: false })
 let actions: Record<string, ReturnType<typeof mut>>
 let data: AccessData
+const hoursAgo = (h: number) => new Date(Date.now() - h * 3_600_000).toISOString()
+const activity = {
+  days: 30, timezone: 'Asia/Riyadh', places_available: true,
+  members: {
+    'u-buyer': {
+      last_sign_in: { at: hoursAgo(1), place: { country: 'SA', city: 'Riyadh' }, device: 'phone', browser: 'safari' },
+      sign_ins: 7, active_days: 5, last_action_at: hoursAgo(1),
+      areas: [{ area: 'reports', n: 12 }, { area: 'campaigns', n: 3 }],
+      places: [{ country: 'SA', city: 'Riyadh' }, { country: 'AE', city: 'Dubai' }],
+    },
+  },
+}
 
 vi.mock('./accessApi', async (importOriginal) => {
   const real = await importOriginal<typeof import('./accessApi')>()
@@ -15,6 +27,7 @@ vi.mock('./accessApi', async (importOriginal) => {
     useAccess: () => ({ data, isLoading: false, isError: false }),
     useAccessHistory: () => ({ data: { entries: [{ action: 'access.member_overrides_changed', by: 'Owner', at: '2026-11-15T10:00:00Z', reason: 'no money' }] } }),
     useAccessActions: () => actions,
+    useMemberActivity: () => ({ data: activity }),
     useAccessAudit: () => ({ data: { entries: [{ action: 'access.member_updated', by: 'Owner', target: 'Sara', at: '2026-11-15T11:00:00Z', reason: null, changes: [{ field: 'category', from: 'viewer', to: 'media-buyer' }, { field: 'sections', added: [], removed: ['invoices'] }] }] } }),
   }
 })
@@ -283,5 +296,23 @@ describe('AccessCenter', () => {
     renderWithProviders(<AccessCenter />, { locale: 'ar' })
     expect(screen.queryByTestId('category-new')).toBeNull()
     expect(screen.queryByTestId('category-duplicate-media-buyer')).toBeNull()
+  })
+
+  it('MEMBER-ACTIVITY-001 — the board shows each member\'s pulse, last sign-in and place; the drawer the 30 days and areas', async () => {
+    renderWithProviders(<AccessCenter />, { locale: 'ar' })
+    const row = await screen.findByTestId('access-row-member-sara@a.test')
+    const cell = within(row).getByTestId('member-activity-cell')
+    expect(cell).toHaveAttribute('data-pulse', 'active')
+    expect(cell).toHaveTextContent('نشط')
+    expect(cell).toHaveTextContent('الرياض، السعودية')
+    // No sign-in recorded for the portal person: said, not invented.
+    expect(within(screen.getByTestId('access-row-member-client@acme.test')).getByTestId('member-activity-cell')).toHaveAttribute('data-pulse', 'never')
+    fireEvent.click(row)
+    const panel = await screen.findByTestId('member-activity')
+    expect(within(panel).getByTestId('member-activity-sign-ins')).toHaveTextContent('7')
+    expect(within(panel).getByTestId('member-activity-days')).toHaveTextContent('5')
+    expect(within(panel).getByTestId('member-activity-areas')).toHaveTextContent('التقارير')
+    expect(within(panel).getByTestId('member-activity-places')).toHaveTextContent('دبي')
+    expect(panel.textContent).not.toMatch(/\d+\.\d+\.\d+\.\d+/)
   })
 })

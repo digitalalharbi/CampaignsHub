@@ -109,6 +109,25 @@ export function useAccessHistory(type: 'member' | 'invitation' | 'category', id:
   })
 }
 
+/**
+ * MEMBER-ACTIVITY-001 — each member's last sign-in (when, country and city, device class), sign-ins and working days in the last
+ * 30 days, last action and areas of work, from this workspace's own audit trail. No address and no browser string.
+ */
+export type ActivityArea = 'reports' | 'campaigns' | 'finance' | 'integrations' | 'agents' | 'clients' | 'leads' | 'influencers' | 'settings' | 'other'
+export interface MemberActivityEntry {
+  last_sign_in: { at: string; place: { country: string; city: string | null } | null; device: 'phone' | 'tablet' | 'desktop' | 'unknown'; browser: string } | null
+  sign_ins: number
+  active_days: number
+  last_action_at: string | null
+  areas: Array<{ area: ActivityArea; n: number }>
+  places: Array<{ country: string; city: string | null }>
+}
+export interface MemberActivityData { members: Record<string, MemberActivityEntry>; days: number; timezone: string; places_available: boolean }
+
+export function useMemberActivity() {
+  return useQuery({ queryKey: [...KEY, 'activity'], queryFn: () => getData<MemberActivityData>('/settings/access/activity'), retry: false })
+}
+
 /** ACCESS-SECTIONS-001 — the workspace's recent permission changes: who, whom, when, what. */
 export function useAccessAudit() {
   return useQuery({ queryKey: [...KEY, 'audit'], queryFn: () => getData<{ entries: AuditEntry[] }>('/settings/access/audit?limit=30') })
