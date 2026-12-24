@@ -1,3 +1,7 @@
+# CURRENT STATE — 2026-12-24 — the reports library read on Production, on `docs/reports-by-client-verified`
+
+- **#1998 merged `55fbfcdeb` (Owner, CI still running; logged in `CHANGE_MANAGEMENT.md` §5), deployed (run 51643549018, `index-giW_v499.js`).** Read 21:40 Riyadh: 21 cards, 26 links, groups with counts, no table or select, no sideways scroll at 1470 or 390 px. REPORTS-BY-CLIENT-001 VERIFIED; the sent mark not pressed on Production.
+
 # CURRENT STATE — 2026-12-24 — the reports page as the team uses it, on `feat/reports-by-client`
 
 - **Owner 20:32:** easy to find a report's link and export it; group better; duplicate for a new period; mark the link shared with the client. **20:40:** the reports and the client links must not change at all.
