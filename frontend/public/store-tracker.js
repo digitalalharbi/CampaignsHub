@@ -2,6 +2,7 @@
  * CampaignsHub store tracker (STORE-TRAIL-001) — a small first-party script a store loads on its storefront.
  *
  *   <script src="https://campaignshub.io/store-tracker.js" data-key="STORE-KEY" defer></script>
+ *   <script src="https://campaignshub.io/store-tracker.js" data-platform="salla" defer></script>   (the Salla app's snippet)
  *
  * It reports:
  *   1. a visit that arrives from an ad (a utm_* parameter or a platform click id);
@@ -17,10 +18,22 @@
   'use strict'
   var w = window, d = document, n = navigator
   if (w.chStoreTracker) return
-  var tag = d.currentScript || d.querySelector('script[data-key][src*="store-tracker"]')
+  var tag = d.currentScript || (d.querySelector('script[data-key][src*="store-tracker"]') || d.querySelector('script[data-platform][src*="store-tracker"]'))
   var key = (tag && tag.getAttribute('data-key')) || w.CH_STORE_KEY
-  var api = ((tag && tag.getAttribute('data-api')) || 'https://api.campaignshub.io/api/v1') + '/store-tracker/' + key
-  if (!key) return
+  var base = ((tag && tag.getAttribute('data-api')) || 'https://api.campaignshub.io/api/v1') + '/store-tracker/'
+  // SALLA-SNIPPET-001 — loaded by the CampaignsHub app's snippet on every store that installed it, the tag carries no key: the
+  // store is named by Salla's own storefront (its store id), and the server accepts it only from that store's own domain.
+  var sallaStore = function () {
+    var id = tag && tag.getAttribute('data-salla-store')
+    if (!id || /[{}]/.test(id)) {
+      try { var s = w.salla; id = s && s.config && typeof s.config.get === 'function' ? s.config.get('store.id') : null } catch (e) { id = null }
+    }
+    id = id == null ? '' : String(id).trim()
+    return /^[0-9]{1,20}$/.test(id) ? id : null
+  }
+  var salla = !key && !!(tag && tag.getAttribute('data-platform') === 'salla')
+  if (!key && !salla) return
+  var api = key ? base + key : null
 
   // The browser's own «do not track» can never be overruled by the store; the store's consent switch can only narrow further.
   var optedOut = n.doNotTrack === '1' || w.doNotTrack === '1' || n.globalPrivacyControl === true
@@ -45,6 +58,8 @@
   var queue = function () { try { return JSON.parse(get('ch_q') || '[]') } catch (e) { return [] } }
   var send = function (events) {
     if (!events.length) return true
+    if (!api) { var sid = sallaStore(); if (sid) api = base + 'salla/' + sid }
+    if (!api) return false // the storefront has not named its store yet: kept and sent once it has
     var body = JSON.stringify(events)
     try {
       if (n.sendBeacon && n.sendBeacon(api, new Blob([body], { type: 'text/plain' }))) return true
@@ -149,6 +164,7 @@
     var s = w.salla
     if (hooked || !s) return hooked
     hooked = true
+    if (!key && queue().length && allowed()) report({ id: rand(), v: visitor(), k: 'visit', t: Date.now(), u: 'https://' + location.host + '/' }) // flush what waited for the store id
     identified()
     try {
       if (s.cart && s.cart.event && typeof s.cart.event.onItemAdded === 'function') {
