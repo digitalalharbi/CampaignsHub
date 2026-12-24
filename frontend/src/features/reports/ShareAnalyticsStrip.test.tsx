@@ -32,7 +32,7 @@ describe('ShareAnalyticsStrip', () => {
     renderWithProviders(<ShareAnalyticsStrip projectId="p" reportId="r" shareId="s" />, { locale: 'ar' })
 
     const strip = await screen.findByTestId('share-analytics')
-    expect(strip).toHaveTextContent('مرات الفتح')
+    expect(strip).toHaveTextContent('المشاهدات')
     expect(strip.textContent?.match(/—/g)).toHaveLength(2)
   })
 

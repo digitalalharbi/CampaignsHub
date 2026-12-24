@@ -38,7 +38,7 @@ return [
             'kind' => 'trend',
             'module' => null,
             'surfaces' => ['dashboard', 'analytics'],
-            'title' => ['en' => 'Report link opens', 'ar' => 'فتح روابط التقارير'],
+            'title' => ['en' => 'Report link views', 'ar' => 'مشاهدات روابط التقارير'],
             // A widget of the core product is opt-in: a project that never chose it keeps the page it had.
             'defaults' => [
                 'dashboard' => ['visible' => false, 'order' => 60, 'size' => 'half'],

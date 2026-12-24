@@ -58,12 +58,12 @@ export function ShareAnalyticsStrip({ projectId, reportId, shareId }: { projectI
 
   const a = q.data
   const items: Array<[string, string]> = [
-    [ar ? 'مرات الفتح' : 'Views', String(a.views)],
+    [ar ? 'المشاهدات' : 'Views', String(a.views)],
     [ar ? 'أجهزة فريدة (تقديري)' : 'Unique devices (estimate)', String(a.unique_views)],
-    ...(a.repeat_visits === undefined ? [] : [[ar ? 'فتحات متكررة' : 'Repeat opens', String(a.repeat_visits)] as [string, string]]),
+    ...(a.repeat_visits === undefined ? [] : [[ar ? 'مشاهدات متكررة' : 'Repeat opens', String(a.repeat_visits)] as [string, string]]),
     [ar ? 'التنزيلات' : 'Downloads', String(a.downloads)],
-    [ar ? 'أول فتح' : 'First viewed', stamp(a.first_viewed_at, ar)],
-    [ar ? 'آخر فتح' : 'Last viewed', stamp(a.last_viewed_at, ar)],
+    [ar ? 'أول مشاهدة' : 'First viewed', stamp(a.first_viewed_at, ar)],
+    [ar ? 'آخر مشاهدة' : 'Last viewed', stamp(a.last_viewed_at, ar)],
   ]
   const state = a.state ? STATE[a.state] : null
   const cmp = a.comparison
@@ -76,7 +76,7 @@ export function ShareAnalyticsStrip({ projectId, reportId, shareId }: { projectI
         <p className="flex flex-wrap items-center gap-2 text-xs text-text-secondary" data-testid="share-state" data-state={a.state}>
           <Badge tone={state.tone}>{ar ? state.ar : state.en}</Badge>
           {a.state_since && <span>{ar ? `منذ ${stamp(a.state_since, ar)}` : `since ${stamp(a.state_since, ar)}`}</span>}
-          {a.state === 'paused' && <span>{ar ? '— لا تُحتسب فتحات أثناء التوقف؛ الرقم أدناه يسبق التوقف.' : '— no opens are counted while paused; the figures below predate it.'}</span>}
+          {a.state === 'paused' && <span>{ar ? '— لا تُحتسب مشاهدات أثناء التوقف؛ الرقم أدناه يسبق التوقف.' : '— no opens are counted while paused; the figures below predate it.'}</span>}
         </p>
       )}
       <dl data-testid="share-analytics" className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
@@ -95,7 +95,7 @@ export function ShareAnalyticsStrip({ projectId, reportId, shareId }: { projectI
               ? `مقارنة بالفترة السابقة: ${formatPeriodRange(cmp.current.from, cmp.current.to, 'ar')} مقابل ${formatPeriodRange(cmp.previous.from, cmp.previous.to, 'ar')}`
               : `Against the period before: ${formatPeriodRange(cmp.current.from, cmp.current.to, 'en')} vs ${formatPeriodRange(cmp.previous.from, cmp.previous.to, 'en')}`}
           </div>
-          {([['views', ar ? 'مرات الفتح' : 'Views'], ['devices', ar ? 'أجهزة' : 'Devices'], ['downloads', ar ? 'التنزيلات' : 'Downloads']] as const).map(([key, label]) => (
+          {([['views', ar ? 'المشاهدات' : 'Views'], ['devices', ar ? 'أجهزة' : 'Devices'], ['downloads', ar ? 'التنزيلات' : 'Downloads']] as const).map(([key, label]) => (
             <div key={key} data-testid={`share-compare-${key}`}>
               <dt className="text-text-muted">{label}</dt>
               <dd className="font-bold text-text-primary"><Num>{String(cmp.current[key])}</Num> <span className="font-normal text-text-secondary"><Num>{delta(cmp.current[key], cmp.previous[key])}</Num></span> <span className="font-normal text-text-muted">({ar ? 'سابقًا' : 'before'} <Num>{String(cmp.previous[key])}</Num>)</span></dd>
@@ -106,8 +106,8 @@ export function ShareAnalyticsStrip({ projectId, reportId, shareId }: { projectI
 
       {drawn && (
         <ChartCard
-          title={ar ? 'الفتح عبر الزمن' : 'Opens over time'}
-          subtitle={ar ? 'فتحات بشرية فقط — معاينات الروابط والزواحف مستبعدة' : 'Human opens only — link previews and crawlers are left out'}
+          title={ar ? 'المشاهدات عبر الزمن' : 'Opens over time'}
+          subtitle={ar ? 'مشاهدات بشرية فقط — معاينات الروابط مستبعدة' : 'Human opens only — link previews and crawlers are left out'}
           action={(
             <div role="group" aria-label={ar ? 'الدقّة الزمنية' : 'Time grain'} className="inline-flex rounded-lg border border-border p-0.5">
               {GRANULARITIES.map((g) => (
@@ -129,12 +129,12 @@ export function ShareAnalyticsStrip({ projectId, reportId, shareId }: { projectI
             <RankingBarChart
               height={200}
               data={series.map((p) => ({ label: bucketLabel(p.period, granularity), views: p.views }))}
-              bars={[{ key: 'views', name: ar ? 'مرات الفتح' : 'Views' }]}
+              bars={[{ key: 'views', name: ar ? 'المشاهدات' : 'Views' }]}
             />
           </div>
           {(a.bot_opens ?? 0) > 0 && (
             <p data-testid="share-bot-note" className="mt-2 text-xs text-text-muted">
-              {ar ? `استُبعد ${a.bot_opens} فتحًا آليًا (معاينات وزواحف).` : `${a.bot_opens} automated open${a.bot_opens === 1 ? '' : 's'} left out (previews and crawlers).`}
+              {ar ? `استُبعدت ${a.bot_opens} معاينة آلية (واتساب وغيره).` : `${a.bot_opens} automated open${a.bot_opens === 1 ? '' : 's'} left out (previews and crawlers).`}
             </p>
           )}
         </ChartCard>

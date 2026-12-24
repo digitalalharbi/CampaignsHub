@@ -281,11 +281,35 @@ export interface ReportLinkSummary {
   created_at: string | null
   /** Set when the person who sent it marked it as the link the client holds. */
   shared_with_client_at: string | null
+  /** REPORT-LINK-ACTIVITY-001 — human views in the last five days (previews left out), and the distinct devices that viewed it. */
+  recent_views?: number
+  visitors?: number
 }
 export const listReportLinks = (p: string) => getData<{ links: Record<string, ReportLinkSummary[]> }>(`/projects/${p}/report-links`)
 /** Mark a link as the one the client holds, or take the mark back. Nothing else on the link changes. */
 export const markLinkSharedWithClient = (p: string, reportId: string, shareId: string, shared: boolean) =>
   postData<{ id: string; shared_with_client_at: string | null }>(`${base(p)}/${reportId}/shares/${shareId}/shared-with-client`, { shared })
+
+/**
+ * REPORT-LINK-INSIGHTS-001 — a link's opens in aggregates and anonymous labels: no address, no browser string, no identity
+ * (`ShareInsights` on the server). `hours` are 24 counts on the report's own clock; `weekdays` start on Sunday.
+ */
+export interface LinkInsights {
+  visitors: number
+  returning: number
+  opens: number
+  downloads: number
+  denied: number
+  bot_opens: number
+  devices: { phone: number; tablet: number; desktop: number; unknown: number }
+  hours: number[]
+  weekdays: number[]
+  timezone: string
+  events: Array<{ action: 'view' | 'download' | 'denied'; at: string; visitor: number | null; device: 'phone' | 'tablet' | 'desktop' | 'unknown'; browser: string; reason: 'password' | 'out_of_scope' | 'other' | null }>
+}
+
+export const linkInsights = (p: string, reportId: string, shareId: string) =>
+  getData<LinkInsights>(`${base(p)}/${reportId}/shares/${shareId}/insights`)
 
 /** The existing link, to copy: creates nothing and never changes the link's type. */
 export const getCurrentShareLink = (p: string, reportId: string, shareId: string) =>

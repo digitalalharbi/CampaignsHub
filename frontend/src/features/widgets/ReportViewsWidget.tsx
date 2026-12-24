@@ -33,7 +33,7 @@ const stamp = (iso: string | null, ar: boolean): string => {
  */
 export function ReportViewsWidget({ projectId, range }: { projectId: string; range: { from: string; to: string } }) {
   const ar = useUi((u) => u.locale) === 'ar'
-  const title = ar ? 'فتح روابط التقارير' : 'Report link opens'
+  const title = ar ? 'مشاهدات روابط التقارير' : 'Report link opens'
   const q = useQuery({
     queryKey: ['report-views', projectId, range.from, range.to],
     queryFn: () => getData<ReportViewsSummary>(`/projects/${projectId}/report-views/summary?from=${range.from}&to=${range.to}`),
@@ -41,7 +41,7 @@ export function ReportViewsWidget({ projectId, range }: { projectId: string; ran
   })
 
   if (q.isLoading) return <ChartCard title={title}><Skeleton className="h-48" /></ChartCard>
-  if (q.isError || !q.data) return <ChartCard title={title}><EmptyState title={ar ? 'تعذّر تحميل فتحات الروابط' : 'Link opens could not be loaded'} /></ChartCard>
+  if (q.isError || !q.data) return <ChartCard title={title}><EmptyState title={ar ? 'تعذّر تحميل مشاهدات الروابط' : 'Link opens could not be loaded'} /></ChartCard>
 
   const s = q.data
   const empty = s.state === 'no_views'
@@ -49,29 +49,29 @@ export function ReportViewsWidget({ projectId, range }: { projectId: string; ran
   return (
     <ChartCard
       title={title}
-      subtitle={ar ? 'فتحات وليست أشخاصًا — المعاينات والزواحف مستبعدة' : 'Opens, not people — previews and crawlers are left out'}
+      subtitle={ar ? 'مشاهدات وليست أشخاصًا — المعاينات الآلية مستبعدة' : 'Opens, not people — previews and crawlers are left out'}
       action={<DataState kind={empty ? 'missing' : 'measured'} testId="report-views-state" />}
     >
       {empty
-        ? <EmptyState title={ar ? 'لم تُفتح أي روابط بعد' : 'No report link has been opened yet'} description={ar ? 'سيظهر هنا بعد أول فتح لرابط مشاركة.' : 'This fills in after the first open of a shared link.'} />
+        ? <EmptyState title={ar ? 'لا مشاهدات لروابط التقارير بعد' : 'No report link has been opened yet'} description={ar ? 'سيظهر هنا بعد أول مشاهدة لرابط مشاركة.' : 'This fills in after the first open of a shared link.'} />
         : (
           <div className="space-y-4" data-testid="report-views">
             <dl className="grid grid-cols-2 gap-2 sm:grid-cols-3">
               <div className="rounded-xl border border-border bg-surface-secondary px-3 py-2">
-                <dt className="text-[11px] text-text-muted">{ar ? 'فتحات' : 'Opens'}</dt>
+                <dt className="text-[11px] text-text-muted">{ar ? 'المشاهدات' : 'Views'}</dt>
                 <dd className="mt-0.5 text-lg font-bold text-text-primary" data-testid="report-views-opens"><Num>{String(s.opens)}</Num></dd>
               </div>
               <div className="rounded-xl border border-border bg-surface-secondary px-3 py-2">
-                <dt className="text-[11px] text-text-muted">{ar ? 'فتحات آلية مستبعدة' : 'Machine opens left out'}</dt>
+                <dt className="text-[11px] text-text-muted">{ar ? 'معاينات آلية مستبعدة' : 'Machine previews left out'}</dt>
                 <dd className="mt-0.5 text-lg font-bold text-text-primary" data-testid="report-views-machines"><Num>{String(s.machine_opens)}</Num></dd>
               </div>
               <div className="col-span-2 rounded-xl border border-border bg-surface-secondary px-3 py-2 sm:col-span-1">
-                <dt className="text-[11px] text-text-muted">{ar ? 'آخر فتح' : 'Last opened'}</dt>
+                <dt className="text-[11px] text-text-muted">{ar ? 'آخر مشاهدة' : 'Last viewed'}</dt>
                 <dd className="mt-0.5 text-sm font-bold text-text-primary">{stamp(s.last_opened_at, ar)}</dd>
               </div>
             </dl>
             <div data-testid="report-views-trend">
-              <MetricLineChart height={200} data={s.series.map((p) => ({ date: p.period, opens: p.opens }))} series={[{ key: 'opens', name: ar ? 'الفتحات' : 'Opens' }]} />
+              <MetricLineChart height={200} data={s.series.map((p) => ({ date: p.period, opens: p.opens }))} series={[{ key: 'opens', name: ar ? 'المشاهدات' : 'Views' }]} />
             </div>
             {s.top_reports.length > 0 && (
               <ol className="space-y-1" data-testid="report-views-top">

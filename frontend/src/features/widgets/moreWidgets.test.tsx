@@ -57,7 +57,7 @@ describe('ReportViewsWidget', () => {
     renderWithProviders(<ReportViewsWidget projectId="p" range={range} />, { locale: 'ar' })
 
     await screen.findByTestId('report-views-opens')
-    expect(screen.getByText('فتح روابط التقارير')).toBeTruthy()
+    expect(screen.getByText('مشاهدات روابط التقارير')).toBeTruthy()
     expect(screen.getByTestId('report-views-machines').previousElementSibling?.textContent).toMatch(/مستبعدة/)
   })
 })

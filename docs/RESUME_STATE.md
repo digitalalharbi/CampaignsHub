@@ -1,3 +1,10 @@
+# CURRENT STATE — 2026-12-24 — the reports table made compact, sortable, with link pulse, views and pause, on `fix/reports-table-specs`
+
+- **Owner 22:42–23:52:** smaller top and rows, phone and every browser, full names and icon labels, sortable headers, «المشاهدات» wording, how to tell a link is with the client (active or idle), anonymous views statistics without breaching privacy, and pause/activate as important as copy.
+- **Built:** REPORTS-TABLE-COMPACT-001, REPORTS-TABLE-SORT-001, REPORT-LINK-INSIGHTS-001 (the screen no longer draws the IP table), REPORT-LINK-ACTIVITY-001, REPORT-LINK-SWITCH-001, VIEWS-WORDING-001. All IMPLEMENTED_NOT_VERIFIED.
+- **Next:** REPORT-LINK-REGION-001 (country and city of viewers, from a free geo database on the server, never the address); MEMBER-ACTIVITY-001 (members' last sign-in, region and activity, for workspace admins).
+- **Local evidence:** `ReportLinksTest` 8; route, widget, glossary and surface guards 163; vitest reports, widgets, lib, styles; e2e reports specs on chromium (267 passed before the last edits; a rerun covers them).
+
 # CURRENT STATE — 2026-12-24 — the reports table read on Production; its browser specs fixed, on `fix/reports-table-specs`
 
 - **#2000 merged `3eb73fac7` (Owner, CI red on the old-list specs; logged in `CHANGE_MANAGEMENT.md` §5), deployed (run 51654079060, `index-DCTkvzH4.js`).** Read 22:45 Riyadh at 1470 and 390 px: REPORTS-TABLE-001 VERIFIED.

@@ -7,6 +7,8 @@ namespace App\Domains\Reports\Http\Controllers;
 use App\Domains\Audit\AuditLogger;
 use App\Domains\Reports\Models\Report;
 use App\Domains\Reports\Models\ReportShare;
+use App\Domains\Reports\Services\ShareAnalytics;
+use App\Domains\Reports\Services\ShareInsights;
 use App\Http\Controllers\Controller;
 use App\Support\ApiResponse;
 use Illuminate\Http\JsonResponse;
@@ -26,6 +28,9 @@ use Illuminate\Support\Facades\DB;
  */
 final class ReportLinksController extends Controller
 {
+    /** The window «active» is read over: a link with no human view in it is idle. */
+    public const RECENT_DAYS = 5;
+
     public function index(Request $request, string $project): JsonResponse
     {
         abort_unless($request->user()->hasPermission('reports.view'), 403);
@@ -41,6 +46,14 @@ final class ReportLinksController extends Controller
             ->whereIn('share_id', $shares->modelKeys())
             ->pluck('marked_at', 'share_id');
         $now = Carbon::now();
+        /*
+         * REPORT-LINK-ACTIVITY-001 (Owner 2026-12-24 23:09 «كيف احدد انه عند العميل؟ … حركة تفاعل … اخر 5ايام او يكون خامل»): each
+         * link's human views in the last five days and its distinct devices, from the access log, one grouped read. Counts only —
+         * the address and browser string stay in the database.
+         */
+        $activity = ShareAnalytics::humanOnly(DB::table('report_share_access_logs')->whereIn('share_id', $shares->modelKeys())->where('action', 'view'))
+            ->selectRaw("share_id, count(*) filter (where created_at >= ?) as recent, count(distinct md5(coalesce(ip, '') || '|' || coalesce(user_agent, ''))) as visitors", [$now->copy()->subDays(self::RECENT_DAYS)])
+            ->groupBy('share_id')->get()->keyBy('share_id');
         $links = [];
         foreach ($shares as $s) {
             $expired = $s->expires_at !== null && $now->greaterThan($s->expires_at);
@@ -54,6 +67,8 @@ final class ReportLinksController extends Controller
                 'expires_at' => $s->expires_at?->toIso8601String(),
                 'created_at' => $s->created_at?->toIso8601String(),
                 'shared_with_client_at' => self::stamp($marks[$s->getKey()] ?? null),
+                'recent_views' => (int) ($activity[$s->getKey()]->recent ?? 0),
+                'visitors' => (int) ($activity[$s->getKey()]->visitors ?? 0),
             ];
         }
 
@@ -86,6 +101,21 @@ final class ReportLinksController extends Controller
         $audit->log(action: $on ? 'report.shared_link_marked_sent' : 'report.shared_link_unmarked_sent', entityType: ReportShare::class, entityId: (string) $link->getKey());
 
         return ApiResponse::success(['id' => (string) $link->getKey(), 'shared_with_client_at' => $at?->toIso8601String()], 'Link marked.');
+    }
+
+    /**
+     * REPORT-LINK-INSIGHTS-001 — a link's opens in aggregates and anonymous labels (`ShareInsights`): no address, no browser string,
+     * no identity. The same permission as the link's analytics.
+     */
+    public function insights(Request $request, ShareInsights $insights, string $project, string $report, string $share): JsonResponse
+    {
+        abort_unless($request->user()->hasPermission('reports.share'), 403);
+        $owner = Report::query()->find($report);
+        abort_if($owner === null, 404, 'Report not found.');
+        $link = ReportShare::query()->where('report_id', $owner->getKey())->whereKey($share)->first();
+        abort_if($link === null, 404, 'Link not found.');
+
+        return ApiResponse::success($insights->for($link), 'Link insights.');
     }
 
     private static function stamp(mixed $value): ?string
