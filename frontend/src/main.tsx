@@ -2,6 +2,7 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { RouterProvider } from 'react-router-dom'
 import { Providers } from '@/app/providers'
+import { TipLayer } from '@/components/ui/TipLayer'
 import { router } from '@/app/router'
 import { registerServiceWorker } from '@/app/pwa'
 import { captureInstallPrompt } from '@/app/pwaInstall'
@@ -26,6 +27,8 @@ createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <Providers>
       <RouterProvider router={router} />
+      {/* HOVER-LABEL-FIT-001 — every control's short hover label, placed inside the screen. */}
+      <TipLayer />
     </Providers>
   </StrictMode>,
 )

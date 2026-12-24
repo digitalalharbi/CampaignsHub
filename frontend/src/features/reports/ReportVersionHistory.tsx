@@ -34,7 +34,12 @@ export interface HistoryReport {
  *
  * The confirmation is asked in the list itself, on the copy it is about, for the same reason.
  */
-export function ReportVersionHistory({ report, inline = false }: { report: HistoryReport; inline?: boolean }) {
+export function ReportVersionHistory({ report, inline = false, itemClassName }: {
+  report: HistoryReport
+  inline?: boolean
+  /** REPORTS-MENU-FIT-001 — drawn as a named menu item (icon and words) inside a row's menu, not an icon alone. */
+  itemClassName?: string
+}) {
   const ar = useAr()
   const projectId = useProject((p) => p.currentProjectId)
   const [open, setOpen] = useState(false)
@@ -69,11 +74,11 @@ export function ReportVersionHistory({ report, inline = false }: { report: Histo
         type="button"
         data-testid={`report-history-open-${report.id}`}
         onClick={() => setOpen(true)}
-        title={label}
+        title={itemClassName ? undefined : label}
         aria-label={label}
-        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-text-muted hover:bg-surface-hover hover:text-text-primary"
+        className={itemClassName ?? 'flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-text-muted hover:bg-surface-hover hover:text-text-primary'}
       >
-        <History size={15} />
+        <History size={15} />{itemClassName && <span>{label}</span>}
       </button>
       {open && (
         <Modal

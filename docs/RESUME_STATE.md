@@ -1,3 +1,10 @@
+# CURRENT STATE — 2026-12-25 — hover labels and menus inside the screen, bigger table, email sending, on `fix/reports-labels-menus-mail`
+
+- **#2007 merged** (MEMBER-ACTIVITY-001).
+- **Owner 01:29–01:31:** labels cut at the screen's edge, «الإرسال بالبريد غير متاح», big menus on browser and phone, and the table too small.
+- **Built:** HOVER-LABEL-FIT-001, REPORTS-MENU-FIT-001, REPORTS-TABLE-READABLE-001, REPORT-MAIL-NOW-001. All IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** `ReportMailNowTest` 3; vitest reports, UI, styles and lib (1,744); harness at 1470, 1280, 1084, 820 and 390 px with no sideways scroll.
+
 # CURRENT STATE — 2026-12-25 — members' activity on the team board, on `feat/member-activity`
 
 - **#2006 merged `d093a7417` (Owner), deploy queued** (run 51675466594; its deploy job waited for a runner). PR CIs of the closed #2003 and the merged #2005 were cancelled to free one.

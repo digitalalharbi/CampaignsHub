@@ -317,6 +317,19 @@ export interface LinkInsights {
   events: Array<{ action: 'view' | 'download' | 'denied'; at: string; visitor: number | null; device: 'phone' | 'tablet' | 'desktop' | 'unknown'; browser: string; reason: 'password' | 'out_of_scope' | 'other' | null; place?: { country: string; city: string | null } | null }>
 }
 
+/** REPORT-MAIL-NOW-001 — who a report can be emailed to now, and each address's outcome after sending. */
+export interface ReportMailOptions {
+  members: Array<{ id: string; name: string; email: string; is_self: boolean }>
+  mail_ready: boolean
+  outside_allowed: boolean
+  ready: boolean
+}
+export interface ReportMailResult { email: string; state: 'sending' | 'refused' | 'failed'; reason: string | null }
+
+export const reportMailOptions = (p: string, reportId: string) => getData<ReportMailOptions>(`${base(p)}/${reportId}/mail`)
+export const sendReportMail = (p: string, reportId: string, recipients: string[], subject?: string) =>
+  postData<{ results: ReportMailResult[] }>(`${base(p)}/${reportId}/mail`, { recipients, subject })
+
 export const linkInsights = (p: string, reportId: string, shareId: string) =>
   getData<LinkInsights>(`${base(p)}/${reportId}/shares/${shareId}/insights`)
 

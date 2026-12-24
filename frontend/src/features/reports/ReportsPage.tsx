@@ -81,6 +81,7 @@ import { reports as countedReports } from '@/lib/counted'
 import { LivePerformanceNotice } from '@/features/disclaimers/PerformanceNotice'
 import { promptDialog } from '@/stores/dialogs'
 import { ChoiceSelect } from '@/components/ui/Select'
+import { ReportMailDialog } from './ReportMailDialog'
 import { ReportLibraryTable, ReportsToolbar, inFilter, isUnusedLink, libraryOrder, linkKey, sortLibrary, type LibraryFilter, type LibraryActions, type LibrarySort } from './ReportLibrary'
 import { FitCompactProvider } from '@/components/fit/AgencyFit'
 import type { ReportLinkSummary } from './api'
@@ -760,35 +761,11 @@ export function ReportsPage() {
           </p>
         </Modal>
       )}
-      {sendNotice && (
-        <Modal
-          open
+      {sendNotice && currentProjectId && (
+        // REPORT-MAIL-NOW-001 — the report by email now, through the scheduled reports' own mail path.
+        <ReportMailDialog projectId={currentProjectId} report={sendNotice} ar={ar}
           onClose={() => setSendNotice(null)}
-          title={ar ? 'لم يُرسل التقرير' : 'The report was not sent'}
-          footer={(
-            <div className="flex justify-end gap-2">
-              <Button type="button" variant="secondary" onClick={() => setSendNotice(null)}>{ar ? 'إغلاق' : 'Close'}</Button>
-              {sendNotice.shareable && (
-                <Button
-                  type="button"
-                  data-testid="report-send-notice-share"
-                  onClick={() => {
-                    setShareId(sendNotice.id)
-                    setSendNotice(null)
-                  }}
-                >
-                  <Share2 size={15} /> {ar ? 'مشاركة رابط آمن' : 'Share a secure link'}
-                </Button>
-              )}
-            </div>
-          )}
-        >
-          <p role="status" data-testid="report-send-notice" className="text-sm text-text-secondary">
-            {ar
-              ? `لم يُرسل «${sendNotice.name}»: الإرسال بالبريد غير متاح حاليًا، ولم يصل شيء إلى أي مستلم. ${sendNotice.shareable ? 'يمكنك مشاركة رابط آمن أو تصدير الملف بدلًا من ذلك.' : 'هذا تقرير داخلي لا يُشارك برابط؛ يمكنك تصدير الملف بدلًا من ذلك.'}`
-              : `“${sendNotice.name}” was not sent: email sending is not available, and nothing reached any recipient. ${sendNotice.shareable ? 'You can share a secure link or export the file instead.' : 'This is an internal report, which cannot be shared by link; you can export the file instead.'}`}
-          </p>
-        </Modal>
+          onShareLink={() => { setShareId(sendNotice.id); setSendNotice(null) }} />
       )}
       {shareId && (
         currentProjectId
