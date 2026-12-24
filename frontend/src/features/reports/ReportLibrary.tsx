@@ -213,10 +213,10 @@ function LinkLine({ r, link, ar, actions, maxViews, picked, onPick }: {
           data-testid={`report-link-sent-${link.id}`}
           aria-pressed={sent}
           onClick={() => actions.markShared(r, link.id, !sent)}
-          title={sent ? (ar ? 'هذا الرابط عند العميل — اضغط لإلغاء التحديد' : 'The client holds this link — press to unmark') : (ar ? 'حدّده كالرابط المرسل للعميل' : 'Mark it as the link sent to the client')}
-          className={`inline-flex h-7 items-center gap-1 rounded-lg border px-2 text-2xs font-bold ${sent ? 'border-success bg-success/10 text-success' : likely ? 'border-dashed border-success/60 text-success hover:bg-success/10' : 'border-border text-text-muted hover:bg-surface-hover hover:text-text-primary'}`}
+          data-tip={sent ? (ar ? 'عند العميل — اضغط للإلغاء' : 'With the client — press to unmark') : (ar ? 'حدّده كالرابط اللي أُرسل للعميل' : 'Mark it as the link sent to the client')}
+          className={`group/sent inline-flex h-7 items-center gap-1 rounded-lg border px-2 text-2xs font-bold ${sent ? 'border-success bg-success/10 text-success hover:border-danger hover:bg-danger/10 hover:text-danger' : likely ? 'border-dashed border-success/60 text-success hover:bg-success/10' : 'border-border text-text-muted hover:bg-surface-hover hover:text-text-primary'}`}
         >
-          {sent || likely ? <Check size={12} aria-hidden /> : <Send size={12} aria-hidden />}
+          {sent ? <><Check size={12} aria-hidden className="group-hover/sent:hidden" /><X size={12} aria-hidden className="hidden group-hover/sent:inline" /></> : likely ? <Check size={12} aria-hidden /> : <Send size={12} aria-hidden />}
           {sent ? (ar ? 'عند العميل' : 'With client') : likely ? (ar ? 'غالبًا عند العميل — ثبّت' : 'Likely with client — mark') : (ar ? 'أُرسل للعميل؟' : 'Sent?')}
         </button>
         {link.state !== 'expired' && (
@@ -429,11 +429,17 @@ export function ReportLibraryTable({ rows, linksOf, linksKnown, ar, actions, exp
                           <ChevronDown size={12} aria-hidden className={`text-text-muted transition-transform ${isOpen ? 'rotate-180' : ''}`} />
                         </button>
                       )}
+                      {/*
+                        Owner 2026-12-25 00:50 «ما قدرت الغيها» — the pill that set the mark takes it back: pressed again it unmarks (the
+                        links list opens from the count beside it). Only a mark in its own table changes; the link, its address and its
+                        figures do not.
+                      */}
                       {!r.is_draft && linksKnown && (sent ? (
-                        <button type="button" data-testid={`report-sent-quick-${r.id}`} aria-pressed onClick={toggle}
-                          title={ar ? 'الرابط اللي عند العميل — اضغط لعرض الروابط' : 'The link the client holds — press to see the links'}
-                          className="inline-flex h-6 items-center gap-1 whitespace-nowrap rounded-full bg-success/10 px-2 text-2xs font-bold text-success">
-                          <Check size={11} aria-hidden /> {ar ? 'عند العميل' : 'With client'}
+                        <button type="button" data-testid={`report-sent-quick-${r.id}`} aria-pressed onClick={() => actions.markShared(r, sent.id, false)}
+                          data-tip={ar ? 'عند العميل — اضغط للإلغاء' : 'With the client — press to unmark'}
+                          aria-label={ar ? 'عند العميل — اضغط لإلغاء التحديد' : 'With the client — press to unmark'}
+                          className="group/sent inline-flex h-6 items-center gap-1 whitespace-nowrap rounded-full bg-success/10 px-2 text-2xs font-bold text-success hover:bg-danger/10 hover:text-danger">
+                          <Check size={11} aria-hidden className="group-hover/sent:hidden" /><X size={11} aria-hidden className="hidden group-hover/sent:inline" /> {ar ? 'عند العميل' : 'With client'}
                         </button>
                       ) : likely ? (
                         <button type="button" data-testid={`report-sent-likely-${r.id}`} aria-pressed={false} onClick={() => actions.markShared(r, likely.id, true)}

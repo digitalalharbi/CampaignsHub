@@ -10,6 +10,10 @@ vi.mock('./api', async (orig) => ({
     devices: { phone: 2, tablet: 0, desktop: 1, unknown: 0 },
     hours: Array.from({ length: 24 }, (_, h) => (h === 10 ? 4 : h === 20 ? 2 : 0)),
     weekdays: [3, 1, 0, 0, 2, 0, 0],
+    days: Array.from({ length: 30 }, (_, i) => ({ date: `2026-12-${String(i + 1).padStart(2, '0')}`.replace('2026-12-31', '2026-12-30'), opens: i === 29 ? 4 : i === 20 ? 2 : 0 })),
+    previous_opens: 4,
+    first_at: '2026-11-03T21:25:00Z',
+    last_at: '2026-12-24T14:33:00Z',
     timezone: 'Asia/Riyadh',
     places: [{ country: 'SA', city: 'Riyadh', visitors: 2 }, { country: null, city: null, visitors: 1 }],
     places_available: true,
@@ -38,6 +42,17 @@ describe('the views panel of a client link', () => {
     expect(screen.getByTestId('link-insights-places')).toHaveTextContent('غير معروف')
     expect(screen.getByTestId('link-insights-events')).toHaveTextContent('الرياض')
     expect(panel.textContent).not.toMatch(/\d+\.\d+\.\d+\.\d+|IP:/)
+  })
+
+  it('draws the last 30 days with their change against the 30 before, and the first and last view', async () => {
+    renderWithProviders(<LinkInsightsPanel projectId="p" reportId="r" shareId="s" ar />, { locale: 'ar' })
+    const days = await screen.findByTestId('link-insights-days')
+    expect(days).toHaveTextContent('آخر 30 يوم')
+    expect(days).toHaveTextContent('6')
+    // 6 against the 4 before them: +50%.
+    expect(screen.getByTestId('link-insights-change')).toHaveTextContent('+50%')
+    expect(screen.getByTestId('link-insights-span')).toHaveTextContent('أول مشاهدة')
+    expect(screen.getByTestId('link-insights-span')).toHaveTextContent('آخر مشاهدة')
   })
 
   it('leaves the count tiles to the strip above when asked, keeping who returned', async () => {

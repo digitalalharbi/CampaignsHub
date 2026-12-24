@@ -187,6 +187,19 @@ describe('the reports page — a table, one row per report, with its links', () 
     expect(regenerateReport).not.toHaveBeenCalled()
   })
 
+  it('«عند العميل» pressed again takes the mark back, and the note offers «تراجع»', async () => {
+    vi.mocked(markLinkSharedWithClient).mockResolvedValue({ id: 's-sent', shared_with_client_at: null })
+    renderWithProviders(<ReportsPage />, { locale: 'ar' })
+    const pill = await screen.findByTestId('report-sent-quick-r-sent')
+    expect(pill).toHaveAttribute('aria-pressed', 'true')
+    fireEvent.click(pill)
+    await waitFor(() => expect(markLinkSharedWithClient).toHaveBeenCalledWith('p1', 'r-sent', 's-sent', false))
+    expect(await screen.findByTestId('reports-row-note')).toHaveTextContent('أُلغي التحديد')
+    fireEvent.click(screen.getByTestId('reports-row-note-undo'))
+    await waitFor(() => expect(markLinkSharedWithClient).toHaveBeenLastCalledWith('p1', 'r-sent', 's-sent', true))
+    expect(createShare).not.toHaveBeenCalled()
+  })
+
   it('«نسخ الرابط» copies the link the client holds, without asking which', async () => {
     const writeText = vi.fn().mockResolvedValue(undefined)
     Object.assign(navigator, { clipboard: { writeText } })

@@ -166,6 +166,9 @@ final class ReportLinksTest extends TestCase
             ['download', '198.51.100.4', $mac, null, '2026-12-21 18:06:00'],
             ['denied', '198.51.100.9', $mac, 'bad password', '2026-12-21 19:00:00'],
             ['view', '66.249.66.1', 'WhatsApp/2.23.20 A', null, '2026-12-21 19:30:00'],
+            // A live link logs each part it fetches after the page opened: a part is not another view.
+            ['view', '198.51.100.4', $mac, 'live', '2026-12-21 18:05:02'],
+            ['view', '198.51.100.4', $mac, 'creatives', '2026-12-21 18:05:03'],
         ];
         foreach ($rows as [$action, $ip, $ua, $detail, $at]) {
             DB::table('report_share_access_logs')->insert(['id' => (string) Str::uuid(), 'share_id' => $link->id, 'action' => $action, 'ip' => $ip, 'user_agent' => $ua, 'detail' => $detail, 'created_at' => $at]);
@@ -183,6 +186,12 @@ final class ReportLinksTest extends TestCase
         $this->assertSame(1, $d['downloads']);
         $this->assertSame(1, $d['denied']);
         $this->assertSame(1, $d['bot_opens']);
+        $this->assertCount(30, $d['days']);
+        $this->assertArrayHasKey('previous_opens', $d);
+        $this->assertNotNull($d['first_at']);
+        $this->assertNotNull($d['last_at']);
+        $this->assertNotContains('live', array_column($d['events'], 'detail'));
+        $this->assertCount(5, $d['events'], 'three opens, a download and a refusal; the parts a live page fetched are not listed');
         $this->assertSame(['phone' => 1, 'tablet' => 0, 'desktop' => 1, 'unknown' => 0], $d['devices']);
         $this->assertSame(1, $d['hours'][10], 'hours are the report\'s own clock');
         $this->assertSame(1, $d['weekdays'][0], 'Sunday first');
@@ -221,6 +230,8 @@ final class ReportLinksTest extends TestCase
         ] as [$ip, $ua, $at]) {
             DB::table('report_share_access_logs')->insert(['id' => (string) Str::uuid(), 'share_id' => $link->id, 'action' => 'view', 'ip' => $ip, 'user_agent' => $ua, 'detail' => null, 'created_at' => $at]);
         }
+        // The parts a live page fetches after it opened are not more views.
+        DB::table('report_share_access_logs')->insert(['id' => (string) Str::uuid(), 'share_id' => $link->id, 'action' => 'view', 'ip' => '203.0.113.7', 'user_agent' => $phone, 'detail' => 'live', 'created_at' => Carbon::now()->subHours(1)]);
 
         $row = $this->actingAs($this->owner, 'sanctum')
             ->getJson("/api/v1/projects/{$this->project->id}/report-links")

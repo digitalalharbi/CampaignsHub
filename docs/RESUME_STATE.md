@@ -1,3 +1,10 @@
+# CURRENT STATE — 2026-12-25 — «عند العميل» takes the mark back; one views count, on `fix/sent-mark-undo`
+
+- **#2002 and #2005 merged by the Owner** (`1becd37b2`, `8548a4ae4`); #2002 deployed (run 51668309904), #2005 deploying (run 51674643536). Read on Production 00:40 Riyadh: 4 rows of 45 px, no select, no sideways scroll, sort by views both ways and back; the views dialog shows no address.
+- **Owner 00:50:** «عند العميل» could not be undone. Read live: the row pill marked, then only opened the list. **Built:** REPORT-SENT-MARK-UNDO-001. His test mark on Karam Alnakhil was taken back; the link is untouched.
+- **Found in the same read:** the dialog said 560 views beside the list's 77 (part fetches counted). **Built:** REPORT-LINK-VIEWS-ONE-COUNT-001.
+- **Next:** MEMBER-ACTIVITY-001.
+
 # CURRENT STATE — 2026-12-24 — the reports table made compact, sortable, with link pulse, views and pause, on `fix/reports-table-specs`
 
 - **Owner 22:42–23:52:** smaller top and rows, phone and every browser, full names and icon labels, sortable headers, «المشاهدات» wording, how to tell a link is with the client (active or idle), anonymous views statistics without breaching privacy, and pause/activate as important as copy.
