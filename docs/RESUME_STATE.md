@@ -1,3 +1,9 @@
+# CURRENT STATE — 2026-12-24 — the report read on a phone on Production; the dashboard's ad card names, on `fix/report-ad-card-name-phone`
+
+- **#1990 merged `b14c54af3` (auto-merge, every check green; firefox and webkit shard 4/5 re-run once: `project-lifecycle.spec.ts` and `pwa-install.spec.ts`, neither in the diff), deployed on the third attempt (two SSH dial timeouts).**
+- **Read 16:10 Riyadh at 360 and 390 px:** no view scrolls sideways, nothing cut, «USD 409K» beside «USD 71». NUM-COMPACT-ORDER-001 VERIFIED.
+- **Left and built here:** the dashboard's ad card names were still cut on one line; two lines on a phone (REPORT-PHONE-FIT-001 stays IMPLEMENTED_NOT_VERIFIED until read).
+
 # CURRENT STATE — 2026-12-24 — the whole report fits a phone, on `fix/report-phone-fit`
 
 - **#1989 merged by the Owner `2b89a6ec3`, deployed (run 51572143417).** Read 14:30 Riyadh at 390 px: city and product names whole. STORE-RANK-NAMES-PHONE-001 VERIFIED.
