@@ -52,6 +52,7 @@ use App\Domains\Reports\Http\Controllers\ReportAutoComposeController;
 use App\Domains\Reports\Http\Controllers\ReportBreakdownController;
 use App\Domains\Reports\Http\Controllers\ReportController;
 use App\Domains\Reports\Http\Controllers\ReportIdentityController;
+use App\Domains\Reports\Http\Controllers\ReportLinksController;
 use App\Domains\Reports\Http\Controllers\ReportPrintController;
 use App\Domains\Reports\Http\Controllers\ReportScheduleController;
 use App\Domains\Reports\Http\Controllers\ReportScopeController;
@@ -591,6 +592,9 @@ Route::middleware(['auth:sanctum', 'tenant', 'portal:app,agency', 'project'])->p
     // IP-TRACE-001 — which link a leaked copy came from, by the reference it carries.
     Route::get('report-links/trace/{mark}', [ReportShareController::class, 'trace'])->middleware(['project.can:reports.view', 'throttle:30,1'])->name('reports.shares.trace');
     Route::get('reports/{report}/shares/{share}/logs', [ReportShareController::class, 'logs'])->middleware('project.can:reports.view')->name('reports.shares.logs');
+    // REPORTS-BY-CLIENT-001 — the project's links at a glance, and the one the client holds.
+    Route::get('report-links', [ReportLinksController::class, 'index'])->middleware('project.can:reports.view')->name('reports.links.index');
+    Route::post('reports/{report}/shares/{share}/shared-with-client', [ReportLinksController::class, 'shared'])->middleware('project.can:reports.manage')->name('reports.shares.shared');
     // REPORT-DRILLDOWN-001 — the live link's platform and content drill-downs, as its recipient sees them.
     Route::get('reports/{report}/shares/{share}/live/platform/{provider}', [LiveDrilldownController::class, 'platform'])->middleware('project.can:reports.view')->name('reports.shares.live.platform')->whereUuid(['report', 'share'])->where('provider', '[a-z_]{2,32}');
     Route::get('reports/{report}/shares/{share}/live/content/{key}', [LiveDrilldownController::class, 'content'])->middleware('project.can:reports.view')->name('reports.shares.live.content')->whereUuid(['report', 'share']);

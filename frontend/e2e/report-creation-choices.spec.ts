@@ -75,12 +75,9 @@ test.describe('report builder — the choices reach the report', () => {
     /*
      * And the list the operator is looking at shows what they just made.
      *
-     * The ROW, by role — not `getByText(...).first()`. The page renders the list twice, a table for
-     * desktop and cards for phones (`reports-phone-cards`, `sm:hidden`), and the first text match
-     * at desktop width was the hidden card: the report was on screen and the assertion said it was
-     * not. A selector that can resolve to a copy the reader cannot see proves the wrong thing.
+     * Its CARD (REPORTS-BY-CLIENT-001: one card per report at every width, no table and no hidden phone copy).
      */
-    await expect(page.getByRole('row', { name: /E2E creation choices/ })).toBeVisible({ timeout: 30000 })
+    await expect(page.getByTestId(/^report-library-card-/).filter({ hasText: 'E2E creation choices' }).first()).toBeVisible({ timeout: 30000 })
   })
 
   test('an unpressed identity sends no preference, so the hierarchy keeps deciding', async ({ page, request }) => {

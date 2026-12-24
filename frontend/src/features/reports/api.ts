@@ -43,6 +43,9 @@ export interface ReportRow {
   id: string
   name: string
   type: string
+  /** REPORTS-BY-CLIENT-001 — what the report is (summary or detailed) and where its numbers come from; both are on the list row. */
+  form?: string | null
+  mode?: string | null
   status: ReportStatus
   /** REPORT-DUPLICATE-001 — saved from the editor and not published. The status `draft` alone is also the column's default. */
   is_draft?: boolean
@@ -59,7 +62,7 @@ export interface ReportRow {
   error: string | null
   exports: ReportExportRow[]
   /** REPORT-DRILLDOWN-001 — only the part of the config this list reads: the PDF's optional sections. */
-  config?: { breakdowns?: { pdf?: { platform_drilldown?: boolean } }; branding?: { prepared_for_name?: string; prepared_by_name?: string } } | null
+  config?: { breakdowns?: { pdf?: { platform_drilldown?: boolean } }; branding?: { prepared_for_name?: string; prepared_by_name?: string }; period_mode?: string } | null
 }
 export interface ReportsIndex {
   reports: ReportRow[]
@@ -263,6 +266,27 @@ export interface CurrentShareLink {
   mode: 'live' | 'snapshot'
   active: boolean
 }
+/**
+ * REPORTS-BY-CLIENT-001 (Owner 2026-12-24) — a project's client links in one read, per report: what a card states about each.
+ * No token and no address: copying still asks for the one link chosen.
+ */
+export interface ReportLinkSummary {
+  id: string
+  state: 'active' | 'paused' | 'expired'
+  mode: 'live' | 'snapshot'
+  form: string | null
+  view_count: number
+  last_viewed_at: string | null
+  expires_at: string | null
+  created_at: string | null
+  /** Set when the person who sent it marked it as the link the client holds. */
+  shared_with_client_at: string | null
+}
+export const listReportLinks = (p: string) => getData<{ links: Record<string, ReportLinkSummary[]> }>(`/projects/${p}/report-links`)
+/** Mark a link as the one the client holds, or take the mark back. Nothing else on the link changes. */
+export const markLinkSharedWithClient = (p: string, reportId: string, shareId: string, shared: boolean) =>
+  postData<{ id: string; shared_with_client_at: string | null }>(`${base(p)}/${reportId}/shares/${shareId}/shared-with-client`, { shared })
+
 /** The existing link, to copy: creates nothing and never changes the link's type. */
 export const getCurrentShareLink = (p: string, reportId: string, shareId: string) =>
   getData<CurrentShareLink>(`${base(p)}/${reportId}/shares/${shareId}/link`)

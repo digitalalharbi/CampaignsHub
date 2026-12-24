@@ -33,8 +33,7 @@ describe('deleting reports', () => {
   it('never deletes on the first click: a dialog names the report and says its link stops', async () => {
     renderWithProviders(<ReportsPage />)
     await screen.findAllByText('رواق — أكتوبر')
-    const del = (await screen.findAllByRole('button', { name: /حذف|Delete/ }))[0]
-    fireEvent.click(del)
+    fireEvent.click(screen.getByTestId('report-delete-r1'))
 
     const dialog = await screen.findByTestId('reports-delete-dialog')
     expect(within(dialog).getByText('رواق — أكتوبر')).toBeInTheDocument()

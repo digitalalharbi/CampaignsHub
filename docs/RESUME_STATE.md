@@ -1,3 +1,9 @@
+# CURRENT STATE — 2026-12-24 — the reports page as the team uses it, on `feat/reports-by-client`
+
+- **Owner 20:32:** easy to find a report's link and export it; group better; duplicate for a new period; mark the link shared with the client. **20:40:** the reports and the client links must not change at all.
+- **Built (REPORTS-BY-CLIENT-001):** one card per report with its links stated, the sent mark, quick actions and visible exports; groups replace the tiles and both select lists; a published copy offers its link once ready. The mark is a separate table (`report_share_client_marks`): no link row, report or public page is written. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** `ReportLinksTest` 5, backend route and surface guards; vitest reports, clients, styles and lib; `tsc -b`; rendered at 1280 and 390 px.
+
 # CURRENT STATE — 2026-12-24 — every client link and the saved report read on a phone on Production, on `docs/saved-report-phone-verified`
 
 - **#1993 and #1994 merged (auto-merge, checks green), deployed.** At 360 px the Experts Live saved report and Ettifaq's tables cut nothing and leave no empty cell. SAVED-REPORT-PHONE-FIT-001 VERIFIED.
