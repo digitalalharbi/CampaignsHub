@@ -1,3 +1,14 @@
+# CURRENT STATE — 2026-12-24 — the reports library as a table, opens as bars, unused links removed in one step, on `feat/reports-table`
+
+- **Owner 21:36–21:37:** a table, not cards; a creative side; the opens made clear; pick the marginal links for removal.
+- **Built (REPORTS-TABLE-001):**
+  - One table with rows that stack on a phone.
+  - Links open under each row, with the sent mark in the links column.
+  - Opens drawn as bars per report and per link.
+  - «حدّدها للحذف» picks the unused links; a confirmation revokes them through the existing route.
+  - No backend change.
+  - Status: IMPLEMENTED_NOT_VERIFIED.
+
 # CURRENT STATE — 2026-12-24 — the reports library read on Production, on `docs/reports-by-client-verified`
 
 - **#1998 merged `55fbfcdeb` (Owner, CI still running; logged in `CHANGE_MANAGEMENT.md` §5), deployed (run 51643549018, `index-giW_v499.js`).** Read 21:40 Riyadh: 21 cards, 26 links, groups with counts, no table or select, no sideways scroll at 1470 or 390 px. REPORTS-BY-CLIENT-001 VERIFIED; the sent mark not pressed on Production.

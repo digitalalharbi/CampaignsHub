@@ -75,9 +75,9 @@ test.describe('report builder — the choices reach the report', () => {
     /*
      * And the list the operator is looking at shows what they just made.
      *
-     * Its CARD (REPORTS-BY-CLIENT-001: one card per report at every width, no table and no hidden phone copy).
+     * Its ROW (REPORTS-BY-CLIENT-001: one table at every width, its rows stacked on a phone — no hidden second copy).
      */
-    await expect(page.getByTestId(/^report-library-card-/).filter({ hasText: 'E2E creation choices' }).first()).toBeVisible({ timeout: 30000 })
+    await expect(page.getByTestId(/^report-row-/).filter({ hasText: 'E2E creation choices' }).first()).toBeVisible({ timeout: 30000 })
   })
 
   test('an unpressed identity sends no preference, so the hierarchy keeps deciding', async ({ page, request }) => {
