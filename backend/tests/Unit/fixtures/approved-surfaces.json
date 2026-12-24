@@ -190,7 +190,7 @@
     "frontend/src/features/reports/PrintDocument.tsx": "cf22e611c207d8afbfd3b9dabe05857a43c9e56f1b9f81c27410e08b2979cf76",
     "frontend/src/features/reports/PrintPlatformDrilldowns.tsx": "5ecdac2c3d1cc1132507b1b076b4e889c48848332cc9c67bc0092551c0720ac7",
     "frontend/src/features/reports/PrintReport.tsx": "898c498d1a99e12aa93e07dd2213f70af5f493e1de7ae9400271a511d1aa0d0c",
-    "frontend/src/features/reports/PublicReport.tsx": "3f33afd9c12dbd11fa990cdeef8fd7bdc734071b591e32ccd6fc8329104bc6a7",
+    "frontend/src/features/reports/PublicReport.tsx": "fe219ce944928e3b47e1816fd1fde53e3c883ade54fea441e3c0322aca59d826",
     "frontend/src/features/reports/SharedAttributionSection.tsx": "d3f5b45d1564a7e2187b775f70a666341cc4cba2692a41ea40c0cf0d56dceaed",
     "frontend/src/features/reports/SharedCreativeSection.tsx": "193ee156aa48d3e9a23cd3dddfdcbc22f2ed736f4d85073e6a150e5474bf5aae",
     "frontend/src/features/reports/live/DailyMeasureChart.tsx": "b9912ed04d27c8cb9fb5398e86451f5d56f793b1d7f75c048355584e9703cf26",
