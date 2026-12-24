@@ -43,6 +43,10 @@ Route::get('commerce/store-installs/{claim}', [StoreOAuthController::class, 'ins
  */
 Route::post('store-tracker/{key}', [StoreTrackerController::class, 'collect'])
     ->where('key', '[0-9a-f-]{36}\.[0-9a-f]{20}')->middleware('throttle:240,1')->name('store-tracker.collect');
+// SALLA-SNIPPET-001 — the same script from the CampaignsHub app's snippet on a Salla store: the store is named by its Salla id and
+// accepted only from that store's own domain.
+Route::post('store-tracker/salla/{storeId}', [StoreTrackerController::class, 'collectSalla'])
+    ->where('storeId', '[0-9]{1,20}')->middleware('throttle:240,1')->name('store-tracker.collect-salla');
 
 Route::get('salla/open', [SallaEntryController::class, 'open'])->middleware('throttle:30,1')->name('salla.open');
 Route::get('salla/activate', [SallaEntryController::class, 'activate'])->middleware('throttle:20,1')->name('salla.activate');
