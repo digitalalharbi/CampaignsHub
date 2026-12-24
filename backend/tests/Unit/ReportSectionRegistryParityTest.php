@@ -18,7 +18,7 @@ final class ReportSectionRegistryParityTest extends TestCase
     public function test_every_registered_section_is_drawn_by_a_view(): void
     {
         $drawn = array_unique(array_merge(...array_values(ReportViews::DRAWS)));
-        $orphans = array_values(array_diff((new ReportSectionRegistry)->keys(), $drawn));
+        $orphans = array_values(array_diff((new ReportSectionRegistry)->sectionKeys(), $drawn));
 
         $this->assertSame([], $orphans, 'a section no view draws can never be shown: add it to ReportViews::DRAWS — '.implode(', ', $orphans));
     }

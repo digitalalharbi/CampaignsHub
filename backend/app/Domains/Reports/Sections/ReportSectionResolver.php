@@ -61,6 +61,12 @@ final class ReportSectionResolver
                 $reason = self::DISABLED_BY_OPERATOR;
             }
 
+            // REPORT-PART-SWITCHES-001 — a card is never on the page without its section (the registry lists sections first).
+            if ($reason === null && $section->parent !== null && ($entries[$section->parent]['visible'] ?? false) !== true) {
+                $reason = $entries[$section->parent]['reason'] ?? self::DISABLED_BY_OPERATOR;
+                $because = $entries[$section->parent]['because'] ?? null;
+            }
+
             if ($reason === null) {
                 foreach ($this->registry->supportPredicates($section->key) as $name => $predicate) {
                     if (! $predicate($context)) {

@@ -165,8 +165,22 @@ export function ReportSectionControls({ projectId, reportId }: { projectId: stri
   }
   const [onView, siteStoreDialog] = bindSiteStore((v) => viewState(v) === 'on', applyView)
 
+  // REPORT-PART-SWITCHES-001 — a card follows its section: with the section off its switch waits, and keeps its own choice.
+  const isOn = (key: string): boolean => {
+    const own = onLink ? linkState[key] === 'shown' : (effective[key] ?? false)
+    const parent = byKey[key]?.parent
+
+    return own && (!parent || isOn(parent))
+  }
+  const waiting = (r: ResolvedSectionRow) => !!r.parent && !isOn(r.parent)
+  // STORE-SOURCE-BOARD-001 — the sources board replaced these two; they are drawn only without it, and the switch says so.
+  const replaced = (r: ResolvedSectionRow) => (r.key === 'store_attribution' || r.key === 'store_match') && isOn('store_trail')
+
   const control = (r: ResolvedSectionRow) => (
     <span className="flex shrink-0 items-center gap-2">
+      {replaced(r) && (
+        <span data-testid={`section-replaced-${r.key}`} className="text-[11px] font-normal text-text-muted">{ar ? 'ضمن «مصادر الطلبات»' : 'Inside «Order sources»'}</span>
+      )}
       {!onLink && effective[r.key] && !r.visible && r.reason && r.reason !== 'disabled_by_operator' && (
         <span data-testid={`section-reason-${r.key}`} className="text-[11px] text-text-muted">
           {ar ? REASON[r.reason].ar : REASON[r.reason].en}
@@ -181,7 +195,7 @@ export function ReportSectionControls({ projectId, reportId }: { projectId: stri
           id={`section-toggle-${r.key}`}
           testId={`section-toggle-${r.key}`}
           checked={onLink ? linkState[r.key] === 'shown' : (effective[r.key] ?? false)}
-          disabled={onLink ? toggleLink.isPending || !linkData : busy}
+          disabled={waiting(r) || (onLink ? toggleLink.isPending || !linkData : busy)}
           onCheckedChange={(on) => (onLink ? toggleLink.mutate({ section: r.key, on }) : toggle.mutate({ section: r.key, on }))}
         />
       )}

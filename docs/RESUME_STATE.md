@@ -4,6 +4,12 @@
 - **Read on Production:** REPORT-TITLE-GAP-001 (20 px under the title), STORE-WARM-002 (store tab «هذا الشهر»: orders 277 ms, trail 275 ms, were 8.0 s and 7.0 s) and REPORT-BUILD-CAST-MEMO-001 (the new Karam link's cold build 12.3 s, was 19.9 s) VERIFIED; «يُبلَّغ» seen in the rule builder (results notice not yet read); REPORT-LINK-WARM-AHEAD-001 not yet read on a new link.
 - **This PR's CI is the first full run over `main` with #1980 and #1983 in it.**
 
+# CURRENT STATE — 2026-12-24 — every card of a report has a switch of its own, on `feat/report-part-switches`
+
+- **Owner 11:21–11:33:** hide «تفاصيل المنصات» on the Karam link; make sure every setting works; give each part its own show / hide.
+- **Read on Production (test link, all 47 sections on, then off):** every section obeyed its switch; the scope counts had none and read «0 منصات نشطة»; two store switches do nothing beside the sources board.
+- **Built (REPORT-PART-SWITCHES-001):** 30 cards under their sections, off = absent on the server, untouched links byte-identical. Report files changed under the 2026-12-17 amendment, fingerprints re-recorded. IMPLEMENTED_NOT_VERIFIED.
+
 # CURRENT STATE — 2026-12-24 — «يُبلَّغ» and the rule results notice, on `feat/rule-notify`
 
 - **Owner 08:35 «اكمل وش باقي لك».** After the tasks side board (#1979, waiting on CI), the next design item was «يُبلَّغ» in the rule builder; reading the code showed a rule that executes on its own told nobody what it did.
