@@ -1,3 +1,8 @@
+# CURRENT STATE — 2026-12-24 — every client link read on a phone; the saved report page fits too, on `fix/saved-report-phone-fit`
+
+- **Owner 17:22 «هل لكل التقارير صحيح متوافقة للجوال 100%»:** one active link per project (11 links, every view) read at 360 px on Production. The live links fit. The saved report page (Experts Live) cut its card labels and its best content and drew «1.55K USD» beside «USD 1.94».
+- **Built (SAVED-REPORT-PHONE-FIT-001):** those wrap on a phone, and the figures read through `Num`. IMPLEMENTED_NOT_VERIFIED.
+
 # CURRENT STATE — 2026-12-24 — the whole report read on a phone on Production, on `docs/report-phone-verified`
 
 - **#1991 merged `11539e785` (auto-merge; chromium shard 3/6 re-run once after the runner's web server stopped), deployed (run 51601983910).** The dashboard's ad cards read their whole name on two lines at 390 px. REPORT-PHONE-FIT-001 VERIFIED (320 px and a real phone not read).

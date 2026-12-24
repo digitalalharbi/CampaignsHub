@@ -733,8 +733,9 @@ function onlySelected<T extends { key: string }>(metricSet: readonly string[] | 
 function Kpi({ label, value, exact, note, delta, invert, spark, accent, dense = false }: { label: string; value: string; exact?: string; note?: string | null; delta?: number | null; invert?: boolean; spark?: number[]; accent?: string; dense?: boolean }) {
   return (
     <div className="flex h-full flex-col rounded-2xl border border-border bg-surface-secondary p-3">
-      <div className="flex min-h-[20px] items-center justify-between gap-2">
-        <span className="truncate text-sm text-text-secondary" title={label}>{label}</span>
+      {/* REPORT-PHONE-FIT-001 — on a phone the saved report's half-width card cut «تكلفة الألف ظهور» to «تكلفة ال…» beside its pill: there the row wraps and the label wraps. A wider card and the print keep the one line. */}
+      <div className="flex min-h-[20px] items-center justify-between gap-2 max-sm:flex-wrap max-sm:gap-y-1">
+        <span className="truncate text-sm text-text-secondary max-sm:overflow-visible max-sm:whitespace-normal max-sm:break-words" title={label}>{label}</span>
         {delta !== undefined && <TrendPill delta={delta} invertGood={invert} />}
       </div>
 
@@ -744,8 +745,9 @@ function Kpi({ label, value, exact, note, delta, invert, spark, accent, dense = 
         alignment with it — and a number split over two lines is harder to read than a smaller one.
       */}
       {/* REPORT-PDF-FIT-SALES-001 — a seven-card row is narrower than a six-card one: a smaller figure keeps «1.65K USD» and «لا توجد بيانات» whole instead of clipped. */}
+      {/* NUM-COMPACT-ORDER-001 — through `<Num>`, so «1.55K USD» reads in the order «1.94 USD» beside it reads. */}
       <div className={`tnum mt-1 truncate font-extrabold leading-none tracking-tight text-text-primary ${dense ? 'text-[17px]' : 'text-[24px]'}`} title={value}>
-        {value}
+        <Num>{value}</Num>
       </div>
 
       {/*
@@ -1250,10 +1252,11 @@ function PlatformInsights({ data, platform }: { data: ReportData; platform: stri
         <h4 className="mb-1.5 text-sm font-bold text-text-primary">أفضل محتوى</h4>
         {creative ? (
           <div>
-            <div className="truncate font-semibold text-text-primary" title={String(creative.name ?? '')}>{String(creative.name ?? '—')}</div>
+            {/* REPORT-PHONE-FIT-001 — a Latin ad name read «…n. One Global Tech Community» on a phone: its own direction, and two lines there. */}
+            <div dir="auto" className="truncate text-start font-semibold text-text-primary max-sm:line-clamp-2 max-sm:whitespace-normal max-sm:break-words" title={String(creative.name ?? '')}>{String(creative.name ?? '—')}</div>
             <div className="mt-1.5 grid grid-cols-2 gap-1.5 text-xs">
               {creativeReadings(creative, data.objective, data.reported_by_platform?.[platform] ?? data.reported, true, data.currency ?? null, data.lead_destination ?? null).slice(0, 2).map((r) => (
-                <span key={r.key} className="rounded-lg bg-surface px-2 py-1">{r.label} <b className="tnum">{readingText(r.reading)}</b></span>
+                <span key={r.key} className="rounded-lg bg-surface px-2 py-1">{r.label} <b className="tnum whitespace-nowrap"><Num>{readingText(r.reading)}</Num></b></span>
               ))}
             </div>
             {creative.reason && <div className="mt-1.5 rounded-lg bg-[var(--brand-background)] px-2 py-1 text-xs text-brand-700">{String(creative.reason)}</div>}

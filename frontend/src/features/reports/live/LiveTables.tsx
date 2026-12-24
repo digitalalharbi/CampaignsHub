@@ -194,7 +194,8 @@ export function TablesView({
         <span className="flex min-w-0 items-center gap-2 max-sm:max-w-[7.5rem] max-sm:gap-1.5">
           <ProviderMark provider={String(a.provider ?? '')} size={20} bare />
           <span className="flex min-w-0 flex-col leading-tight">
-            <span className="truncate font-bold text-text-primary" title={accName(a)}>{accName(a)}</span>
+            {/* SAVED-REPORT-PHONE-FIT-001 — «حساب سناب شات 1» read «حساب سناب شا…» at 360 px: two lines on a phone. */}
+            <span className="truncate font-bold text-text-primary max-sm:line-clamp-2 max-sm:whitespace-normal max-sm:break-words" title={accName(a)}>{accName(a)}</span>
             <span className="text-xs text-text-muted">{providerLabel(canonicalPlatform(String(a.provider ?? '')), locale)}</span>
           </span>
         </span>
