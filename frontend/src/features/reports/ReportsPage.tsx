@@ -8,9 +8,8 @@ import { providerLabel } from '@/features/campaigns/labels'
 import { canonicalPlatform } from '@/lib/platforms'
 import { fmtDate } from '@/lib/datetime'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { AlertTriangle, Check, Copy, Download, FileText, Link2, ListChecks, Loader2, Pencil, Plus, RefreshCw, Share2, SlidersHorizontal, Type } from 'lucide-react'
+import { AlertTriangle, Check, Copy, Download, FileText, Link2, ListChecks, Loader2, Pencil, Plus, RefreshCw, Share2, SlidersHorizontal, Type, Undo2 } from 'lucide-react'
 import { productName } from '@/lib/brand'
-import { ShareAnalyticsStrip } from './ShareAnalyticsStrip'
 import { LinkInsightsPanel } from './LinkInsights'
 import { ShareEditDialog } from './ShareEditDialog'
 import {
@@ -176,7 +175,10 @@ export function ReportsPage() {
    * filled with them. «حفظ كمسودة», «نشر التقرير» and «إلغاء» are the editor's own buttons. A saved draft reopens the same way.
    */
   const [editorSeed, setEditorSeed] = useState<BuilderSeed | null>(null)
-  const [rowNote, setRowNote] = useState<string | null>(null)
+  /* A note under the toolbar; a mark that can be taken back carries its «تراجع» beside it. */
+  const [note, setNote] = useState<{ text: string; undo?: () => void } | null>(null)
+  const rowNote = note?.text ?? null
+  const setRowNote = (text: string | null, undo?: () => void) => setNote(text === null ? null : { text, undo })
   const [editOriginal, setEditOriginal] = useState<ReportRow | null>(null)
   const refusal = (e: unknown) => setRowNote(toApiError(e).message || (ar ? 'تعذّر تنفيذ الإجراء.' : 'The action could not be completed.'))
   const duplicate = useMutation({ meta: { feedback: 'none' },
@@ -231,7 +233,16 @@ export function ReportsPage() {
   /* «أُرسل للعميل» — a mark kept beside the link, never on it: the link, its figures and its address do not change. */
   const markShared = useMutation({ meta: { feedback: 'none' },
     mutationFn: ({ id, shareId, on }: { id: string; shareId: string; on: boolean }) => markLinkSharedWithClient(currentProjectId!, id, shareId, on),
-    onSuccess: () => { setRowNote(null); refreshLinks() },
+    onSuccess: (_r, v) => {
+      // Owner 2026-12-25 00:50 «ما قدرت الغيها» — every mark says what happened and can be taken back at once.
+      setRowNote(
+        v.on
+          ? (ar ? 'تم تحديده كالرابط اللي عند العميل — الرابط نفسه ما تغيّر.' : 'Marked as the link the client holds — the link itself did not change.')
+          : (ar ? 'أُلغي التحديد — الرابط نفسه ما تغيّر.' : 'Unmarked — the link itself did not change.'),
+        () => markShared.mutate({ ...v, on: !v.on }),
+      )
+      refreshLinks()
+    },
     onError: refusal,
   })
   /*
@@ -466,7 +477,15 @@ export function ReportsPage() {
 
 
       {rowNote && (
-        <p role="status" data-testid="reports-row-note" className="break-words rounded-xl border border-border bg-surface-secondary px-3 py-2 text-sm text-text-secondary">{rowNote}</p>
+        <p role="status" data-testid="reports-row-note" className="flex flex-wrap items-center gap-x-3 gap-y-1 break-words rounded-xl border border-border bg-surface-secondary px-3 py-2 text-sm text-text-secondary">
+          <span className="min-w-0 flex-1">{rowNote}</span>
+          {note?.undo && (
+            <button type="button" data-testid="reports-row-note-undo" onClick={note.undo}
+              className="inline-flex h-7 shrink-0 items-center gap-1 rounded-lg border border-border bg-surface px-2.5 text-xs font-semibold text-text-primary hover:bg-surface-hover">
+              <Undo2 size={13} aria-hidden /> {ar ? 'تراجع' : 'Undo'}
+            </button>
+          )}
+        </p>
       )}
       {linkWhenReady && (
         <p role="status" data-testid="reports-link-when-ready" className="flex items-center gap-2 rounded-xl border border-brand-500/40 bg-brand-500/5 px-3 py-2 text-sm text-text-primary">
@@ -1987,12 +2006,13 @@ function ShareAccessHistory({
 
   return (
     <Modal open onClose={onClose} title={ar ? 'مشاهدات الرابط' : 'The link’s views'} size="lg">
-      <ShareAnalyticsStrip projectId={projectId} reportId={reportId} shareId={shareId} />
       {/*
         REPORT-LINK-INSIGHTS-001 (Owner 2026-12-24 22:49) — the history was a table of raw IP addresses. It is now the link's opens as
         anonymous visitors, device classes, hours and days, read from a server answer that carries no address and no browser string.
+        The older strip above it counted every part a live page fetched after it opened (560 against the list's 77); one panel, one
+        count, the list's own.
       */}
-      <LinkInsightsPanel projectId={projectId} reportId={reportId} shareId={shareId} ar={ar} withTotals={false} />
+      <LinkInsightsPanel projectId={projectId} reportId={reportId} shareId={shareId} ar={ar} />
     </Modal>
   )
 }

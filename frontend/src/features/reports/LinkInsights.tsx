@@ -1,10 +1,11 @@
 import { useQuery } from '@tanstack/react-query'
-import { Download, Eye, Laptop, Lock, MapPin, ShieldCheck, Smartphone, Tablet, UserRound, Users } from 'lucide-react'
+import { CalendarClock, Download, Eye, Laptop, Lock, MapPin, ShieldCheck, Smartphone, Tablet, TrendingDown, TrendingUp, UserRound, Users } from 'lucide-react'
 import { InfoTip } from '@/components/fit/InfoTip'
 import { Num } from '@/components/ui/Num'
 import { Skeleton } from '@/components/ui/States'
 import { linkInsights, type LinkInsights } from './api'
 import { placeName } from '@/lib/placeName'
+import { formatPeriodDay } from '@/lib/period/formatPeriodLabel'
 
 /*
  * REPORT-LINK-INSIGHTS-001 (Owner 2026-12-24 22:49) — what a client link's opens tell the team, drawn rather than listed, and told
@@ -43,12 +44,32 @@ const fmtWhen = (iso: string, ar: boolean, tz: string): string => {
 
 const peakOf = (xs: number[]): number => xs.reduce((best, v, i) => (v > xs[best] ? i : best), 0)
 
+/** «+50%» / «−20%», or null when the 30 days before had nothing to compare with. */
+const changeOf = (now: number, before: number): { text: string; up: boolean } | null => {
+  if (before === 0) return null
+  const pct = Math.round(((now - before) / before) * 100)
+
+  return { text: `${pct > 0 ? '+' : pct < 0 ? '−' : ''}${Math.abs(pct)}%`, up: pct >= 0 }
+}
+
+/** «24 ديسمبر، 17:33» on the report's clock. */
+const fmtStamp = (iso: string | null | undefined, ar: boolean, tz: string): string => {
+  if (!iso) return '—'
+  const d = new Date(iso)
+  if (Number.isNaN(d.getTime())) return '—'
+  try {
+    return d.toLocaleString(ar ? 'ar-u-nu-latn' : 'en-GB', { timeZone: tz, day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
+  } catch {
+    return d.toISOString().slice(0, 16).replace('T', ' ')
+  }
+}
+
 export function LinkInsightsPanel({ projectId, reportId, shareId, ar, withTotals = true }: {
   projectId: string
   reportId: string
   shareId: string
   ar: boolean
-  /** The four count tiles; off where the link's analytics strip above already states the counts. */
+  /** The count tiles; off where something beside the panel already states the counts. */
   withTotals?: boolean
 }) {
   const q = useQuery({
@@ -75,6 +96,10 @@ export function LinkInsightsPanel({ projectId, reportId, shareId, ar, withTotals
   const peakHour = peakOf(d.hours)
   const peakDay = peakOf(d.weekdays)
   const days = ar ? WEEKDAYS_AR : WEEKDAYS_EN
+  const series = d.days ?? []
+  const monthOpens = series.reduce((n, x) => n + x.opens, 0)
+  const maxDayOpens = Math.max(1, ...series.map((x) => x.opens))
+  const change = changeOf(monthOpens, d.previous_opens ?? 0)
 
   if (d.opens === 0 && d.denied === 0) {
     return (
@@ -108,6 +133,36 @@ export function LinkInsightsPanel({ projectId, reportId, shareId, ar, withTotals
           </div>
         ))}
       </div>
+
+      {series.length > 0 && (
+        <div className="rounded-xl border border-border p-2.5" data-testid="link-insights-days">
+          <p className="mb-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-2xs text-text-muted">
+            <span>{ar ? 'آخر 30 يوم' : 'Last 30 days'} <Num className="tnum font-bold text-text-primary">{monthOpens.toLocaleString('en-US')}</Num></span>
+            {change && (
+              <span data-testid="link-insights-change" title={ar ? 'مقارنة بالـ 30 يوم التي قبلها' : 'Against the 30 days before'}
+                className={`inline-flex items-center gap-0.5 rounded-full px-1.5 py-px font-semibold ${change.up ? 'bg-success/10 text-success' : 'bg-danger/10 text-danger'}`}>
+                {change.up ? <TrendingUp size={11} aria-hidden /> : <TrendingDown size={11} aria-hidden />}<Num className="tnum">{change.text}</Num>
+              </span>
+            )}
+            <span className="ms-auto inline-flex items-center gap-1" data-testid="link-insights-span">
+              <CalendarClock size={12} aria-hidden />
+              {ar ? 'أول مشاهدة' : 'First'} <Num className="tnum text-text-secondary">{fmtStamp(d.first_at, ar, d.timezone)}</Num>
+              <span aria-hidden>·</span>
+              {ar ? 'آخر مشاهدة' : 'Last'} <Num className="tnum font-semibold text-text-primary">{fmtStamp(d.last_at, ar, d.timezone)}</Num>
+            </span>
+          </p>
+          <div className="flex h-14 items-end gap-px" dir="ltr">
+            {series.map((x) => (
+              <span key={x.date} title={`${formatPeriodDay(x.date, ar ? 'ar' : 'en')} · ${x.opens}`}
+                className="min-w-0 flex-1 rounded-t-sm bg-brand-600" style={{ height: `${x.opens === 0 ? 2 : Math.max(6, (x.opens / maxDayOpens) * 56)}px`, opacity: x.opens === 0 ? 0.15 : 1 }} />
+            ))}
+          </div>
+          <div className="mt-1 flex justify-between text-2xs text-text-muted" dir="ltr">
+            <Num className="tnum">{formatPeriodDay(series[0].date, ar ? 'ar' : 'en')}</Num>
+            <Num className="tnum">{formatPeriodDay(series[series.length - 1].date, ar ? 'ar' : 'en')}</Num>
+          </div>
+        </div>
+      )}
 
       {deviceTotal > 0 && (
         <div className="rounded-xl border border-border p-2.5" data-testid="link-insights-devices">

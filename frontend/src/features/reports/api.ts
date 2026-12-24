@@ -304,6 +304,12 @@ export interface LinkInsights {
   devices: { phone: number; tablet: number; desktop: number; unknown: number }
   hours: number[]
   weekdays: number[]
+  /** The last 30 days on the report's clock, oldest first; a view is a page opened, never a part a live page fetched after it. */
+  days?: Array<{ date: string; opens: number }>
+  /** Views in the 30 days before `days`, for the change beside the chart. */
+  previous_opens?: number
+  first_at?: string | null
+  last_at?: string | null
   timezone: string
   /** REPORT-LINK-REGION-001 — visitors by country and city (ISO country code, the city's English name), from the server's own geo file. */
   places?: Array<{ country: string | null; city: string | null; visitors: number }>
@@ -515,29 +521,6 @@ export interface ShareEdit {
 export const updateShare = (p: string, reportId: string, shareId: string, body: ShareEdit) =>
   patchData<ShareRow>(`${base(p)}/${reportId}/shares/${shareId}`, body)
 
-/** REPORT-LINK-ANALYTICS-001 — Owner-only: counts and dates, never an address. */
-export interface ShareAnalytics {
-  views: number
-  /** Distinct DEVICES (address and browser together) — an estimate of people, never a count of them. */
-  unique_views: number
-  first_viewed_at: string | null
-  last_viewed_at: string | null
-  downloads: number
-  /** REPORT-LINK-ANALYTICS-002 — opens beyond a device's first. Absent from an older server. */
-  repeat_visits?: number
-  /** Opens that announced themselves as machines (link previews, crawlers) and were left out of `views`. */
-  bot_opens?: number
-  unique_basis?: 'device_estimate'
-  granularity?: 'day' | 'week' | 'month'
-  period?: { from: string; to: string }
-  series?: Array<{ period: string; views: number; devices: number }>
-  /** REPORT-LINK-ANALYTICS-003 — the link's own state beside its figures, and when it entered it. */
-  state?: 'active' | 'paused' | 'revoked' | 'expired'
-  state_since?: string | null
-  /** The drawn window against the equal window just before it, in the report's own days. */
-  comparison?: { current: ShareWindow; previous: ShareWindow }
-}
-
 /**
  * REPORT-BEST-NOT-SPEND-001 — the metric the headline lists rest on and, when the scope mixed
  * objectives, the family they were taken from. Never spend: a spend order is no judgement.
@@ -557,13 +540,6 @@ export interface AdsBasis {
   note_ar?: string | null
   note_en?: string | null
 }
-
-export interface ShareWindow { from: string; to: string; views: number; devices: number; downloads: number }
-
-export type ShareGranularity = 'day' | 'week' | 'month'
-
-export const shareAnalytics = (p: string, reportId: string, shareId: string, granularity: ShareGranularity = 'day') =>
-  getData<ShareAnalytics>(`${base(p)}/${reportId}/shares/${shareId}/analytics${granularity === 'day' ? '' : `?granularity=${granularity}`}`)
 
 export interface ShareAccessLog {
   action: string

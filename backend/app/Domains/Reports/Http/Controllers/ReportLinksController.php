@@ -51,7 +51,7 @@ final class ReportLinksController extends Controller
          * link's human views in the last five days and its distinct devices, from the access log, one grouped read. Counts only —
          * the address and browser string stay in the database.
          */
-        $activity = ShareAnalytics::humanOnly(DB::table('report_share_access_logs')->whereIn('share_id', $shares->modelKeys())->where('action', 'view'))
+        $activity = ShareAnalytics::humanOnly(DB::table('report_share_access_logs')->whereIn('share_id', $shares->modelKeys())->where('action', 'view')->whereNull('detail'))
             ->selectRaw("share_id, count(*) filter (where created_at >= ?) as recent, count(distinct md5(coalesce(ip, '') || '|' || coalesce(user_agent, ''))) as visitors", [$now->copy()->subDays(self::RECENT_DAYS)])
             ->groupBy('share_id')->get()->keyBy('share_id');
         $links = [];
