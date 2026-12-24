@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto'
 import { mkdirSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { buildGeneratedClientReport } from './report-builder'
-import { API_HEADERS, AUTH, openReportExports } from './helpers'
+import { API_HEADERS, AUTH, inReportExports } from './helpers'
 
 const sha256 = (b: Buffer) => createHash('sha256').update(b).digest('hex')
 
@@ -28,12 +28,10 @@ test('export button → queue → download → the downloaded Arabic PDF is a va
   // 3. Click THIS report's PDF export button (stable per-report test-id — real UI action).
   await page.reload()
   // REPORTS-BY-CLIENT-001 — the formats sit in the row's «تصدير» menu.
-  await openReportExports(page, reportId)
   const exportBtn = page.getByTestId(`export-pdf-${reportId}`)
-  await expect(exportBtn).toBeVisible({ timeout: 15_000 })
   const [exportReq] = await Promise.all([
     page.waitForRequest((r) => r.url().includes(`/reports/${reportId}/export`) && r.method() === 'POST'),
-    exportBtn.click(),
+    inReportExports(page, reportId, () => exportBtn.click({ timeout: 2_000 })),
   ])
   expect(JSON.parse(exportReq.postData() || '{}')).toMatchObject({ format: 'pdf' })
 
@@ -64,11 +62,10 @@ test('export button → queue → download → the downloaded Arabic PDF is a va
   // 5. Click THIS report's actual UI download link and capture the file the browser receives.
   expect(token).not.toBe('')
   await page.reload()
-  await openReportExports(page, reportId)
   const downloadLink = page.getByTestId(`download-pdf-${reportId}`)
-  await expect(downloadLink).toBeVisible({ timeout: 15_000 })
+  await inReportExports(page, reportId, () => expect(downloadLink).toBeVisible({ timeout: 1_500 }))
   await expect(downloadLink).toHaveAttribute('href', new RegExp(`${token}$`))  // fresh token, this export
-  const [download] = await Promise.all([page.waitForEvent('download'), downloadLink.click()])
+  const [download] = await Promise.all([page.waitForEvent('download'), inReportExports(page, reportId, () => downloadLink.click({ timeout: 2_000 }))])
   const downloadedPath = await download.path()
   expect(downloadedPath).toBeTruthy()
   const bytes = readFileSync(downloadedPath!)
