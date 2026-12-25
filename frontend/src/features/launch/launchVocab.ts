@@ -5,13 +5,20 @@ export type SectionId = 'goal' | 'accounts' | 'info' | 'content' | 'targeting' |
 
 export const SECTIONS: SectionId[] = ['goal', 'accounts', 'info', 'content', 'targeting', 'budget', 'schedule']
 
+/**
+ * LAUNCH-FLOW-001 (Owner 2026-12-25 16:00 «افتراضيات التالي التالي حتى الميزانية») — the path «التالي» walks, TikTok's own order:
+ * accounts, content, audience, then budget and duration. The details (name, objective per platform, optimisation) and the schedule
+ * come filled with defaults and are changed from the summary with «تعديل».
+ */
+export const FLOW: SectionId[] = ['accounts', 'content', 'targeting', 'budget']
+
 export const SECTION_TITLE: Record<SectionId, [string, string]> = {
   goal: ['هدف الحملة الإعلانية', 'Campaign objective'],
   accounts: ['المنصات والحسابات', 'Platforms & accounts'],
   info: ['معلومات الحملة', 'Campaign details'],
   content: ['المحتوى الإعلاني', 'Ad content'],
   targeting: ['الاستهداف', 'Targeting'],
-  budget: ['الميزانية', 'Budget'],
+  budget: ['الميزانية والمدة', 'Budget & duration'],
   schedule: ['الجدول', 'Schedule'],
 }
 
@@ -51,6 +58,12 @@ const GOAL_LABEL: Record<string, [string, string]> = {
 }
 export const goalText = (code: string, ar: boolean): string => GOAL_LABEL[code]?.[ar ? 0 : 1] ?? code
 
+/** The events a launch strategy optimises for, as the platforms' event names. */
+const EVENT_LABEL: Record<string, [string, string]> = {
+  Purchase: ['الشراء', 'Purchase'], AddToCart: ['الإضافة للسلة', 'Add to cart'], Lead: ['العميل المحتمل', 'Lead'], PageView: ['مشاهدة الصفحة', 'Page view'],
+}
+export const eventText = (code: string, ar: boolean): string => EVENT_LABEL[code]?.[ar ? 0 : 1] ?? code
+
 export const COUNTRIES: Array<[string, string, string]> = [
   ['SA', 'السعودية', 'Saudi Arabia'], ['AE', 'الإمارات', 'UAE'], ['KW', 'الكويت', 'Kuwait'], ['QA', 'قطر', 'Qatar'],
   ['BH', 'البحرين', 'Bahrain'], ['OM', 'عُمان', 'Oman'], ['EG', 'مصر', 'Egypt'], ['JO', 'الأردن', 'Jordan'],
@@ -84,4 +97,41 @@ export const OBJECTIVE_LABEL: Record<string, [string, string]> = {
   ENGAGEMENT: ['تفاعل المجتمع', 'Community interaction'], LEAD_GENERATION: ['العملاء المحتملون', 'Lead generation'],
   APP_PROMOTION: ['ترويج التطبيق', 'App promotion'], SALES: ['المبيعات', 'Sales'], LEADS: ['العملاء المحتملون', 'Leads'],
   AWARENESS_AND_ENGAGEMENT: ['الوعي والتفاعل', 'Awareness & engagement'], SEARCH: ['البحث', 'Search'],
+}
+
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+const GOAL_NAME: Record<string, string> = { sales: 'Sales', leads: 'Leads', traffic: 'Traffic', awareness: 'Awareness' }
+
+/** The Owner's naming style: the date first as «25Dec 2026», «ــ» between the parts, in English. Read on Riyadh's calendar. */
+export const defaultName = (goal: string, now: Date = new Date()): string => {
+  const riyadh = new Date(now.getTime() + 3 * 3600_000)
+  return `${riyadh.getUTCDate()}${MONTHS[riyadh.getUTCMonth()]} ${riyadh.getUTCFullYear()} ــ ${GOAL_NAME[goal] ?? 'Campaign'}`
+}
+
+/** Business goal → each platform's objective, the same map the server's strategy reads (JourneyPlanner::OBJECTIVES). */
+export const GOAL_OBJECTIVE: Record<string, Record<string, string[]>> = {
+  sales: { meta: ['OUTCOME_SALES'], snapchat: ['SALES'], tiktok: ['WEB_CONVERSIONS', 'PRODUCT_SALES'], google: ['SEARCH'] },
+  leads: { meta: ['OUTCOME_LEADS'], snapchat: ['LEADS'], tiktok: ['LEAD_GENERATION'], google: ['SEARCH'] },
+  traffic: { meta: ['OUTCOME_TRAFFIC'], snapchat: ['TRAFFIC'], tiktok: ['TRAFFIC'], google: ['SEARCH'] },
+  awareness: { meta: ['OUTCOME_AWARENESS'], snapchat: ['AWARENESS_AND_ENGAGEMENT'], tiktok: ['REACH'], google: ['SEARCH'] },
+}
+
+/** What an ad group is optimised for by default, in the order a goal prefers them; the first one the platform offers is taken. */
+export const GOAL_OPTIMISATION: Record<string, string[]> = {
+  sales: ['OFFSITE_CONVERSIONS', 'PIXEL_PURCHASE', 'CONVERT', 'LANDING_PAGE_VIEWS', 'LINK_CLICKS', 'SWIPES', 'CLICK'],
+  leads: ['LEAD_GENERATION', 'PIXEL_SIGNUP', 'OFFSITE_CONVERSIONS', 'LINK_CLICKS', 'SWIPES', 'CLICK'],
+  traffic: ['LANDING_PAGE_VIEWS', 'LINK_CLICKS', 'SWIPES', 'CLICK'],
+  awareness: ['REACH', 'IMPRESSIONS', 'VIDEO_VIEWS', 'CLICK'],
+}
+
+/** Daily amounts offered as a tap, by the account's currency; «مخصص» takes any other amount. Suggestions, not a recommendation. */
+export const budgetSuggestions = (currency: string | null | undefined): number[] =>
+  ['SAR', 'AED', 'QAR'].includes((currency ?? '').toUpperCase()) ? [75, 150, 300, 750] : [20, 40, 80, 200]
+
+/** The run's length as TikTok offers it; a number of days ends the ad group at 23:59 Riyadh on the last day. */
+export const DURATIONS = [7, 14, 30]
+
+export const endAfterDays = (days: number, now: Date = new Date()): string => {
+  const riyadh = new Date(now.getTime() + 3 * 3600_000 + days * 86_400_000)
+  return `${riyadh.toISOString().slice(0, 10)}T23:59:00+03:00`
 }

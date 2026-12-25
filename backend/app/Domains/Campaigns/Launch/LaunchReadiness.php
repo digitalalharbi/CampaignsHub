@@ -9,7 +9,9 @@ use App\Domains\Integrations\Catalogue\ProviderCatalogue;
 use App\Domains\Integrations\Catalogue\ProviderDefinition;
 use App\Domains\Integrations\Catalogue\ProviderKind;
 use App\Domains\Integrations\Services\BoundAccountVisibility;
+use App\Domains\Metrics\Models\DailyMetric;
 use App\Domains\Metrics\Models\EntityDailyMetric;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
@@ -71,14 +73,37 @@ final class LaunchReadiness
             ->groupBy('external_account_id')
             ->selectRaw('external_account_id, sum(page_views) as page_views, sum(add_to_cart) as add_to_cart, sum(leads) as leads, sum(purchases) as purchases')
             ->get()
-            ->keyBy(fn ($r) => (string) $r->external_account_id);
+            ->mapWithKeys(fn (EntityDailyMetric $r) => [(string) $r->getAttribute('external_account_id') => self::eventsOf($r)])
+            ->all();
+
+        // LAUNCH-READINESS-CAMPAIGN-GRAIN-001 — an account whose platform reports results only by campaign (TikTok's Smart+
+        // campaigns sync no ad-group rows) is read at the campaign grain, from the same synced rows the campaigns page sums.
+        // Without this, an account with hundreds of purchases read «no synced results», and the launcher proposed «measure first».
+        $missing = array_values(array_filter(array_map(fn ($a) => (string) $a['id'], $accounts), fn (string $id) => ! array_key_exists($id, $sums)));
+        if ($missing !== []) {
+            $keys = array_keys(self::EVENTS);
+            $select = implode(', ', array_map(fn (string $k) => "sum(value) filter (where metric_key = '{$k}') as {$k}", $keys));
+            $campaignGrain = BoundAccountVisibility::apply(DailyMetric::query(), 'daily_metrics')
+                ->where('daily_metrics.tenant_id', $tenantId)
+                ->where('daily_metrics.project_id', $projectId)
+                ->where('daily_metrics.is_demo', false)
+                ->where('daily_metrics.metric_date', '>=', $since)
+                ->whereIn('daily_metrics.external_account_id', $missing)
+                ->groupBy('daily_metrics.external_account_id')
+                ->selectRaw("daily_metrics.external_account_id, count(*) as row_count, {$select}")
+                ->get()
+                ->filter(fn (DailyMetric $r) => (int) $r->getAttribute('row_count') > 0)
+                ->mapWithKeys(fn (DailyMetric $r) => [(string) $r->getAttribute('external_account_id') => self::eventsOf($r)])
+                ->all();
+            $sums += $campaignGrain;
+        }
 
         $out = [];
         foreach ($accounts as $account) {
-            $row = $sums->get((string) $account['id']);
+            $row = $sums[(string) $account['id']] ?? null;
             $events = [];
             foreach (self::EVENTS as $column => $label) {
-                $count = $row === null || $row->{$column} === null ? 0 : (int) round((float) $row->{$column});
+                $count = $row === null || $row[$column] === null ? 0 : (int) round($row[$column]);
                 $events[$column] = [
                     'event' => $label,
                     // Absence is not evidence of absence: with no synced rows nothing is known; with rows, the event was merely not seen.
@@ -102,6 +127,23 @@ final class LaunchReadiness
             'accounts' => $out,
             'project' => $this->project($tenantId, $projectId),
         ];
+    }
+
+    /**
+     * The summed events of one account's row, read by name: the two grains (ad group and campaign) arrive as different models
+     * with the same aliases, and only the figures travel on.
+     *
+     * @return array<string, float|null>
+     */
+    private static function eventsOf(Model $row): array
+    {
+        $out = [];
+        foreach (array_keys(self::EVENTS) as $column) {
+            $value = $row->getAttribute($column);
+            $out[$column] = $value === null ? null : (float) $value;
+        }
+
+        return $out;
     }
 
     /** @param array<string,array{status:string}> $events */

@@ -14,6 +14,7 @@ use App\Domains\Integrations\Models\ProjectIntegrationBinding;
 use App\Domains\Integrations\OAuth\OAuthTokens;
 use App\Domains\Integrations\OAuth\PlatformCredentials;
 use App\Domains\Integrations\OAuth\TokenVault;
+use App\Domains\Metrics\Models\DailyMetric;
 use App\Domains\Metrics\Models\EntityDailyMetric;
 use App\Domains\Projects\Models\Project;
 use App\Domains\Tenancy\Models\Tenant;
@@ -71,6 +72,48 @@ final class LaunchReadinessTest extends TestCase
         $rows = array_map(fn (ExternalAccount $a) => ['id' => (string) $a->id, 'provider' => $a->provider], $accounts);
 
         return app(LaunchReadiness::class)->forAccounts((string) $this->tenant->id, (string) $this->project->id, $rows);
+    }
+
+    /**
+     * LAUNCH-READINESS-CAMPAIGN-GRAIN-001 — Production 2026-12-25: razzahavenu's TikTok account reported 698 purchases
+     * in 30 days, all at the campaign grain (Smart+ campaigns sync no ad-group rows), and the launcher read it as «no
+     * synced results», proposing «measure first». An account with only campaign rows is read from them.
+     */
+    public function test_an_account_that_reports_only_by_campaign_is_read_from_its_campaign_rows(): void
+    {
+        $tiktok = $this->account('tiktok', '7001');
+        $both = $this->account('meta', 'act_9');
+        $this->metric($both, ['purchases' => 5]);
+        foreach ([['purchases', 40], ['purchases', 30], ['add_to_cart', 120]] as $i => [$key, $value]) {
+            $row = new DailyMetric([
+                'tenant_id' => $this->tenant->id, 'project_id' => $this->project->id, 'external_account_id' => $tiktok->id,
+                'external_campaign_id' => (string) Str::uuid(), 'provider' => 'tiktok', 'metric_key' => $key,
+                'metric_date' => Carbon::now()->subDays(2 + $i)->toDateString(), 'value' => $value,
+            ]);
+            $row->save();
+        }
+        // A campaign row of an account that ALSO has ad-group rows changes nothing: the finer grain stands.
+        (new DailyMetric([
+            'tenant_id' => $this->tenant->id, 'project_id' => $this->project->id, 'external_account_id' => $both->id,
+            'external_campaign_id' => (string) Str::uuid(), 'provider' => 'meta', 'metric_key' => 'purchases',
+            'metric_date' => Carbon::now()->subDays(2)->toDateString(), 'value' => 500,
+        ]))->save();
+        $demo = new DailyMetric([
+            'tenant_id' => $this->tenant->id, 'project_id' => $this->project->id, 'external_account_id' => $tiktok->id,
+            'external_campaign_id' => (string) Str::uuid(), 'provider' => 'tiktok', 'metric_key' => 'purchases',
+            'metric_date' => Carbon::now()->subDays(3)->toDateString(), 'value' => 900,
+        ]);
+        $demo->is_demo = true;
+        $demo->save();
+
+        $out = $this->readiness([$tiktok, $both]);
+
+        $t = $out['accounts'][(string) $tiktok->id];
+        $this->assertSame('synced', $t['data']);
+        $this->assertSame(['eligible', 70], [$t['events']['purchases']['status'], $t['events']['purchases']['observed']], 'A demo row is never evidence.');
+        $this->assertSame('eligible', $t['events']['add_to_cart']['status']);
+        $this->assertSame('not_reported', $t['events']['leads']['status']);
+        $this->assertSame(5, $out['accounts'][(string) $both->id]['events']['purchases']['observed']);
     }
 
     public function test_an_event_is_proven_or_eligible_by_what_the_account_reported_and_absence_is_never_read_as_the_event_not_existing(): void
@@ -155,7 +198,8 @@ final class LaunchReadinessTest extends TestCase
         $measurement = $this->account('ga4', 'prop_1');
         $out = $this->actingAs($this->owner, 'sanctum')->getJson("/api/v1/projects/{$this->project->id}/launch/options")->assertOk()->json('data');
         $byId = collect($out['accounts'])->keyBy('id');
-        $this->assertNull($byId[(string) $measurement->id]['readiness'], 'A measurement account launches nothing and is never scored.');
+        // LAUNCH-ACCOUNTS-ADS-ONLY-001 — a measurement account launches nothing: it is not offered as an account at all.
+        $this->assertFalse($byId->has((string) $measurement->id), 'A GA4 property is a project signal, not an account to launch on.');
         $this->assertSame('sales_ready', $byId[(string) $account->id]['readiness']['tier']);
         $this->assertSame(30, $out['readiness']['window_days']);
         $this->assertFalse($out['readiness']['project']['store_linked']);

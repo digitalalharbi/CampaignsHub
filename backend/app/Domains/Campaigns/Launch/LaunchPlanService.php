@@ -13,6 +13,9 @@ use App\Domains\Campaigns\Management\Write\WriteLevel;
 use App\Domains\Campaigns\Management\WriteCapabilityRegistry;
 use App\Domains\Campaigns\Models\ExternalCampaign;
 use App\Domains\Campaigns\Models\UnifiedCampaign;
+use App\Domains\Integrations\Catalogue\ProviderCatalogue;
+use App\Domains\Integrations\Catalogue\ProviderDefinition;
+use App\Domains\Integrations\Catalogue\ProviderKind;
 use App\Domains\Integrations\Models\ExternalAccount;
 use App\Domains\Projects\Models\Project;
 use App\Models\User;
@@ -49,7 +52,13 @@ final class LaunchPlanService
     /** What the builder may offer: the project's accounts with their write state, and each platform's vocabulary. */
     public function options(User $user, string $projectId): array
     {
-        $accounts = $this->writes->accountOptions($user, $projectId);
+        // LAUNCH-ACCOUNTS-ADS-ONLY-001 — a campaign is launched on an ad account. A store or a GA4 property bound to the
+        // project is a signal the readiness reads (`store_linked`, `ga4_linked`), never an account to tick in the launcher.
+        $advertising = array_map(static fn (ProviderDefinition $d): string => $d->key, ProviderCatalogue::ofKind(ProviderKind::Advertising));
+        $accounts = array_values(array_filter(
+            $this->writes->accountOptions($user, $projectId),
+            static fn (array $a): bool => in_array((string) ($a['provider'] ?? ''), $advertising, true),
+        ));
         $providers = [];
         foreach (array_unique(array_column($accounts, 'provider')) as $provider) {
             $adapter = $this->adapters->for((string) $provider);

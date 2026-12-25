@@ -64,6 +64,10 @@ test.describe('the launcher (agency, seeded store project)', () => {
         await expect(row).toContainText(/جاهز|Ready|بانتظار|غير|لا تملك|awaiting|not|Demo|تجريبية/)
       }
     }
-    await expect(page.getByTestId('launch-next')).toBeDisabled()
+    // LAUNCH-FLOW-001 — the ready accounts come ticked; «التالي» moves on only when one is, and «نشر» stays off on the summary.
+    const ticked = count === 0 ? 0 : await accounts.locator('input:checked').count()
+    if (ticked === 0) await expect(page.getByTestId('launch-next')).toBeDisabled()
+    else await expect(page.getByTestId('launch-next')).toBeEnabled()
+    await expect(page.getByTestId('launch-publish')).toBeDisabled()
   })
 })
