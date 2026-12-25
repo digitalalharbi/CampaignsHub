@@ -4,6 +4,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useAgencyListScope } from '@/features/agency/scopeAddress'
 import { Search, Settings2, Truck, X } from 'lucide-react'
 import { FitPage } from '@/components/fit/FitPage'
+import { QueryFailure } from '@/components/ui/QueryFailure'
+import { Skeleton } from '@/components/ui/States'
 import { FinancialDisclaimer } from '@/features/funding/FinancialDisclaimer'
 import { listProjects } from '@/features/projects/api'
 import { useUi } from '@/stores/ui'
@@ -168,14 +170,22 @@ function AlertsLedger({ c, locale }: { c: Copy; locale: 'ar' | 'en' }) {
 
   return (
     <>
-      <AlertsTiles
-        summary={summary}
-        events={all}
-        queue={queue}
-        onQueue={(next) => { setQueue(next); setCategory('all') }}
-        locale={locale}
-        projectOf={projectLabel}
-      />
+      {/* ALERTS-LOADING-001 — before the ledger answers there is nothing to count: tiles of «0» and «لا تنبيهات مفتوحة» read as
+          a result, so the shape waits instead. */}
+      {q.data === undefined ? (
+        <div data-testid="alerts-tiles-loading" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          {Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-24 rounded-2xl" />)}
+        </div>
+      ) : (
+        <AlertsTiles
+          summary={summary}
+          events={all}
+          queue={queue}
+          onQueue={(next) => { setQueue(next); setCategory('all') }}
+          locale={locale}
+          projectOf={projectLabel}
+        />
+      )}
       {drawerId && <AlertDecisionDrawer id={drawerId} locale={locale} onClose={() => setDrawerId(null)} />}
 
       <section data-testid="alerts-ledger" className="flex min-w-0 flex-col gap-3">
@@ -233,7 +243,13 @@ function AlertsLedger({ c, locale }: { c: Copy; locale: 'ar' | 'en' }) {
 
         <div className="grid grid-cols-1 gap-3 xl:grid-cols-4">
           <div className="min-w-0 xl:col-span-3">
-            {events.length === 0 ? (
+            {q.isError && q.data === undefined ? (
+              <QueryFailure error={q.error} ar={ar} onRetry={() => void q.refetch()} fallbackTitle={ar ? 'تعذّر تحميل التنبيهات' : 'Could not load the alerts'} testId="alerts-failure" />
+            ) : q.data === undefined ? (
+              <div data-testid="alert-ledger-loading" className="grid grid-cols-1 gap-3 lg:grid-cols-2">
+                {Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-40 rounded-2xl" />)}
+              </div>
+            ) : events.length === 0 ? (
               /* An empty ledger is a RESULT — nothing has fired — not a page that failed to load. */
               <p data-testid="alert-ledger-empty" className="rounded-xl border border-dashed border-border p-8 text-center text-sm text-text-secondary">
                 {all.length === 0 ? (scope === null ? c.none_clear_all : c.none_clear) : c.no_match}

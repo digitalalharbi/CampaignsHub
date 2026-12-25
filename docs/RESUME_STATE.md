@@ -1,3 +1,9 @@
+# CURRENT STATE — 2026-12-25 — alerts wait for their ledger, task sources in words, on `fix/ops-loading-words`
+
+- **Read on Production 22:40 Riyadh (all projects):** /agency/alerts showed «0» and «لا تنبيهات مفتوحة» while 17 were loading; /agency/tasks printed `delivery_pack`.
+- **Built:** ALERTS-LOADING-001 (skeletons until the ledger answers, a failure says so), TASKS-SOURCE-WORDS-001. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** two new vitest cases (both fail on main); vitest alerts and tasks 100, style guards 85, `tsc -b`, oxlint.
+
 # CURRENT STATE — 2026-12-25 — settings, team permissions, identity and the all-projects integrations rebuilt, on `feat/settings-integrations-pro`
 
 - **Owner 20:52–21:30:** the internal pages (integrations «كل المشاريع», settings, permissions, identity) primitive and partly ineffective; «ما ادري وش آلي يظهر لهم»; rows like before but creative, with more information and control.
