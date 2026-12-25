@@ -282,6 +282,55 @@ final class LaunchPlanTest extends TestCase
             && $r['bid_strategy'] === 'LOWEST_COST_WITHOUT_CAP' && ! isset($r['bid_amount']));
     }
 
+    /** LAUNCH-STEPS-001 — the audience and the schedule's end chosen in the launcher reach the ad group Meta creates. */
+    public function test_the_audience_and_end_chosen_in_the_launcher_reach_the_meta_ad_set(): void
+    {
+        $this->configure('meta');
+        $account = $this->account('meta', 'act_9');
+        Http::fake(function (Request $r) {
+            $path = (string) parse_url($r->url(), PHP_URL_PATH);
+
+            return match (true) {
+                str_ends_with($path, '/act_9/campaigns') => Http::response(['id' => '5001']),
+                str_ends_with($path, '/act_9/adsets') => Http::response(['id' => '6001']),
+                default => Http::response(['success' => true]),
+            };
+        });
+
+        $spec = $this->spec($account, null);
+        $spec['ad'] = null;
+        $end = Carbon::now()->addDays(10)->startOfDay();
+        $spec['ad_set'] += ['age_min' => 25, 'age_max' => 44, 'genders' => 'male', 'ends_at' => $end->toIso8601String()];
+        $plan = $this->actingAs($this->owner, 'sanctum')->postJson($this->url('plans'), $spec)->assertCreated()->json('data');
+        $this->actingAs($this->owner, 'sanctum')->postJson($this->url("plans/{$plan['id']}/publish"), ['confirm' => true])->assertOk();
+
+        Http::assertSent(fn (Request $r) => str_ends_with($r->url(), '/act_9/adsets')
+            && $r['targeting']['age_min'] === 25 && $r['targeting']['age_max'] === 44 && $r['targeting']['genders'] === [1]
+            && Carbon::parse($r['end_time'])->equalTo($end));
+    }
+
+    /** LAUNCH-STEPS-001 — an end before the start, or an age range turned round, is refused before anything is sent. */
+    public function test_an_end_before_the_start_or_an_age_range_turned_round_is_refused(): void
+    {
+        $this->configure('meta');
+        $account = $this->account('meta', 'act_9');
+        Http::fake();
+
+        $spec = $this->spec($account, null);
+        $spec['ad'] = null;
+        $spec['ad_set'] += ['age_min' => 44, 'age_max' => 25];
+        $plan = $this->actingAs($this->owner, 'sanctum')->postJson($this->url('plans'), $spec)->assertCreated()->json('data');
+        $this->assertNotSame([], $plan['review'][0]['problems']);
+
+        $spec['ad_set']['age_min'] = 25;
+        $spec['ad_set']['age_max'] = 44;
+        $spec['ad_set']['starts_at'] = Carbon::now()->addDays(5)->toIso8601String();
+        $spec['ad_set']['ends_at'] = Carbon::now()->addDays(2)->toIso8601String();
+        $plan = $this->actingAs($this->owner, 'sanctum')->postJson($this->url('plans'), $spec)->assertCreated()->json('data');
+        $this->assertNotSame([], $plan['review'][0]['problems']);
+        Http::assertNothingSent();
+    }
+
     private function spec(ExternalAccount $account, ?ExternalCreative $creative, bool $adSet = true, bool $launch = false): array
     {
         return [

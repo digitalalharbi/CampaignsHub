@@ -126,6 +126,24 @@ final class McpLaunchTest extends TestCase
     }
 
     /** @return array<string, mixed> */
+    /** LAUNCH-STEPS-001 — the audience and the end asked for in the conversation reach the ad set Meta creates. */
+    public function test_the_audience_and_end_asked_in_the_conversation_reach_the_ad_set(): void
+    {
+        Http::fake(['graph.facebook.com/*' => Http::sequence()->push(['id' => '5001'])->push(['id' => '6001'])->push(['id' => '7001'])->push(['success' => true])]);
+        $token = $this->token(['read_only' => false, 'decide' => true]);
+        $end = Carbon::now()->addDays(14)->startOfDay();
+
+        $args = $this->plan();
+        $args['ad_set'] += ['age_min' => 25, 'age_max' => 54, 'genders' => 'female', 'ends_at' => $end->toIso8601String()];
+        $plan = $this->answer($this->mcp($token, 'draft_launch_plan', $args))['plan'];
+        $this->assertSame([], $plan['problems']);
+
+        $this->answer($this->mcp($token, 'publish_launch_plan', ['project_id' => (string) $this->project->id, 'plan_id' => $plan['plan_id'], 'confirm' => true, 'spend_ack' => $plan['spend']['ack_token']]));
+        Http::assertSent(fn (Request $r) => str_ends_with($r->url(), '/adsets')
+            && $r['targeting']['age_min'] === 25 && $r['targeting']['age_max'] === 54 && $r['targeting']['genders'] === [2]
+            && Carbon::parse($r['end_time'])->equalTo($end));
+    }
+
     private function plan(): array
     {
         $creative = ExternalCreative::create([

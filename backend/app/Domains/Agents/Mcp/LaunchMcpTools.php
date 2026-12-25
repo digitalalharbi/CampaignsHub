@@ -106,7 +106,7 @@ final class LaunchMcpTools
                     'accounts' => ['type' => 'array', 'description' => 'The ad accounts to launch on, each with its daily budget.', 'items' => ['type' => 'object', 'properties' => [
                         'external_account_id' => ['type' => 'string'], 'daily_budget' => ['type' => 'number'],
                     ], 'required' => ['external_account_id']]],
-                    'ad_set' => ['type' => 'object', 'description' => 'name, optimization_goal (platform => goal), countries (ISO codes, e.g. ["SA"]), daily_budget, bid_amount (platform => number; Google needs one), starts_at.'],
+                    'ad_set' => ['type' => 'object', 'description' => 'name, optimization_goal (platform => goal), countries (ISO codes, e.g. ["SA"]), daily_budget, bid_amount (platform => number; Google needs one), starts_at, ends_at (after starts_at; leave both out to run continuously), age_min and age_max (13-65; leave out for no limit), genders (all, male or female).'],
                     'ad' => ['type' => 'object', 'description' => 'name; creative_id (platform => a creative id from get_launch_options); for a new Meta link ad page_id {"meta": "…"} and meta {message, call_to_action}; for TikTok tiktok {ad_text, call_to_action}; for Google google {headlines (3-15, ≤30 chars), descriptions (2-4, ≤90 chars)}.'],
                     'tracking' => ['type' => 'object', 'description' => 'url (https landing page), utm_source, utm_medium, utm_campaign.'],
                     'launch' => ['type' => 'boolean', 'description' => 'true (default) runs the campaigns once created; false leaves them paused.'],

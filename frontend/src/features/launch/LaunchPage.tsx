@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { BarChart3, CheckCircle2, CircleCheck, CircleDashed, CircleDot, CircleHelp, ClipboardList, FileText, Filter, Megaphone, MousePointerClick, Rocket, ShoppingCart, Users, XCircle } from 'lucide-react'
 import { ProviderMark } from '@/components/ProviderMark'
 import { Badge } from '@/components/ui/Badge'
@@ -9,7 +9,7 @@ import { Input } from '@/components/ui/Input'
 import { Modal } from '@/components/ui/Modal'
 import { PageIntro } from '@/components/ui/PageIntro'
 import { Skeleton } from '@/components/ui/States'
-import { ErrorSummary, FormStepper, ReviewList, SelectField, type FieldError } from '@/components/forms'
+import { ErrorSummary, type FieldError } from '@/components/forms'
 import { ProjectChooser } from '@/features/projects/ProjectChooser'
 import { objectiveLabel, providerLabel } from '@/features/campaigns/labels'
 import { Field } from '@/components/ui/Field'
@@ -19,7 +19,10 @@ import { usePortalPath } from '@/app/portalPath'
 import { useProject } from '@/stores/project'
 import { useUi } from '@/stores/ui'
 import { accounts as countedAccounts } from '@/lib/counted'
-import { publishPlan, savePlan, splitBudget, useLaunchOptions, useLaunchPlans, useLaunchStrategy, useMetaPages, type MetaPage, type AccountReadiness, type BudgetAllocation, type BudgetMode, type BusinessGoal, type EventStatus, type StrategyAccount, type LaunchPlan, type LaunchReviewRow, type ReadinessItem, type LaunchSpec, type LaunchStep, type StepState } from './api'
+import { publishPlan, savePlan, splitBudget, useLaunchOptions, useLaunchPlans, useLaunchStrategy, useMetaPages, type MetaPage, type AccountReadiness, type BudgetAllocation, type BudgetMode, type BusinessGoal, type EventStatus, type StrategyAccount, type LaunchOptions, type LaunchPlan, type LaunchReviewRow, type ReadinessItem, type LaunchSpec, type LaunchStep, type StepState } from './api'
+import { AdPreview, Chip, ModeChoice, SectionRow, Segments } from './launchParts'
+import { NewCampaignMenu } from './NewCampaignMenu'
+import { AGES, COUNTRIES, GENDERS, OBJECTIVE_LABEL, SECTIONS, SECTION_TITLE, countryText, ctaText, goalText, type SectionId } from './launchVocab'
 import { localStill } from '@/features/content/providerMedia'
 import { withMark } from '@/lib/money/mark'
 import { ChoiceSelect } from '@/components/ui/Select'
@@ -28,21 +31,12 @@ import { Num } from '@/components/ui/Num'
 /**
  * LAUNCH-001 — «حملة جديدة»: a real launch on the platforms' own APIs, not an internal draft.
  *
- * Project → accounts → objective and budget → ad group → ad → tracking → review → publish. Every step the
- * builder offers is one the server's write services perform; every refusal the review shows is the one the
- * server would raise. Campaigns are created PAUSED and run only when the reader asks and may; nothing is sent
- * before the confirmation dialog, and the results page shows the provider's own ids, statuses and errors.
+ * LAUNCH-STEPS-001 (Owner 2026-12-25) — laid out as TikTok lays out «إنشاء إعلان», for every platform at once: the objective
+ * first, then one page of sections (platforms and accounts, details, content, targeting, budget, schedule), each saying what it
+ * holds and opening its own sheet with «تعديل», and one «نشر» at the foot. Every choice the page offers is one the server's write
+ * services perform; every refusal the review shows is the one the server would raise. Nothing is sent before the confirmation
+ * dialog, a running launch asks for its spend to be approved there, and the results show the provider's own ids and errors.
  */
-const STEPS = (ar: boolean) => [
-  { id: 'accounts', label: ar ? 'الحسابات' : 'Accounts' },
-  { id: 'objective', label: ar ? 'الهدف والميزانية' : 'Objective & budget' },
-  { id: 'ad_set', label: ar ? 'المجموعة' : 'Ad group' },
-  { id: 'ad', label: ar ? 'الإعلان' : 'Ad' },
-  { id: 'tracking', label: ar ? 'التتبع' : 'Tracking' },
-  { id: 'review', label: ar ? 'المراجعة' : 'Review' },
-  { id: 'publish', label: ar ? 'النشر' : 'Publish' },
-]
-
 const PROBLEM: Record<string, { ar: string; en: string }> = {
   account_not_selected: { ar: 'الحساب غير محدد لهذا المشروع', en: 'Account not selected for this project' },
   awaiting_credentials: { ar: 'المنصة بانتظار بيانات اعتماد التطبيق', en: 'Platform awaiting app credentials' },
@@ -89,21 +83,29 @@ function Launch() {
   const plans = useLaunchPlans(currentProjectId)
   const [goal, setGoal] = useState<BusinessGoal | null>(null)
   const strategy = useLaunchStrategy(currentProjectId, goal)
-  const [step, setStep] = useState(0)
   const [spec, setSpec] = useState<LaunchSpec>(empty)
   const [plan, setPlan] = useState<LaunchPlan | null>(null)
   const [confirming, setConfirming] = useState(false)
   const [spendOk, setSpendOk] = useState(false)
   const [errors, setErrors] = useState<FieldError[]>([])
-  // LAUNCH-SNAP-001 — the objective is asked first, in its own dialog, the way Snapchat opens «Create campaign».
+  // LAUNCH-SNAP-001 — the objective is asked first, in its own dialog, the way TikTok and Snapchat open «Create».
   const [asking, setAsking] = useState(true)
   const [picked, setPicked] = useState<BusinessGoal>('sales')
+  // LAUNCH-STEPS-001 — the section whose sheet is open, and whether «نشر» (rather than «حفظ كمسودة») asked for the save.
+  const [editing, setEditing] = useState<SectionId | null>(null)
+  const [publishing, setPublishing] = useState(false)
+  const [audience, setAudience] = useState<'auto' | 'custom'>('auto')
+  const [timing, setTiming] = useState<'always' | 'custom'>('always')
+  const [previewOf, setPreviewOf] = useState<string | null>(null)
   const navigate = useNavigate()
+  // LAUNCH-FROM-EXISTING-001 — the campaigns page's menu can open the dialog on «إنشاء من حملة موجودة».
+  const [params] = useSearchParams()
+  const [door, setDoor] = useState<'new' | 'existing'>(params.get('from') === 'existing' ? 'existing' : 'new')
 
   const title = ar ? 'حملة جديدة' : 'Launch'
   const purpose = ar
-    ? 'أنشئ حملة على منصة أو أكثر من مكان واحد عبر واجهات المنصات الرسمية — تُنشأ موقوفة، ولا يُرسل شيء قبل تأكيدك.'
-    : 'Create a campaign on one or more platforms from one place, through the platforms’ official APIs — created paused, and nothing is sent before you confirm.'
+    ? 'حملة واحدة على كل المنصات التي تختارها، من مكان واحد وعبر واجهات المنصات الرسمية. لا يُرسل شيء قبل تأكيدك.'
+    : 'One campaign on every platform you choose, from one place and through the platforms’ official APIs. Nothing is sent before you confirm.'
 
   const providers = useMemo(() => {
     const selected = new Set(spec.accounts.map((a) => a.external_account_id))
@@ -111,40 +113,10 @@ function Launch() {
     return (options.data?.providers ?? []).filter((p) => keys.has(p.provider))
   }, [spec.accounts, options.data])
 
-  const save = useMutation({
-    mutationFn: () => savePlan(currentProjectId!, spec, plan?.status === 'draft' ? plan.id : null),
-    onSuccess: (p) => { setPlan(p); setErrors([]); setStep(5); void qc.invalidateQueries({ queryKey: ['launch', 'plans'] }) },
-    onError: (e) => {
-      const err = toApiError(e)
-      setErrors(Object.entries(err.errors ?? {}).map(([field, m]) => ({ field, message: Array.isArray(m) ? String(m[0]) : String(m) })).concat(err.errors ? [] : [{ field: 'plan', message: err.message }]))
-    },
-  })
-  const publish = useMutation({
-    mutationFn: () => publishPlan(currentProjectId!, plan!.id, plan!.spend?.ack_token),
-    onSuccess: (p) => { setPlan(p); setConfirming(false); setStep(6); void qc.invalidateQueries({ queryKey: ['launch', 'plans'] }); void qc.invalidateQueries({ queryKey: ['project', currentProjectId, 'campaigns'] }) },
-    // LAUNCH-CLAIM-RELEASE-001 — a refused or failed publish changes the plan's state on the server; the history must show it.
-    onError: () => { void qc.invalidateQueries({ queryKey: ['launch', 'plans'] }) },
-  })
-
-  if (!currentProjectId) {
-    return <div className="space-y-6"><PageIntro title={title} purpose={purpose} /><ProjectChooser purpose="recommendations" /></div>
-  }
-
   const accounts = options.data?.accounts ?? []
-  const usable = accounts.filter((a) => a.state === 'available')
-  const chosen = (id: string) => spec.accounts.some((a) => a.external_account_id === id)
-  const toggleAccount = (id: string) => setSpec((s) => ({ ...s, accounts: chosen(id) ? s.accounts.filter((a) => a.external_account_id !== id) : [...s.accounts, { external_account_id: id, daily_budget: null }] }))
-  const setBudget = (id: string, v: string) => setSpec((s) => ({ ...s, accounts: s.accounts.map((a) => (a.external_account_id === id ? { ...a, daily_budget: v === '' ? null : Number(v) } : a)) }))
-  // LAUNCH-CREATIVES-PER-ACCOUNT-001 — only content the chosen accounts ran; another account's (or client's) content is not offered.
-  const ownCreatives = (provider: string) => (options.data?.creatives[provider] ?? [])
-    .filter((c) => c.account_id == null || spec.accounts.some((a) => a.external_account_id === c.account_id))
-  const canNext = [
-    spec.accounts.length > 0,
-    spec.name.trim() !== '' && providers.every((p) => (spec.objectives?.[p.provider] ?? spec.objective) !== ''),
-    spec.ad_set === null || (spec.ad_set.name.trim() !== ''),
-    spec.ad === null || spec.ad.name.trim() !== '',
-    true, true, true,
-  ]
+  const metaAccountId = spec.accounts.map((a) => accounts.find((x) => x.id === a.external_account_id)).find((a) => a?.provider === 'meta')?.id ?? null
+  const metaPages = useMetaPages(spec.ad?.page_id?.meta ? currentProjectId : null, metaAccountId)
+
   /** The ad group's and the ad's names follow the campaign's — «… ــ Ad Set 1», «… ــ Ad 1» — until the person types their own. */
   const named = (st: LaunchSpec): LaunchSpec => {
     const base = st.name.trim()
@@ -155,284 +127,510 @@ function Launch() {
       ad: st.ad && st.ad.name.trim() === '' ? { ...st.ad, name: `${base} ــ Ad 1` } : st.ad,
     }
   }
-  const go = (i: number) => { if (i < step || canNext.slice(0, i).every(Boolean)) { if (i >= 2) setSpec(named); setStep(i) } }
+
+  const save = useMutation({
+    mutationFn: () => savePlan(currentProjectId!, named(spec), plan?.status === 'draft' ? plan.id : null),
+    onSuccess: (p) => {
+      setPlan(p); setSpec(named); setErrors([]); void qc.invalidateQueries({ queryKey: ['launch', 'plans'] })
+      const problems = (p.review ?? []).reduce((n, r) => n + r.problems.length, 0)
+      if (publishing && problems === 0 && p.status === 'draft') setConfirming(true)
+      setPublishing(false)
+    },
+    onError: (e) => {
+      setPublishing(false)
+      const err = toApiError(e)
+      setErrors(Object.entries(err.errors ?? {}).map(([field, m]) => ({ field, message: Array.isArray(m) ? String(m[0]) : String(m) })).concat(err.errors ? [] : [{ field: 'plan', message: err.message }]))
+    },
+  })
+  const publish = useMutation({
+    mutationFn: () => publishPlan(currentProjectId!, plan!.id, plan!.spend?.ack_token),
+    onSuccess: (p) => { setPlan(p); setConfirming(false); void qc.invalidateQueries({ queryKey: ['launch', 'plans'] }); void qc.invalidateQueries({ queryKey: ['project', currentProjectId, 'campaigns'] }) },
+    // LAUNCH-CLAIM-RELEASE-001 — a refused or failed publish changes the plan's state on the server; the history must show it.
+    onError: () => { void qc.invalidateQueries({ queryKey: ['launch', 'plans'] }) },
+  })
+
+  if (!currentProjectId) {
+    return <div className="space-y-6"><PageIntro title={title} purpose={purpose} /><ProjectChooser purpose="recommendations" /></div>
+  }
+
+  const usable = accounts.filter((a) => a.state === 'available')
+  const chosen = (id: string) => spec.accounts.some((a) => a.external_account_id === id)
+  const toggleAccount = (id: string) => setSpec((s) => ({ ...s, accounts: chosen(id) ? s.accounts.filter((a) => a.external_account_id !== id) : [...s.accounts, { external_account_id: id, daily_budget: null }] }))
+  const setBudget = (id: string, v: string) => setSpec((s) => ({ ...s, accounts: s.accounts.map((a) => (a.external_account_id === id ? { ...a, daily_budget: v === '' ? null : Number(v) } : a)) }))
+  // LAUNCH-CREATIVES-PER-ACCOUNT-001 — only content the chosen accounts ran; another account's (or client's) content is not offered.
+  const ownCreatives = (provider: string) => (options.data?.creatives[provider] ?? [])
+    .filter((c) => c.account_id == null || spec.accounts.some((a) => a.external_account_id === c.account_id))
+  const setAdSet = (patch: Partial<NonNullable<LaunchSpec['ad_set']>>) => setSpec((s) => ({ ...s, ad_set: s.ad_set ? { ...s.ad_set, ...patch } : s.ad_set }))
+  const setAd = (patch: Partial<NonNullable<LaunchSpec['ad']>>) => setSpec((s) => ({ ...s, ad: s.ad ? { ...s.ad, ...patch } : s.ad }))
+  const url = composed(spec)
+
+  const objectiveOf = (p: string) => spec.objectives?.[p] ?? ''
+  const objectiveText = (o: string) => OBJECTIVE_LABEL[o]?.[ar ? 0 : 1] ?? objectiveLabel(o, ar ? 'ar' : 'en')
+  const creativeOk = (p: LaunchOptions['providers'][number]): boolean => {
+    const ad = spec.ad!
+    if (p.ad_fields === 'search_ad') return (ad.google?.headlines ?? []).filter((h) => h.trim() !== '').length >= 3 && (ad.google?.descriptions ?? []).filter((d) => d.trim() !== '').length >= 2
+    if (p.ad_fields === 'meta_ad') return Boolean(ad.creative_id?.meta) || (Boolean(ad.page_id?.meta) && (ad.meta?.message ?? '').trim() !== '')
+    if (p.ad_fields === 'tiktok_ad') return Boolean(ad.creative_id?.tiktok) && (ad.tiktok?.ad_text ?? '').trim() !== ''
+    return Boolean(ad.creative_id?.[p.provider])
+  }
+  const needsUrl = providers.some((p) => p.ad_fields === 'search_ad' || p.ad_fields === 'tiktok_ad' || (p.ad_fields === 'meta_ad' && !spec.ad?.creative_id?.meta))
+  const done: Record<SectionId, boolean> = {
+    goal: goal !== null,
+    accounts: spec.accounts.length > 0,
+    info: spec.name.trim() !== '' && providers.length > 0 && providers.every((p) => objectiveOf(p.provider) !== '')
+      && (spec.ad_set === null || providers.every((p) => p.optimization_goals.length === 0 || Boolean(spec.ad_set!.optimization_goal?.[p.provider])))
+      && (spec.ad_set === null || providers.every((p) => !p.bid_required || (spec.ad_set!.bid_amount?.[p.provider] ?? 0) > 0)),
+    content: spec.ad_set === null || spec.ad === null || (providers.length > 0 && providers.every(creativeOk) && (!needsUrl || url !== null)),
+    targeting: spec.ad_set === null || (spec.ad_set.countries ?? []).length > 0,
+    budget: spec.accounts.length > 0 && (spec.accounts.every((a) => (a.daily_budget ?? 0) > 0) || (spec.ad_set?.daily_budget ?? 0) > 0),
+    schedule: timing === 'always' || Boolean(spec.ad_set?.starts_at),
+  }
+  const allDone = SECTIONS.every((s) => done[s])
   const problemsTotal = (plan?.review ?? []).reduce((n, r) => n + r.problems.length, 0)
-  const publishable = plan !== null && plan.status === 'draft' && problemsTotal === 0
-  // LAUNCH-RESUME-001 — a saved plan is reachable from the objective dialog as well as the history below it; opening one
-  // closes the dialog, restores its goal and lands on review (draft) or results (anything already sent).
+  const finished = plan !== null && plan.status !== 'draft'
+  const nextOpen = (from: SectionId): SectionId | null => SECTIONS.slice(SECTIONS.indexOf(from) + 1).find((s) => s !== 'goal' && !done[s]) ?? null
+
+  // LAUNCH-RESUME-001 — a saved plan is reachable from the objective dialog as well as the history below it.
   const openPlan = (p: LaunchPlan) => {
-    setPlan(p); setSpec({ ...p.spec, launch: p.launch }); setGoal(p.spec.business_goal ?? null); setAsking(false)
-    setStep(p.status === 'draft' ? 5 : 6)
+    setPlan(p); setSpec({ ...p.spec, launch: p.launch }); setGoal(p.spec.business_goal ?? null); setAsking(false); setEditing(null)
+    const set = p.spec.ad_set
+    setAudience(set && ((set.countries ?? []).join() !== 'SA' || set.age_min != null || set.age_max != null || (set.genders ?? 'all') !== 'all') ? 'custom' : 'auto')
+    setTiming(set?.starts_at || set?.ends_at ? 'custom' : 'always')
   }
-  const unfinished = (plans.data ?? []).filter((p) => p.status !== 'published')
   // LAUNCH-NEW-001 — opening a saved plan never takes away creating a new one: this clears the open plan and asks the objective again.
-  const startNew = () => {
-    setPlan(null); setSpec(empty()); setGoal(null); setStep(0); setErrors([]); setConfirming(false); setSpendOk(false); publish.reset(); save.reset()
-    setAsking(true)
+  const startNew = (from: 'new' | 'existing' = 'new') => {
+    setPlan(null); setSpec(empty()); setGoal(null); setErrors([]); setConfirming(false); setSpendOk(false); setEditing(null); setAudience('auto'); setTiming('always'); publish.reset(); save.reset()
+    setDoor(from); setAsking(true)
   }
+  /**
+   * LAUNCH-FROM-EXISTING-001 — a new campaign carrying an earlier one's accounts, objectives, content, audience and budgets. It is a new
+   * plan: its own name, its ad group and ad named again from it, no dates carried over (they would be in the past), nothing published.
+   */
+  const copyPlan = (p: LaunchPlan) => {
+    const set = p.spec.ad_set
+    setPlan(null); setErrors([]); setConfirming(false); setSpendOk(false); publish.reset(); save.reset()
+    setSpec({
+      ...p.spec, name: `${p.name} ــ Copy`, launch: Boolean(options.data?.launch_permitted),
+      ad_set: set ? { ...set, name: '', starts_at: null, ends_at: null } : null,
+      ad: p.spec.ad ? { ...p.spec.ad, name: '' } : null,
+    })
+    setGoal(p.spec.business_goal ?? 'sales'); setAsking(false); setEditing(null); setTiming('always')
+    setAudience(set && ((set.countries ?? []).join() !== 'SA' || set.age_min != null || set.age_max != null || (set.genders ?? 'all') !== 'all') ? 'custom' : 'auto')
+  }
+  const close = () => { setSpec(named); setEditing(null) }
+  const advance = () => {
+    if (editing === null) return
+    setSpec(named)
+    setEditing(nextOpen(editing))
+  }
+
+  const previewProviders = providers.map((p) => p.provider)
+  const shown = previewOf && previewProviders.includes(previewOf) ? previewOf : previewProviders[0] ?? null
+  const stillOf = (p: string | null) => {
+    if (!p) return null
+    const id = spec.ad?.creative_id?.[p]
+    return id ? localStill(ownCreatives(p).find((c) => c.id === id)?.thumbnail_url ?? null) : null
+  }
+  const identityOf = (p: string | null) => {
+    if (!p) return null
+    if (p === 'meta' && spec.ad?.page_id?.meta) return metaPages.data?.pages.find((pg) => pg.id === spec.ad?.page_id?.meta)?.name ?? null
+    const acc = spec.accounts.map((a) => accounts.find((x) => x.id === a.external_account_id)).find((a) => a?.provider === p)
+    return acc?.name ?? null
+  }
+  const textOf = (p: string | null) => p === 'meta' ? spec.ad?.meta?.message ?? null : p === 'tiktok' ? spec.ad?.tiktok?.ad_text ?? null : p === 'google' ? spec.ad?.google?.headlines?.[0] ?? null : null
+  const ctaOf = (p: string | null) => p === 'meta' ? ctaText(spec.ad?.meta?.call_to_action ?? 'LEARN_MORE', ar) : p === 'tiktok' ? ctaText(spec.ad?.tiktok?.call_to_action ?? 'LEARN_MORE', ar) : null
+  const preview = <AdPreview ar={ar} providers={previewProviders} active={shown} onPick={setPreviewOf} still={stillOf(shown)} identity={identityOf(shown)} text={textOf(shown)} cta={ctaOf(shown)} url={url} />
+
+  const goalName = goal ? GOALS.find((g) => g.id === goal)?.[ar ? 'ar' : 'en'] : null
+  const chosenAccounts = accounts.filter((a) => chosen(a.id))
+  const ageId = AGES.find((x) => x.min === (spec.ad_set?.age_min ?? null) && x.max === (spec.ad_set?.age_max ?? null))?.id ?? 'all'
+  const riyadh = (v: string) => (v === '' ? null : `${v.slice(0, 16)}:00+03:00`)
+  const local = (v: string | null | undefined) => (v ? v.slice(0, 16) : '')
+  const dateText = (v: string) => v.slice(0, 16).replace('T', ' ')
 
   return (
     <div className="space-y-4" data-testid="launch-page">
       <PageIntro title={title} purpose={purpose}
-        actions={(plan !== null || !asking) ? <Button onClick={startNew} data-testid="launch-new"><Rocket size={16} aria-hidden />{ar ? 'حملة جديدة' : 'New campaign'}</Button> : undefined} />
+        actions={(plan !== null || !asking) ? <NewCampaignMenu ar={ar} testid="launch-new" onNew={() => startNew('new')} onExisting={() => startNew('existing')} /> : undefined} />
       {asking && plan === null && (
-        <ObjectivePicker ar={ar} picked={picked} onPick={setPicked} unfinished={unfinished} onOpenPlan={openPlan}
-          onCancel={() => navigate(portal('/campaigns'))}
-          onNext={() => { setGoal(picked); setSpec((st) => ({ ...st, business_goal: picked })); setAsking(false) }} />
+        <ObjectivePicker ar={ar} picked={picked} onPick={setPicked} tab={door} onTab={setDoor} plans={plans.data ?? []} onOpenPlan={openPlan} onCopy={copyPlan}
+          onCancel={() => (goal === null ? navigate(portal('/campaigns')) : setAsking(false))}
+          onNext={() => {
+            const first = goal === null
+            setGoal(picked); setSpec((st) => ({ ...st, business_goal: picked, launch: first ? Boolean(options.data?.launch_permitted) : st.launch })); setAsking(false)
+            if (first) setEditing('accounts')
+          }} />
       )}
-      <div className="xl:hidden"><FormStepper steps={STEPS(ar)} current={step} onStepClick={go} /></div>
-      <ErrorSummary errors={errors} title={ar ? 'لم تُحفظ الخطة' : 'The plan was not saved'} />
-      <div className="grid gap-4 xl:grid-cols-[220px_minmax(0,1fr)_260px] xl:items-start">
-      <BuildTree ar={ar} step={step} canNext={canNext} goal={goal} onGo={go} />
-      <div className="min-w-0 space-y-4">
+      <ErrorSummary errors={errors} title={ar ? 'لم تُحفظ الحملة' : 'The campaign was not saved'} />
 
       {options.isPending ? <Skeleton className="h-40" /> : options.isError ? (
         <p role="alert" className="text-sm text-danger">{ar ? 'تعذّرت قراءة حسابات المشروع.' : 'The project’s accounts could not be read.'}</p>
+      ) : finished ? (
+        <section className="rounded-2xl border border-border bg-surface p-4" data-testid="launch-step-publish">
+          <Results plan={plan!} ar={ar} projectId={currentProjectId} accounts={accounts} onRetry={() => publish.mutate()} retrying={publish.isPending} />
+        </section>
       ) : (
-        <section className="rounded-2xl border border-border bg-surface p-4" data-testid={`launch-step-${STEPS(ar)[step]!.id}`}>
-          {step === 0 && (
-            <div className="space-y-3">
-              <h2 className="text-sm font-bold text-text-primary">{ar ? 'اختر الحسابات الإعلانية' : 'Choose the ad accounts'}</h2>
-              {accounts.length === 0 && (
-                <p className="text-sm text-text-muted">{ar ? 'لا حسابات محددة لهذا المشروع. ' : 'No accounts are selected for this project. '}
-                  <Link to={portal(`/projects/${currentProjectId}/integrations`)} className="font-bold text-brand-600 hover:underline">{ar ? 'اختر حسابات المشروع' : 'Choose the project’s accounts'}</Link>
-                </p>
-              )}
-              <ul className="grid grid-cols-1 gap-2 md:grid-cols-2 [&>*]:min-w-0" data-testid="launch-accounts">
-                {accounts.map((a) => (
-                  <li key={a.id}>
-                    <label className={`flex items-center gap-3 rounded-xl border p-3 ${a.state !== 'available' ? 'opacity-70' : chosen(a.id) ? 'border-brand-500 bg-brand-500/10' : 'border-border hover:border-brand-400'}`}>
-                      <input type="checkbox" className="accent-brand-600" disabled={a.state !== 'available'} checked={chosen(a.id)} onChange={() => toggleAccount(a.id)} data-testid={`launch-account-${a.id}`} />
-                      <ProviderMark provider={a.provider} size={22} className="shrink-0" />
-                      <span className="flex min-w-0 flex-col">
-                        <span className="truncate text-sm font-semibold text-text-primary">{a.name ?? providerLabel(a.provider, ar ? 'ar' : 'en')}</span>
-                        <span className="text-xs text-text-secondary">{providerLabel(a.provider, ar ? 'ar' : 'en')}{a.currency ? ` · ${a.currency}` : ''}</span>
-                      </span>
-                      <span className="ms-auto">
-                        {a.state === 'available'
-                          ? <Badge tone="success">{ar ? 'جاهز' : 'Ready'}</Badge>
-                          : <Badge tone="warning">{problemText(a.state, ar)}</Badge>}
-                      </span>
-                    </label>
-                  </li>
-                ))}
-              </ul>
-              {usable.length === 0 && accounts.length > 0 && (
-                <p className="text-xs text-text-muted" data-testid="launch-no-usable">{ar ? 'لا حساب جاهز للنشر الآن — الحالات أعلاه تقول السبب.' : 'No account is ready to publish to — the states above say why.'}</p>
-              )}
+        <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_280px] lg:items-start">
+          <section className="rounded-2xl border border-border bg-surface" data-testid="launch-summary">
+            <div className="p-4 pb-0 sm:p-5 sm:pb-0">
+              <h2 className="text-xl font-bold text-text-primary">{ar ? 'نشر حملتك الإعلانية' : 'Publish your campaign'}</h2>
+              <p className="mt-1 text-sm text-text-secondary">{ar ? 'راجع كل قسم وعدّله، ثم انشر على كل المنصات دفعة واحدة.' : 'Review and edit each section, then publish to every platform at once.'}</p>
             </div>
-          )}
 
-          {step === 1 && (
-            <div className="space-y-4">
-              <GoalChooser goal={goal} onChange={(g) => { setGoal(g); setSpec((st) => ({ ...st, business_goal: g })) }} ar={ar} />
-              {goal && (strategy.data?.accounts ?? []).filter((x) => spec.accounts.some((a) => a.external_account_id === x.account_id)).map((x) => (
-                <div key={x.account_id} className="space-y-1">
-                  <p className="flex items-center gap-2 text-xs font-semibold text-text-secondary"><ProviderMark provider={x.provider} size={16} className="shrink-0" />{x.name ?? providerLabel(x.provider, ar ? 'ar' : 'en')}</p>
-                  <ProposalLine proposal={x} ar={ar} applied={spec.objectives?.[x.provider] === x.objective}
-                    onApply={() => x.objective && setSpec((st) => ({ ...st, objective: st.objective || x.objective!, objectives: { ...(st.objectives ?? {}), [x.provider]: x.objective! } }))} />
-                </div>
-              ))}
-              <Field label={ar ? 'اسم الحملة' : 'Campaign name'}>
-                <Input value={spec.name} onChange={(e) => setSpec((s) => ({ ...s, name: e.target.value }))} data-testid="launch-name" />
-              </Field>
-              <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+            {plan?.status === 'draft' && problemsTotal > 0 && (
+              <div className="m-4 space-y-2 rounded-xl border border-warning/40 bg-warning/5 p-3 sm:mx-5" data-testid="launch-review-box">
+                <p className="text-sm font-bold text-warning" data-testid="launch-blocked">{ar ? `لا يمكن النشر بعد: ${problemsTotal} ملاحظة تحتاج تعديل.` : `Cannot publish yet: ${problemsTotal} problem(s) to fix.`}</p>
+                <ul className="space-y-2" data-testid="launch-review">{(plan.review ?? []).filter((r) => r.problems.length > 0).map((r) => <ReviewRow key={r.account_id} row={r} ar={ar} />)}</ul>
+                <Readiness items={plan.launch_readiness ?? []} ar={ar} />
+              </div>
+            )}
+
+            <ul className="divide-y divide-border px-4 sm:px-5">
+              <SectionRow id="goal" ar={ar} done={done.goal} onEdit={() => { setPicked(goal ?? 'sales'); setAsking(true) }}>
+                <p>{goalName ?? '—'}</p>
+              </SectionRow>
+              <SectionRow id="accounts" ar={ar} done={done.accounts} onEdit={() => setEditing('accounts')}>
+                {chosenAccounts.length === 0 ? <p>{ar ? 'لم تختر حسابًا بعد' : 'No account chosen yet'}</p> : (
+                  <ul className="flex flex-wrap gap-1.5">
+                    {chosenAccounts.map((a) => <li key={a.id} className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-border px-2 py-1 text-xs"><ProviderMark provider={a.provider} size={14} className="shrink-0" /><span className="truncate">{a.name ?? providerLabel(a.provider, ar ? 'ar' : 'en')}</span></li>)}
+                  </ul>
+                )}
+              </SectionRow>
+              <SectionRow id="info" ar={ar} done={done.info} onEdit={() => setEditing('info')}>
+                <p className="truncate"><span className="font-semibold text-text-primary">{ar ? 'الاسم: ' : 'Name: '}</span><bdi>{spec.name.trim() || '—'}</bdi></p>
                 {providers.map((p) => (
-                  <SelectField
-                    key={p.provider}
-                    label={`${ar ? 'الهدف' : 'Objective'} — ${providerLabel(p.provider, ar ? 'ar' : 'en')}`}
-                    value={spec.objectives?.[p.provider] ?? ''}
-                    options={p.objectives.map((o) => ({ value: o, label: objectiveLabel(o, ar ? 'ar' : 'en') }))}
-                    placeholder={ar ? 'اختر الهدف' : 'Choose an objective'}
-                    onChange={(v) => setSpec((s) => ({ ...s, objective: s.objective || (v ?? ''), objectives: { ...(s.objectives ?? {}), [p.provider]: v ?? '' } }))}
-                  />
+                  <p key={p.provider} className="flex items-center gap-1.5"><ProviderMark provider={p.provider} size={14} className="shrink-0" />
+                    <span className="truncate">{objectiveOf(p.provider) ? objectiveText(objectiveOf(p.provider)) : (ar ? 'الهدف لم يُحدد' : 'Objective not set')}
+                      {spec.ad_set?.optimization_goal?.[p.provider] ? ` · ${goalText(spec.ad_set.optimization_goal[p.provider]!, ar)}` : ''}</span>
+                  </p>
                 ))}
-              </div>
-              <h3 className="text-sm font-bold text-text-primary">{ar ? 'الميزانية اليومية لكل حساب' : 'Daily budget per account'}</h3>
-              <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-                {spec.accounts.map((a) => {
+              </SectionRow>
+              <SectionRow id="content" ar={ar} done={done.content} onEdit={() => setEditing('content')}>
+                {spec.ad === null || spec.ad_set === null ? <p>{ar ? 'بدون إعلان — الحملة وحدها' : 'No ad — the campaign only'}</p> : (
+                  <>
+                    {url && <p className="truncate" dir="ltr" title={url}>{url}</p>}
+                    <div className="flex flex-wrap gap-2">
+                      {providers.map((p) => {
+                        const still = stillOf(p.provider)
+                        return (
+                          <span key={p.provider} className="relative size-14 overflow-hidden rounded-lg border border-border bg-surface-secondary" title={providerLabel(p.provider, ar ? 'ar' : 'en')}>
+                            {still ? <img src={still} alt="" className="size-full object-cover" /> : <span className="flex size-full items-center justify-center text-[10px] text-text-muted">{creativeOk(p) ? (ar ? 'نص' : 'Text') : '—'}</span>}
+                            <ProviderMark provider={p.provider} size={14} className="absolute bottom-0.5 start-0.5" />
+                          </span>
+                        )
+                      })}
+                    </div>
+                  </>
+                )}
+              </SectionRow>
+              <SectionRow id="targeting" ar={ar} done={done.targeting} onEdit={() => setEditing('targeting')}>
+                <p>{spec.ad_set === null ? '—' : audience === 'auto' ? (ar ? 'تلقائي' : 'Automatic') : [
+                  (spec.ad_set.countries ?? []).map((c) => countryText(c, ar)).join(ar ? '، ' : ', '),
+                  ageId === 'all' ? null : AGES.find((x) => x.id === ageId)?.[ar ? 'ar' : 'en'],
+                  (spec.ad_set.genders ?? 'all') === 'all' ? null : GENDERS.find((g) => g.id === spec.ad_set!.genders)?.[ar ? 'ar' : 'en'],
+                ].filter(Boolean).join(' · ')}</p>
+              </SectionRow>
+              <SectionRow id="budget" ar={ar} done={done.budget} onEdit={() => setEditing('budget')}>
+                {spec.accounts.length === 0 ? <p>—</p> : spec.accounts.map((a) => {
                   const acc = accounts.find((x) => x.id === a.external_account_id)
-                  return (
-                    <Field key={a.external_account_id} label={`${acc?.name ?? ''} (${acc?.currency ?? ''})`}>
-                      <Input type="number" min={0} step="0.01" inputMode="decimal" value={a.daily_budget ?? ''} onChange={(e) => setBudget(a.external_account_id, e.target.value)} data-testid={`launch-budget-${a.external_account_id}`} />
-                    </Field>
-                  )
+                  return <p key={a.external_account_id} className="flex items-center gap-1.5"><ProviderMark provider={acc?.provider ?? ''} size={14} className="shrink-0" /><Num>{a.daily_budget ? withMark(String(a.daily_budget), acc?.currency ?? null) : (ar ? 'بلا مبلغ' : 'No amount')}</Num>{a.daily_budget ? (ar ? ' يومية' : ' daily') : ''}</p>
                 })}
-              </div>
-              <BudgetPanel projectId={currentProjectId} spec={spec} accounts={accounts} ar={ar}
-                onChange={(budget) => setSpec((st) => ({ ...st, budget }))}
-                onApply={(amounts) => setSpec((st) => ({ ...st, accounts: st.accounts.map((a) => (amounts[a.external_account_id] !== undefined ? { ...a, daily_budget: amounts[a.external_account_id] } : a)) }))} />
-            </div>
-          )}
+              </SectionRow>
+              <SectionRow id="schedule" ar={ar} done={done.schedule} onEdit={() => setEditing('schedule')}>
+                <p>{timing === 'always' ? (ar ? 'التشغيل باستمرار' : 'Run continuously') : [
+                  spec.ad_set?.starts_at ? `${ar ? 'من' : 'From'} ${dateText(spec.ad_set.starts_at)}` : null,
+                  spec.ad_set?.ends_at ? `${ar ? 'حتى' : 'until'} ${dateText(spec.ad_set.ends_at)}` : (ar ? 'بلا نهاية' : 'no end'),
+                ].filter(Boolean).join(' ')}</p>
+                <p>{spec.launch ? (ar ? 'تعمل فور النشر' : 'Runs once published') : (ar ? 'تُنشأ موقوفة' : 'Created paused')}</p>
+              </SectionRow>
+            </ul>
 
-          {step === 2 && (
-            <div className="space-y-4">
-              <label className="flex items-center gap-2 text-sm"><input type="checkbox" className="accent-brand-600" checked={spec.ad_set !== null} onChange={(e) => setSpec((s) => ({ ...s, ad_set: e.target.checked ? { name: '', countries: ['SA'], optimization_goal: {}, bid_amount: {} } : null, ad: e.target.checked ? s.ad : null }))} data-testid="launch-adset-on" /> {ar ? 'أنشئ مجموعة مع الحملة' : 'Create an ad group with the campaign'}</label>
-              {spec.ad_set && (
-                <>
-                  <Field label={ar ? 'اسم المجموعة' : 'Ad group name'}>
-                    <Input value={spec.ad_set.name} onChange={(e) => setSpec((s) => ({ ...s, ad_set: { ...s.ad_set!, name: e.target.value } }))} data-testid="launch-adset-name" />
-                  </Field>
-                  <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-                    <Field label={ar ? 'الدول (رموز ISO مفصولة بفاصلة)' : 'Countries (ISO codes, comma-separated)'}>
-                      <Input value={(spec.ad_set.countries ?? []).join(', ')} onChange={(e) => setSpec((s) => ({ ...s, ad_set: { ...s.ad_set!, countries: e.target.value.split(',').map((c) => c.trim().toUpperCase()).filter(Boolean) } }))} data-testid="launch-adset-countries" />
-                    </Field>
-                    <Field label={ar ? 'ميزانية المجموعة اليومية (اختياري)' : 'Ad group daily budget (optional)'}>
-                      <Input type="number" min={0} step="0.01" value={spec.ad_set.daily_budget ?? ''} onChange={(e) => setSpec((s) => ({ ...s, ad_set: { ...s.ad_set!, daily_budget: e.target.value === '' ? null : Number(e.target.value) } }))} data-testid="launch-adset-budget" />
-                    </Field>
-                    <Field label={ar ? 'تاريخ البدء (اختياري)' : 'Start date (optional)'}>
-                      <DateField value={spec.ad_set.starts_at ?? ''} onChange={(v) => setSpec((s) => ({ ...s, ad_set: { ...s.ad_set!, starts_at: v || null } }))} />
-                    </Field>
-                  </div>
-                  {providers.map((p) => (
-                    <div key={p.provider} className="grid grid-cols-1 gap-3 rounded-xl border border-border p-3 md:grid-cols-2" data-testid={`launch-adset-${p.provider}`}>
-                      <div className="flex items-center gap-2 md:col-span-2"><ProviderMark provider={p.provider} size={18} /><span className="text-sm font-semibold">{providerLabel(p.provider, ar ? 'ar' : 'en')}</span>
-                        {p.ad_set_refusal && <Badge tone="warning">{problemText(p.ad_set_refusal, ar)}</Badge>}
+            {/* The phone's tab bar floats over the bottom of the screen; the footer stays above it there. */}
+            <div className="sticky bottom-[calc(4rem+env(safe-area-inset-bottom)+0.75rem)] z-10 space-y-3 rounded-b-2xl border-t border-border bg-surface p-4 sm:p-5 md:bottom-0" data-testid="launch-footer">
+              <Segments done={SECTIONS.map((s) => done[s])} ar={ar} />
+              <p className="text-xs text-text-muted">{ar ? 'بالنقر على «نشر» تُنشأ الحملة على كل المنصات المختارة عبر واجهاتها الرسمية، بعد تأكيدك.' : 'Pressing «Publish» creates the campaign on every chosen platform through its official API, after you confirm.'}</p>
+              <div className="flex flex-wrap gap-2">
+                <Button size="lg" className="flex-1" disabled={!allDone} loading={save.isPending && publishing} onClick={() => { setPublishing(true); save.mutate() }} data-testid="launch-publish">
+                  <Rocket size={16} aria-hidden /> {ar ? 'نشر' : 'Publish'}
+                </Button>
+                <Button size="lg" variant="secondary" disabled={!(done.accounts && done.info)} loading={save.isPending && !publishing} onClick={() => save.mutate()} data-testid="launch-save">{ar ? 'حفظ كمسودة' : 'Save draft'}</Button>
+              </div>
+              {plan?.status === 'draft' && problemsTotal === 0 && !save.isPending && <p className="text-xs text-success" data-testid="launch-saved">{ar ? 'حُفظت المسودة.' : 'Draft saved.'}</p>}
+            </div>
+          </section>
+          <aside className="hidden rounded-2xl border border-border bg-surface p-4 lg:sticky lg:top-4 lg:block">{preview}</aside>
+        </div>
+      )}
+
+      {editing !== null && (
+        <Modal open onClose={close} title={SECTION_TITLE[editing][ar ? 0 : 1]} size="lg"
+          footer={<>
+            <Button variant="secondary" onClick={close} data-testid="launch-sheet-close">{ar ? 'إغلاق' : 'Close'}</Button>
+            <Button disabled={!done[editing]} onClick={advance} data-testid="launch-next">{nextOpen(editing) ? (ar ? 'التالي' : 'Next') : (ar ? 'تم' : 'Done')}</Button>
+          </>}>
+          <div className="space-y-4" data-testid={`launch-step-${editing}`}>
+            {editing === 'accounts' && (
+              <>
+                <p className="text-sm text-text-secondary">{ar ? 'اختر حسابًا أو أكثر من كل منصة — تُنشأ الحملة نفسها على كل حساب تختاره.' : 'Choose one or more accounts on each platform — the same campaign is created on every account you choose.'}</p>
+                {accounts.length === 0 && (
+                  <p className="text-sm text-text-muted">{ar ? 'لا حسابات محددة لهذا المشروع. ' : 'No accounts are selected for this project. '}
+                    <Link to={portal(`/projects/${currentProjectId}/integrations`)} className="font-bold text-brand-600 hover:underline">{ar ? 'اختر حسابات المشروع' : 'Choose the project’s accounts'}</Link>
+                  </p>
+                )}
+                <ul className="grid grid-cols-1 gap-2 md:grid-cols-2 [&>*]:min-w-0" data-testid="launch-accounts">
+                  {accounts.map((a) => (
+                    <li key={a.id}>
+                      <label className={`flex items-center gap-3 rounded-xl border p-3 ${a.state !== 'available' ? 'opacity-70' : chosen(a.id) ? 'border-brand-500 bg-brand-500/10' : 'border-border hover:border-brand-400'}`}>
+                        <input type="checkbox" className="accent-brand-600" disabled={a.state !== 'available'} checked={chosen(a.id)} onChange={() => toggleAccount(a.id)} data-testid={`launch-account-${a.id}`} />
+                        <ProviderMark provider={a.provider} size={22} className="shrink-0" />
+                        <span className="flex min-w-0 flex-col">
+                          <span className="truncate text-sm font-semibold text-text-primary">{a.name ?? providerLabel(a.provider, ar ? 'ar' : 'en')}</span>
+                          <span className="text-xs text-text-secondary">{providerLabel(a.provider, ar ? 'ar' : 'en')}{a.currency ? ` · ${a.currency}` : ''}</span>
+                        </span>
+                        <span className="ms-auto">
+                          {a.state === 'available' ? <Badge tone="success">{ar ? 'جاهز' : 'Ready'}</Badge> : <Badge tone="warning">{problemText(a.state, ar)}</Badge>}
+                        </span>
+                      </label>
+                    </li>
+                  ))}
+                </ul>
+                {usable.length === 0 && accounts.length > 0 && (
+                  <p className="text-xs text-text-muted" data-testid="launch-no-usable">{ar ? 'لا حساب جاهز للنشر الآن — الحالات أعلاه تقول السبب.' : 'No account is ready to publish to — the states above say why.'}</p>
+                )}
+              </>
+            )}
+
+            {editing === 'info' && (
+              <>
+                <Field label={ar ? 'اسم الحملة' : 'Campaign name'}>
+                  <Input dir="auto" value={spec.name} onChange={(e) => setSpec((s) => ({ ...s, name: e.target.value }))} data-testid="launch-name" data-autofocus />
+                </Field>
+                {providers.map((p) => {
+                  const proposals = (strategy.data?.accounts ?? []).filter((x) => x.provider === p.provider && chosen(x.account_id))
+                  return (
+                    <div key={p.provider} className="space-y-3 rounded-xl border border-border p-3" data-testid={`launch-info-${p.provider}`}>
+                      <p className="flex items-center gap-2 text-sm font-bold text-text-primary"><ProviderMark provider={p.provider} size={18} />{providerLabel(p.provider, ar ? 'ar' : 'en')}
+                        {p.ad_set_refusal && <Badge tone="warning">{problemText(p.ad_set_refusal, ar)}</Badge>}</p>
+                      {goal && proposals.map((x) => (
+                        <ProposalLine key={x.account_id} proposal={x} ar={ar} applied={objectiveOf(p.provider) === x.objective}
+                          onApply={() => x.objective && setSpec((st) => ({ ...st, objective: st.objective || x.objective!, objectives: { ...(st.objectives ?? {}), [p.provider]: x.objective! } }))} />
+                      ))}
+                      <div className="space-y-1.5">
+                        <p className="text-xs font-semibold text-text-secondary">{ar ? 'هدف الحملة على المنصة' : 'Objective on the platform'}</p>
+                        <div className="flex flex-wrap gap-1.5">
+                          {p.objectives.map((o) => (
+                            <Chip key={o} on={objectiveOf(p.provider) === o} testId={`launch-obj-${p.provider}-${o}`}
+                              onClick={() => setSpec((s) => ({ ...s, objective: s.objective || o, objectives: { ...(s.objectives ?? {}), [p.provider]: o } }))}>
+                              {objectiveText(o)}
+                            </Chip>
+                          ))}
+                        </div>
                       </div>
-                      {p.optimization_goals.length > 0 && (
-                        <SelectField label={ar ? 'هدف التحسين' : 'Optimisation goal'} value={spec.ad_set!.optimization_goal?.[p.provider] ?? ''} placeholder={ar ? 'اختر' : 'Choose'}
-                          options={p.optimization_goals.map((g) => ({ value: g, label: g }))}
-                          onChange={(v) => setSpec((s) => ({ ...s, ad_set: { ...s.ad_set!, optimization_goal: { ...(s.ad_set!.optimization_goal ?? {}), [p.provider]: v ?? '' } } }))} />
+                      {spec.ad_set && p.optimization_goals.length > 0 && (
+                        <div className="space-y-1.5">
+                          <p className="text-xs font-semibold text-text-secondary">{ar ? 'هدف التحسين' : 'Optimisation goal'}</p>
+                          <div className="flex flex-wrap gap-1.5">
+                            {p.optimization_goals.map((g) => (
+                              <Chip key={g} on={spec.ad_set!.optimization_goal?.[p.provider] === g} testId={`launch-opt-${p.provider}-${g}`}
+                                onClick={() => setAdSet({ optimization_goal: { ...(spec.ad_set!.optimization_goal ?? {}), [p.provider]: g } })}>
+                                {goalText(g, ar)}
+                              </Chip>
+                            ))}
+                          </div>
+                        </div>
                       )}
-                      {p.bid_required && (
-                        <Field label={ar ? 'المزايدة (مطلوبة)' : 'Bid (required)'}>
-                          <Input type="number" min={0} step="0.01" value={spec.ad_set!.bid_amount?.[p.provider] ?? ''} onChange={(e) => setSpec((s) => ({ ...s, ad_set: { ...s.ad_set!, bid_amount: { ...(s.ad_set!.bid_amount ?? {}), [p.provider]: Number(e.target.value) } } }))} />
+                      {spec.ad_set && p.bid_required && (
+                        <Field label={ar ? 'المزايدة (مطلوبة على هذه المنصة)' : 'Bid (required on this platform)'}>
+                          <Input type="number" min={0} step="0.01" inputMode="decimal" value={spec.ad_set.bid_amount?.[p.provider] ?? ''} onChange={(e) => setAdSet({ bid_amount: { ...(spec.ad_set!.bid_amount ?? {}), [p.provider]: Number(e.target.value) } })} />
                         </Field>
                       )}
-                      {!p.countries_in_ad_set && <p className="text-xs text-text-muted md:col-span-2">{ar ? 'الاستهداف الجغرافي يُضبط بعد الإنشاء على هذه المنصة.' : 'Geographic targeting is set after creation on this platform.'}</p>}
                     </div>
-                  ))}
-                </>
-              )}
-            </div>
-          )}
+                  )
+                })}
+                <details className="rounded-xl border border-border p-3" data-testid="launch-advanced">
+                  <summary className="cursor-pointer text-sm font-semibold text-text-primary">{ar ? 'إعدادات متقدمة' : 'Advanced settings'}</summary>
+                  <div className="mt-3 space-y-3">
+                    <label className="flex items-center gap-2 text-sm"><input type="checkbox" className="accent-brand-600" checked={spec.ad_set !== null} onChange={(e) => setSpec((s) => ({ ...s, ad_set: e.target.checked ? { name: '', countries: ['SA'], optimization_goal: {}, bid_amount: {} } : null, ad: e.target.checked ? (s.ad ?? { name: '', creative_id: {} }) : null }))} data-testid="launch-adset-on" /> {ar ? 'أنشئ مجموعة مع الحملة' : 'Create an ad group with the campaign'}</label>
+                    {spec.ad_set && <label className="flex items-center gap-2 text-sm"><input type="checkbox" className="accent-brand-600" checked={spec.ad !== null} onChange={(e) => setSpec((s) => ({ ...s, ad: e.target.checked ? { name: '', creative_id: {} } : null }))} data-testid="launch-ad-on" /> {ar ? 'أنشئ إعلانًا داخل المجموعة' : 'Create an ad in the ad group'}</label>}
+                    <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+                      {spec.ad_set && <Field label={ar ? 'اسم المجموعة' : 'Ad group name'}><Input value={spec.ad_set.name} placeholder={spec.name ? `${spec.name} ــ Ad Set 1` : ''} onChange={(e) => setAdSet({ name: e.target.value })} data-testid="launch-adset-name" /></Field>}
+                      {spec.ad && <Field label={ar ? 'اسم الإعلان' : 'Ad name'}><Input value={spec.ad.name} placeholder={spec.name ? `${spec.name} ــ Ad 1` : ''} onChange={(e) => setAd({ name: e.target.value })} data-testid="launch-ad-name" /></Field>}
+                    </div>
+                  </div>
+                </details>
+              </>
+            )}
 
-          {step === 3 && (
-            <div className="space-y-4">
-              {spec.ad_set === null ? (
-                <p className="text-sm text-text-muted">{ar ? 'الإعلان يحتاج مجموعة — فعّل المجموعة في الخطوة السابقة.' : 'An ad needs an ad group — switch the ad group on in the previous step.'}</p>
+            {editing === 'content' && (
+              spec.ad_set === null || spec.ad === null ? (
+                <p className="text-sm text-text-muted">{ar ? 'الحملة بلا إعلان — فعّل المجموعة والإعلان من «معلومات الحملة» ← إعدادات متقدمة.' : 'The campaign has no ad — switch the ad group and the ad on in «Campaign details» → Advanced settings.'}</p>
               ) : (
                 <>
-                  <label className="flex items-center gap-2 text-sm"><input type="checkbox" className="accent-brand-600" checked={spec.ad !== null} onChange={(e) => setSpec((s) => ({ ...s, ad: e.target.checked ? { name: '', creative_id: {} } : null }))} data-testid="launch-ad-on" /> {ar ? 'أنشئ إعلانًا داخل المجموعة' : 'Create an ad in the ad group'}</label>
-                  {spec.ad && (
-                    <>
-                      <Field label={ar ? 'اسم الإعلان' : 'Ad name'}><Input value={spec.ad.name} onChange={(e) => setSpec((s) => ({ ...s, ad: { ...s.ad!, name: e.target.value } }))} data-testid="launch-ad-name" /></Field>
-                      {providers.map((p) => (
-                        <div key={p.provider} className="space-y-3 rounded-xl border border-border p-3" data-testid={`launch-ad-${p.provider}`}>
-                          <div className="flex items-center gap-2"><ProviderMark provider={p.provider} size={18} /><span className="text-sm font-semibold">{providerLabel(p.provider, ar ? 'ar' : 'en')}</span>
-                            {p.ad_refusal && <Badge tone="warning">{problemText(p.ad_refusal, ar)}</Badge>}
-                          </div>
-                          {p.ad_fields === 'search_ad' ? (
-                            <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-                              <Field label={ar ? 'العناوين (3–15، سطر لكل عنوان)' : 'Headlines (3–15, one per line)'}><textarea className="w-full rounded-lg border border-border bg-surface p-2 text-sm" rows={4} value={(spec.ad!.google?.headlines ?? []).join('\n')} onChange={(e) => setSpec((s) => ({ ...s, ad: { ...s.ad!, google: { headlines: e.target.value.split('\n'), descriptions: s.ad!.google?.descriptions ?? [] } } }))} /></Field>
-                              <Field label={ar ? 'الأوصاف (2–4، سطر لكل وصف)' : 'Descriptions (2–4, one per line)'}><textarea className="w-full rounded-lg border border-border bg-surface p-2 text-sm" rows={4} value={(spec.ad!.google?.descriptions ?? []).join('\n')} onChange={(e) => setSpec((s) => ({ ...s, ad: { ...s.ad!, google: { headlines: s.ad!.google?.headlines ?? [], descriptions: e.target.value.split('\n') } } }))} /></Field>
-                            </div>
-                          ) : (
-                            <>
-                            {p.ad_fields === 'meta_ad' && ownCreatives('meta').length > 0 && <p className="text-xs font-semibold text-text-secondary">{ar ? 'اختياري: استخدم محتوى سبق نشره' : 'Optional: reuse an existing creative'}</p>}
-                            <ul className="grid grid-cols-2 gap-2 md:grid-cols-4 [&>*]:min-w-0">
-                              {ownCreatives(p.provider).map((c) => (
+                  <div className="lg:hidden">{preview}</div>
+                  {providers.map((p) => (
+                    <div key={p.provider} className="space-y-3 rounded-xl border border-border p-3" data-testid={`launch-ad-${p.provider}`}>
+                      <p className="flex items-center gap-2 text-sm font-bold text-text-primary"><ProviderMark provider={p.provider} size={18} />{providerLabel(p.provider, ar ? 'ar' : 'en')}
+                        {p.ad_refusal && <Badge tone="warning">{problemText(p.ad_refusal, ar)}</Badge>}</p>
+                      {p.ad_fields === 'search_ad' ? (
+                        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+                          <Field label={ar ? 'العناوين (3–15، سطر لكل عنوان)' : 'Headlines (3–15, one per line)'}><textarea className="w-full rounded-lg border border-border bg-surface p-2 text-sm" rows={4} value={(spec.ad!.google?.headlines ?? []).join('\n')} onChange={(e) => setAd({ google: { headlines: e.target.value.split('\n'), descriptions: spec.ad!.google?.descriptions ?? [] } })} data-testid="launch-google-headlines" /></Field>
+                          <Field label={ar ? 'الأوصاف (2–4، سطر لكل وصف)' : 'Descriptions (2–4, one per line)'}><textarea className="w-full rounded-lg border border-border bg-surface p-2 text-sm" rows={4} value={(spec.ad!.google?.descriptions ?? []).join('\n')} onChange={(e) => setAd({ google: { headlines: spec.ad!.google?.headlines ?? [], descriptions: e.target.value.split('\n') } })} data-testid="launch-google-descriptions" /></Field>
+                        </div>
+                      ) : (
+                        <div className="space-y-1.5">
+                          <p className="text-xs font-semibold text-text-secondary">{p.ad_fields === 'meta_ad' ? (ar ? 'اختياري: محتوى من الحساب سبق نشره' : 'Optional: content this account already ran') : (ar ? 'المحتوى من الحساب' : 'Content from the account')}</p>
+                          <ul className="grid grid-cols-3 gap-2 sm:grid-cols-4 [&>*]:min-w-0">
+                            {ownCreatives(p.provider).map((c) => {
+                              const on = spec.ad!.creative_id?.[p.provider] === c.id
+                              const still = localStill(c.thumbnail_url)
+                              return (
                                 <li key={c.id}>
-                                  <button type="button" onClick={() => setSpec((s) => ({ ...s, ad: { ...s.ad!, creative_id: { ...(s.ad!.creative_id ?? {}), [p.provider]: c.id } } }))}
-                                    className={`flex w-full flex-col gap-1 rounded-xl border p-2 text-start ${spec.ad!.creative_id?.[p.provider] === c.id ? 'border-brand-500 bg-brand-500/10' : 'border-border hover:border-brand-400'}`}
+                                  <button type="button" aria-pressed={on} onClick={() => setAd({ creative_id: { ...(spec.ad!.creative_id ?? {}), [p.provider]: c.id } })}
+                                    className={`flex w-full flex-col gap-1 rounded-xl border p-1.5 text-start ${on ? 'border-brand-500 bg-brand-500/10' : 'border-border hover:border-brand-400'}`}
                                     data-testid={`launch-creative-${c.id}`}>
-                                    {localStill(c.thumbnail_url) ? <img src={localStill(c.thumbnail_url) ?? undefined} alt="" className="aspect-video w-full rounded-lg object-cover" /> : <div className="aspect-video w-full rounded-lg bg-surface-secondary" />}
-                                    <span className="truncate text-xs font-semibold text-text-primary">{c.name ?? c.id}</span>
+                                    {still ? <img src={still} alt="" className="aspect-[9/16] w-full rounded-lg object-cover" /> : <div className="aspect-[9/16] w-full rounded-lg bg-surface-secondary" />}
+                                    <span className="truncate text-[11px] font-semibold text-text-primary">{c.name ?? c.id}</span>
                                   </button>
                                 </li>
-                              ))}
-                              {ownCreatives(p.provider).length === 0 && p.ad_fields !== 'meta_ad' && <li className="col-span-full text-xs text-text-muted">{ar ? 'لا محتويات محدّثة لهذه المنصة — الإعلان يُنشأ من محتوى سبق تحديثه.' : 'No synced creatives on this platform — ads are made from an already-synced creative.'}</li>}
-                            </ul>
-                            </>
-                          )}
-                          {p.ad_fields === 'meta_ad' && (
-                            <MetaAdFields ar={ar} projectId={currentProjectId} accountId={spec.accounts.map((a) => accounts.find((x) => x.id === a.external_account_id)).find((a) => a?.provider === 'meta')?.id ?? null}
-                              pageId={spec.ad!.page_id?.meta ?? null} message={spec.ad!.meta?.message ?? ''} callToAction={spec.ad!.meta?.call_to_action ?? 'LEARN_MORE'} usingCreative={Boolean(spec.ad!.creative_id?.meta)}
-                              onPage={(id) => setSpec((s) => ({ ...s, ad: { ...s.ad!, page_id: { ...(s.ad!.page_id ?? {}), meta: id } } }))}
-                              onMessage={(m) => setSpec((s) => ({ ...s, ad: { ...s.ad!, meta: { message: m, call_to_action: s.ad!.meta?.call_to_action ?? 'LEARN_MORE' } } }))}
-                              onCallToAction={(c) => setSpec((s) => ({ ...s, ad: { ...s.ad!, meta: { message: s.ad!.meta?.message ?? '', call_to_action: c } } }))}
-                              onClearCreative={() => setSpec((s) => { const rest = { ...(s.ad!.creative_id ?? {}) }; delete rest.meta; return { ...s, ad: { ...s.ad!, creative_id: rest } } })} />
-                          )}
-                          {p.ad_fields === 'tiktok_ad' && (
-                            <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-                              <Field label={ar ? 'نص الإعلان' : 'Ad text'}><Input maxLength={100} value={spec.ad!.tiktok?.ad_text ?? ''} onChange={(e) => setSpec((s) => ({ ...s, ad: { ...s.ad!, tiktok: { ad_text: e.target.value, call_to_action: s.ad!.tiktok?.call_to_action ?? 'LEARN_MORE' } } }))} /></Field>
-                              <SelectField label={ar ? 'زر الإجراء' : 'Call to action'} value={spec.ad!.tiktok?.call_to_action ?? 'LEARN_MORE'} options={TIKTOK_CALLS.map((c) => ({ value: c, label: c }))} onChange={(v) => setSpec((s) => ({ ...s, ad: { ...s.ad!, tiktok: { ad_text: s.ad!.tiktok?.ad_text ?? '', call_to_action: v ?? 'LEARN_MORE' } } }))} />
-                            </div>
-                          )}
+                              )
+                            })}
+                            {ownCreatives(p.provider).length === 0 && p.ad_fields !== 'meta_ad' && <li className="col-span-full text-xs text-text-muted">{ar ? 'لا محتوى محدّث من هذا الحساب بعد — الإعلان يُنشأ من محتوى سبق تحديثه.' : 'No synced content from this account yet — ads are made from already-synced content.'}</li>}
+                          </ul>
                         </div>
-                      ))}
-                    </>
-                  )}
+                      )}
+                      {p.ad_fields === 'meta_ad' && (
+                        <MetaAdFields ar={ar} projectId={currentProjectId} accountId={metaAccountId}
+                          pageId={spec.ad!.page_id?.meta ?? null} message={spec.ad!.meta?.message ?? ''} callToAction={spec.ad!.meta?.call_to_action ?? 'LEARN_MORE'} usingCreative={Boolean(spec.ad!.creative_id?.meta)}
+                          onPage={(id) => setAd({ page_id: { ...(spec.ad!.page_id ?? {}), meta: id } })}
+                          onMessage={(m) => setAd({ meta: { message: m, call_to_action: spec.ad!.meta?.call_to_action ?? 'LEARN_MORE' } })}
+                          onCallToAction={(c) => setAd({ meta: { message: spec.ad!.meta?.message ?? '', call_to_action: c } })}
+                          onClearCreative={() => { const rest = { ...(spec.ad!.creative_id ?? {}) }; delete rest.meta; setAd({ creative_id: rest }) }} />
+                      )}
+                      {p.ad_fields === 'tiktok_ad' && (
+                        <div className="space-y-3">
+                          <Field label={ar ? 'نص الإعلان' : 'Ad text'}><Input maxLength={100} value={spec.ad!.tiktok?.ad_text ?? ''} onChange={(e) => setAd({ tiktok: { ad_text: e.target.value, call_to_action: spec.ad!.tiktok?.call_to_action ?? 'LEARN_MORE' } })} data-testid="launch-tiktok-text" /></Field>
+                          <CtaChips ar={ar} calls={TIKTOK_CALLS} value={spec.ad!.tiktok?.call_to_action ?? 'LEARN_MORE'} testId="launch-tiktok-cta" onChange={(c) => setAd({ tiktok: { ad_text: spec.ad!.tiktok?.ad_text ?? '', call_to_action: c } })} />
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                  <div className="space-y-3 rounded-xl border border-border p-3" data-testid="launch-link">
+                    <p className="text-sm font-bold text-text-primary">{ar ? 'الرابط المقصود' : 'Destination URL'}</p>
+                    <Field label={ar ? 'رابط الوجهة (https)' : 'Destination URL (https)'}>
+                      <Input dir="ltr" value={spec.tracking?.url ?? ''} onChange={(e) => setSpec((s) => ({ ...s, tracking: { ...(s.tracking ?? {}), url: e.target.value } }))} data-testid="launch-url" />
+                    </Field>
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                      <Field label="utm_source"><Input dir="ltr" value={spec.tracking?.utm_source ?? ''} onChange={(e) => setSpec((s) => ({ ...s, tracking: { ...(s.tracking ?? {}), utm_source: e.target.value } }))} /></Field>
+                      <Field label="utm_medium"><Input dir="ltr" value={spec.tracking?.utm_medium ?? ''} onChange={(e) => setSpec((s) => ({ ...s, tracking: { ...(s.tracking ?? {}), utm_medium: e.target.value } }))} /></Field>
+                      <Field label="utm_campaign"><Input dir="ltr" value={spec.tracking?.utm_campaign ?? ''} onChange={(e) => setSpec((s) => ({ ...s, tracking: { ...(s.tracking ?? {}), utm_campaign: e.target.value } }))} /></Field>
+                    </div>
+                    <p className="break-all text-xs text-text-muted" dir="ltr" data-testid="launch-url-preview">{url ?? (ar ? '— لا وجهة' : '— no destination')}</p>
+                  </div>
+                  <ReadinessTable accounts={accounts.filter((a) => chosen(a.id) && a.readiness)} windowDays={options.data?.readiness?.window_days ?? 30} ar={ar} />
                 </>
-              )}
-            </div>
-          )}
+              )
+            )}
 
-          {step === 4 && (
-            <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-              <ReadinessTable accounts={accounts.filter((a) => chosen(a.id) && a.readiness)} windowDays={options.data?.readiness?.window_days ?? 30} ar={ar} />
-              <div className="md:col-span-2"><Field label={ar ? 'رابط الوجهة (https)' : 'Destination URL (https)'}>
-                <Input value={spec.tracking?.url ?? ''} onChange={(e) => setSpec((s) => ({ ...s, tracking: { ...(s.tracking ?? {}), url: e.target.value } }))} data-testid="launch-url" />
-              </Field></div>
-              <Field label="utm_source"><Input value={spec.tracking?.utm_source ?? ''} onChange={(e) => setSpec((s) => ({ ...s, tracking: { ...(s.tracking ?? {}), utm_source: e.target.value } }))} /></Field>
-              <Field label="utm_medium"><Input value={spec.tracking?.utm_medium ?? ''} onChange={(e) => setSpec((s) => ({ ...s, tracking: { ...(s.tracking ?? {}), utm_medium: e.target.value } }))} /></Field>
-              <Field label="utm_campaign"><Input value={spec.tracking?.utm_campaign ?? ''} onChange={(e) => setSpec((s) => ({ ...s, tracking: { ...(s.tracking ?? {}), utm_campaign: e.target.value } }))} /></Field>
-              <p className="text-xs text-text-muted md:col-span-2" dir="ltr" data-testid="launch-url-preview">{composed(spec) ?? (ar ? '— لا وجهة' : '— no destination')}</p>
-            </div>
-          )}
-
-          {step === 5 && (
-            <div className="space-y-4">
-              {plan === null || plan.status !== 'draft' ? (
-                <p className="text-sm text-text-muted">{ar ? 'احفظ الخطة لمراجعتها.' : 'Save the plan to review it.'}</p>
-              ) : (
+            {editing === 'targeting' && (
+              spec.ad_set === null ? <p className="text-sm text-text-muted">{ar ? 'الاستهداف يُضبط في المجموعة، والحملة بلا مجموعة.' : 'Targeting is set on the ad group, and the campaign has none.'}</p> : (
                 <>
-                  <ReviewList items={[
-                    { label: ar ? 'الحملة' : 'Campaign', value: plan.name },
-                    { label: ar ? 'الحسابات' : 'Accounts', value: String(plan.steps.length) },
-                    { label: ar ? 'المجموعة' : 'Ad group', value: plan.spec.ad_set?.name ?? (ar ? 'بدون' : 'None') },
-                    { label: ar ? 'الإعلان' : 'Ad', value: plan.spec.ad?.name ?? (ar ? 'بدون' : 'None') },
-                    { label: ar ? 'الوجهة' : 'Destination', value: composed(plan.spec) ?? '—' },
+                  <ModeChoice value={audience} testId="launch-audience" onChange={(m) => {
+                    setAudience(m)
+                    if (m === 'auto') setAdSet({ countries: ['SA'], age_min: null, age_max: null, genders: 'all' })
+                  }} options={[
+                    { id: 'auto', title: ar ? 'تلقائي' : 'Automatic', badge: ar ? 'موصى به' : 'Recommended', hint: ar ? 'السعودية، كل الأعمار والجنسين — تجد كل منصة جمهورها.' : 'Saudi Arabia, every age and gender — each platform finds its audience.' },
+                    { id: 'custom', title: ar ? 'مخصّص' : 'Custom', hint: ar ? 'اختر الموقع والعمر والجنس.' : 'Choose the location, age and gender.' },
                   ]} />
-                  <Readiness items={plan.launch_readiness ?? []} ar={ar} />
-                  <ul className="space-y-2" data-testid="launch-review">
-                    {(plan.review ?? []).map((r) => <ReviewRow key={r.account_id} row={r} ar={ar} />)}
-                  </ul>
-                  {options.data?.launch_permitted && (
-                    <label className="flex items-center gap-2 text-sm"><input type="checkbox" className="accent-brand-600" checked={spec.launch} onChange={(e) => setSpec((s) => ({ ...s, launch: e.target.checked }))} data-testid="launch-run" /> {ar ? 'شغّل الحملات فور إنشائها (يبدأ الإنفاق)' : 'Run the campaigns as soon as they are created (spend starts)'}</label>
+                  {audience === 'custom' && (
+                    <div className="space-y-4" data-testid="launch-audience-custom">
+                      <div className="space-y-1.5">
+                        <p className="text-xs font-semibold text-text-secondary">{ar ? 'الموقع' : 'Location'}</p>
+                        <div className="flex flex-wrap gap-1.5">
+                          {COUNTRIES.map(([code, arName, enName]) => {
+                            const on = (spec.ad_set!.countries ?? []).includes(code)
+                            return <Chip key={code} on={on} testId={`launch-country-${code}`} onClick={() => setAdSet({ countries: on ? (spec.ad_set!.countries ?? []).filter((c) => c !== code) : [...(spec.ad_set!.countries ?? []), code] })}>{ar ? arName : enName}</Chip>
+                          })}
+                        </div>
+                      </div>
+                      <div className="space-y-1.5">
+                        <p className="text-xs font-semibold text-text-secondary">{ar ? 'العمر' : 'Age'}</p>
+                        <div className="flex flex-wrap gap-1.5">
+                          {AGES.map((x) => <Chip key={x.id} on={ageId === x.id} testId={`launch-age-${x.id}`} onClick={() => setAdSet({ age_min: x.min, age_max: x.max })}>{ar ? x.ar : x.en}</Chip>)}
+                        </div>
+                        {providers.some((p) => p.provider === 'tiktok') && ageId !== 'all' && <p className="text-xs text-text-muted">{ar ? 'تيك توك يستهدف بفئات عمرية ثابتة، فيُرسل له أقرب فئات داخل المدى.' : 'TikTok targets fixed age bands; the bands inside the range are sent.'}</p>}
+                      </div>
+                      <div className="space-y-1.5">
+                        <p className="text-xs font-semibold text-text-secondary">{ar ? 'الجنس' : 'Gender'}</p>
+                        <div className="flex flex-wrap gap-1.5">
+                          {GENDERS.map((g) => <Chip key={g.id} on={(spec.ad_set!.genders ?? 'all') === g.id} testId={`launch-gender-${g.id}`} onClick={() => setAdSet({ genders: g.id })}>{ar ? g.ar : g.en}</Chip>)}
+                        </div>
+                      </div>
+                    </div>
                   )}
-                  {!spec.launch && <p className="text-xs text-text-muted">{ar ? 'تُنشأ الحملات موقوفة؛ تشغيلها قرار لاحق من صفحة الحملة.' : 'Campaigns are created paused; running them is a later decision from the campaign page.'}</p>}
+                  {providers.filter((p) => !p.countries_in_ad_set).map((p) => <p key={p.provider} className="flex items-center gap-1.5 text-xs text-text-muted"><ProviderMark provider={p.provider} size={14} />{ar ? 'الاستهداف على هذه المنصة يُضبط بعد الإنشاء.' : 'Targeting on this platform is set after creation.'}</p>)}
                 </>
-              )}
-            </div>
-          )}
+              )
+            )}
 
-          {step === 6 && plan && <Results plan={plan} ar={ar} projectId={currentProjectId} accounts={accounts} onRetry={() => publish.mutate()} retrying={publish.isPending} />}
-        </section>
+            {editing === 'budget' && (
+              <>
+                <p className="text-sm text-text-secondary">{ar ? 'الميزانية اليومية لكل حساب، بعملته.' : 'The daily budget for each account, in its currency.'}</p>
+                <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+                  {spec.accounts.map((a) => {
+                    const acc = accounts.find((x) => x.id === a.external_account_id)
+                    return (
+                      <div key={a.external_account_id} className="space-y-2 rounded-xl border border-border p-3">
+                        <p className="flex items-center gap-2 text-sm font-semibold text-text-primary"><ProviderMark provider={acc?.provider ?? ''} size={16} className="shrink-0" /><span className="truncate">{acc?.name ?? ''}</span></p>
+                        <Field label={`${ar ? 'يومية' : 'Daily'} (${acc?.currency ?? ''})`}>
+                          <Input type="number" min={0} step="0.01" inputMode="decimal" value={a.daily_budget ?? ''} onChange={(e) => setBudget(a.external_account_id, e.target.value)} data-testid={`launch-budget-${a.external_account_id}`} />
+                        </Field>
+                      </div>
+                    )
+                  })}
+                </div>
+                {spec.ad_set && (
+                  <Field label={ar ? 'ميزانية المجموعة اليومية (اختياري)' : 'Ad group daily budget (optional)'}>
+                    <Input type="number" min={0} step="0.01" value={spec.ad_set.daily_budget ?? ''} onChange={(e) => setAdSet({ daily_budget: e.target.value === '' ? null : Number(e.target.value) })} data-testid="launch-adset-budget" />
+                  </Field>
+                )}
+                <BudgetPanel projectId={currentProjectId} spec={spec} accounts={accounts} ar={ar}
+                  onChange={(budget) => setSpec((st) => ({ ...st, budget }))}
+                  onApply={(amounts) => setSpec((st) => ({ ...st, accounts: st.accounts.map((a) => (amounts[a.external_account_id] !== undefined ? { ...a, daily_budget: amounts[a.external_account_id] } : a)) }))} />
+              </>
+            )}
+
+            {editing === 'schedule' && (
+              <>
+                {spec.ad_set && (
+                  <>
+                    <ModeChoice value={timing} testId="launch-schedule" onChange={(m) => { setTiming(m); if (m === 'always') setAdSet({ starts_at: null, ends_at: null }) }} options={[
+                      { id: 'always', title: ar ? 'التشغيل باستمرار' : 'Run continuously', badge: ar ? 'موصى به' : 'Recommended', hint: ar ? 'تبدأ عند النشر وتستمر حتى توقفها.' : 'Starts when published and runs until you stop it.' },
+                      { id: 'custom', title: ar ? 'مخصّص' : 'Custom', hint: ar ? 'حدد البداية، والنهاية إن أردت.' : 'Set the start, and the end if you want one.' },
+                    ]} />
+                    {timing === 'custom' && (
+                      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2" data-testid="launch-schedule-custom">
+                        <Field label={ar ? 'تاريخ البدء' : 'Start'}><DateField withTime value={local(spec.ad_set.starts_at)} onChange={(v) => setAdSet({ starts_at: riyadh(v) })} /></Field>
+                        <Field label={ar ? 'تاريخ الانتهاء (اختياري)' : 'End (optional)'}><DateField withTime value={local(spec.ad_set.ends_at)} onChange={(v) => setAdSet({ ends_at: riyadh(v) })} /></Field>
+                        <p className="text-xs text-text-muted sm:col-span-2">{ar ? 'المنطقة الزمنية: الرياض (GMT+3).' : 'Time zone: Riyadh (GMT+3).'}</p>
+                      </div>
+                    )}
+                  </>
+                )}
+                {options.data?.launch_permitted && (
+                  <div className="space-y-1.5">
+                    <p className="text-xs font-semibold text-text-secondary">{ar ? 'الحالة عند النشر' : 'Status when published'}</p>
+                    <div className="flex flex-wrap gap-1.5">
+                      <Chip on={spec.launch} testId="launch-run-on" onClick={() => setSpec((s) => ({ ...s, launch: true }))}>{ar ? 'تعمل فور النشر' : 'Runs once published'}</Chip>
+                      <Chip on={!spec.launch} testId="launch-run-off" onClick={() => setSpec((s) => ({ ...s, launch: false }))}>{ar ? 'موقوفة' : 'Paused'}</Chip>
+                    </div>
+                    {spec.launch && <p className="text-xs text-text-muted">{ar ? 'يبدأ الإنفاق بعد النشر، وتؤكّد حدوده قبل الإرسال.' : 'Spend starts after publishing; you confirm its limits before anything is sent.'}</p>}
+                  </div>
+                )}
+              </>
+            )}
+          </div>
+        </Modal>
       )}
-
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <Button variant="secondary" disabled={step === 0 || step === 6} onClick={() => setStep((s) => Math.max(0, s - 1))}>{ar ? 'السابق' : 'Back'}</Button>
-        <div className="flex gap-2">
-          {step < 4 && <Button disabled={!canNext[step]} onClick={() => { if (step === 1) setSpec(named); setStep((s) => s + 1) }} data-testid="launch-next">{ar ? 'التالي' : 'Next'}</Button>}
-          {step === 4 && <Button loading={save.isPending} onClick={() => save.mutate()} data-testid="launch-save">{ar ? 'حفظ ومراجعة' : 'Save & review'}</Button>}
-          {step === 5 && (
-            <>
-              <Button variant="secondary" loading={save.isPending} onClick={() => save.mutate()}>{ar ? 'إعادة الحفظ' : 'Save again'}</Button>
-              <Button disabled={!publishable} onClick={() => setConfirming(true)} data-testid="launch-publish">
-                <Rocket size={14} aria-hidden /> {ar ? 'النشر على المنصات' : 'Publish to the platforms'}
-              </Button>
-            </>
-          )}
-        </div>
-      </div>
-      {step === 5 && plan && plan.status === 'draft' && problemsTotal > 0 && (
-        <p className="text-xs text-warning" data-testid="launch-blocked">{ar ? `لا يمكن النشر: ${problemsTotal} مشكلة في المراجعة أعلاه.` : `Cannot publish: ${problemsTotal} problem(s) in the review above.`}</p>
-      )}
-
-      </div>
-      <BuildSummary ar={ar} goal={goal} name={spec.name} accounts={accounts.filter((a) => chosen(a.id))} budgets={spec.accounts} canNext={canNext} plan={plan} />
-      </div>
 
       {confirming && plan && (
         <Modal open onClose={() => { setConfirming(false); setSpendOk(false) }} title={ar ? 'تأكيد النشر' : 'Confirm publishing'} size="md"
@@ -481,11 +679,24 @@ function Launch() {
                 <span className="text-xs text-text-muted">{countedAccounts(p.steps.length, ar ? 'ar' : 'en')}</span>
                 {p.unified_campaign_id && <Link to={portal(`/campaigns/${currentProjectId}/${p.unified_campaign_id}`)} className="text-xs font-bold text-brand-600 hover:underline">{ar ? 'فتح الحملة' : 'Open campaign'}</Link>}
                 {p.status !== 'published' && <button type="button" className="text-xs font-bold text-brand-600 hover:underline" onClick={() => openPlan(p)} data-testid={`launch-history-open-${p.id}`}>{ar ? 'فتح' : 'Open'}</button>}
+                <button type="button" className="text-xs font-bold text-brand-600 hover:underline" onClick={() => copyPlan(p)} data-testid={`launch-history-copy-${p.id}`}>{ar ? 'نسخ' : 'Copy'}</button>
               </li>
             ))}
           </ul>
         )}
       </section>
+    </div>
+  )
+}
+
+/** The call to action as pressed choices, one at a time — the platform takes one button per ad. */
+function CtaChips({ ar, calls, value, onChange, testId }: { ar: boolean; calls: string[]; value: string; onChange: (c: string) => void; testId: string }) {
+  return (
+    <div className="space-y-1.5" data-testid={testId}>
+      <p className="text-xs font-semibold text-text-secondary">{ar ? 'زر الإجراء' : 'Call to action'}</p>
+      <div className="flex flex-wrap gap-1.5">
+        {calls.map((c) => <Chip key={c} on={value === c} testId={`${testId}-${c}`} onClick={() => onChange(c)}>{ctaText(c, ar)}</Chip>)}
+      </div>
     </div>
   )
 }
@@ -702,24 +913,6 @@ const GOALS: Array<{ id: BusinessGoal; en: string; ar: string }> = [
   { id: 'traffic', en: 'Traffic', ar: 'زيارات' },
 ]
 
-/** LAUNCH-JOURNEY-001 — the business goal; the proposals below follow it and change nothing until a person applies one. */
-function GoalChooser({ goal, onChange, ar }: { goal: BusinessGoal | null; onChange: (g: BusinessGoal | null) => void; ar: boolean }) {
-  return (
-    <div className="space-y-1.5" data-testid="launch-goal">
-      <p className="text-xs font-semibold text-text-secondary">{ar ? 'الهدف التجاري (اختياري — يقترح هدف كل حساب حسب ما قيس فعلًا)' : 'Business goal (optional — proposes each account’s objective from what it actually measured)'}</p>
-      <div className="flex flex-wrap gap-1.5" role="group" aria-label={ar ? 'الهدف التجاري' : 'Business goal'}>
-        {GOALS.map((g) => (
-          <button key={g.id} type="button" aria-pressed={goal === g.id} data-testid={`launch-goal-${g.id}`}
-            onClick={() => onChange(goal === g.id ? null : g.id)}
-            className={`rounded-lg border px-3 py-1.5 text-xs font-semibold ${goal === g.id ? 'border-brand-500 bg-brand-500/10 text-text-primary' : 'border-border text-text-secondary hover:border-brand-400'}`}>
-            {ar ? g.ar : g.en}
-          </button>
-        ))}
-      </div>
-    </div>
-  )
-}
-
 const STAGE_TEXT: Record<StrategyAccount['stage'], { en: string; ar: string }> = {
   sales: { en: 'Sales campaign — Purchase is eligible', ar: 'حملة مبيعات — حدث الشراء مؤهل' },
   leads: { en: 'Lead campaign — Lead is eligible', ar: 'حملة عملاء محتملين — حدث العميل مؤهل' },
@@ -916,35 +1109,58 @@ function MetaAdFields({ ar, projectId, accountId, pageId, message, callToAction,
       {usingCreative ? (
         <p className="text-xs text-text-muted">{ar ? 'اخترت محتوى سبق نشره، فيُستخدم كما هو.' : 'You chose an existing creative; it is used as it is.'} <button type="button" className="font-bold text-brand-600 hover:underline" onClick={onClearCreative}>{ar ? 'اكتب إعلانًا جديدًا بدلًا منه' : 'Write a new ad instead'}</button></p>
       ) : (
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-[minmax(0,1fr)_200px]">
+        <div className="space-y-3">
           <Field label={ar ? 'نص الإعلان' : 'Ad text'}><textarea className="w-full rounded-lg border border-border bg-surface p-2 text-sm" rows={3} maxLength={2000} value={message} onChange={(e) => onMessage(e.target.value)} data-testid="launch-meta-message" /></Field>
-          <SelectField label={ar ? 'زر الإجراء' : 'Call to action'} value={callToAction} options={META_CALLS.map((c) => ({ value: c, label: c }))} onChange={(v) => onCallToAction(v ?? 'LEARN_MORE')} />
+          <CtaChips ar={ar} calls={META_CALLS} value={callToAction} testId="launch-meta-cta" onChange={onCallToAction} />
         </div>
       )}
-      {!usingCreative && <p className="text-xs text-text-muted">{ar ? 'الرابط يُؤخذ من خطوة «الرابط والتتبع».' : 'The link comes from the «Link & tracking» step.'}</p>}
+      {!usingCreative && <p className="text-xs text-text-muted">{ar ? 'الرابط يُؤخذ من «الرابط المقصود» أسفل هذا القسم.' : 'The link comes from «Destination URL» below.'}</p>}
     </div>
   )
 }
 
-function ObjectivePicker({ ar, picked, onPick, onCancel, onNext, unfinished = [], onOpenPlan }: { ar: boolean; picked: BusinessGoal; onPick: (g: BusinessGoal) => void; onCancel: () => void; onNext: () => void; unfinished?: LaunchPlan[]; onOpenPlan?: (p: LaunchPlan) => void }) {
+function ObjectivePicker({ ar, picked, onPick, onCancel, onNext, tab, onTab, plans = [], onOpenPlan, onCopy }: {
+  ar: boolean; picked: BusinessGoal; onPick: (g: BusinessGoal) => void; onCancel: () => void; onNext: () => void
+  /** LAUNCH-FROM-EXISTING-001 — TikTok's two doors: «إنشاء جديد» and «إنشاء من عنصر موجود». */
+  tab: 'new' | 'existing'; onTab: (t: 'new' | 'existing') => void
+  plans?: LaunchPlan[]; onOpenPlan?: (p: LaunchPlan) => void; onCopy?: (p: LaunchPlan) => void
+}) {
   const info = GOAL_INFO[picked]
   return (
-    <Modal open onClose={onCancel} title={ar ? 'اختر هدف الحملة' : 'Choose an objective'} size="lg"
-      footer={<><Button variant="secondary" onClick={onCancel} data-testid="launch-objective-cancel">{ar ? 'إلغاء' : 'Cancel'}</Button><Button onClick={onNext} data-testid="launch-objective-next">{ar ? 'التالي' : 'Next'}</Button></>}>
-      {unfinished.length > 0 && onOpenPlan && (
-        <div className="mb-4 space-y-2 rounded-xl border border-border p-3" data-testid="launch-resume">
-          <p className="text-xs font-semibold text-text-secondary">{ar ? 'أكمل حملة محفوظة' : 'Continue a saved campaign'}</p>
-          <ul className="space-y-1.5">
-            {unfinished.slice(0, 5).map((p) => (
-              <li key={p.id} className="flex flex-wrap items-center gap-2 text-sm">
-                <span className="font-semibold text-text-primary">{p.name}</span>
-                <StatusBadge status={p.status} ar={ar} />
-                <Button size="sm" variant="secondary" className="ms-auto" onClick={() => onOpenPlan(p)} data-testid={`launch-resume-${p.id}`}>{ar ? 'متابعة' : 'Continue'}</Button>
-              </li>
-            ))}
-          </ul>
+    <Modal open onClose={onCancel} title={ar ? 'إنشاء حملة' : 'Create a campaign'} size="lg"
+      footer={<><Button variant="secondary" onClick={onCancel} data-testid="launch-objective-cancel">{ar ? 'إلغاء' : 'Cancel'}</Button>{tab === 'new' && <Button onClick={onNext} data-testid="launch-objective-next">{ar ? 'التالي' : 'Next'}</Button>}</>}>
+      <div className="-mt-1 mb-4 grid grid-cols-2 border-b border-border" role="tablist" aria-label={ar ? 'طريقة الإنشاء' : 'How to create'}>
+        {(['new', 'existing'] as const).map((t) => (
+          <button key={t} type="button" role="tab" aria-selected={tab === t} onClick={() => onTab(t)} data-testid={`launch-tab-${t}`}
+            className={`border-b-2 px-3 py-2.5 text-sm font-bold ${tab === t ? 'border-text-primary text-text-primary' : 'border-transparent text-text-muted hover:text-text-primary'}`}>
+            {t === 'new' ? (ar ? 'إنشاء جديد' : 'Create new') : (ar ? 'إنشاء من حملة موجودة' : 'Create from existing')}
+          </button>
+        ))}
+      </div>
+      {tab === 'existing' ? (
+        <div className="space-y-2" data-testid="launch-existing">
+          <p className="text-sm text-text-secondary">{ar ? 'انسخ إعدادات حملة سابقة لحملة جديدة، أو أكمل مسودة محفوظة.' : 'Copy an earlier campaign’s settings into a new one, or continue a saved draft.'}</p>
+          {plans.length === 0 ? <p className="rounded-xl border border-dashed border-border p-4 text-center text-sm text-text-muted" data-testid="launch-existing-empty">{ar ? 'لا حملات سابقة بعد.' : 'No earlier campaigns yet.'}</p> : (
+            <ul className="divide-y divide-border rounded-xl border border-border">
+              {plans.map((p) => {
+                const providers = [...new Set(p.steps.map((s) => s.provider).filter((x): x is string => Boolean(x)))]
+                return (
+                  <li key={p.id} className="flex flex-wrap items-center gap-2 p-3 text-sm" data-testid={`launch-existing-${p.id}`}>
+                    <span className="flex shrink-0 gap-1">{providers.map((pv) => <ProviderMark key={pv} provider={pv} size={16} />)}</span>
+                    <bdi className="min-w-0 flex-1 truncate font-semibold text-text-primary" title={p.name}>{p.name}</bdi>
+                    <StatusBadge status={p.status} ar={ar} />
+                    <span className="flex gap-1.5">
+                      {p.status === 'draft' && onOpenPlan && <Button size="sm" variant="secondary" onClick={() => onOpenPlan(p)} data-testid={`launch-resume-${p.id}`}>{ar ? 'متابعة' : 'Continue'}</Button>}
+                      {p.status !== 'draft' && p.status !== 'published' && onOpenPlan && <Button size="sm" variant="secondary" onClick={() => onOpenPlan(p)} data-testid={`launch-resume-${p.id}`}>{ar ? 'النتائج' : 'Results'}</Button>}
+                      {onCopy && <Button size="sm" onClick={() => onCopy(p)} data-testid={`launch-copy-${p.id}`}>{ar ? 'نسخ' : 'Copy'}</Button>}
+                    </span>
+                  </li>
+                )
+              })}
+            </ul>
+          )}
         </div>
-      )}
+      ) : (
       <div className="grid gap-5 md:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]" data-testid="launch-objective">
         <div role="radiogroup" aria-label={ar ? 'الهدف' : 'Objective'} className="space-y-1.5">
           {GOALS.map((g) => {
@@ -967,93 +1183,10 @@ function ObjectivePicker({ ar, picked, onPick, onCancel, onNext, unfinished = []
             <p className="text-xs font-semibold text-text-secondary">{ar ? 'نتائج مناسبة لهذا الهدف' : 'Outcomes this objective is good for'}</p>
             <div className="flex flex-wrap gap-1.5">{(ar ? info.outcomesAr : info.outcomesEn).map((o) => <span key={o} className="rounded-md bg-surface px-2 py-1 text-xs font-semibold text-text-primary">{o}</span>)}</div>
           </div>
-          <p className="text-xs text-text-muted">{ar ? 'يقترح النظام هدف كل حساب حسب ما قاسته المنصة فعلًا، وتقدر تغيّره في الخطوات التالية.' : 'Each account’s objective is proposed from what its platform actually measured; you can change it in the next steps.'}</p>
+          <p className="text-xs text-text-muted">{ar ? 'يقترح النظام هدف كل حساب حسب ما قاسته المنصة فعلًا، وتقدر تغيّره في «معلومات الحملة».' : 'Each account’s objective is proposed from what its platform actually measured; you can change it in «Campaign details».'}</p>
         </div>
       </div>
+      )}
     </Modal>
-  )
-}
-
-/** LAUNCH-SNAP-001 — the build as a tree: campaign, ad group, ad, then review, the way Snapchat lists the parts of a draft. */
-function BuildTree({ ar, step, canNext, goal, onGo }: { ar: boolean; step: number; canNext: boolean[]; goal: BusinessGoal | null; onGo: (i: number) => void }) {
-  const goalName = goal ? GOALS.find((g) => g.id === goal)?.[ar ? 'ar' : 'en'] : null
-  const groups: Array<{ label: string; Icon: typeof Megaphone; steps: Array<{ i: number; label: string }> }> = [
-    { label: goalName ? (ar ? `حملة ${goalName}` : `${goalName} campaign`) : (ar ? 'الحملة' : 'Campaign'), Icon: Megaphone, steps: [{ i: 0, label: ar ? 'الحسابات' : 'Accounts' }, { i: 1, label: ar ? 'الهدف والميزانية' : 'Objective & budget' }] },
-    { label: ar ? 'المجموعة' : 'Ad group', Icon: Users, steps: [{ i: 2, label: ar ? 'الجمهور والميزانية' : 'Audience & budget' }] },
-    { label: ar ? 'الإعلان' : 'Ad', Icon: FileText, steps: [{ i: 3, label: ar ? 'المحتوى' : 'Creative' }, { i: 4, label: ar ? 'الرابط والتتبع' : 'Link & tracking' }] },
-    { label: ar ? 'المراجعة والنشر' : 'Review & publish', Icon: ClipboardList, steps: [{ i: 5, label: ar ? 'المراجعة' : 'Review' }] },
-  ]
-  return (
-    <nav aria-label={ar ? 'أجزاء الحملة' : 'Campaign parts'} className="hidden rounded-2xl border border-border bg-surface p-2 xl:block" data-testid="launch-tree">
-      {groups.map((g) => (
-        <div key={g.label} className="border-b border-border py-2 last:border-0">
-          <p className="flex items-center gap-2 px-2 pb-1 text-sm font-bold text-text-primary"><g.Icon size={15} aria-hidden /> {g.label}</p>
-          {g.steps.map((st) => {
-            const allowed = st.i < step || canNext.slice(0, st.i).every(Boolean)
-            const done = st.i < step
-            return (
-              <button key={st.i} type="button" disabled={!allowed} aria-current={step === st.i ? 'step' : undefined} onClick={() => onGo(st.i)} data-testid={`launch-tree-${st.i}`}
-                className={`flex w-full items-center gap-2 rounded-lg px-2 py-1.5 ps-6 text-start text-sm disabled:opacity-50 ${step === st.i ? 'bg-brand-500/10 font-semibold text-brand-600' : 'text-text-secondary hover:bg-surface-secondary'}`}>
-                {done ? <CircleCheck size={14} className="text-success" aria-hidden /> : step === st.i ? <CircleDot size={14} aria-hidden /> : <CircleDashed size={14} aria-hidden />}
-                {st.label}
-              </button>
-            )
-          })}
-        </div>
-      ))}
-    </nav>
-  )
-}
-
-/** LAUNCH-SNAP-001 — what the draft holds so far and what is still missing, beside the form like Snapchat's «Your campaign looks great». */
-function BuildSummary({ ar, goal, name, accounts, budgets, canNext, plan }: {
-  ar: boolean
-  goal: BusinessGoal | null
-  name: string
-  accounts: Array<{ id: string; name: string | null; provider: string; currency?: string | null }>
-  budgets: LaunchSpec['accounts']
-  canNext: boolean[]
-  plan: LaunchPlan | null
-}) {
-  const missing = [
-    !canNext[0] && (ar ? 'اختر حسابًا إعلانيًا واحدًا على الأقل' : 'Choose at least one ad account'),
-    !canNext[1] && (ar ? 'اكتب اسم الحملة واختر الهدف لكل منصة' : 'Name the campaign and pick each platform’s objective'),
-    !canNext[2] && (ar ? 'سمِّ المجموعة' : 'Name the ad group'),
-    !canNext[3] && (ar ? 'سمِّ الإعلان' : 'Name the ad'),
-  ].filter((x): x is string => Boolean(x))
-  const goalName = goal ? GOALS.find((g) => g.id === goal)?.[ar ? 'ar' : 'en'] : null
-  return (
-    <aside className="hidden space-y-3 xl:block" data-testid="launch-summary">
-      <div className="rounded-2xl border border-border bg-surface p-4">
-        {missing.length === 0 ? (
-          <p className="flex items-center justify-between gap-2 text-sm font-bold text-text-primary" data-testid="launch-summary-ready">{ar ? 'حملتك جاهزة للمراجعة' : 'Your campaign looks ready'} <CheckCircle2 size={18} className="text-success" aria-hidden /></p>
-        ) : (
-          <div className="space-y-1.5" data-testid="launch-summary-missing">
-            <p className="text-sm font-bold text-text-primary">{ar ? 'باقي لإكمال الحملة' : 'Still to complete'}</p>
-            <ul className="space-y-1 text-xs text-text-secondary">{missing.map((m) => <li key={m} className="flex items-start gap-1.5"><CircleDashed size={12} className="mt-0.5 shrink-0" aria-hidden />{m}</li>)}</ul>
-          </div>
-        )}
-      </div>
-      <dl className="space-y-3 rounded-2xl border border-border bg-surface p-4 text-sm">
-        <div><dt className="text-xs text-text-muted">{ar ? 'الهدف' : 'Objective'}</dt><dd className="font-semibold text-text-primary">{goalName ?? '—'}</dd></div>
-        <div><dt className="text-xs text-text-muted">{ar ? 'اسم الحملة' : 'Campaign name'}</dt><dd className="truncate font-semibold text-text-primary">{name.trim() || '—'}</dd></div>
-        <div>
-          <dt className="text-xs text-text-muted">{ar ? 'الحسابات' : 'Accounts'}</dt>
-          <dd className="mt-1 space-y-1">
-            {accounts.length === 0 ? <span className="text-text-muted">—</span> : accounts.map((a) => {
-              const b = budgets.find((x) => x.external_account_id === a.id)?.daily_budget ?? null
-              return (
-                <span key={a.id} className="flex items-center gap-2">
-                  <ProviderMark provider={a.provider} size={16} className="shrink-0" />
-                  <span className="min-w-0 flex-1 truncate">{a.name ?? providerLabel(a.provider, ar ? 'ar' : 'en')}</span>
-                  {b !== null && <Num className="text-xs text-text-secondary">{withMark(String(b), a.currency ?? null)}</Num>}
-                </span>
-              )
-            })}
-          </dd>
-        </div>
-        <div><dt className="text-xs text-text-muted">{ar ? 'الحالة عند الإنشاء' : 'Status when created'}</dt><dd className="font-semibold text-text-primary">{plan?.launch ? (ar ? 'تعمل فورًا' : 'Runs at once') : (ar ? 'موقوفة' : 'Paused')}</dd></div>
-      </dl>
-    </aside>
   )
 }

@@ -151,9 +151,18 @@ final class SnapchatWriteAdapter extends AbstractWriteAdapter implements ReadsBa
                 'optimization_goal' => (string) $input['optimization_goal'],
                 'bid_strategy' => 'AUTO_BID',
                 'daily_budget_micro' => isset($input['daily_budget']) ? $this->micros((float) $input['daily_budget']) : null,
-                'targeting' => ['geos' => array_map(static fn (string $c): array => ['country_code' => strtolower($c)], array_values((array) $input['countries']))],
+                'targeting' => array_filter([
+                    'geos' => array_map(static fn (string $c): array => ['country_code' => strtolower($c)], array_values((array) $input['countries'])),
+                    // LAUNCH-STEPS-001 — the audience chosen in the launcher; none sent when it was left open.
+                    'demographics' => isset($input['age_min']) || isset($input['age_max']) || isset($input['genders']) ? [array_filter([
+                        'min_age' => isset($input['age_min']) ? (string) $input['age_min'] : null,
+                        'max_age' => isset($input['age_max']) ? (string) $input['age_max'] : null,
+                        'gender' => isset($input['genders']) ? strtoupper((string) $input['genders']) : null,
+                    ], static fn ($v) => $v !== null)] : null,
+                ], static fn ($v) => $v !== null),
                 'status' => 'PAUSED',
                 'start_time' => Carbon::parse((string) ($input['starts_at'] ?? 'now'))->toIso8601String(),
+                'end_time' => isset($input['ends_at']) ? Carbon::parse((string) $input['ends_at'])->toIso8601String() : null,
             ], static fn ($v) => $v !== null)]], idempotent: false);
             $id = ($response->json() ?? [])['adsquads'][0]['adsquad']['id'] ?? null;
 

@@ -116,8 +116,15 @@ final class MetaWriteAdapter extends AbstractWriteAdapter implements ReadsBackSt
                     ? (isset($input['bid_amount']) ? 'LOWEST_COST_WITH_BID_CAP' : 'LOWEST_COST_WITHOUT_CAP')
                     : null,
                 'bid_amount' => isset($input['daily_budget'], $input['bid_amount']) ? $this->minorUnits((float) $input['bid_amount'], $target->currency) : null,
-                'targeting' => ['geo_locations' => ['countries' => array_values((array) $input['countries'])]],
+                'targeting' => array_filter([
+                    'geo_locations' => ['countries' => array_values((array) $input['countries'])],
+                    // LAUNCH-STEPS-001 — the audience chosen in the launcher; Meta's own defaults when none was.
+                    'age_min' => isset($input['age_min']) ? (int) $input['age_min'] : null,
+                    'age_max' => isset($input['age_max']) ? (int) $input['age_max'] : null,
+                    'genders' => isset($input['genders']) ? [$input['genders'] === 'male' ? 1 : 2] : null,
+                ], static fn ($v) => $v !== null),
                 'start_time' => isset($input['starts_at']) ? Carbon::parse((string) $input['starts_at'])->toIso8601String() : null,
+                'end_time' => isset($input['ends_at']) ? Carbon::parse((string) $input['ends_at'])->toIso8601String() : null,
                 'promoted_object' => $leads ? ['page_id' => (string) $input['page_id']] : null,
             ], static fn ($v) => $v !== null), idempotent: false);
             $id = ($response->json() ?? [])['id'] ?? null;

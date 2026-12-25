@@ -1,3 +1,10 @@
+# CURRENT STATE — 2026-12-25 — campaign creation in TikTok's shape, for every platform at once, on `feat/launch-steps`
+
+- **Owner 13:40–14:14:** TikTok's «إنشاء إعلان» screens; «طور انشاء الحملات بنفس الفكرة … لكل المنصات»; profile and content from the account or uploaded; «أدمج … قائمة منسدلة»; «ضروري جداً تفعيلها 100% وايضاً MCP».
+- **Built:** LAUNCH-STEPS-001 (the page of sections, its sheets and «نشر»; audience and end date reaching Meta, Snapchat and TikTok, and through MCP) and LAUNCH-FROM-EXISTING-001 (the two-door menu, copying an earlier plan). Both IMPLEMENTED_NOT_VERIFIED.
+- **Next on its own branch:** LAUNCH-IDENTITY-UPLOAD-001 — the TikTok identity, posts from the account, and uploading content to each platform.
+- **Open from before:** #2009, #2010, #2011, #2012 waiting for the Owner's merge (#2012 after #2010).
+
 # CURRENT STATE — 2026-12-25 — hover labels and menus inside the screen, bigger table, email sending, on `fix/reports-labels-menus-mail`
 
 - **#2007 merged** (MEMBER-ACTIVITY-001).

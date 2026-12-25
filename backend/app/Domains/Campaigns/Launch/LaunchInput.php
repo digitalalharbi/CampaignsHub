@@ -47,6 +47,11 @@ final class LaunchInput
             'ad_set.bid_amount' => ['nullable', 'array'],
             'ad_set.bid_amount.*' => ['numeric', 'gt:0', 'max:10000000'],
             'ad_set.starts_at' => ['nullable', 'date'],
+            // LAUNCH-STEPS-001 — the schedule's end and the audience's age and gender, set when the ad group is created.
+            'ad_set.ends_at' => ['nullable', 'date', 'after:now'],
+            'ad_set.age_min' => ['nullable', 'integer', 'min:13', 'max:65'],
+            'ad_set.age_max' => ['nullable', 'integer', 'min:13', 'max:65'],
+            'ad_set.genders' => ['nullable', Rule::in(['all', 'male', 'female'])],
             'ad' => ['nullable', 'array'],
             'ad.name' => ['required_with:ad', 'string', 'min:1', 'max:250'],
             'ad.creative_id' => ['nullable', 'array'],
@@ -115,6 +120,10 @@ final class LaunchInput
             'countries' => $provider === 'google' ? null : ($set['countries'] ?? null),
             'bid_amount' => ((array) ($set['bid_amount'] ?? []))[$provider] ?? null,
             'starts_at' => $set['starts_at'] ?? null,
+            'ends_at' => $provider === 'google' ? null : ($set['ends_at'] ?? null),
+            'age_min' => $provider === 'google' ? null : ($set['age_min'] ?? null),
+            'age_max' => $provider === 'google' ? null : ($set['age_max'] ?? null),
+            'genders' => $provider === 'google' || ($set['genders'] ?? 'all') === 'all' ? null : $set['genders'],
             'page_id' => $provider === 'meta' ? (((array) (((array) ($spec['ad'] ?? []))['page_id'] ?? []))['meta'] ?? null) : null,
         ];
         $valid = Validator::make($data, [
@@ -125,8 +134,15 @@ final class LaunchInput
             'countries.*' => ['string', 'regex:/^[A-Z]{2}$/'],
             'bid_amount' => $provider === 'google' ? ['required', 'numeric', 'gt:0', 'max:10000000'] : ['nullable', 'numeric', 'gt:0'],
             'starts_at' => ['nullable', 'date'],
+            'ends_at' => ['nullable', 'date', 'after:now'],
+            'age_min' => ['nullable', 'integer', 'min:13', 'max:65'],
+            'age_max' => ['nullable', 'integer', 'min:13', 'max:65', 'gte:age_min'],
+            'genders' => ['nullable', Rule::in(['male', 'female'])],
             'page_id' => ['nullable', 'string', 'regex:/^[0-9]{1,32}$/'],
         ])->validate();
+        if (isset($valid['starts_at'], $valid['ends_at']) && strtotime((string) $valid['ends_at']) <= strtotime((string) $valid['starts_at'])) {
+            throw ValidationException::withMessages(['ends_at' => ['The end must come after the start.']]);
+        }
 
         return array_filter($valid, static fn ($v) => $v !== null);
     }

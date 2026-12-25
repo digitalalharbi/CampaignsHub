@@ -77,6 +77,11 @@ export interface LaunchSpec {
     countries?: string[]
     bid_amount?: Record<string, number>
     starts_at?: string | null
+    /** LAUNCH-STEPS-001 — the schedule's end and the audience, set when the ad group is created. */
+    ends_at?: string | null
+    age_min?: number | null
+    age_max?: number | null
+    genders?: 'all' | 'male' | 'female'
   } | null
   ad: {
     name: string

@@ -5,7 +5,8 @@ import { AUTH, seededProject, selectProject } from './helpers'
 /** LAUNCH-SNAP-001 — with a project chosen the page opens on the objective dialog; answer it and carry on. */
 async function passObjective(page: Page) {
   const dialog = page.getByTestId('launch-objective')
-  if (await dialog.isVisible({ timeout: 5_000 }).catch(() => false)) {
+  // `isVisible` does not wait; the page can still be reading its accounts when this runs.
+  if (await dialog.waitFor({ state: 'visible', timeout: 30_000 }).then(() => true, () => false)) {
     await page.getByTestId('launch-objective-traffic').click()
     await page.getByTestId('launch-objective-next').click()
     await expect(dialog).toBeHidden()
@@ -24,12 +25,18 @@ test.describe('the launcher (advertiser)', () => {
   test('«حملة جديدة» on the campaigns page opens /app/launch, a page of its own with the steps and the launch history', async ({ page }) => {
     // NAV-HOME-PLANS-001 — the launch page left the rail; the campaigns page's button opens it.
     await page.goto('/app/campaigns')
+    // LAUNCH-FROM-EXISTING-001 — «حملة جديدة» is a menu: create new, or from an existing campaign.
     await page.getByTestId('ads-manager-new').click()
+    await page.getByTestId('ads-manager-new-blank').click()
     await expect(page).toHaveURL(/\/app\/launch$/)
     await expect(page.getByTestId('launch-page')).toBeVisible({ timeout: 30_000 })
     await expect(page.getByTestId('launch-history')).toBeVisible()
     await passObjective(page)
+    // LAUNCH-STEPS-001 — the objective opens the platforms-and-accounts sheet; closing it lands on the page of sections.
+    await page.getByTestId('launch-sheet-close').click()
     await expect(page.getByRole('dialog')).toHaveCount(0)
+    await expect(page.getByTestId('launch-summary')).toBeVisible()
+    await expect(page.getByTestId('launch-publish')).toBeDisabled()
     await expect(page.locator('main a[href^="/agency"]')).toHaveCount(0)
 
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)

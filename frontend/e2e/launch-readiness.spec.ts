@@ -36,10 +36,15 @@ const OPTIONS = {
   launch_permitted: true,
 }
 
-async function toTrackingStep(page: Page, projectId: string) {
+async function toTrackingStep(page: Page, projectId: string, english = false) {
   await selectProject(page, projectId)
   await page.route('**/api/v1/projects/*/launch/options', (route) => route.fulfill(ok(OPTIONS)))
   await page.route('**/api/v1/projects/*/launch/plans', (route) => (route.request().method() === 'GET' ? route.fulfill(ok([])) : route.abort()))
+  if (english) {
+    // The launcher opens on its objective dialog, which covers the shell's language control: switch first, elsewhere.
+    await page.goto('/agency/campaigns')
+    await switchToEnglish(page)
+  }
   await page.goto('/agency/launch')
   // LAUNCH-SNAP-001 — the page opens on the objective dialog; answer it before the steps.
   await page.getByTestId('launch-objective-traffic').click({ timeout: 30_000 })
@@ -55,14 +60,10 @@ async function toTrackingStep(page: Page, projectId: string) {
   await page.getByTestId('launch-account-fx-ready').check()
   await page.getByTestId('launch-account-fx-partial').check()
   await page.getByTestId('launch-account-fx-new').check()
-  await page.getByTestId('launch-next').click()
-
-  await page.getByTestId('launch-name').fill('Fixture campaign')
-  // The objective picker of the step itself (the shell has comboboxes of its own — the client and project switchers).
-  await page.locator('[data-testid^="launch-step-"]').getByRole('combobox').first().click()
-  await page.getByRole('option', { name: /OUTCOME_SALES|المبيعات|Sales/ }).first().click()
-  for (let i = 0; i < 3; i += 1) await page.getByTestId('launch-next').click()
-  await expect(page.getByTestId('launch-step-tracking')).toBeVisible()
+  // LAUNCH-STEPS-001 — the readiness table sits with the link in the content sheet, opened from its section.
+  await page.getByTestId('launch-sheet-close').click()
+  await page.getByTestId('launch-edit-content').click()
+  await expect(page.getByTestId('launch-step-content')).toBeVisible()
 }
 
 async function assertTable(page: Page) {
@@ -88,21 +89,20 @@ async function assertTable(page: Page) {
 test('the readiness table in Arabic on a desktop', async ({ page, request }, testInfo) => {
   await toTrackingStep(page, await seededProject(request, 'متجر تجريبي — Demo'))
   await assertTable(page)
-  await page.getByTestId('launch-step-tracking').screenshot({ path: testInfo.outputPath('tracking-ar-desktop.png') })
+  await page.getByTestId('launch-step-content').screenshot({ path: testInfo.outputPath('tracking-ar-desktop.png') })
 })
 
 test('the readiness table in English on a desktop', async ({ page, request }, testInfo) => {
-  await toTrackingStep(page, await seededProject(request, 'متجر تجريبي — Demo'))
-  await switchToEnglish(page)
-  await expect(page.getByTestId('launch-step-tracking')).toBeVisible()
+  await toTrackingStep(page, await seededProject(request, 'متجر تجريبي — Demo'), true)
+  await expect(page.locator('html')).toHaveAttribute('dir', 'ltr')
   await assertTable(page)
   await expect(page.getByTestId('launch-readiness-legend')).toContainText('No data yet')
-  await page.getByTestId('launch-step-tracking').screenshot({ path: testInfo.outputPath('tracking-en-desktop.png') })
+  await page.getByTestId('launch-step-content').screenshot({ path: testInfo.outputPath('tracking-en-desktop.png') })
 })
 
 test('the readiness table fits a 375px phone', async ({ page, request }, testInfo) => {
   await page.setViewportSize({ width: 375, height: 812 })
   await toTrackingStep(page, await seededProject(request, 'متجر تجريبي — Demo'))
   await assertTable(page)
-  await page.getByTestId('launch-step-tracking').screenshot({ path: testInfo.outputPath('tracking-ar-375.png') })
+  await page.getByTestId('launch-step-content').screenshot({ path: testInfo.outputPath('tracking-ar-375.png') })
 })
