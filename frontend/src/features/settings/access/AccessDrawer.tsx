@@ -7,7 +7,7 @@ import { toApiError } from '@/lib/api/client'
 import { fmtDate } from '@/lib/datetime'
 import { canAssign, diffLevels, diffSections, levelsOf, partialOf, useAccessActions, useAccessHistory, useMemberActivity, type AccessData, type AccessInvitation, type AccessMember, type Level, type SectionStates } from './accessApi'
 import { AreaChips, AreaToggles, ChipPicker } from './AreaControls'
-import { ACTION_LABEL, PORTAL_ROLE_LABEL } from './labels'
+import { actionLabel, PORTAL_ROLE_LABEL } from './labels'
 import { SectionToggles } from './SectionToggles'
 import { Num } from '@/components/ui/Num'
 import { ActivityPanel } from './MemberActivity'
@@ -210,7 +210,7 @@ function DrawerBody({ subject, onClose, data, ar }: { subject: DrawerSubject; on
             <ul className="space-y-1 text-xs">
               {history.data!.entries.map((h, i) => (
                 <li key={i} className="flex flex-wrap gap-x-2 text-text-secondary">
-                  <span className="font-semibold text-text-primary">{ar ? (ACTION_LABEL[h.action]?.ar ?? h.action) : (ACTION_LABEL[h.action]?.en ?? h.action)}</span>
+                  <span className="font-semibold text-text-primary">{actionLabel(h.action, ar)}</span>
                   <span>{fmtDate(h.at)}</span>
                   {h.by && <span>· {h.by}</span>}
                   {h.reason && <span>· {h.reason}</span>}
