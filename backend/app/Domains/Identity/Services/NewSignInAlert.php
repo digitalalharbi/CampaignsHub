@@ -6,6 +6,7 @@ namespace App\Domains\Identity\Services;
 
 use App\Domains\Notifications\Mail\SecurityAlertMail;
 use App\Domains\Notifications\Services\TransactionalMailer;
+use App\Domains\Settings\Support\WorkspaceSecurityPolicy;
 use App\Models\User;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Http\Request;
@@ -82,6 +83,11 @@ final class NewSignInAlert
         }
 
         if (! $hadOne || config('security.new_sign_in_alert') !== true || (string) $user->email === '') {
+            return;
+        }
+
+        // SECURITY-POLICY-ENFORCED-001 — «تنبيه عند الدخول من جهاز جديد» switched off in every workspace of this person.
+        if (! WorkspaceSecurityPolicy::newDeviceAlertFor($user)) {
             return;
         }
 

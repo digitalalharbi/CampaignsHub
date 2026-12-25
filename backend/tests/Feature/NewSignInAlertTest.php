@@ -9,6 +9,7 @@ use App\Domains\Notifications\Jobs\SendQueuedMail;
 use App\Domains\Notifications\Mail\SecurityAlertMail;
 use App\Domains\Notifications\Providers\LaravelMailProvider;
 use App\Domains\Notifications\Services\TransactionalMailer;
+use App\Domains\Tenancy\Models\Tenant;
 use App\Models\User;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -18,11 +19,13 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Queue;
 use RuntimeException;
+use Tests\Concerns\GrantsMemberships;
 use Tests\TestCase;
 
 /** EMAIL-GAPS — told about a new device; never on a refresh; off until approved; can never cost a sign-in. */
 final class NewSignInAlertTest extends TestCase
 {
+    use GrantsMemberships;
     use RefreshDatabase;
 
     private const MAC_CHROME = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36';
@@ -30,6 +33,8 @@ final class NewSignInAlertTest extends TestCase
     private const MAC_CHROME_NEWER = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
 
     private const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1';
+
+    private const FIREFOX_WINDOWS = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:133.0) Gecko/20100101 Firefox/133.0';
 
     private User $user;
 
@@ -107,6 +112,23 @@ final class NewSignInAlertTest extends TestCase
             && $job->mail->event === SecurityAlertMail::NEW_SIGN_IN
             && $job->mail->device === 'Safari · iOS');
         Mail::assertNothingSent();
+    }
+
+    /** SECURITY-POLICY-ENFORCED-001 — off in every workspace of the person: no mail; on in one of them: the mail goes. */
+    public function test_the_workspace_switch_silences_it_only_when_every_workspace_turned_it_off(): void
+    {
+        Queue::fake();
+        $quiet = Tenant::create(['name' => 'Quiet', 'slug' => 'quiet', 'status' => 'active', 'settings' => ['security' => ['alert_new_device' => false]]]);
+        $loud = Tenant::create(['name' => 'Loud', 'slug' => 'loud', 'status' => 'active']);
+        $this->grantMembership($this->user, $quiet);
+
+        $this->loginFrom(self::MAC_CHROME);
+        $this->loginFrom(self::IPHONE);
+        $this->assertSame(0, $this->alerts(), 'the one workspace turned it off');
+
+        $this->grantMembership($this->user, $loud);
+        $this->loginFrom(self::FIREFOX_WINDOWS);
+        $this->assertSame(1, $this->alerts(), 'a workspace that keeps it on is enough');
     }
 
     /** Laravel raises `Login` again when a remember-me cookie reopens a session. That is not a sign-in. */

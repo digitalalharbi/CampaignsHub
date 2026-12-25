@@ -20,6 +20,7 @@ use App\Domains\CRM\Models\Lead;
 use App\Domains\CRM\Models\Opportunity;
 use App\Domains\Identity\Services\NewSignInAlert;
 use App\Domains\Identity\Support\UserSessions;
+use App\Domains\Identity\Support\WorkspaceIdleTimeout;
 use App\Domains\Integrations\Configuration\ProviderConfigurationService;
 use App\Domains\Integrations\MetaCandidate\MetaCandidateCredentials;
 use App\Domains\Integrations\Models\ExternalAccount;
@@ -311,6 +312,8 @@ class AppServiceProvider extends ServiceProvider
         Event::listen(Login::class, [RecordAuthAudit::class, 'handleLogin']);
         // EMAIL-GAPS — recognises a new device. Queues its mail and swallows its own failures: see the class.
         Event::listen(Login::class, [NewSignInAlert::class, 'handle']);
+        // SECURITY-POLICY-ENFORCED-001 — a sign-in starts the workspace's idle clock again.
+        Event::listen(Login::class, [WorkspaceIdleTimeout::class, 'started']);
         Event::listen(Logout::class, [RecordAuthAudit::class, 'handleLogout']);
 
         /*
