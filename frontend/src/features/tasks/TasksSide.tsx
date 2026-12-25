@@ -8,6 +8,11 @@ import type { TaskBoardData } from './api'
 const SOURCE: Record<string, { ar: string; en: string; tone: BoardTone }> = {
   alert: { ar: 'من التنبيهات', en: 'From alerts', tone: 'warning' },
   delivery: { ar: 'من التسليم', en: 'From delivery', tone: 'blue' },
+  // TASKS-SOURCE-WORDS-001 — the server counts a task by its own `meta.source`; a weekly pack writes `delivery_pack`.
+  delivery_pack: { ar: 'من التسليم', en: 'From delivery', tone: 'blue' },
+  funding: { ar: 'من الميزانيات', en: 'From budgets', tone: 'warning' },
+  agents: { ar: 'من الوكلاء', en: 'From the agents', tone: 'info' },
+  requests: { ar: 'من طلب', en: 'From a request', tone: 'success' },
   rule: { ar: 'من قاعدة', en: 'From a rule', tone: 'info' },
   request: { ar: 'من طلب', en: 'From a request', tone: 'success' },
   manual: { ar: 'يدوية', en: 'Manual', tone: 'muted' },
@@ -23,7 +28,8 @@ export function TasksSide({ board, ar }: { board: TaskBoardData; ar: boolean }) 
   const parts: RingPart[] = Object.entries(board.sources).map(([kind, n]) => {
     const s = SOURCE[kind]
 
-    return { key: kind, label: s ? (ar ? s.ar : s.en) : kind, n, tone: s?.tone ?? 'info' }
+    // A source this page has no words for reads «من النظام», never its code.
+    return { key: kind, label: s ? (ar ? s.ar : s.en) : (ar ? 'من النظام' : 'From the system'), n, tone: s?.tone ?? 'info' }
   })
   const first = parts[0]
 

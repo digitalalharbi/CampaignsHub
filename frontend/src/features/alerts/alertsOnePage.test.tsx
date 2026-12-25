@@ -51,6 +51,20 @@ describe('the alerts page is one page', () => {
     vi.mocked(listAlertEvents).mockResolvedValue({ events: [budget, quiet], total: 2, counts: { open: 2, snoozed: 0, resolved: 0, open_critical: 1 } })
   })
 
+  it('waits for the ledger instead of reading «0» and «no open alerts» while it loads (ALERTS-LOADING-001)', async () => {
+    let answer: (v: unknown) => void = () => {}
+    vi.mocked(listAlertEvents).mockReturnValue(new Promise((r) => { answer = r }) as never)
+    renderWithProviders(<AlertsPage />, { locale: 'ar' })
+
+    expect(await screen.findByTestId('alerts-tiles-loading')).toBeInTheDocument()
+    expect(screen.getByTestId('alert-ledger-loading')).toBeInTheDocument()
+    expect(screen.queryByTestId('alert-ledger-empty')).toBeNull()
+
+    answer({ events: [budget, quiet], total: 2, counts: { open: 2, snoozed: 0, resolved: 0, open_critical: 1 } })
+    expect(await screen.findByTestId('alerts-cards')).toBeInTheDocument()
+    expect(screen.queryByTestId('alerts-tiles-loading')).toBeNull()
+  })
+
   it('has no second row of view pills, no «needs your decision» block, and the rules on the page', async () => {
     renderWithProviders(<AlertsPage />, { locale: 'ar' })
 

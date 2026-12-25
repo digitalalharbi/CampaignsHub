@@ -1,3 +1,9 @@
+# CURRENT STATE — 2026-12-25 — alerts wait for their ledger, task sources in words, on `fix/ops-loading-words`
+
+- **Read on Production 22:40 Riyadh (all projects):** /agency/alerts showed «0» and «لا تنبيهات مفتوحة» while 17 were loading; /agency/tasks printed `delivery_pack`.
+- **Built:** ALERTS-LOADING-001 (skeletons until the ledger answers, a failure says so), TASKS-SOURCE-WORDS-001. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** two new vitest cases (both fail on main); vitest alerts and tasks 100, style guards 85, `tsc -b`, oxlint.
+
 # CURRENT STATE — 2026-12-25 — content uploaded into the launcher by drag and drop, sent to TikTok and Meta, on `feat/launch-upload`
 
 - **Stacked on #2015** (LAUNCH-FLOW-001). Owner 16:00: «رفع المحتوى ضروري جدا ويفضل يكون سحب وافلات».

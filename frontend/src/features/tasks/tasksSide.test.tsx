@@ -43,6 +43,17 @@ describe('the tasks side board', () => {
     expect(within(closed).getByTestId('tasks-side-closed-t2').textContent).toBe('وُحّدت العملة')
   })
 
+  it('names the server’s own source keys in words, never their code (TASKS-SOURCE-WORDS-001)', async () => {
+    vi.mocked(listTasks).mockResolvedValue(page({ ...BOARD, sources: { alert: 24, delivery_pack: 2, something_new: 1 } }) as never)
+    renderWithProviders(<TasksPage />, { locale: 'ar' })
+
+    const ring = await screen.findByTestId('tasks-side-sources')
+    expect(ring).toHaveTextContent('من التسليم')
+    expect(ring).toHaveTextContent('من النظام')
+    expect(ring.textContent).not.toContain('delivery_pack')
+    expect(ring.textContent).not.toContain('something_new')
+  })
+
   it('draws nothing when the server sends no board (never a fake zero)', async () => {
     vi.mocked(listTasks).mockResolvedValue(page() as never)
     renderWithProviders(<TasksPage />, { locale: 'en' })
