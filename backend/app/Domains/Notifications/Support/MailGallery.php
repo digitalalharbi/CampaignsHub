@@ -16,12 +16,14 @@ use App\Domains\Notifications\Mail\InvitationMail;
 use App\Domains\Notifications\Mail\OperationalDigestMail;
 use App\Domains\Notifications\Mail\OperationalMail;
 use App\Domains\Notifications\Mail\PlatformReplyMail;
+use App\Domains\Notifications\Mail\ReportSummaryMail;
 use App\Domains\Notifications\Mail\ScheduledReportMail;
 use App\Domains\Notifications\Mail\SecurityAlertMail;
 use App\Domains\Notifications\Mail\SpendSummaryMail;
 use App\Domains\Notifications\Mail\StoreLinkCodeMail;
 use App\Domains\Notifications\Mail\StoreWelcomeMail;
 use App\Support\Frontend;
+use App\Support\PeriodLabel;
 use Illuminate\Mail\Mailable;
 
 /**
@@ -365,6 +367,15 @@ final class MailGallery
                 improveContent: $ar ? 'عرض ثابت' : 'Static Offer',
                 url: MailLinks::to('/app/reports'),
                 lang: $locale, recipientName: $ar ? 'محمد' : 'Mohammed',
+            ))->offerUnsubscribe(self::SAMPLE_UNSUBSCRIBE),
+
+            // REPORT-MAIL-SUMMARY-001 — a report sent by email now: the summaries' layout for its period and objective, one button to its link.
+            'report-summary' => (new ReportSummaryMail(
+                ExternalMode::digestModel(['budget' => null, 'cells' => [], 'actions' => []] + OperationalDigestModel::project(self::operationalDigest()['projects'][0], $locale, 7, 'weekly'), $ar),
+                $ar ? 'تقرير الأداء الأسبوعي' : 'Weekly performance report',
+                PeriodLabel::range('2026-10-25', '2026-10-31', $locale),
+                MailLinks::to('/r/sample'),
+                $locale,
             ))->offerUnsubscribe(self::SAMPLE_UNSUBSCRIBE),
 
             // EMAIL-GAPS — the same message when no platform reported anything: no empty cells, only the way to the report.

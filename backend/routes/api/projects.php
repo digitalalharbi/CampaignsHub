@@ -54,6 +54,7 @@ use App\Domains\Reports\Http\Controllers\ReportController;
 use App\Domains\Reports\Http\Controllers\ReportIdentityController;
 use App\Domains\Reports\Http\Controllers\ReportLinksController;
 use App\Domains\Reports\Http\Controllers\ReportMailController;
+use App\Domains\Reports\Http\Controllers\ReportMailScheduleController;
 use App\Domains\Reports\Http\Controllers\ReportPrintController;
 use App\Domains\Reports\Http\Controllers\ReportScheduleController;
 use App\Domains\Reports\Http\Controllers\ReportScopeController;
@@ -579,6 +580,9 @@ Route::middleware(['auth:sanctum', 'tenant', 'portal:app,agency', 'project'])->p
     // REPORT-MAIL-NOW-001 — send a report by email now, through the scheduled reports' own mail path.
     Route::get('reports/{report}/mail', [ReportMailController::class, 'options'])->middleware('project.can:reports.manage')->name('reports.mail.options');
     Route::post('reports/{report}/mail', [ReportMailController::class, 'send'])->middleware(['project.can:reports.manage', 'throttle:10,1'])->name('reports.mail.send');
+    // REPORT-MAIL-SCHEDULE-001 — a report's summary on a rhythm, to chosen addresses, with a button to one live link.
+    Route::post('reports/{report}/mail/schedules', [ReportMailScheduleController::class, 'store'])->middleware(['project.can:reports.manage', 'throttle:10,1'])->name('reports.mail.schedules.store');
+    Route::delete('reports/{report}/mail/schedules/{schedule}', [ReportMailScheduleController::class, 'destroy'])->middleware('project.can:reports.manage')->name('reports.mail.schedules.destroy');
     Route::delete('reports/{report}', [ReportController::class, 'destroy'])->middleware('project.can:reports.manage')->name('reports.destroy');
 
     // Secure client links for a report (reports.share).

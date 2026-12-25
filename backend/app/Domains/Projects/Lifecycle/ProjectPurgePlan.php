@@ -70,6 +70,8 @@ final class ProjectPurgePlan
         'report_attention_decisions' => self::PURGE,
         'report_versions' => self::PURGE,
         'report_schedules' => self::PURGE,
+        // REPORT-MAIL-SCHEDULE-001 — a report's summary on a rhythm goes with the project (and with its report or link).
+        'report_mail_schedules' => self::PURGE,
         'report_scope_templates' => self::PURGE,
         'reports' => self::PURGE,
         // Operations configured for the project.
@@ -171,7 +173,7 @@ final class ProjectPurgePlan
         'social_connections' => ['social_profiles'],
         'social_profiles' => ['social_posts', 'social_profile_days'],
         'lead_forms' => ['lead_form_submissions', 'lead_form_versions'],
-        'reports' => ['report_annotations', 'report_exports', 'report_recipients', 'report_shares', 'report_versions'],
+        'reports' => ['report_annotations', 'report_exports', 'report_mail_schedules', 'report_recipients', 'report_shares', 'report_versions'],
         'short_links' => ['short_link_hops'],
         'spend_limits' => ['spend_limit_events'],
         'studio_outputs' => ['readiness_scores'],
