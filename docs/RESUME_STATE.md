@@ -4,6 +4,12 @@
 - **Built:** INTEGRATIONS-ALL-CLIENTS-002, TEAM-SEES-001, TEAM-ACCESS-TABS-001, BRANDING-EFFECTIVE-001, SETTINGS-GENERAL-002, SETTINGS-SECURITY-002, SETTINGS-CLIENTS-002, SETTINGS-NAV-002. All IMPLEMENTED_NOT_VERIFIED.
 - **Found, not built (Owner's call or its own PR):** the identity controls no surface read (favicon, square icon, e-mail header, dark slots, extra colours, fonts, white label) are no longer offered — making one work changes client reports or mails; the workspace security policy (idle session, new-device and failed sign-in alerts) is stored and not enforced — its own security PR.
 - **Local evidence:** see the PR; backend `NovIntegrationsOverviewTest` 6, `AccessCenterTest` 25.
+# CURRENT STATE — 2026-12-25 — the workspace's idle time and new-device alert are enforced, on `feat/security-policy-enforced`
+
+- **Owner 20:52:** settings had parts that did nothing. The security policy was saved and never read.
+- **Built (SECURITY-POLICY-ENFORCED-001):** an idle browser session ends after the workspace's limit (401, the existing sign-in dialog); the new-device alert follows the workspace's switch. Backend only, its own PR beside #2018. IMPLEMENTED_NOT_VERIFIED.
+- **Not built:** the failed sign-in alert (needs the approved security mail changed; the Owner's call).
+- **Local evidence:** `WorkspaceIdleTimeoutTest` 4, `NewSignInAlertTest` new case (both fail without the change); session and sign-in suites 466 (six red here without the change too).
 
 # CURRENT STATE — 2026-12-25 — content uploaded into the launcher by drag and drop, sent to TikTok and Meta, on `feat/launch-upload`
 
