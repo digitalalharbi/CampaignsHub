@@ -11,6 +11,7 @@ import { actionLabel, PORTAL_ROLE_LABEL } from './labels'
 import { SectionToggles } from './SectionToggles'
 import { Num } from '@/components/ui/Num'
 import { ActivityPanel } from './MemberActivity'
+import { MemberSees } from './MemberSees'
 
 export type DrawerSubject = { kind: 'member'; row: AccessMember } | { kind: 'invitation'; row: AccessInvitation }
 
@@ -56,6 +57,8 @@ function DrawerBody({ subject, onClose, data, ar }: { subject: DrawerSubject; on
   const [err, setErr] = useState('')
   const [ok, setOk] = useState('')
   const history = useAccessHistory(isMember ? 'member' : 'invitation', row.id)
+  // TEAM-SEES-001 — what they see is read from the board's fresh answer, so a save redraws it at once.
+  const fresh = (isMember ? data.members.find((m) => m.id === row.id) : data.invitations.find((i) => i.id === row.id)) ?? row
 
   const changedCategory = category !== row.category
   const chosen = changedCategory ? { ...base, ...diffLevels(levelsOf(row.areas), levels) } : levels
@@ -97,6 +100,8 @@ function DrawerBody({ subject, onClose, data, ar }: { subject: DrawerSubject; on
 
       {/* MEMBER-ACTIVITY-001 — the member's sign-ins, place, device and areas of work, for the managers who open this drawer. */}
       {member && <ActivityPanel a={activity.data?.members[member.id]} lastLogin={member.last_login_at} ar={ar} days={activity.data?.days ?? 30} />}
+
+      <MemberSees row={fresh} ar={ar} />
 
       {!team ? (
         <section className="space-y-3 rounded-xl border border-border p-3 text-sm" data-testid="drawer-portal">

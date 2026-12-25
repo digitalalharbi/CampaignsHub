@@ -68,7 +68,7 @@ describe('AccessCenter', () => {
       ],
       members: [
         { id: 'u-owner', membership_id: 'm1', name: 'Owner', email: 'owner@a.test', audience: 'team', category: 'tenant-owner', category_name_ar: 'مدير المساحة', category_name_en: 'Workspace manager', is_owner: true, is_self: true, areas: lv({ projects: 'manage', campaigns: 'manage', finance: 'manage', team: 'manage' }), overrides: { allow: 0, deny: 0 }, override_areas: [], scope: { all: true, clients: [] }, status: 'active', last_login_at: '2026-11-14T08:00:00Z' },
-        { id: 'u-buyer', membership_id: 'm2', name: 'Sara', email: 'sara@a.test', audience: 'team', category: 'media-buyer', category_name_ar: 'مشتري إعلانات', category_name_en: 'Media buyer', is_owner: false, is_self: false, areas: lv({ projects: 'view', campaigns: 'manage' }), sections: { campaigns: true, budgets: true, invoices: false }, overrides: { allow: 0, deny: 2 }, override_areas: ['finance'], scope: { all: false, clients: [{ id: 'c1', name: 'Acme' }] }, status: 'active', last_login_at: null },
+        { id: 'u-buyer', membership_id: 'm2', name: 'Sara', email: 'sara@a.test', audience: 'team', category: 'media-buyer', category_name_ar: 'مشتري إعلانات', category_name_en: 'Media buyer', is_owner: false, is_self: false, areas: lv({ projects: 'view', campaigns: 'manage' }), sections: { campaigns: true, budgets: true, invoices: false }, permissions: ['campaigns.view', 'campaigns.update', 'content.view', 'analytics.view'], overrides: { allow: 0, deny: 2 }, override_areas: ['finance'], scope: { all: false, clients: [{ id: 'c1', name: 'Acme' }] }, status: 'active', last_login_at: null },
         { id: 'u-portal', membership_id: 'm3', name: 'Client', email: 'client@acme.test', audience: 'client', category: 'client_viewer', category_name_ar: null, category_name_en: null, is_owner: false, is_self: false, areas: null, overrides: { allow: 0, deny: 0 }, override_areas: [], scope: { all: false, clients: [{ id: 'c1', name: 'Acme' }] }, status: 'active', last_login_at: null },
       ],
       invitations: [
@@ -177,9 +177,40 @@ describe('AccessCenter', () => {
     expect(actions.setScope.mutateAsync).not.toHaveBeenCalled()
   })
 
-  it('shows the access log compactly: who, whom, when and what changed (ACCESS-SECTIONS-001)', () => {
+  it('TEAM-SEES-001 — each row draws the side menu the member gets, and the drawer lists its pages and what it hides', () => {
     renderWithProviders(<AccessCenter />, { locale: 'ar' })
-    fireEvent.click(screen.getByTestId('access-audit-toggle'))
+    const strip = within(screen.getByTestId('access-row-member-sara@a.test')).getByTestId('sees-strip')
+    expect(within(strip).getByTestId('sees-group-campaigns')).toHaveAttribute('data-open', 'true')
+    expect(within(strip).getByTestId('sees-group-finance')).toHaveAttribute('data-open', 'false')
+    expect(within(screen.getByTestId('access-row-member-client@acme.test')).getByTestId('sees-strip-portal')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByTestId('access-row-member-sara@a.test'))
+    const sees = screen.getByTestId('member-sees')
+    // A media buyer opens the campaigns and the content, never the budgets (no budget.view) nor the team.
+    expect(within(sees).getByTestId('sees-page-campaigns')).toBeInTheDocument()
+    expect(within(sees).getByTestId('sees-page-content')).toBeInTheDocument()
+    expect(within(sees).getByTestId('sees-hidden-budgets')).toBeInTheDocument()
+    expect(within(sees).getByTestId('sees-hidden-team')).toBeInTheDocument()
+    expect(within(sees).getByTestId('sees-money')).toHaveAttribute('data-on', 'false')
+    expect(within(sees).getByTestId('sees-clients')).toHaveTextContent('Acme')
+  })
+
+  it('TEAM-ACCESS-TABS-001 — three pills: members, roles, log; the board searches by name or email', () => {
+    renderWithProviders(<AccessCenter />, { locale: 'ar' })
+    expect(screen.getByTestId('access-tab-members')).toHaveAttribute('aria-selected', 'true')
+    expect(screen.queryByTestId('categories-panel')).toBeNull()
+    fireEvent.change(screen.getByTestId('access-search'), { target: { value: 'sara' } })
+    expect(screen.getByTestId('access-row-member-sara@a.test')).toBeInTheDocument()
+    expect(screen.queryByTestId('access-row-member-owner@a.test')).toBeNull()
+
+    fireEvent.click(screen.getByTestId('access-tab-roles'))
+    expect(screen.getByTestId('categories-panel')).toBeInTheDocument()
+    expect(screen.queryByTestId('access-rows')).toBeNull()
+  })
+
+  it('shows the access log compactly: who, whom, when and what changed (ACCESS-SECTIONS-001)', () => {
+    // TEAM-ACCESS-TABS-001 — the log is its own pill, open as it lands.
+    renderWithProviders(<AccessCenter />, { locale: 'ar', route: '/agency/settings/permissions?view=log' })
     const log = screen.getByTestId('access-audit-rows')
     expect(log).toHaveTextContent('عُدّلت الصلاحيات')
     expect(log).toHaveTextContent('Sara')
@@ -235,7 +266,7 @@ describe('AccessCenter', () => {
 
   it('lets the owner create a category from areas, and never deletes one in use', async () => {
     data.categories[3].members = 2
-    renderWithProviders(<AccessCenter />, { locale: 'ar' })
+    renderWithProviders(<AccessCenter />, { locale: 'ar', route: '/agency/settings/permissions?view=roles' })
     expect(screen.getByTestId('category-delete-cat-1')).toBeDisabled()
     // TEAM-ROLES-NAMED-001 supersedes «a built-in is not edited here»: every role is edited from this panel now.
     expect(screen.getByTestId('category-edit-media-buyer')).toBeInTheDocument()
@@ -250,7 +281,7 @@ describe('AccessCenter', () => {
   })
 
   it('renames a ready-made role and edits its boxes from one editor (TEAM-ROLES-NAMED-001)', async () => {
-    renderWithProviders(<AccessCenter />, { locale: 'ar' })
+    renderWithProviders(<AccessCenter />, { locale: 'ar', route: '/agency/settings/permissions?view=roles' })
     fireEvent.click(screen.getByTestId('category-edit-media-buyer'))
     expect(screen.getByTestId('category-name')).toHaveValue('مشتري إعلانات')
     fireEvent.change(screen.getByTestId('category-name'), { target: { value: 'أخصائي حملات' } })
@@ -262,7 +293,7 @@ describe('AccessCenter', () => {
   })
 
   it('renames the agency manager without touching its boxes', async () => {
-    renderWithProviders(<AccessCenter />, { locale: 'ar' })
+    renderWithProviders(<AccessCenter />, { locale: 'ar', route: '/agency/settings/permissions?view=roles' })
     fireEvent.click(screen.getByTestId('category-edit-tenant-owner'))
     expect(screen.queryByTestId('area-toggles')).toBeNull()
     fireEvent.change(screen.getByTestId('category-name'), { target: { value: 'المدير العام' } })
@@ -274,7 +305,7 @@ describe('AccessCenter', () => {
   it('puts a changed ready-made role back, and names the role a made one routes as', async () => {
     data.categories[1] = { ...data.categories[1], renamed: true, name_ar: 'أخصائي حملات' }
     data.categories[3] = { ...data.categories[3], based_on: 'media-buyer' }
-    renderWithProviders(<AccessCenter />, { locale: 'ar' })
+    renderWithProviders(<AccessCenter />, { locale: 'ar', route: '/agency/settings/permissions?view=roles' })
 
     expect(screen.getByTestId('category-changed-media-buyer')).toBeInTheDocument()
     expect(screen.queryByTestId('category-reset-finance')).toBeNull()
@@ -284,7 +315,7 @@ describe('AccessCenter', () => {
   })
 
   it('draws every area of every role as a mark, not a sentence', () => {
-    renderWithProviders(<AccessCenter />, { locale: 'ar' })
+    renderWithProviders(<AccessCenter />, { locale: 'ar', route: '/agency/settings/permissions?view=roles' })
     const row = screen.getByTestId('category-finance')
     expect(within(row).getByTestId('area-mark-finance')).toHaveAttribute('data-level', 'manage')
     expect(within(row).getByTestId('area-mark-projects')).toHaveAttribute('data-level', 'view')
@@ -293,7 +324,7 @@ describe('AccessCenter', () => {
 
   it('hides category controls from anybody but the owner', () => {
     data.me = { ...data.me, is_owner: false }
-    renderWithProviders(<AccessCenter />, { locale: 'ar' })
+    renderWithProviders(<AccessCenter />, { locale: 'ar', route: '/agency/settings/permissions?view=roles' })
     expect(screen.queryByTestId('category-new')).toBeNull()
     expect(screen.queryByTestId('category-duplicate-media-buyer')).toBeNull()
   })

@@ -1,6 +1,6 @@
 import { useInAdvertiserPortal } from '@/app/portalPath'
 import { useState } from 'react'
-import { Archive, Building2, Plus } from 'lucide-react'
+import { Archive, Building2, FolderKanban, Pencil, Plus, Search } from 'lucide-react'
 import { useClients, useClientActions, type ClientRow } from '../api'
 import { Field } from '@/components/ui/Field'
 import { Input } from '@/components/ui/Input'
@@ -46,6 +46,7 @@ function AgencyClients() {
   const { create, update, archive } = useClientActions()
   const [form, setForm] = useState({ name: '', mode: 'managed' })
   const [err, setErr] = useState('')
+  const [term, setTerm] = useState('')
 
   if (isLoading) return <div className="space-y-3"><Skeleton className="h-20" /><Skeleton className="h-48" /></div>
   if (isError) {
@@ -54,6 +55,8 @@ function AgencyClients() {
   }
 
   const rows: ClientRow[] = Array.isArray(data) ? data : []
+  const needle = term.trim().toLowerCase()
+  const shown = needle === '' ? rows : rows.filter((c) => c.name.toLowerCase().includes(needle))
   const doCreate = async (e: React.FormEvent) => {
     e.preventDefault(); setErr('')
     try { await create.mutateAsync(form); setForm({ name: '', mode: 'managed' }) } catch (e2) { setErr(toApiError(e2).message) }
@@ -61,9 +64,9 @@ function AgencyClients() {
   const guard = (p: Promise<unknown>) => p.catch((e) => setErr(toApiError(e).message))
 
   return (
-    <div className="space-y-4">
-      <form onSubmit={doCreate} className="rounded-2xl border border-border bg-surface p-5 shadow-[var(--shadow-small)]">
-        <h2 className="mb-3 flex items-center gap-2 text-lg font-bold text-text-primary"><Plus size={18} /> {ar ? 'عميل جديد' : 'New client'}</h2>
+    <div className="space-y-3">
+      <form onSubmit={doCreate} className="rounded-2xl border border-border bg-surface p-4">
+        <h2 className="mb-3 flex items-center gap-2 text-base font-bold text-text-primary"><span className="flex size-7 items-center justify-center rounded-lg bg-brand-primary-soft text-brand-600"><Plus size={15} aria-hidden /></span> {ar ? 'عميل جديد' : 'New client'}</h2>
         {err && <div className="mb-3"><Alert severity="danger" title={ar ? 'تعذّر تنفيذ الإجراء' : 'That action could not be completed'}>{err}</Alert></div>}
         <div className="grid gap-3 sm:grid-cols-[1fr_200px_auto]">
           <Field label={ar ? 'اسم العميل' : 'Client name'} htmlFor="cl-name"><Input id="cl-name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required /></Field>
@@ -72,28 +75,44 @@ function AgencyClients() {
         </div>
       </form>
 
-      <div className="overflow-hidden rounded-2xl border border-border bg-surface shadow-[var(--shadow-small)]">
-        {rows.length === 0 ? <div className="p-6"><EmptyState title={ar ? 'لا عملاء بعد' : 'No clients yet'} description={ar ? 'أنشئ أول عميل لبدء ربط المشاريع.' : 'Create the first client to start attaching projects.'} /></div> : (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[520px] text-sm">
-              <thead><tr className="border-b border-border text-text-muted"><th className="p-3 text-start">{ar ? 'العميل' : 'Client'}</th><th className="p-3 text-start">{ar ? 'النمط' : 'Mode'}</th><th className="p-3 text-start">{ar ? 'المشاريع' : 'Projects'}</th><th className="p-3 text-end">{ar ? 'إجراءات' : 'Actions'}</th></tr></thead>
-              <tbody>
-                {rows.map((c) => (
-                  <tr key={c.id} className="border-b border-border last:border-0">
-                    <td className="p-3"><span className="inline-flex items-center gap-2 font-semibold text-text-primary"><Building2 size={15} className="text-brand-600" /> {c.name}</span></td>
-                    <td className="p-3 text-text-secondary">{(() => { const m = MODES.find((x) => x.value === c.mode); return m ? (ar ? m.ar : m.en) : c.mode })()}</td>
-                    <td className="p-3 text-text-secondary"><span className="tnum">{c.projects_count ?? 0}</span></td>
-                    <td className="p-3 text-end">
-                      <button onClick={async () => { const name = await promptDialog({ title: ar ? 'عدّل العميل' : 'Edit the client', label: ar ? 'اسم العميل' : 'Client name', initial: c.name }); if (name && name !== c.name) guard(update.mutateAsync({ id: c.id, name })) }} className="me-3 text-xs font-semibold text-text-secondary hover:text-text-primary">{ar ? 'تعديل' : 'Edit'}</button>
-                      <button onClick={async () => { if (await confirmDialog({ title: ar ? 'أرشف العميل؟' : 'Archive this client?', confirmLabel: ar ? 'أرشف' : 'Archive', danger: true })) guard(archive.mutateAsync(c.id)) }} className="inline-flex items-center gap-1 text-xs font-semibold text-danger hover:underline"><Archive size={13} /> {ar ? 'أرشفة' : 'Archive'}</button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+      {/* SETTINGS-CLIENTS-002 — one row per client: its mark, its mode, its projects, and the two actions as icons. */}
+      <section className="rounded-2xl border border-border bg-surface p-3" data-testid="settings-clients">
+        {rows.length === 0 ? <div className="p-3"><EmptyState title={ar ? 'لا عملاء بعد' : 'No clients yet'} description={ar ? 'أنشئ أول عميل لبدء ربط المشاريع.' : 'Create the first client to start attaching projects.'} /></div> : (
+          <>
+            <div className="mb-2 flex flex-wrap items-center gap-2">
+              <label className="relative flex h-9 min-w-0 flex-1 basis-52 items-center sm:max-w-xs">
+                <Search size={15} className="pointer-events-none absolute start-3 text-text-muted" aria-hidden />
+                <input type="search" value={term} onChange={(e) => setTerm(e.target.value)} data-testid="settings-clients-search" placeholder={ar ? 'ابحث عن عميل' : 'Find a client'} aria-label={ar ? 'بحث' : 'Search'}
+                  className="h-9 w-full min-w-0 rounded-full border border-border bg-surface ps-9 pe-3 text-sm text-text-primary placeholder:text-text-muted focus:border-brand-500 focus:outline-none" />
+              </label>
+              <span className="ms-auto text-xs text-text-muted"><span className="tnum">{shown.length}</span> / <span className="tnum">{rows.length}</span></span>
+            </div>
+            <ul className="grid gap-1.5 md:grid-cols-2">
+              {shown.map((c) => {
+                const mode = MODES.find((x) => x.value === c.mode)
+                return (
+                  <li key={c.id} className="flex min-w-0 items-center gap-3 rounded-xl border border-border px-3 py-2" data-testid={`settings-client-${c.id}`}>
+                    <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-brand-primary-soft text-sm font-extrabold text-brand-600" aria-hidden>{c.name.trim().charAt(0)}</span>
+                    <span className="flex min-w-0 flex-1 flex-col">
+                      <span className="flex min-w-0 items-center gap-1.5"><Building2 size={13} className="shrink-0 text-text-muted" aria-hidden /><span className="truncate text-sm font-semibold text-text-primary" title={c.name}>{c.name}</span></span>
+                      <span className="flex items-center gap-2 text-xs text-text-muted">
+                        <span className="rounded-full bg-surface-secondary px-1.5 py-0.5">{mode ? (ar ? mode.ar : mode.en) : c.mode}</span>
+                        <span className="inline-flex items-center gap-1"><FolderKanban size={11} aria-hidden /><span className="tnum">{c.projects_count ?? 0}</span> {ar ? 'مشروع' : 'projects'}</span>
+                      </span>
+                    </span>
+                    <button type="button" aria-label={ar ? 'تعديل' : 'Edit'} title={ar ? 'تعديل' : 'Edit'} data-testid={`settings-client-edit-${c.id}`}
+                      onClick={async () => { const name = await promptDialog({ title: ar ? 'عدّل العميل' : 'Edit the client', label: ar ? 'اسم العميل' : 'Client name', initial: c.name }); if (name && name !== c.name) guard(update.mutateAsync({ id: c.id, name })) }}
+                      className="flex size-8 shrink-0 items-center justify-center rounded-lg text-text-secondary hover:bg-surface-hover hover:text-text-primary"><Pencil size={14} aria-hidden /></button>
+                    <button type="button" aria-label={ar ? 'أرشفة' : 'Archive'} title={ar ? 'أرشفة' : 'Archive'} data-testid={`settings-client-archive-${c.id}`}
+                      onClick={async () => { if (await confirmDialog({ title: ar ? 'أرشف العميل؟' : 'Archive this client?', confirmLabel: ar ? 'أرشف' : 'Archive', danger: true })) guard(archive.mutateAsync(c.id)) }}
+                      className="flex size-8 shrink-0 items-center justify-center rounded-lg text-danger hover:bg-danger-soft"><Archive size={14} aria-hidden /></button>
+                  </li>
+                )
+              })}
+            </ul>
+          </>
         )}
-      </div>
+      </section>
     </div>
   )
 }

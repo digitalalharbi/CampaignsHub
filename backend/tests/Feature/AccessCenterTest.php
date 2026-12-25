@@ -367,6 +367,21 @@ final class AccessCenterTest extends TestCase
         $this->assertSame(WorkspaceRolePresets::ensure((string) $this->tenant->id, 'media-buyer')->permissions()->pluck('key')->sort()->values()->all(), $this->keysIn($buyer));
     }
 
+    /** TEAM-SEES-001 — each row carries exactly the keys the member holds, the set their rail is filtered by. */
+    public function test_each_member_row_carries_the_keys_their_rail_is_filtered_by(): void
+    {
+        $buyer = $this->member('buyer@a.test', WorkspaceRolePresets::ensure((string) $this->tenant->id, 'media-buyer'));
+        Sanctum::actingAs($this->owner);
+        $this->putJson("/api/v1/settings/access/members/{$buyer->uuid}/overrides", ['areas' => ['finance' => 'none']])->assertOk();
+
+        $rows = collect($this->getJson('/api/v1/settings/access')->assertOk()->json('data.members'))->keyBy('email');
+        $held = $rows['buyer@a.test']['permissions'];
+        sort($held);
+
+        $this->assertSame($this->keysIn($buyer), $held, 'the screen shows what the member actually holds, override included');
+        $this->assertNotContains('budget.view', $held);
+    }
+
     public function test_a_confined_manager_shares_only_their_own_clients(): void
     {
         $mine = $this->client('Mine');

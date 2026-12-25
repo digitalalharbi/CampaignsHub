@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { fireEvent, screen } from '@testing-library/react'
+import { fireEvent, screen, within } from '@testing-library/react'
 import { RolesPanel } from './RolesPanel'
 import type { RolesData } from '../api'
 import { renderWithProviders } from '@/test/utils'
@@ -62,5 +62,20 @@ describe('RolesPanel', () => {
   it('never offers a box the reader does not hold', () => {
     renderWithProviders(<RolesPanel />, { locale: 'ar' })
     expect(screen.getByTestId('perm-clients.view_all')).toBeDisabled()
+  })
+
+  it('TEAM-SEES-001 — the menu the role draws follows each box as it is ticked', () => {
+    renderWithProviders(<RolesPanel />, { locale: 'ar' })
+    const sees = () => screen.getByTestId('role-sees')
+    expect(within(sees()).getByTestId('sees-page-campaigns')).toBeInTheDocument()
+    fireEvent.click(screen.getByTestId('perm-campaigns.view'))
+    expect(within(sees()).queryByTestId('sees-page-campaigns')).toBeNull()
+    expect(within(sees()).getByTestId('sees-hidden-campaigns')).toBeInTheDocument()
+  })
+
+  it('controlled from the roles matrix, it shows the picked role and no second row of chips', () => {
+    renderWithProviders(<RolesPanel slug="project-manager" onSlug={() => {}} />, { locale: 'ar' })
+    expect(screen.getByTestId('roles-panel')).toHaveTextContent('صلاحيات مدير مشروع')
+    expect(screen.getByTestId('role-chip-project-manager').closest('[role="tablist"]')).toHaveClass('hidden')
   })
 })
