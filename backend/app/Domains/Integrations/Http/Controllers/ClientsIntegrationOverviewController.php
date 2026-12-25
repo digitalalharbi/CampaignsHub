@@ -81,12 +81,28 @@ final class ClientsIntegrationOverviewController extends Controller
                 ];
             })->filter()->values()->all();
             $last = $list->map(fn (ExternalAccount $a) => $a->last_synced_at)->filter()->max();
+            /*
+             * INTEGRATIONS-ALL-CLIENTS-002 — every source of the project, healthy ones included, so its row can show each
+             * account's own state and sync it in place (Owner 2026-12-25: «الصف يحتوي على اكثر معلومات وتحكم اكثر»).
+             * Additive: the fields above are unchanged.
+             */
+            $sources = AdPlatforms::sortRows($list->map(function (ExternalAccount $a) use ($now): array {
+                return [
+                    'id' => (string) $a->id,
+                    'provider' => AdPlatforms::canonical((string) $a->provider),
+                    'name' => $a->name,
+                    'reason' => SourceFreshness::reason($a, $now),
+                    'error_category' => $a->last_sync_error_category,
+                    'last_synced_at' => $a->last_synced_at?->toIso8601String(),
+                ];
+            })->values()->all(), 'provider');
 
             return $unit + [
                 'sources' => $list->count(),
                 'platforms' => AdPlatforms::sort($list->pluck('provider')->map(fn ($p): string => AdPlatforms::canonical((string) $p))->unique()->values()->all()),
                 'needs_action' => $issues !== [],
                 'issues' => $issues,
+                'accounts' => $sources,
                 'last_success_at' => $last?->toIso8601String(),
             ];
         })->values();

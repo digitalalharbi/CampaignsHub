@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Archive, ArrowLeftRight, FolderKanban, FolderOpen, Plus, RotateCcw, Trash2, XCircle } from 'lucide-react'
+import { Archive, ArrowLeftRight, FolderKanban, FolderOpen, Plus, RotateCcw, Search, Trash2, XCircle } from 'lucide-react'
 import { createProject, listClientWorkspaces, listProjects, type Project } from '@/features/projects/api'
 import { getData, toApiError } from '@/lib/api/client'
 import { Field } from '@/components/ui/Field'
@@ -56,6 +56,7 @@ export function ProjectsTab() {
 
   const [form, setForm] = useState({ client_workspace_id: '', name: '' })
   const [err, setErr] = useState('')
+  const [term, setTerm] = useState('')
 
   const lists: Record<Filter, typeof active> = { active, archived, trash: trash as unknown as typeof active }
   const current = lists[filter]
@@ -78,7 +79,8 @@ export function ProjectsTab() {
   }
 
   const stateOf = (p: Row): string => p.lifecycle_status ?? (filter === 'trash' ? 'deleted' : filter === 'archived' ? 'archived' : 'active')
-  const rows: Row[] = (current.data ?? []) as Row[]
+  const needle = term.trim().toLowerCase()
+  const rows: Row[] = ((current.data ?? []) as Row[]).filter((p) => needle === '' || `${p.name} ${clientName(p)}`.toLowerCase().includes(needle))
 
   const actions = (p: Row, wrap = false) => (
     <div className={`flex items-center gap-x-3 gap-y-1 ${wrap ? 'flex-wrap justify-start' : 'flex-nowrap justify-end'}`} data-testid={`settings-project-actions-${p.id}`}>
@@ -103,7 +105,15 @@ export function ProjectsTab() {
   const statusBadge = (p: Row) => <Badge tone={lifecycleTone(stateOf(p))} data-testid={`settings-project-status-${p.id}`}>{lifecycleLabel(stateOf(p), ar)}</Badge>
   const fourth: ListColumn<Row> = filter === 'trash'
     ? { key: 'purge', header: lt('projects.lifecycle.col.purge_after', ar), width: '16%', cell: (p) => <span className="tnum text-text-secondary">{p.purge_after ? fmtDate(p.purge_after) : '—'}</span> }
-    : { key: 'setup', header: lt('projects.lifecycle.col.setup', ar), width: '10%', cell: (p) => <span className="tnum text-text-secondary" data-testid={`settings-project-setup-${p.id}`}>{formatWholePercent(p.setup_completion)}</span> }
+    : { key: 'setup', header: lt('projects.lifecycle.col.setup', ar), width: '14%', cell: (p) => (
+      // SETTINGS-PROJECTS-002 — how far the project's setup is, drawn as a bar beside its figure.
+      <span className="flex min-w-0 items-center gap-2" data-testid={`settings-project-setup-${p.id}`}>
+        <span className="h-1.5 w-14 shrink-0 overflow-hidden rounded-full bg-surface-secondary" aria-hidden>
+          <span className={`block h-1.5 rounded-full ${(p.setup_completion ?? 0) >= 100 ? 'bg-success' : 'bg-brand-500'}`} style={{ width: `${Math.max(0, Math.min(100, p.setup_completion ?? 0))}%` }} />
+        </span>
+        <span className="tnum text-text-secondary">{formatWholePercent(p.setup_completion)}</span>
+      </span>
+    ) }
   const columns: ListColumn<Row>[] = [
     { key: 'name', header: lt('projects.lifecycle.col.project', ar), cell: (p) => <span className="inline-flex min-w-0 items-center gap-2 font-semibold text-text-primary" title={p.name}><FolderKanban size={15} className="shrink-0 text-brand-600" aria-hidden /> <span className="truncate">{p.name}</span></span> },
     { key: 'client', header: lt('projects.lifecycle.col.client', ar), width: '20%', cell: (p) => <span className="text-text-secondary" title={clientName(p)}>{clientName(p)}</span> },
@@ -120,8 +130,8 @@ export function ProjectsTab() {
 
   return (
     <div className="min-w-0 space-y-4">
-      <form onSubmit={doCreate} className="rounded-2xl border border-border bg-surface p-5 shadow-[var(--shadow-small)]">
-        <h2 className="mb-3 flex items-center gap-2 text-lg font-bold text-text-primary"><Plus size={18} /> {ar ? 'مشروع جديد' : 'New project'}</h2>
+      <form onSubmit={doCreate} className="rounded-2xl border border-border bg-surface p-4">
+        <h2 className="mb-3 flex items-center gap-2 text-base font-bold text-text-primary"><span className="flex size-7 items-center justify-center rounded-lg bg-brand-primary-soft text-brand-600"><Plus size={15} aria-hidden /></span> {ar ? 'مشروع جديد' : 'New project'}</h2>
         {err && <div className="mb-3"><Alert severity="danger" title={ar ? 'تعذّر الإنشاء' : 'Could not create it'}>{err}</Alert></div>}
         <div className={`grid gap-3 ${hasClients ? 'sm:grid-cols-[1fr_1fr_auto]' : 'sm:grid-cols-[1fr_auto]'}`}>
           {hasClients && <Field label={ar ? 'العميل' : 'Client'} htmlFor="pj-client"><Select id="pj-client" value={form.client_workspace_id} onChange={(e) => setForm({ ...form, client_workspace_id: e.target.value })} options={(clients.data ?? []).map((c) => ({ value: c.id, label: c.name }))} placeholder={ar ? 'اختر العميل' : 'Choose a client'} /></Field>}
@@ -137,7 +147,14 @@ export function ProjectsTab() {
         </div>
       )}
 
-      <TabStrip testid="settings-projects-filter" label={ar ? 'تصفية المشاريع' : 'Filter projects'} items={filters} active={filter} onChange={(k) => setFilter(k as Filter)} />
+      <div className="flex flex-wrap items-center gap-2">
+        <TabStrip testid="settings-projects-filter" label={ar ? 'تصفية المشاريع' : 'Filter projects'} items={filters} active={filter} onChange={(k) => setFilter(k as Filter)} />
+        <label className="relative ms-auto flex h-9 min-w-0 flex-1 basis-52 items-center sm:max-w-xs">
+          <Search size={15} className="pointer-events-none absolute start-3 text-text-muted" aria-hidden />
+          <input type="search" value={term} onChange={(e) => setTerm(e.target.value)} data-testid="settings-projects-search" placeholder={ar ? 'ابحث بالمشروع أو العميل' : 'Find a project or client'} aria-label={ar ? 'بحث' : 'Search'}
+            className="h-9 w-full min-w-0 rounded-full border border-border bg-surface ps-9 pe-3 text-sm text-text-primary placeholder:text-text-muted focus:border-brand-500 focus:outline-none" />
+        </label>
+      </div>
 
       {current.isLoading ? <Skeleton className="h-48" /> : current.isError ? (
         <QueryFailure error={current.error} ar={ar} testId="settings-projects-list-failure" fallbackTitle={ar ? 'تعذّر تحميل المشاريع.' : 'The projects could not be loaded.'} />
@@ -161,7 +178,6 @@ export function ProjectsTab() {
           )}
         />
       )}
-      <p className="text-xs text-text-muted">{ar ? 'مصادر البيانات ومصدر الحقيقة ونافذة الإسناد وأعضاء المشروع تُدار من صفحة المشروع التفصيلية.' : 'Data sources, the source of truth, the attribution window and project members are managed on the project’s own page.'}</p>
 
       <ProjectLifecycleDialog state={dialog} ar={ar} onClose={() => setDialog(null)} onDone={(message) => { setDialog(null); setNotice(message) }} />
     </div>

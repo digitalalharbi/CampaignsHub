@@ -1,5 +1,4 @@
 import { AccessCenter } from '../access/AccessCenter'
-import { RolesPanel } from './RolesPanel'
 
 /**
  * «الفريق والنطاقات» — ACCESS-CENTER-001.
@@ -11,9 +10,6 @@ import { RolesPanel } from './RolesPanel'
  */
 export function TeamTab() {
   return (
-    <div className="space-y-4">
-      <AccessCenter />
-      <RolesPanel />
-    </div>
+    <AccessCenter />
   )
 }

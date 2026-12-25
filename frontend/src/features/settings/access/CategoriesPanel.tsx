@@ -57,7 +57,11 @@ const MATRIX_MIN_PX = 920
  * every role itself (the ready-made ones too — their routing stays), edits its boxes, and puts a ready-made one back
  * with one press. A role it makes starts from a ready-made one and is told what that one is told.
  */
-export function CategoriesPanel({ data, ar }: { data: AccessData; ar: boolean }) {
+/**
+ * TEAM-ACCESS-TABS-001 — with `onPick`, a role's name is a button: the boxes of the picked role open under the matrix
+ * (`RolesPanel`, controlled), with the menu it draws. One editor for a role, reached from the one list of roles.
+ */
+export function CategoriesPanel({ data, ar, picked = null, onPick }: { data: AccessData; ar: boolean; picked?: string | null; onPick?: (slug: string) => void }) {
   const { deleteCategory, resetCategory } = useAccessActions()
   const [editing, setEditing] = useState<Editing | null>(null)
   const [err, setErr] = useState('')
@@ -90,7 +94,10 @@ export function CategoriesPanel({ data, ar }: { data: AccessData; ar: boolean })
   const name = (c: Category) => (
     <span className="flex min-w-0 items-center gap-1.5">
       {c.kind === 'owner' && <Lock size={13} className="shrink-0 text-text-muted" aria-label={ar ? 'كل الصلاحيات' : 'Every permission'} />}
-      <span className="min-w-0 truncate font-semibold text-text-primary" title={ar ? c.name_ar : c.name_en}>{ar ? c.name_ar : c.name_en}</span>
+      {onPick
+        ? <button type="button" onClick={() => onPick(c.slug)} aria-pressed={picked === c.slug} data-testid={`category-pick-${c.slug}`}
+            className={`min-w-0 truncate rounded px-1 text-start font-semibold underline-offset-4 hover:underline ${picked === c.slug ? 'text-brand-600' : 'text-text-primary'}`} title={ar ? c.name_ar : c.name_en}>{ar ? c.name_ar : c.name_en}</button>
+        : <span className="min-w-0 truncate font-semibold text-text-primary" title={ar ? c.name_ar : c.name_en}>{ar ? c.name_ar : c.name_en}</span>}
       {c.kind === 'custom' && c.based_on && (
         <span className="inline-flex h-5 max-w-[50%] shrink-0 items-center truncate rounded-full bg-surface-secondary px-1.5 text-xs text-text-secondary" data-testid={`category-from-${c.slug}`}
           title={ar ? 'يصله ما يصل هذا الدور من تنبيهات وملخصات' : 'Receives what this role receives'}>
@@ -127,9 +134,9 @@ export function CategoriesPanel({ data, ar }: { data: AccessData; ar: boolean })
       {err && <div className="mb-2"><Alert severity="danger" title={err} /></div>}
 
       {narrow ? (
-        <ul className="grid gap-2" data-testid="roles-cards">
+        <ul className="grid grid-cols-1 gap-2 [&>li]:min-w-0" data-testid="roles-cards">
           {data.categories.map((c) => (
-            <li key={c.slug} data-testid={`category-${c.slug}`} className="rounded-xl border border-border p-3">
+            <li key={c.slug} data-testid={`category-${c.slug}`} className={`rounded-xl border p-3 ${picked === c.slug ? 'border-brand-500' : 'border-border'}`}>
               <div className="flex items-center justify-between gap-2">
                 {name(c)}
                 <span className="flex shrink-0 items-center gap-2">{clients(c)}{people(c)}{actions(c)}</span>
@@ -168,7 +175,7 @@ export function CategoriesPanel({ data, ar }: { data: AccessData; ar: boolean })
           </thead>
           <tbody>
             {data.categories.map((c) => (
-              <tr key={c.slug} data-testid={`category-${c.slug}`} className="h-11 border-b border-border last:border-0">
+              <tr key={c.slug} data-testid={`category-${c.slug}`} className={`h-11 border-b border-border last:border-0 ${picked === c.slug ? 'bg-brand-primary-soft/40' : ''}`}>
                 <td className="pe-2">{name(c)}</td>
                 {data.areas.map((a) => (
                   <td key={a.key} className="text-center"><Mark level={c.areas[a.key]?.level ?? 'none'} area={a.key} label={ar ? a.ar : a.en} ar={ar} /></td>

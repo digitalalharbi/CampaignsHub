@@ -7,6 +7,7 @@ import { Skeleton } from '@/components/ui/States'
 import { QueryFailure } from '@/components/ui/QueryFailure'
 import { toApiError } from '@/lib/api/client'
 import { useUi } from '@/stores/ui'
+import { RailPreview } from '../access/MemberSees'
 
 /**
  * TEAM-ROLE-PRESETS-001 — «الأدوار والصلاحيات» (Owner, MASTER_FINAL Appendix A task 7).
@@ -16,10 +17,12 @@ import { useUi } from '@/stores/ui'
  * already enforce, and the server refuses a box the reader does not hold themselves. Those boxes are
  * drawn disabled rather than offered and then refused.
  */
-export function RolesPanel() {
+export function RolesPanel({ slug: controlled, onSlug }: { slug?: string; onSlug?: (slug: string) => void } = {}) {
   const ar = useUi((u) => u.locale) === 'ar'
   const roles = useRoles()
-  const [slug, setSlug] = useState<string>('project-manager')
+  const [own, setOwn] = useState<string>('project-manager')
+  const slug = controlled ?? own
+  const setSlug = (s: string) => { setOwn(s); onSlug?.(s) }
 
   if (roles.isLoading) return <Skeleton className="h-64" />
   if (roles.isError || !roles.data) {
@@ -31,8 +34,9 @@ export function RolesPanel() {
 
   return (
     <section data-testid="roles-panel" className="rounded-2xl border border-border bg-surface p-5 shadow-[var(--shadow-small)]">
-      <h2 className="mb-3 flex items-center gap-2 text-lg font-bold text-text-primary"><ShieldCheck size={18} /> {ar ? 'الأدوار والصلاحيات' : 'Roles & permissions'}</h2>
-      <div role="tablist" aria-label={ar ? 'الأدوار' : 'Roles'} className="mb-4 flex flex-wrap gap-2">
+      <h2 className="mb-3 flex items-center gap-2 text-lg font-bold text-text-primary"><ShieldCheck size={18} /> {onSlug ? `${ar ? 'صلاحيات' : 'Permissions of'} ${ar ? role.name_ar : role.name_en}` : (ar ? 'الأدوار والصلاحيات' : 'Roles & permissions')}</h2>
+      {/* Controlled from the roles matrix, the matrix IS the list of roles: no second row of role chips. */}
+      <div role="tablist" aria-label={ar ? 'الأدوار' : 'Roles'} className={`mb-4 flex-wrap gap-2 ${onSlug ? 'hidden' : 'flex'}`}>
         {roles.data.roles.map((r) => (
           <button
             key={r.slug}
@@ -90,8 +94,9 @@ function RoleEditor({ role, sections, grantable, ar }: { role: PresetRole; secti
   const error = save.isError ? toApiError(save.error).message : reset.isError ? toApiError(reset.error).message : ''
 
   return (
-    <div>
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+    <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_20rem]">
+      <div className="min-w-0">
+      <div className="grid gap-3 sm:grid-cols-2 2xl:grid-cols-3">
         {sections.map((s) => {
           const pageOn = ticked.has(s.page)
           return (
@@ -140,6 +145,9 @@ function RoleEditor({ role, sections, grantable, ar }: { role: PresetRole; secti
         {saved && !dirty && <span role="status" data-testid="role-saved" className="text-xs text-success">{ar ? 'تم الحفظ' : 'Saved'}</span>}
         {error && <span role="alert" className="text-xs text-danger">{error}</span>}
       </div>
+      </div>
+      {/* TEAM-SEES-001 — the menu this role draws, redrawn as each box is ticked (personal switches aside). */}
+      <RailPreview view={{ roleSlug: role.slug, isOwner: false, permissions: [...ticked], sections: undefined }} ar={ar} testid="role-sees" title={ar ? 'ما يظهر لهذا الدور' : 'What this role sees'} />
     </div>
   )
 }

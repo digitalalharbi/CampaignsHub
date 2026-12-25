@@ -1,5 +1,6 @@
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
-import { ExternalLink, Palette, Plug } from 'lucide-react'
+import { Palette, Plug } from 'lucide-react'
+import { usePortalPath } from '@/app/portalPath'
 import { SETTINGS_TABS } from '@/features/settings/SettingsPage'
 import { useUi } from '@/stores/ui'
 
@@ -68,7 +69,8 @@ const GROUPS = [
        * at a path that redirects into `/admin` — a console a tenant administrator cannot enter. A link
        * whose only outcome is a refusal is a dead link with a label on it.
        */
-      { to: '/app/integrations', ar: 'التكاملات', en: 'Integrations', icon: Plug, external: true },
+      // SETTINGS-NAV-002 — the integrations of THIS portal (the agency's link went to `/app/…` and was turned around).
+      { to: '/integrations', ar: 'التكاملات', en: 'Integrations', icon: Plug },
     ],
   },
 ] as const
@@ -84,6 +86,7 @@ export function SettingsLayout() {
    * `?tab=` is absent, and this agrees with it.
    */
   const openTab = new URLSearchParams(location.search).get('tab') ?? 'general'
+  const go = usePortalPath()
 
   return (
     <div className="grid w-full grid-cols-1 gap-6 lg:min-h-0 lg:flex-1 lg:grid-cols-[240px_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)]">
@@ -95,31 +98,36 @@ export function SettingsLayout() {
         content — 411px inside a 375px viewport — and took the whole page with it. `min-w-0` is what
         lets the declared overflow actually clip, on the nav and on the scroller inside it.
       */}
-      <nav aria-label={ar ? 'إعدادات النظام' : 'System settings'} className="min-w-0 lg:sticky lg:top-20 lg:h-fit lg:self-start">
-        <div className="flex min-w-0 gap-3 overflow-x-auto pb-1 lg:flex-col lg:gap-4 lg:overflow-visible lg:pb-0">
+      <nav aria-label={ar ? 'إعدادات النظام' : 'System settings'} className="min-w-0 lg:sticky lg:top-20 lg:h-fit lg:self-start" data-testid="settings-nav">
+        {/* SETTINGS-NAV-002 — one card: the groups as small headings, the open section marked by a bar at its start. */}
+        <div className="flex min-w-0 gap-3 overflow-x-auto pb-1 lg:flex-col lg:gap-3 lg:overflow-visible lg:rounded-2xl lg:border lg:border-border lg:bg-surface lg:p-2 lg:pb-2">
           {GROUPS.map((group) => (
             <div key={group.en} className="flex shrink-0 gap-1 lg:flex-col">
-              <span className="hidden px-3 pb-1 text-[11px] font-bold uppercase tracking-wide text-text-muted lg:block">
+              <span className="hidden px-3 pb-0.5 pt-1 text-xs font-bold text-text-muted lg:block">
                 {ar ? group.ar : group.en}
               </span>
-              {group.items.map((item) => (
-                <NavLink
-                  key={item.to}
-                  to={item.to}
-                  end
-                  className={({ isActive }) =>
-                    `flex shrink-0 items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
-                      (('tab' in item ? isActive && item.tab === openTab : isActive) && !('external' in item))
-                        ? 'bg-brand-primary-soft font-semibold text-brand-700'
-                        : 'text-text-secondary hover:bg-surface-hover hover:text-text-primary'
-                    }`
-                  }
-                >
-                  <item.icon size={16} className="shrink-0" />
-                  <span className="flex-1">{ar ? item.ar : item.en}</span>
-                  {'external' in item && <ExternalLink size={12} className="shrink-0 opacity-60" />}
-                </NavLink>
-              ))}
+              {group.items.map((item) => {
+                const to = go(item.to)
+                return (
+                  <NavLink
+                    key={item.to}
+                    to={to}
+                    end
+                    data-testid={`settings-nav-${'tab' in item ? item.tab : item.to.split('/').pop()}`}
+                    className={({ isActive }) => {
+                      const on = 'tab' in item ? isActive && item.tab === openTab : isActive
+                      return `relative flex shrink-0 items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
+                        on
+                          ? 'bg-brand-primary-soft font-semibold text-text-primary before:absolute before:inset-y-1.5 before:start-0 before:w-1 before:rounded-full before:bg-brand-500'
+                          : 'text-text-secondary hover:bg-surface-hover hover:text-text-primary'
+                      }`
+                    }}
+                  >
+                    <item.icon size={16} className="shrink-0" />
+                    <span className="flex-1">{ar ? item.ar : item.en}</span>
+                  </NavLink>
+                )
+              })}
             </div>
           ))}
         </div>

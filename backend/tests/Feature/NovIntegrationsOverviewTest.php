@@ -61,6 +61,28 @@ final class NovIntegrationsOverviewTest extends TestCase
         $this->assertFalse($by['Delta']['needs_action']);
     }
 
+    /** INTEGRATIONS-ALL-CLIENTS-002 — a row lists every source of its project, healthy ones too, each with its own state and id. */
+    public function test_a_row_lists_each_source_with_its_own_state(): void
+    {
+        $project = $this->newProject('P1', 'Alpha');
+        $this->limitSpend($project, 1, 10, provider: 'meta');
+        $this->limitSpend($project, 2, 10, provider: 'snapchat');
+        $this->account($project, 'meta')->forceFill(['last_synced_at' => now()->subMinutes(10), 'last_sync_error_category' => 'token_invalidated'])->save();
+        $this->account($project, 'snapchat')->forceFill(['last_synced_at' => now()->subMinutes(10), 'last_sync_error_category' => null])->save();
+        $empty = $this->newProject('P2', 'Beta');
+
+        $by = $this->overview();
+        $accounts = $by['Alpha']['accounts'];
+
+        $this->assertCount(2, $accounts, 'the healthy source is listed beside the failing one');
+        $this->assertSame(['snapchat', 'meta'], array_column($accounts, 'provider'), 'in the platforms\' own order');
+        $this->assertNull($accounts[0]['reason'], 'a healthy source carries no reason');
+        $this->assertSame('failed', $accounts[1]['reason']);
+        $this->assertSame((string) $this->account($project, 'meta')->id, $accounts[1]['id'], 'the id the row syncs it by');
+        $this->assertSame([], $by['Beta']['accounts']);
+        $this->assertSame((string) $empty->id, $by['Beta']['project_id']);
+    }
+
     /** PROJECT-IS-THE-UNIT-001 — two projects of one client are two rows, each with its own sources. */
     public function test_two_projects_of_one_client_are_two_rows(): void
     {

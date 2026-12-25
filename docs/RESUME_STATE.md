@@ -1,3 +1,9 @@
+# CURRENT STATE — 2026-12-25 — settings, team permissions, identity and the all-projects integrations rebuilt, on `feat/settings-integrations-pro`
+
+- **Owner 20:52–21:30:** the internal pages (integrations «كل المشاريع», settings, permissions, identity) primitive and partly ineffective; «ما ادري وش آلي يظهر لهم»; rows like before but creative, with more information and control.
+- **Built:** INTEGRATIONS-ALL-CLIENTS-002, TEAM-SEES-001, TEAM-ACCESS-TABS-001, BRANDING-EFFECTIVE-001, SETTINGS-GENERAL-002, SETTINGS-SECURITY-002, SETTINGS-CLIENTS-002, SETTINGS-NAV-002. All IMPLEMENTED_NOT_VERIFIED.
+- **Found, not built (Owner's call or its own PR):** the identity controls no surface read (favicon, square icon, e-mail header, dark slots, extra colours, fonts, white label) are no longer offered — making one work changes client reports or mails; the workspace security policy (idle session, new-device and failed sign-in alerts) is stored and not enforced — its own security PR.
+- **Local evidence:** see the PR; backend `NovIntegrationsOverviewTest` 6, `AccessCenterTest` 25.
 # CURRENT STATE — 2026-12-25 — the workspace's idle time and new-device alert are enforced, on `feat/security-policy-enforced`
 
 - **Owner 20:52:** settings had parts that did nothing. The security policy was saved and never read.

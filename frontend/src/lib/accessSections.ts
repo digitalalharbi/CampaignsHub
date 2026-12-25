@@ -169,26 +169,45 @@ export function useMyAccess() {
  * `(to) => boolean` — false for an address in a section the server says this member lacks, or a page whose permission
  * they do not hold (NAV-PAGE-PERMISSION-001). Fails open while the session or the access answer is still loading.
  */
+/**
+ * TEAM-SEES-001 — whether ONE person's rail offers a page, from that person's facts alone: their role (the page list a
+ * ready-made role carries), whether they own the workspace, the permission keys they hold, and their section switches.
+ *
+ * The rail itself asks this for the signed-in person (`useSectionAllowed`), and the permissions screen asks it for any
+ * member with the keys the access center returns for them, so «ما يظهر له» there is the rail they actually get, never a
+ * description of it. `permissions: null` skips the permission check (nobody signed in yet), as the rail always did.
+ */
+export interface AccessView {
+  roleSlug: string | null | undefined
+  isOwner: boolean
+  permissions: readonly string[] | null
+  sections: readonly string[] | undefined
+}
+
+export function pageOpenFor(view: AccessView, to: string): boolean {
+  if (!view.isOwner && !rolePageAllowed(view.roleSlug, to)) return false
+  const perm = permissionOfPath(to)
+  if (perm !== null && view.permissions !== null && !view.isOwner && !view.permissions.includes(perm)) return false
+  if (!view.sections) return true
+  const section = sectionOfPath(to)
+
+  return section === null || view.sections.includes(section)
+}
+
 export function useSectionAllowed(): (to: string) => boolean {
   const q = useMyAccess()
   const sections = q.data?.sections
   const user = useAuth((s) => s.user)
   // NAV-OWNER-001 — the workspace owner sees every section of their own workspace, whatever their role row holds.
-  return (to: string) => {
-    if (!q.data?.is_owner && !user?.is_platform_admin && !rolePageAllowed(q.data?.role?.slug, to)) return false
-    const perm = permissionOfPath(to)
-    if (perm !== null && user && !user.is_platform_admin && !q.data?.is_owner && !user.permissions.includes(perm)) return false
-    if (!sections) return true
-    const section = sectionOfPath(to)
-    return section === null || sections.includes(section)
-  }
+  // The platform operator skips the role and permission checks too (the section switches still apply).
+  return (to: string) => pageOpenFor({
+    roleSlug: q.data?.role?.slug,
+    isOwner: Boolean(q.data?.is_owner) || Boolean(user?.is_platform_admin),
+    permissions: user ? user.permissions : null,
+    sections,
+  }, to)
 }
 
-/**
- * PM-TWO-JOBS-001 — `true` once the access answer is in and this address is closed to the member, so the shell can send
- * him to the dashboard instead of drawing a page that would answer «ليس لديك صلاحية». Never true while anything loads:
- * a slow network must not bounce the workspace owner off a page he may open. Presentation only — the server still refuses.
- */
 export function usePageClosed(to: string): boolean {
   const q = useMyAccess()
   const user = useAuth((s) => s.user)

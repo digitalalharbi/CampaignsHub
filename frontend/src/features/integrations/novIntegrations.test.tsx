@@ -7,6 +7,7 @@ import type { ClientIntegrationRow, ConnectionHub as Hub, HubConnection, Integra
 import { renderWithProviders } from '@/test/utils'
 import { useProject } from '@/stores/project'
 import { useAgencyClient } from '@/stores/agencyClient'
+import { useAuth } from '@/stores/auth'
 
 /** Nov overhaul, task 7 — the integrations centre: stays put on a client change, all clients at once, «متصل», the facts of a source. */
 const state = vi.hoisted(() => ({
@@ -14,6 +15,7 @@ const state = vi.hoisted(() => ({
   overview: [] as ClientIntegrationRow[],
   projects: [] as Array<{ id: string; name: string; client_workspace_id: string | null }>,
   clients: [] as Array<{ id: string; name: string }>,
+  synced: [] as Array<[string, string]>,
 }))
 
 vi.mock('./api', async (importOriginal) => ({
@@ -25,6 +27,7 @@ vi.mock('./api', async (importOriginal) => ({
   listConnectors: () => Promise.resolve([]),
   fetchIntegrationAudit: () => Promise.resolve({ entries: [], page_sizes: [10], meta: { total: 0, per_page: 10, current_page: 1, last_page: 1 } }),
   fetchMetaApps: () => Promise.resolve({ default: 'live', apps: [{ key: 'live', available: true }] }),
+  syncAccountNow: (...args: unknown[]) => { state.synced.push(args as [string, string]); return Promise.resolve({ queued: true, will_fetch: true }) },
 }))
 vi.mock('./ConnectionWizard', () => ({ ConnectionWizard: () => <div /> }))
 vi.mock('@/features/commerce/StoresPanel', () => ({ StoresPanel: () => <div /> }))
@@ -131,6 +134,54 @@ describe('the agency view of every client', () => {
     fireEvent.click(await screen.findByTestId('all-clients-open-k1'))
     await waitFor(() => expect(useAgencyClient.getState().currentClientId).toBe('k1'))
     await waitFor(() => expect(screen.queryByTestId('all-clients-integrations')).toBeNull())
+  })
+
+  it('INTEGRATIONS-ALL-CLIENTS-002 — searching and a platform chip narrow the rows; the tiles say the split', async () => {
+    state.overview = [
+      row({ client_id: 'k1', client_name: 'Alpha', project_id: 'p1', project_name: 'Store', platforms: ['meta', 'snapchat'], needs_action: true, issues: [{ provider: 'snapchat', account: 'S', reason: 'never', error_category: null, last_synced_at: null }] }),
+      row({ client_id: 'k2', client_name: 'Beta', project_id: 'p2', project_name: 'Leads', platforms: ['tiktok'] }),
+      row({ client_id: 'k3', client_name: 'Delta', sources: 0, platforms: [] }),
+    ]
+    renderWithProviders(<IntegrationsPage />, { locale: 'ar', route: '/agency/integrations?view=all' })
+
+    await screen.findByTestId('all-clients-row-p1')
+    expect(screen.getByTestId('all-clients-tile-healthy')).toHaveTextContent('1')
+    expect(screen.getByTestId('all-clients-tile-none')).toHaveTextContent('1')
+    expect(screen.getByTestId('all-clients-row-p1')).toHaveTextContent('شغّل أول مزامنة')
+
+    fireEvent.change(screen.getByTestId('all-clients-search'), { target: { value: 'beta' } })
+    expect(screen.queryByTestId('all-clients-row-p1')).toBeNull()
+    expect(screen.getByTestId('all-clients-row-p2')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByTestId('all-clients-clear'))
+    fireEvent.click(screen.getByTestId('all-clients-platform-snapchat'))
+    expect(screen.getByTestId('all-clients-row-p1')).toBeInTheDocument()
+    expect(screen.queryByTestId('all-clients-row-p2')).toBeNull()
+  })
+
+  it('a row opens its accounts with their own state, and syncs them in place (never a refused grant)', async () => {
+    state.synced = []
+    useAuth.setState({ user: { permissions: ['integrations.connect'] } as never })
+    state.overview = [row({
+      client_id: 'k1', client_name: 'Alpha', project_id: 'p1', project_name: 'Store', sources: 2, platforms: ['meta', 'snapchat'], needs_action: true,
+      issues: [{ provider: 'meta', account: 'Main', reason: 'access_lost', error_category: null, last_synced_at: null }],
+      accounts: [
+        { id: 'a-snap', provider: 'snapchat', name: 'Snap', reason: null, error_category: null, last_synced_at: null },
+        { id: 'a-meta', provider: 'meta', name: 'Main', reason: 'access_lost', error_category: null, last_synced_at: null },
+      ],
+    })]
+    renderWithProviders(<IntegrationsPage />, { locale: 'ar', route: '/agency/integrations?view=all' })
+
+    expect(await screen.findByTestId('all-clients-open-p1')).toHaveTextContent('أعد الربط')
+    fireEvent.click(screen.getByTestId('all-clients-expand-p1'))
+    expect(screen.getByTestId('all-clients-account-a-snap')).toHaveAttribute('data-reason', 'ok')
+    expect(screen.getByTestId('all-clients-account-a-meta')).toHaveAttribute('data-reason', 'access_lost')
+    expect(screen.queryByTestId('all-clients-account-sync-a-meta')).toBeNull()
+
+    fireEvent.click(screen.getByTestId('all-clients-sync-p1'))
+    await waitFor(() => expect(state.synced).toEqual([['p1', 'a-snap']]))
+    await waitFor(() => expect(screen.getByTestId('all-clients-sync-p1')).toHaveTextContent('في الطابور'))
+    useAuth.setState({ user: null })
   })
 
   it('the second view exists for the agency only', async () => {
