@@ -7,6 +7,7 @@ namespace App\Domains\Campaigns\Management\Write;
 use App\Domains\Integrations\Providers\ApiAdvertisingConnector;
 use App\Domains\Integrations\Support\PlatformHttp;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Storage;
 
 /**
  * TikTok Marketing API — status changes are their own endpoints taking id LISTS; edits are
@@ -311,6 +312,11 @@ final class TikTokWriteAdapter extends AbstractWriteAdapter implements ReadsBack
             return $this->verdict($response, [], is_scalar($id) ? (string) $id : null);
         }
 
+        // LAUNCH-UPLOAD-001 — a video dropped into the launcher: uploaded to the advertiser's library, its cover with it, then the ad.
+        if (isset($input['upload']) && is_array($input['upload'])) {
+            return $this->createFromUpload($connector, $target, $input, $input['upload']);
+        }
+
         $source = (string) ($input['source_ad_external_id'] ?? '');
         $read = $this->send($connector, 'GET', 'ad/get/', [
             'advertiser_id' => $target->accountExternalId,
@@ -339,6 +345,63 @@ final class TikTokWriteAdapter extends AbstractWriteAdapter implements ReadsBack
                 'video_id' => $isVideo ? $video : null,
                 // A video's cover is the source ad's own; an image ad is the image itself.
                 'image_ids' => $isVideo ? (array_values(array_filter((array) ($ad['image_ids'] ?? []), 'is_string')) ?: null) : [$video],
+                'ad_text' => (string) $input['ad_text'],
+                'call_to_action' => (string) $input['call_to_action'],
+                'landing_page_url' => (string) $input['url'],
+                'operation_status' => 'DISABLE',
+            ], static fn ($v) => $v !== null)],
+        ], idempotent: false);
+        $data = (array) (($response->json() ?? [])['data'] ?? []);
+        $id = $data['ad_ids'][0] ?? $data['creatives'][0]['ad_id'] ?? $data['ad_id'] ?? null;
+
+        return $this->verdict($response, [], is_scalar($id) ? (string) $id : null);
+    }
+
+    /**
+     * @param  array<string, mixed>  $input
+     * @param  array<string, mixed>  $upload
+     */
+    private function createFromUpload(ApiAdvertisingConnector $connector, WriteTarget $target, array $input, array $upload): WriteOutcome
+    {
+        $video = $this->sendFile($connector, 'file/video/ad/upload/', [
+            'advertiser_id' => $target->accountExternalId, 'upload_type' => 'UPLOAD_BY_FILE',
+            'video_signature' => (string) $upload['md5'], 'file_name' => (string) $upload['name'],
+        ], 'video_file', (string) $upload['path'], (string) $upload['name']);
+        if (! PlatformHttp::succeeded($video)) {
+            return $this->verdict($video);
+        }
+        $info = (array) ((($video->json() ?? [])['data'] ?? []));
+        $info = isset($info[0]) && is_array($info[0]) ? $info[0] : $info;
+        $videoId = $info['video_id'] ?? null;
+        if (! is_scalar($videoId) || (string) $videoId === '') {
+            return WriteOutcome::refused('TikTok accepted the video but returned no video id.');
+        }
+
+        // The cover: the frame the launcher took, or the one TikTok drew from the video when none was sent.
+        $poster = isset($upload['poster_path']) && is_string($upload['poster_path'])
+            ? $this->sendFile($connector, 'file/image/ad/upload/', [
+                'advertiser_id' => $target->accountExternalId, 'upload_type' => 'UPLOAD_BY_FILE',
+                'image_signature' => md5((string) Storage::disk('local')->get((string) $upload['poster_path'])), 'file_name' => 'cover-'.(string) $upload['name'].'.jpg',
+            ], 'image_file', (string) $upload['poster_path'], 'cover.jpg')
+            : (is_string($info['video_cover_url'] ?? null) ? $this->send($connector, 'POST', 'file/image/ad/upload/', [
+                'advertiser_id' => $target->accountExternalId, 'upload_type' => 'UPLOAD_BY_URL', 'image_url' => (string) $info['video_cover_url'],
+            ], idempotent: false) : null);
+        $imageId = $poster !== null && PlatformHttp::succeeded($poster) ? ((($poster->json() ?? [])['data']['image_id'] ?? null)) : null;
+        if (! is_scalar($imageId) || (string) $imageId === '') {
+            return $poster !== null && ! PlatformHttp::succeeded($poster) ? $this->verdict($poster) : WriteOutcome::refused('TikTok needs a cover for the video and none could be uploaded.');
+        }
+
+        $response = $this->send($connector, 'POST', 'ad/create/', [
+            'advertiser_id' => $target->accountExternalId,
+            'adgroup_id' => $target->externalId,
+            'creatives' => [array_filter([
+                'ad_name' => (string) $input['name'],
+                'identity_type' => (string) $input['identity_type'],
+                'identity_id' => (string) $input['identity_id'],
+                'identity_authorized_bc_id' => isset($input['identity_authorized_bc_id']) ? (string) $input['identity_authorized_bc_id'] : null,
+                'ad_format' => 'SINGLE_VIDEO',
+                'video_id' => (string) $videoId,
+                'image_ids' => [(string) $imageId],
                 'ad_text' => (string) $input['ad_text'],
                 'call_to_action' => (string) $input['call_to_action'],
                 'landing_page_url' => (string) $input['url'],

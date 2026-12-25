@@ -8,6 +8,7 @@ use App\Domains\Integrations\Providers\ApiAdvertisingConnector;
 use App\Domains\Integrations\Support\PlatformHttp;
 use App\Domains\Integrations\Support\ProviderErrorText;
 use Illuminate\Http\Client\Response;
+use Illuminate\Support\Facades\Storage;
 
 /**
  * The shared mechanics: the support table, the transport, and the provider's verdict.
@@ -85,6 +86,23 @@ abstract class AbstractWriteAdapter implements ProviderWriteAdapter
             'PUT' => $request->put($url, $payload),
             default => $request->post($url, $payload),
         };
+    }
+
+    /**
+     * LAUNCH-UPLOAD-001 — one multipart request carrying a file from the private disk: the platforms receive an uploaded image or
+     * video in their own request, never a link to it.
+     *
+     * @param  array<string, scalar>  $fields
+     */
+    protected function sendFile(ApiAdvertisingConnector $connector, string $path, array $fields, string $field, string $diskPath, string $filename): Response
+    {
+        $stream = Storage::disk('local')->readStream($diskPath);
+        if ($stream === null) {
+            throw new \RuntimeException('The uploaded file is no longer on the disk.');
+        }
+        $request = $connector->providerRequest(false)->attach($field, $stream, $filename);
+
+        return $request->post($connector->providerUrl($path), array_map(static fn ($v) => (string) $v, $fields));
     }
 
     /**

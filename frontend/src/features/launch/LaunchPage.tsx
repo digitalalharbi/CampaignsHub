@@ -23,6 +23,7 @@ import { publishPlan, savePlan, splitBudget, useLaunchOptions, useLaunchPlans, u
 import { AdPreview, Chip, ModeChoice, SectionRow, Segments } from './launchParts'
 import { NewCampaignMenu } from './NewCampaignMenu'
 import { TikTokAdFields } from './TikTokAdFields'
+import { UploadDrop, type Dropped } from './UploadDrop'
 import { AGES, COUNTRIES, DURATIONS, FLOW, GENDERS, GOAL_OBJECTIVE, GOAL_OPTIMISATION, OBJECTIVE_LABEL, SECTIONS, SECTION_TITLE, budgetSuggestions, countryText, ctaText, defaultName, endAfterDays, eventText, goalText, type SectionId } from './launchVocab'
 import { localStill } from '@/features/content/providerMedia'
 import { withMark } from '@/lib/money/mark'
@@ -100,6 +101,8 @@ function Launch() {
   const [previewOf, setPreviewOf] = useState<string | null>(null)
   // LAUNCH-IDENTITY-001 — what the preview shows for TikTok: the chosen post's still and the profile's name.
   const [tiktokPick, setTiktokPick] = useState<{ still: string | null; name: string | null }>({ still: null, name: null })
+  // LAUNCH-UPLOAD-001 — the file dropped into the launcher, with the still the page shows of it.
+  const [dropped, setDropped] = useState<Dropped | null>(null)
   const navigate = useNavigate()
   // LAUNCH-FROM-EXISTING-001 — the campaigns page's menu can open the dialog on «إنشاء من حملة موجودة».
   const [params] = useSearchParams()
@@ -199,7 +202,10 @@ function Launch() {
     const ad = spec.ad!
     if (p.ad_fields === 'search_ad') return (ad.google?.headlines ?? []).filter((h) => h.trim() !== '').length >= 3 && (ad.google?.descriptions ?? []).filter((d) => d.trim() !== '').length >= 2
     if (p.ad_fields === 'meta_ad') return Boolean(ad.creative_id?.meta) || (Boolean(ad.page_id?.meta) && (ad.meta?.message ?? '').trim() !== '')
-    if (p.ad_fields === 'tiktok_ad') return (Boolean(ad.tiktok?.item_id) && Boolean(ad.tiktok?.identity)) || (Boolean(ad.creative_id?.tiktok) && (ad.tiktok?.ad_text ?? '').trim() !== '')
+    if (p.ad_fields === 'tiktok_ad') return (Boolean(ad.tiktok?.item_id) && Boolean(ad.tiktok?.identity))
+      || (Boolean(ad.creative_id?.tiktok) && (ad.tiktok?.ad_text ?? '').trim() !== '')
+      // LAUNCH-UPLOAD-001 — an uploaded video runs under the account's own profile, with the ad's text.
+      || (dropped?.kind === 'video' && Boolean(ad.upload_id) && Boolean(ad.tiktok?.identity) && ad.tiktok?.identity?.type !== 'AUTH_CODE' && (ad.tiktok?.ad_text ?? '').trim() !== '')
     return Boolean(ad.creative_id?.[p.provider])
   }
   const needsUrl = providers.some((p) => p.ad_fields === 'search_ad' || p.ad_fields === 'tiktok_ad' || (p.ad_fields === 'meta_ad' && !spec.ad?.creative_id?.meta))
@@ -230,7 +236,7 @@ function Launch() {
   // LAUNCH-NEW-001 — opening a saved plan never takes away creating a new one: this clears the open plan and asks the objective again.
   const startNew = (from: 'new' | 'existing' = 'new') => {
     setPlan(null); setSpec(empty()); setGoal(null); setErrors([]); setConfirming(false); setSpendOk(false); setEditing(null); setAudience('auto'); setTiming('always'); publish.reset(); save.reset()
-    setTiktokPick({ still: null, name: null }); setDoor(from); setAsking(true)
+    setTiktokPick({ still: null, name: null }); setDropped(null); setDoor(from); setAsking(true)
   }
   /**
    * LAUNCH-FROM-EXISTING-001 — a new campaign carrying an earlier one's accounts, objectives, content, audience and budgets. It is a new
@@ -256,6 +262,7 @@ function Launch() {
   const stillOf = (p: string | null) => {
     if (!p) return null
     if (p === 'tiktok' && spec.ad?.tiktok?.item_id) return tiktokPick.still
+    if (spec.ad?.upload_id && dropped && !spec.ad?.creative_id?.[p] && (p === 'meta' || (p === 'tiktok' && dropped.kind === 'video'))) return dropped.still
     const id = spec.ad?.creative_id?.[p]
     return id ? localStill(ownCreatives(p).find((c) => c.id === id)?.thumbnail_url ?? null) : null
   }
@@ -500,6 +507,12 @@ function Launch() {
                 <p className="text-sm text-text-muted">{ar ? 'الحملة بلا إعلان — فعّل المجموعة والإعلان من «معلومات الحملة» ← إعدادات متقدمة.' : 'The campaign has no ad — switch the ad group and the ad on in «Campaign details» → Advanced settings.'}</p>
               ) : (
                 <>
+                  <div className="space-y-1.5" data-testid="launch-upload">
+                    <p className="text-xs font-semibold text-text-secondary">{ar ? 'محتوى جديد — يُرفع مرة ويُنشر على كل منصة تقبله' : 'New content — uploaded once, published on every platform that takes it'}</p>
+                    <UploadDrop ar={ar} projectId={currentProjectId} value={dropped}
+                      onUploaded={(d) => { setDropped(d); setAd({ upload_id: d.id }) }}
+                      onClear={() => { setDropped(null); setAd({ upload_id: null }) }} />
+                  </div>
                   {/* On a phone the preview waits behind one line, so the step opens on the content itself. */}
                   <details className="rounded-xl border border-border p-2.5 lg:hidden" data-testid="launch-preview-phone">
                     <summary className="cursor-pointer text-xs font-semibold text-text-secondary">{ar ? 'معاينة الإعلان' : 'Ad preview'}</summary>
@@ -516,6 +529,7 @@ function Launch() {
                           onTiktok={(t) => setAd({ tiktok: t })}
                           onCreative={(id) => { const rest = { ...(spec.ad!.creative_id ?? {}) }; if (id) rest.tiktok = id; else delete rest.tiktok; setAd({ creative_id: rest }) }}
                           onPicked={(still, name) => setTiktokPick((cur) => ({ still, name: name ?? cur.name }))}
+                          upload={spec.ad!.upload_id && dropped ? { kind: dropped.kind, still: dropped.still } : null}
                           cta={<CtaChips ar={ar} calls={TIKTOK_CALLS} value={spec.ad!.tiktok?.call_to_action ?? 'LEARN_MORE'} testId="launch-tiktok-cta" onChange={(c) => setAd({ tiktok: { ...(spec.ad!.tiktok ?? {}), call_to_action: c } })} />} />
                       ) : p.ad_fields === 'search_ad' ? (
                         <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
@@ -543,6 +557,14 @@ function Launch() {
                             {ownCreatives(p.provider).length === 0 && p.ad_fields !== 'meta_ad' && <li className="col-span-full text-xs text-text-muted">{ar ? 'لا محتوى محدّث من هذا الحساب بعد — الإعلان يُنشأ من محتوى سبق تحديثه.' : 'No synced content from this account yet — ads are made from already-synced content.'}</li>}
                           </ul>
                         </div>
+                      )}
+                      {spec.ad!.upload_id && dropped && (p.ad_fields === 'creative' || p.ad_fields === 'search_ad') && (
+                        <p className="rounded-lg bg-surface-secondary/60 p-2 text-xs text-text-secondary" data-testid={`launch-upload-not-${p.provider}`}>{p.ad_fields === 'search_ad'
+                          ? (ar ? 'إعلانات البحث نصية — لا يُستخدم الملف المرفوع هنا.' : 'Search ads are text — the uploaded file is not used here.')
+                          : (ar ? 'رفع المحتوى لهذه المنصة لم يُبنَ بعد — اختر من محتوى الحساب.' : 'Uploading to this platform is not built yet — choose content the account ran.')}</p>
+                      )}
+                      {p.ad_fields === 'meta_ad' && spec.ad!.upload_id && dropped && !spec.ad!.creative_id?.meta && (
+                        <p className="rounded-lg bg-surface-secondary/60 p-2 text-xs text-text-secondary" data-testid="launch-upload-meta">{ar ? 'يُنشر المحتوى المرفوع باسم الصفحة المختارة، مع النص والزر.' : 'The uploaded content is published under the chosen Page, with the text and button.'}</p>
                       )}
                       {p.ad_fields === 'meta_ad' && (
                         <MetaAdFields ar={ar} projectId={currentProjectId} accountId={metaAccountId}

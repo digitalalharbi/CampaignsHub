@@ -86,6 +86,8 @@ export interface LaunchSpec {
   ad: {
     name: string
     creative_id?: Record<string, string>
+    /** LAUNCH-UPLOAD-001 — one file dropped into the launcher, sent to every platform that takes it (TikTok: a video; Meta: either). */
+    upload_id?: string | null
     google?: { headlines: string[]; descriptions: string[] }
     tiktok?: {
       ad_text?: string
@@ -264,3 +266,27 @@ export async function publishPlan(projectId: string, planId: string, spendAck?: 
 }
 
 export const accountState = (a: CreateAccountOption): ActionState => a.state
+
+/** LAUNCH-UPLOAD-001 — a file dropped into the launcher, as the server holds it. */
+export interface LaunchUpload { id: string; status: 'uploading' | 'ready'; kind: 'image' | 'video'; name: string; size: number; received: number; has_poster: boolean }
+
+/**
+ * Sends a file in the pieces the server asks for (a video is larger than one request may carry), then finishes it with the
+ * video's cover. `onProgress` hears the share sent, 0 to 1.
+ */
+export async function uploadLaunchFile(projectId: string, file: File, poster: Blob | null, onProgress?: (share: number) => void): Promise<LaunchUpload> {
+  await ensureCsrfCookie()
+  const started = await postData<LaunchUpload & { chunk_size: number }>(`${base(projectId)}/uploads`, { name: file.name, mime: file.type, size: file.size })
+  const size = started.chunk_size
+  for (let i = 0, at = 0; at < file.size; i++, at += size) {
+    const form = new FormData()
+    form.append('index', String(i))
+    form.append('chunk', file.slice(at, at + size), file.name)
+    await api.post(`${base(projectId)}/uploads/${started.id}/chunks`, form)
+    onProgress?.(Math.min(1, (at + size) / file.size))
+  }
+  const form = new FormData()
+  if (poster) form.append('poster', poster, 'cover.jpg')
+  const res = await api.post<{ data: LaunchUpload }>(`${base(projectId)}/uploads/${started.id}/finish`, form)
+  return res.data.data
+}

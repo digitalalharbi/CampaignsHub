@@ -6,9 +6,9 @@ import { useProject } from '@/stores/project'
 
 vi.mock('./api', async (orig) => {
   const actual = await (orig() as Promise<Record<string, unknown>>)
-  return { ...actual, useLaunchOptions: vi.fn(), useLaunchPlans: vi.fn(), useLaunchStrategy: vi.fn(), splitBudget: vi.fn(), savePlan: vi.fn(), publishPlan: vi.fn(), useMetaPages: vi.fn(), useTikTokIdentities: vi.fn(), useTikTokPosts: vi.fn() }
+  return { ...actual, useLaunchOptions: vi.fn(), useLaunchPlans: vi.fn(), useLaunchStrategy: vi.fn(), splitBudget: vi.fn(), savePlan: vi.fn(), publishPlan: vi.fn(), useMetaPages: vi.fn(), useTikTokIdentities: vi.fn(), useTikTokPosts: vi.fn(), uploadLaunchFile: vi.fn() }
 })
-import { publishPlan, savePlan, splitBudget, useLaunchOptions, useLaunchPlans, useLaunchStrategy, useMetaPages, useTikTokIdentities, useTikTokPosts } from './api'
+import { publishPlan, savePlan, splitBudget, uploadLaunchFile, useLaunchOptions, useLaunchPlans, useLaunchStrategy, useMetaPages, useTikTokIdentities, useTikTokPosts } from './api'
 
 const ok = (data: unknown) => ({ data, isPending: false, isLoading: false, isError: false, error: null, refetch: vi.fn() })
 const options = (state: 'available' | 'awaiting_credentials' = 'available') => ({
@@ -186,6 +186,44 @@ describe('the launch page', () => {
       ad_set: expect.objectContaining({ optimization_goal: { meta: 'OFFSITE_CONVERSIONS' }, starts_at: null, ends_at: expect.stringMatching(/T23:59:00\+03:00$/) }),
     }), null))
   })
+
+  /** LAUNCH-UPLOAD-001 — a video dropped on the content step runs on TikTok under the account's own profile, with the ad text. */
+  it('takes a dropped video, shows it, and saves it for TikTok under the chosen profile', async () => {
+    URL.createObjectURL = vi.fn(() => 'blob:still')
+    const tt = options()
+    tt.accounts = [{ id: 'tt1', provider: 'tiktok', name: 'razzahavenu', currency: 'SAR', state: 'available', launch_permitted: true, objectives: ['TRAFFIC'] }] as never
+    tt.providers = [{ provider: 'tiktok', objectives: ['TRAFFIC'], optimization_goals: ['CLICK'], bid_strategies: [], placement_families: [], ad_set_refusal: null, ad_refusal: null, ad_fields: 'tiktok_ad', countries_in_ad_set: true, bid_required: false }] as never
+    tt.creatives = { tiktok: [] } as never
+    vi.mocked(useLaunchOptions).mockReturnValue(ok(tt) as never)
+    vi.mocked(useTikTokIdentities).mockReturnValue(ok({ identities: [
+      { type: 'BC_AUTH_TT', id: 'id-bc', bc: '900', name: 'razzahavenu | رزة افينيو', avatar: null },
+      { type: 'AUTH_CODE', id: 'id-c1', bc: null, name: 'KHALID', avatar: null },
+    ] }) as never)
+    vi.mocked(uploadLaunchFile).mockResolvedValue({ id: 'up1', status: 'ready', kind: 'video', name: 'ring.mp4', size: 10, received: 10, has_poster: false } as never)
+    renderWithProviders(<LaunchPage />, { locale: 'ar', route: '/agency/launch' })
+    await chooseObjective()
+    fireEvent.click(screen.getByTestId('launch-next'))
+
+    // A type the platforms do not take is refused in the page, before anything is sent.
+    fireEvent.drop(await screen.findByTestId('launch-upload-drop'), { dataTransfer: { files: [new File(['x'], 'a.gif', { type: 'image/gif' })] } })
+    expect(await screen.findByTestId('launch-upload-error')).toHaveTextContent('JPG')
+    expect(uploadLaunchFile).not.toHaveBeenCalled()
+
+    fireEvent.drop(screen.getByTestId('launch-upload-drop'), { dataTransfer: { files: [new File(['v'], 'ring.mp4', { type: 'video/mp4' })] } })
+    expect(await screen.findByTestId('launch-upload-ready', {}, { timeout: 7000 })).toHaveTextContent('ring.mp4')
+    expect(screen.getByTestId('launch-tiktok-upload-note')).toBeInTheDocument()
+    // A creator's authorised posts run only as Spark ads: they are not offered for a new video.
+    expect(screen.queryByTestId('launch-tiktok-creators')).not.toBeInTheDocument()
+    fireEvent.click(screen.getByTestId('launch-tiktok-identity-id-bc'))
+    fireEvent.change(screen.getByTestId('launch-tiktok-text'), { target: { value: 'خواتم رجالية' } })
+    fireEvent.change(screen.getByTestId('launch-url'), { target: { value: 'https://razzahavenu.com/rings' } })
+    expect(screen.getByTestId('launch-section-content')).toHaveAttribute('data-done', 'yes')
+    fireEvent.click(screen.getByTestId('launch-sheet-close'))
+    fireEvent.click(screen.getByTestId('launch-save'))
+    await waitFor(() => expect(savePlan).toHaveBeenCalledWith('p1', expect.objectContaining({
+      ad: expect.objectContaining({ upload_id: 'up1', tiktok: expect.objectContaining({ ad_text: 'خواتم رجالية', identity: { type: 'BC_AUTH_TT', id: 'id-bc', bc: '900' } }) }),
+    }), null))
+  }, 15000)
 
   it('keeps «نشر» off until every section is complete, and each section reopens its own sheet', async () => {
     renderWithProviders(<LaunchPage />, { locale: 'ar', route: '/agency/launch' })
