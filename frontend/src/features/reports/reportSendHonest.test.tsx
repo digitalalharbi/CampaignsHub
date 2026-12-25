@@ -36,7 +36,7 @@ describe('the row action for sending a report', () => {
     useProject.setState({ currentProjectId: 'p1' })
     signInWith(['reports.view', 'reports.manage', 'reports.share'])
     vi.mocked(listShares).mockResolvedValue([] as never)
-    vi.mocked(reportMailOptions).mockResolvedValue({ members: [], mail_ready: false, outside_allowed: false, ready: true })
+    vi.mocked(reportMailOptions).mockResolvedValue({ members: [], links: [], mail_ready: false, outside_allowed: false, ready: true })
   })
   afterEach(() => {
     vi.restoreAllMocks()
@@ -95,20 +95,55 @@ describe('the row action for sending a report', () => {
     expect(screen.queryByText(/generate, export and send/)).not.toBeInTheDocument()
   })
 
-  it('REPORT-MAIL-NOW-001 — with mail set up, the team is pressed, sent, and each address says what became of it', async () => {
+  const link = (id: string, extra: Partial<{ with_client: boolean; views: number; available: boolean }> = {}) => ({
+    id, mode: 'live' as const, available: true, with_client: false, views: 0, trace_mark: id.toUpperCase(), created_at: null, ...extra,
+  })
+
+  it('REPORT-MAIL-SUMMARY-001 — the client\'s address is typed, the link the client has is chosen, and each address says what became of it', async () => {
     vi.mocked(listReports).mockResolvedValue(listing('client') as never)
-    vi.mocked(reportMailOptions).mockResolvedValue({ members: [{ id: 'u1', name: 'Sara', email: 'sara@a.test', is_self: false }], mail_ready: true, outside_allowed: false, ready: true })
-    vi.mocked(sendReportMail).mockResolvedValue({ results: [{ email: 'sara@a.test', state: 'sending', reason: null }] })
+    vi.mocked(reportMailOptions).mockResolvedValue({
+      members: [{ id: 'u1', name: 'Sara', email: 'sara@a.test', is_self: false }],
+      links: [link('l1', { views: 9 }), link('l2', { with_client: true, views: 2 })],
+      mail_ready: true, outside_allowed: true, ready: true,
+    })
+    vi.mocked(sendReportMail).mockResolvedValue({ results: [{ email: 'client@ext.test', state: 'sending', reason: null }, { email: 'sara@a.test', state: 'sending', reason: null }] })
     renderWithProviders(<ReportsPage />, { locale: 'ar' })
 
     fireEvent.click(await screen.findByTestId('report-more-open-r1')); fireEvent.click(await screen.findByTestId('report-send-r1'))
-    expect(await screen.findByTestId('report-mail-team-only')).toBeInTheDocument()
+    // The link the client already has is the one the message opens, unless another is pressed.
+    expect(await screen.findByTestId('report-mail-link-l2')).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByTestId('report-mail-link-l1')).toHaveAttribute('aria-pressed', 'false')
     expect(screen.getByTestId('report-mail-send')).toBeDisabled()
+    // An address left in the box is sent too: the client's address is never lost for not pressing «إضافة».
+    fireEvent.change(screen.getByTestId('report-mail-address'), { target: { value: 'Client@Ext.test' } })
     fireEvent.click(screen.getByTestId('report-mail-member-sara@a.test'))
     fireEvent.click(screen.getByTestId('report-mail-send'))
 
-    await waitFor(() => expect(sendReportMail).toHaveBeenCalledWith('p1', 'r1', ['sara@a.test'], 'Report r1'))
+    await waitFor(() => expect(sendReportMail).toHaveBeenCalledWith('p1', 'r1', ['client@ext.test', 'sara@a.test'], 'l2', 'Report r1'))
     expect(await screen.findByTestId('report-mail-results')).toHaveTextContent('في الطريق')
     expect(document.querySelector('select')).toBeNull()
+  })
+
+  it('REPORT-MAIL-SUMMARY-001 — a report with no open link asks for one instead of sending a message that opens nothing', async () => {
+    vi.mocked(listReports).mockResolvedValue(listing('client') as never)
+    vi.mocked(reportMailOptions).mockResolvedValue({ members: [], links: [link('old', { available: false })], mail_ready: true, outside_allowed: true, ready: true })
+    renderWithProviders(<ReportsPage />, { locale: 'en' })
+
+    fireEvent.click(await screen.findByTestId('report-more-open-r1')); fireEvent.click(await screen.findByTestId('report-send-r1'))
+
+    expect(await screen.findByTestId('report-mail-no-link')).toBeInTheDocument()
+    expect(screen.queryByTestId('report-mail-send')).not.toBeInTheDocument()
+    fireEvent.click(screen.getByTestId('report-send-notice-share'))
+    await waitFor(() => expect(listShares).toHaveBeenCalledWith('p1', 'r1'))
+  })
+
+  it('REPORT-MAIL-SUMMARY-001 — an internal report reaches the team only', async () => {
+    vi.mocked(listReports).mockResolvedValue(listing('internal') as never)
+    vi.mocked(reportMailOptions).mockResolvedValue({ members: [{ id: 'u1', name: 'Sara', email: 'sara@a.test', is_self: false }], links: [link('l1')], mail_ready: true, outside_allowed: false, ready: true })
+    renderWithProviders(<ReportsPage />, { locale: 'en' })
+
+    fireEvent.click(await screen.findByTestId('report-more-open-r1')); fireEvent.click(await screen.findByTestId('report-send-r1'))
+    expect(await screen.findByTestId('report-mail-team-only')).toBeInTheDocument()
+    expect(screen.queryByTestId('report-mail-address')).not.toBeInTheDocument()
   })
 })

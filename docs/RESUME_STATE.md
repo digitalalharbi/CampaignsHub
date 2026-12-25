@@ -1,3 +1,10 @@
+# CURRENT STATE — 2026-12-25 — a report by email in the summaries' layout, to anyone, with a button to its link, on `feat/report-mail-summary`
+
+- **#2008 merged `6a6ee217f`, deployed** (run 51727357932, second attempt after an SSH timeout). Read on Production 07:55–08:05 Riyadh: labels and menus stay inside the screen; one test send reached the Owner's address.
+- **Owner 08:02:** the message must be the summaries' layout by objective and period, with a click to open the report's link, and must reach someone outside the system once.
+- **Built:** REPORT-MAIL-SUMMARY-001. IMPLEMENTED_NOT_VERIFIED. Scheduled sends are not moved to it (fingerprinted files).
+- **Local evidence:** `ReportMailNowTest` 6; mail and inventory guards (only the PHP 8.4 render errors, the same on main); vitest reports 993.
+
 # CURRENT STATE — 2026-12-25 — hover labels and menus inside the screen, bigger table, email sending, on `fix/reports-labels-menus-mail`
 
 - **#2007 merged** (MEMBER-ACTIVITY-001).
