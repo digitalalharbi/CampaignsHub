@@ -40,74 +40,85 @@ export function FitMenu({ summary, summaryClassName, label, testid, summaryTesti
   summaryTestid: string
   children: (close: () => void) => ReactNode
 }) {
-  const ref = useRef<HTMLDetailsElement>(null)
+  const ref = useRef<HTMLDivElement>(null)
+  const button = useRef<HTMLButtonElement>(null)
   const panel = useRef<HTMLDivElement>(null)
   const timer = useRef<number | undefined>(undefined)
   const hovered = useRef(false)
+  const openRef = useRef(false)
   const [open, setOpenState] = useState(false)
   const [place, setPlace] = useState<{ top: number; left: number; maxHeight: number } | null>(null)
 
   const setOpen = (v: boolean) => {
     window.clearTimeout(timer.current)
-    if (!ref.current) return
-    ref.current.open = v
+    openRef.current = v
     setPlace(null)
     setOpenState(v)
   }
   const close = () => setOpen(false)
 
   useLayoutEffect(() => {
-    if (!open || !ref.current || !panel.current) return
-    const r = ref.current.querySelector('summary')?.getBoundingClientRect() ?? ref.current.getBoundingClientRect()
+    if (!open || !ref.current || !button.current || !panel.current) return
+    const r = button.current.getBoundingClientRect()
     const p = panel.current.getBoundingClientRect()
     setPlace(placeMenu(r, { width: p.width, height: p.height }, window.innerWidth, window.innerHeight, getComputedStyle(ref.current).direction === 'rtl'))
   }, [open])
 
   useEffect(() => {
-    const away = (e: Event) => { if (ref.current?.open && !ref.current.contains(e.target as Node)) setOpen(false) }
-    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false) }
-    const scroll = (e: Event) => { if (ref.current?.open && !ref.current.contains(e.target as Node)) setOpen(false) }
+    const away = (e: Event) => { if (openRef.current && !ref.current?.contains(e.target as Node)) setOpen(false) }
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape' && openRef.current) { setOpen(false); button.current?.focus() } }
+    const scroll = (e: Event) => { if (openRef.current && !ref.current?.contains(e.target as Node)) setOpen(false) }
+    const resize = () => { if (openRef.current) setOpen(false) }
     document.addEventListener('pointerdown', away)
     document.addEventListener('keydown', esc)
     window.addEventListener('scroll', scroll, true)
-    window.addEventListener('resize', close)
+    window.addEventListener('resize', resize)
     return () => {
       document.removeEventListener('pointerdown', away)
       document.removeEventListener('keydown', esc)
       window.removeEventListener('scroll', scroll, true)
-      window.removeEventListener('resize', close)
+      window.removeEventListener('resize', resize)
       window.clearTimeout(timer.current)
     }
   }, [])
 
   return (
-    <details
+    <div
       ref={ref}
       className="relative min-w-0"
       data-testid={testid}
-      onToggle={() => { if (ref.current && ref.current.open !== open) setOpen(ref.current.open) }}
+      data-open={open ? 'true' : undefined}
       onClick={(e) => e.stopPropagation()}
-      onPointerEnter={(e) => { if (e.pointerType === 'mouse') { hovered.current = true; window.clearTimeout(timer.current); if (!ref.current?.open) setOpen(true) } }}
+      onPointerEnter={(e) => { if (e.pointerType === 'mouse') { hovered.current = true; window.clearTimeout(timer.current); if (!openRef.current) setOpen(true) } }}
       onPointerLeave={(e) => { if (e.pointerType === 'mouse') { hovered.current = false; window.clearTimeout(timer.current); timer.current = window.setTimeout(() => setOpen(false), 180) } }}
     >
-      <summary
-        onClick={(e) => { if (hovered.current) { e.preventDefault(); if (!ref.current?.open) setOpen(true) } }}
+      <button
+        ref={button}
+        type="button"
+        onClick={() => { if (hovered.current) { if (!openRef.current) setOpen(true) } else setOpen(!openRef.current) }}
         data-testid={summaryTestid}
         aria-label={label}
-        className={`flex cursor-pointer list-none items-center [&::-webkit-details-marker]:hidden ${summaryClassName}`}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        className={`flex cursor-pointer items-center ${summaryClassName}`}
       >
         {summary}
-      </summary>
-      {/* Always in the document, as the other menus are: a closed <details> does not draw it. */}
+      </button>
+      {/*
+        Always in the document so its items are reachable from the page's own code, but `hidden` (not drawn at all) while closed.
+        It used to sit in a closed <details>, whose content browsers keep styled but unpainted: a theme switch started colour
+        transitions on its buttons that never reported their end, so a page waiting for its transitions to settle waited forever.
+      */}
       <div
         ref={panel}
         role="menu"
         aria-label={label}
+        hidden={!open}
         className="fixed z-50 w-max max-w-[min(17rem,calc(100vw-16px))] overflow-y-auto rounded-xl border border-border bg-surface p-1"
         style={place === null ? { top: 0, left: 0, visibility: open ? 'hidden' : undefined } : { top: place.top, left: place.left, maxHeight: place.maxHeight }}
       >
         {children(close)}
       </div>
-    </details>
+    </div>
   )
 }
