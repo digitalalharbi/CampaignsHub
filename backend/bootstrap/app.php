@@ -111,6 +111,7 @@ use App\Domains\Reports\Console\RegenerateDemoExportsCommand;
 use App\Domains\Reports\Console\RenderAcceptanceExportCommand;
 use App\Domains\Reports\Console\ReportsHealthCommand;
 use App\Domains\Reports\Console\ReportSourceIsolationAuditCommand;
+use App\Domains\Reports\Console\SendReportMailSchedules;
 use App\Domains\Reports\Console\ShareCardCheckCommand;
 use App\Domains\Reports\Console\WarmLiveReportsCommand;
 use App\Domains\Requests\Console\EvaluateSla;
@@ -178,6 +179,7 @@ return Application::configure(basePath: dirname(__DIR__))
         // CLIENT-NAME-ONE-001 — read only: names that mean two things, and clients left with no project.
         ClientNameAuditCommand::class,
         DispatchScheduledReports::class,
+        SendReportMailSchedules::class,
         // REPORT-LINK-INSTANT-001 — live links clients read are built ahead.
         WarmLiveReportsCommand::class,
         DedupeReportSchedulesCommand::class,

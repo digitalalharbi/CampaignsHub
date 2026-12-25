@@ -12,15 +12,13 @@ use App\Domains\Reports\Models\ReportShare;
 use App\Domains\Reports\Services\ReportDeliveryAudienceGuard;
 use App\Domains\Reports\Services\ReportSummaryMailer;
 use App\Domains\Reports\Services\ShareAnalytics;
-use App\Domains\Reports\Services\ShareService;
+use App\Domains\Reports\Support\ReportMailAddressing;
 use App\Domains\Tenancy\Enums\Portal;
-use App\Domains\Tenancy\Models\Membership;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Support\ApiResponse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -55,6 +53,8 @@ final class ReportMailController extends Controller
         return ApiResponse::success([
             'members' => $people,
             'links' => $this->links($model),
+            // REPORT-MAIL-SCHEDULE-001 — the rhythms this report is already sent on, to see and stop.
+            'schedules' => ReportMailScheduleController::forReport($model),
             'mail_ready' => $this->providers->isConfigured('email'),
             'outside_allowed' => ($model->audience ?? 'client') !== 'internal',
             'ready' => $model->status === 'completed' || ! empty(((array) ($model->config ?? []))['live']),
@@ -79,11 +79,11 @@ final class ReportMailController extends Controller
         // The link the button opens: one of THIS report's, open now, whose address can be read back. A paused or revoked link is refused.
         $share = ReportShare::query()->where('report_id', $model->getKey())->whereKey($data['share_id'])->first();
         abort_if($share === null, 404, 'Link not found.');
-        $url = $this->urlOf($share);
+        $url = ReportMailAddressing::urlOf($share);
         abort_if($url === null || ! $share->isActive(), 422, __('api.report_mail_link_unavailable'));
 
         $tenantId = (string) $model->tenant_id;
-        $recipients = array_map(fn (string $email): array => ['email' => $email, 'member' => $this->memberOf($tenantId, $email)], $emails);
+        $recipients = array_map(fn (string $email): array => ['email' => $email, 'member' => ReportMailAddressing::memberOf($tenantId, $email)], $emails);
         $results = $mailer->send($model, $share, $url, $request->user(), $recipients, $data['subject'] ?? null, app()->getLocale() === 'en' ? 'en' : 'ar');
 
         $audit->log(action: 'report.mailed_now', entityType: Report::class, entityId: (string) $model->getKey(), after: [
@@ -117,31 +117,6 @@ final class ReportMailController extends Controller
             'trace_mark' => (string) ($s->trace_mark ?? ''),
             'created_at' => $s->created_at?->toIso8601String(),
         ])->values()->all();
-    }
-
-    private function urlOf(ReportShare $share): ?string
-    {
-        if ($share->revoked_at !== null || $share->token_encrypted === null) {
-            return null;
-        }
-        try {
-            return ShareService::urlFor(Crypt::decryptString((string) $share->token_encrypted));
-        } catch (\Throwable) {
-            return null;
-        }
-    }
-
-    /** The member behind this address: app or agency, active, in THIS tenant, whose reach includes this report's project. */
-    private function memberOf(string $tenantId, string $email): ?User
-    {
-        $user = User::query()->whereRaw('lower(email) = ?', [$email])->first();
-        if ($user === null) {
-            return null;
-        }
-        $active = Membership::query()->where('tenant_id', $tenantId)->where('user_id', $user->getKey())->where('status', 'active')
-            ->whereIn('portal', [Portal::App->value, Portal::Agency->value])->exists();
-
-        return $active ? $user : null;
     }
 
     private function find(string $report, string $project): Report

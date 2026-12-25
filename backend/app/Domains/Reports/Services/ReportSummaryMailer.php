@@ -11,6 +11,7 @@ use App\Domains\Notifications\Support\MailLinkContext;
 use App\Domains\Notifications\Support\OperationalDigestModel;
 use App\Domains\Reports\Models\Report;
 use App\Domains\Reports\Models\ReportShare;
+use App\Domains\Reports\Support\ReportMailCadence;
 use App\Domains\Reports\Support\ReportObjectives;
 use App\Domains\Reports\Support\ReportPeriod;
 use App\Domains\Tenancy\Context\TenantContext;
@@ -46,18 +47,22 @@ final class ReportSummaryMailer
     ) {}
 
     /**
-     * The window the message speaks for: a fixed report's saved dates; a rolling report from its start to today.
+     * The window the message speaks for: a fixed report's saved dates; a rolling report from its start to yesterday, a whole
+     * day (OWNER_NOTIFICATIONS_RULES §2: a summary is never about a day still running). A report that began today reads today.
      *
      * @return array{0: Carbon, 1: Carbon}
      */
     public static function window(Report $report): array
     {
-        $today = Carbon::today();
+        $today = Carbon::parse(Carbon::now(ReportMailCadence::TIMEZONE)->toDateString());
         $start = $report->getAttribute('period_start');
         $end = $report->getAttribute('period_end');
-        $from = $start !== null ? Carbon::parse($start)->startOfDay() : $today->copy()->subDays(6);
-        $to = ReportPeriod::modeOfReport($report) === 'fixed' && $end !== null ? Carbon::parse($end)->endOfDay() : $today->copy()->endOfDay();
+        $from = $start !== null ? Carbon::parse($start)->startOfDay() : $today->copy()->subDays(7);
+        $to = ReportPeriod::modeOfReport($report) === 'fixed' && $end !== null ? Carbon::parse($end)->endOfDay() : $today->copy()->subDay()->endOfDay();
         if ($to->greaterThan($today->copy()->endOfDay())) {
+            $to = $today->copy()->endOfDay();
+        }
+        if ($to->lessThan($from)) {
             $to = $today->copy()->endOfDay();
         }
         if ($from->greaterThan($to)) {
@@ -69,16 +74,18 @@ final class ReportSummaryMailer
 
     /**
      * The summary's view model, or null when the period has nothing to report (no spend, no impression) — then nothing is sent.
+     * A schedule passes its rhythm's window and kind (REPORT-MAIL-SCHEDULE-001); a send now reads the report's own window.
      *
+     * @param  array{0: Carbon, 1: Carbon}|null  $window
      * @return array<string, mixed>|null
      */
-    public function model(Report $report, ReportShare $share, User $sender, string $locale = 'ar'): ?array
+    public function model(Report $report, ReportShare $share, User $sender, string $locale = 'ar', ?array $window = null, ?string $kind = null): ?array
     {
         $tenantId = (string) $report->tenant_id;
         $projectId = (string) $report->project_id;
-        [$from, $to] = self::window($report);
+        [$from, $to] = $window ?? self::window($report);
         $days = max(1, (int) $from->copy()->startOfDay()->diffInDays($to->copy()->startOfDay()) + 1);
-        $kind = $days <= 1 ? 'daily' : 'weekly';
+        $kind ??= $days <= 1 ? 'daily' : 'weekly';
 
         $this->tenants->setTenantId($tenantId);
         MailLinkContext::enterExternal($tenantId);
@@ -118,12 +125,16 @@ final class ReportSummaryMailer
     /**
      * Send the summary to each address, once. Returns each address's outcome in the mail ledger's words.
      *
+     * A schedule passes its window, kind and its own key for the period, so a run repeated for the same period never sends twice.
+     *
      * @param  list<array{email: string, member: ?User}>  $recipients
+     * @param  array{0: Carbon, 1: Carbon}|null  $window
      * @return array<string, array{state: string, reason: ?string}>
      */
-    public function send(Report $report, ReportShare $share, string $url, User $sender, array $recipients, ?string $subject, string $locale = 'ar'): array
+    public function send(Report $report, ReportShare $share, string $url, User $sender, array $recipients, ?string $subject, string $locale = 'ar',
+        ?array $window = null, ?string $kind = null, ?string $periodKey = null): array
     {
-        $model = $this->model($report, $share, $sender, $locale);
+        $model = $this->model($report, $share, $sender, $locale, $window, $kind);
         $out = [];
         if ($model === null) {
             foreach ($recipients as $r) {
@@ -133,7 +144,7 @@ final class ReportSummaryMailer
             return $out;
         }
 
-        [$from, $to] = self::window($report);
+        [$from, $to] = $window ?? self::window($report);
         $title = trim((string) ($subject ?? '')) !== '' ? trim((string) $subject) : (string) $report->name;
         $period = PeriodLabel::range($from, $to, $locale);
         $now = Carbon::now();
@@ -142,20 +153,24 @@ final class ReportSummaryMailer
             $email = Str::lower($r['email']);
             $member = $r['member'];
             // One press, one message: a second press inside the same minute is the same message, never a second copy.
-            $key = 'report-summary:'.$report->getKey().':'.substr(hash('sha256', $email.'|'.$share->getKey()), 0, 16).':'.$now->format('YmdHi');
+            $who = substr(hash('sha256', $email.'|'.$share->getKey()), 0, 16);
+            $key = $periodKey !== null ? $periodKey.':'.$who : 'report-summary:'.$report->getKey().':'.$who.':'.$now->format('YmdHi');
             $mail = new ReportSummaryMail($model, $title, $period, $url, $locale, $member !== null ? (string) $member->name : '', external: $member === null);
             $status = $this->mailer->queue(recipient: $email, mail: $mail, kind: 'scheduled_report', template: 'mail.report-summary', locale: $locale,
                 tenantId: (string) $report->tenant_id, userId: $member === null ? null : (int) $member->getKey(), dedupKey: $key);
 
             // The report's own delivery history, keyed to the ledger row so the five-minute scheduled run never picks it up again.
-            DB::table('report_deliveries')->insert([
-                'id' => (string) Str::uuid(), 'tenant_id' => $report->tenant_id, 'schedule_id' => null, 'report_id' => $report->getKey(),
-                'channel' => 'email', 'recipient' => $email, 'format' => null, 'audience' => (string) ($report->getAttribute('audience') ?: 'client'),
-                // `queued` with a key, as the scheduled path leaves its rows: the ledger row named by the key holds the outcome from here.
-                'subject' => $title, 'status' => in_array($status, ['queued', 'sending', 'sent', 'already_sent'], true) ? 'queued' : 'suppressed',
-                'reason' => in_array($status, ['queued', 'sending', 'sent', 'already_sent'], true) ? null : $status,
-                'mail_dedup_key' => $key, 'created_at' => $now, 'updated_at' => $now,
-            ]);
+            // A period already sent (a schedule's run repeated) wrote its row the first time; it is not written twice.
+            if ($status !== 'already_sent') {
+                DB::table('report_deliveries')->insert([
+                    'id' => (string) Str::uuid(), 'tenant_id' => $report->tenant_id, 'schedule_id' => null, 'report_id' => $report->getKey(),
+                    'channel' => 'email', 'recipient' => $email, 'format' => null, 'audience' => (string) ($report->getAttribute('audience') ?: 'client'),
+                    // `queued` with a key, as the scheduled path leaves its rows: the ledger row named by the key holds the outcome from here.
+                    'subject' => $title, 'status' => in_array($status, ['queued', 'sending', 'sent', 'already_sent'], true) ? 'queued' : 'suppressed',
+                    'reason' => in_array($status, ['queued', 'sending', 'sent', 'already_sent'], true) ? null : $status,
+                    'mail_dedup_key' => $key, 'created_at' => $now, 'updated_at' => $now,
+                ]);
+            }
 
             $out[$email] = in_array($status, ['queued', 'sending', 'sent', 'already_sent'], true)
                 ? ['state' => 'sending', 'reason' => null]

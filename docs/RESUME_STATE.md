@@ -1,3 +1,9 @@
+# CURRENT STATE — 2026-12-25 — a report's summary on a rhythm, to anyone, with a button to its live link, on `feat/report-mail-schedule`
+
+- **Stacked on `feat/report-mail-summary` (#2010), not merged yet.**
+- **Built:** REPORT-MAIL-SCHEDULE-001: daily, weekly on a chosen day, or monthly at 08:00 Riyadh, each period once. It uses a table of its own beside the approved scheduled reports. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** `ReportMailScheduleTest` 6, `ReportMailNowTest` 6, schedule guards; vitest reports, lib and styles 1,545; the dialog rendered at 1470 and 390 px with no scroll.
+
 # CURRENT STATE — 2026-12-25 — a report by email in the summaries' layout, to anyone, with a button to its link, on `feat/report-mail-summary`
 
 - **#2008 merged `6a6ee217f`, deployed** (run 51727357932, second attempt after an SSH timeout). Read on Production 07:55–08:05 Riyadh: labels and menus stay inside the screen; one test send reached the Owner's address.

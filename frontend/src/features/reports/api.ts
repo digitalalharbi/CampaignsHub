@@ -329,10 +329,27 @@ export interface ReportMailLink {
   trace_mark: string
   created_at: string | null
 }
+/** REPORT-MAIL-SCHEDULE-001 — a report's summary on a rhythm. */
+export type ReportMailCadence = 'daily' | 'weekly' | 'monthly'
+export interface ReportMailScheduleItem {
+  id: string
+  cadence: ReportMailCadence
+  /** 0 = Sunday … 6 = Saturday, for a weekly rhythm. */
+  weekday: number | null
+  recipients: string[]
+  share_id: string
+  active: boolean
+  next_run_at: string | null
+  last_run_at: string | null
+  last_result: { at?: string; state?: string; reason?: string | null; from?: string; to?: string } | null
+  created_by: string | null
+}
 export interface ReportMailOptions {
   members: Array<{ id: string; name: string; email: string; is_self: boolean }>
   /** REPORT-MAIL-SUMMARY-001 — the report's open links; the message's button opens the one picked. */
   links: ReportMailLink[]
+  /** REPORT-MAIL-SCHEDULE-001 — the rhythms this report is already sent on. Absent from older servers. */
+  schedules?: ReportMailScheduleItem[]
   mail_ready: boolean
   outside_allowed: boolean
   ready: boolean
@@ -342,6 +359,10 @@ export interface ReportMailResult { email: string; state: 'sending' | 'refused' 
 export const reportMailOptions = (p: string, reportId: string) => getData<ReportMailOptions>(`${base(p)}/${reportId}/mail`)
 export const sendReportMail = (p: string, reportId: string, recipients: string[], shareId: string, subject?: string) =>
   postData<{ results: ReportMailResult[] }>(`${base(p)}/${reportId}/mail`, { recipients, subject, share_id: shareId })
+export const createReportMailSchedule = (p: string, reportId: string, body: { recipients: string[]; share_id: string; cadence: ReportMailCadence; weekday?: number | null; subject?: string }) =>
+  postData<ReportMailScheduleItem>(`${base(p)}/${reportId}/mail/schedules`, body)
+export const deleteReportMailSchedule = (p: string, reportId: string, scheduleId: string) =>
+  deleteData<null>(`${base(p)}/${reportId}/mail/schedules/${scheduleId}`)
 
 export const linkInsights = (p: string, reportId: string, shareId: string) =>
   getData<LinkInsights>(`${base(p)}/${reportId}/shares/${shareId}/insights`)
