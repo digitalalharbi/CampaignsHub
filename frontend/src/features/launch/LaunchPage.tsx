@@ -18,7 +18,7 @@ import { toApiError } from '@/lib/api/client'
 import { usePortalPath } from '@/app/portalPath'
 import { useProject } from '@/stores/project'
 import { useUi } from '@/stores/ui'
-import { accounts as countedAccounts } from '@/lib/counted'
+import { accounts as countedAccounts, days as countedDays } from '@/lib/counted'
 import { publishPlan, savePlan, splitBudget, useLaunchOptions, useLaunchPlans, useLaunchStrategy, useMetaPages, type MetaPage, type AccountReadiness, type BudgetAllocation, type BudgetMode, type BusinessGoal, type EventStatus, type StrategyAccount, type LaunchOptions, type LaunchPlan, type LaunchReviewRow, type ReadinessItem, type LaunchSpec, type LaunchStep, type StepState } from './api'
 import { AdPreview, Chip, ModeChoice, SectionRow, Segments } from './launchParts'
 import { NewCampaignMenu } from './NewCampaignMenu'
@@ -670,7 +670,7 @@ function Launch() {
                       <Chip on={timing === 'always'} testId="launch-duration-always" onClick={() => { setTiming('always'); setAdSet({ starts_at: null, ends_at: null }) }}>{ar ? 'باستمرار' : 'Continuously'}</Chip>
                       {DURATIONS.map((d) => {
                         const end = endAfterDays(d)
-                        return <Chip key={d} on={timing === 'custom' && !spec.ad_set!.starts_at && spec.ad_set!.ends_at === end} testId={`launch-duration-${d}`} onClick={() => { setTiming('custom'); setAdSet({ starts_at: null, ends_at: end }) }}>{ar ? `${d} يومًا` : `${d} days`}</Chip>
+                        return <Chip key={d} on={timing === 'custom' && !spec.ad_set!.starts_at && spec.ad_set!.ends_at === end} testId={`launch-duration-${d}`} onClick={() => { setTiming('custom'); setAdSet({ starts_at: null, ends_at: end }) }}>{countedDays(d, ar ? 'ar' : 'en')}</Chip>
                       })}
                       <Chip on={false} testId="launch-duration-custom" onClick={() => { setTiming('custom'); setEditing('schedule') }}>{ar ? 'تواريخ مخصصة' : 'Custom dates'}</Chip>
                     </div>
