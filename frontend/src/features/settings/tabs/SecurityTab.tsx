@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { BellRing, ChevronLeft, ChevronRight, KeyRound, LaptopMinimal, ShieldAlert, ShieldCheck, Smartphone, Timer } from 'lucide-react'
+import { BellRing, ChevronLeft, ChevronRight, KeyRound, LaptopMinimal, ShieldCheck, Smartphone, Timer } from 'lucide-react'
 import { useSecurityActions, useSecurityActivity, useSecurityPolicy, type SecurityPolicy } from '../api'
 import { Button } from '@/components/ui/Button'
 import { Switch } from '@/components/ui/Switch'
@@ -20,7 +20,12 @@ import { days as countedDays, hours as countedHours, minutes as countedMinutes }
  * `/account/security`, where the sessions can also be ended); here they are one card that says the person's state and
  * takes them there. The policy is chips — how long an idle session lasts — and two switches, saved together.
  */
-const TIMEOUTS = [15, 30, 60, 120, 480, 1440, 10080] as const
+/*
+ * Up to two hours: the server's own session ends after 120 idle minutes (`SESSION_LIFETIME`), so a longer choice would
+ * promise what no session keeps. The failed sign-in alert is not offered: nothing sends it today, and the mail it needs
+ * is a change to the approved security mail (the Owner's call). Its stored value is sent back unchanged.
+ */
+const TIMEOUTS = [15, 30, 60, 120] as const
 
 export function timeoutLabel(minutes: number, ar: boolean): string {
   const locale = ar ? 'ar' : 'en'
@@ -73,11 +78,9 @@ export function SecurityTab() {
                 onChange={(v) => edit({ ...policy, session_timeout_minutes: Number(v) })}
                 options={timeouts.map((m) => ({ value: String(m), label: timeoutLabel(m, ar) }))} />
             </div>
-            <div className="grid gap-2 sm:grid-cols-2">
+            <div className="grid gap-2">
               <Toggle icon={BellRing} testid="security-alert-device" title={ar ? 'تنبيه عند الدخول من جهاز جديد' : 'Alert on a sign-in from a new device'}
                 checked={policy.alert_new_device} onChange={(v) => edit({ ...policy, alert_new_device: v })} />
-              <Toggle icon={ShieldAlert} testid="security-alert-failed" title={ar ? 'تنبيه عند محاولات دخول فاشلة' : 'Alert on failed sign-ins'}
-                checked={policy.alert_failed_logins} onChange={(v) => edit({ ...policy, alert_failed_logins: v })} />
             </div>
             <div className="flex flex-wrap items-center justify-end gap-2">
               {saved && !dirty && <span role="status" className="text-xs text-success" data-testid="security-saved">{ar ? 'حُفظت السياسة' : 'Policy saved'}</span>}
