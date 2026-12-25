@@ -24,7 +24,7 @@ final class LaunchUploadController extends Controller
     {
         abort_unless($request->user()?->hasPermission('campaigns.create'), 403);
         $data = $request->validate(['name' => ['required', 'string', 'max:200'], 'mime' => ['required', 'string', 'max:64'], 'size' => ['required', 'integer', 'min:1']]);
-        $key = $request->user()?->getKey();
+        $key = $request->user()->getKey();
         $upload = $this->uploads->start($this->projectId($project), is_numeric($key) ? (int) $key : null, $data);
 
         return ApiResponse::success($this->shape($upload) + ['chunk_size' => LaunchUploads::CHUNK], 'Upload started.', status: 201);
