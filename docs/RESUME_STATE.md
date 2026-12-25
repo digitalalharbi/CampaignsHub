@@ -1,3 +1,8 @@
+# CURRENT STATE — 2026-12-25 — Composer downloads cached in CI, on `ci/composer-cache`
+
+- **Found:** four CI jobs on #2015 and #2016 stopped at `composer install` on GitHub's HTTP 429 (codeload) before any test ran; every job downloaded every PHP package with no cache.
+- **Built:** CI-COMPOSER-CACHE-001 — `actions/cache` on Composer's download cache before each `composer install` (six places). IMPLEMENTED_NOT_VERIFIED until a later run restores it.
+
 # CURRENT STATE — 2026-12-25 — campaign creation in TikTok's shape, for every platform at once, on `feat/launch-steps`
 
 - **Owner 13:40–14:14:** TikTok's «إنشاء إعلان» screens; «طور انشاء الحملات بنفس الفكرة … لكل المنصات»; profile and content from the account or uploaded; «أدمج … قائمة منسدلة»; «ضروري جداً تفعيلها 100% وايضاً MCP».
