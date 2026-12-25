@@ -70,6 +70,10 @@ async function selectFirstClientAndProject(page: import('@playwright/test').Page
   await choose(project, { index: 1 })
 }
 
+/*
+ * LAUNCH-FROM-EXISTING-001 — «حملة جديدة» is a menu now (create new, or from an existing campaign), drawn as a disclosure rather
+ * than a button, so it is found by its test id; whether it is offered is what these specs prove, and that has not changed.
+ */
 test.describe('Admin (owner)', () => {
   test.use({ storageState: AUTH.owner })
 
@@ -82,10 +86,10 @@ test.describe('Admin (owner)', () => {
      * create a campaign in — and the page says so rather than offering an action that would have
      * to guess whose campaign it is.
      */
-    await expect(page.getByRole('button', { name: /New campaign|حملة جديدة/ })).toHaveCount(0)
+    await expect(page.getByTestId('ads-manager-new')).toHaveCount(0)
 
     await selectFirstClientAndProject(page)
-    await expect(page.getByRole('button', { name: /New campaign|حملة جديدة/ })).toBeVisible()
+    await expect(page.getByTestId('ads-manager-new')).toBeVisible()
   })
 })
 
@@ -98,7 +102,7 @@ test.describe('Analyst (read-only)', () => {
     // In context of a real project, so the absence of the button is about PERMISSION and not about
     // there being nothing selected.
     await selectFirstClientAndProject(page)
-    await expect(page.getByRole('button', { name: /New campaign|حملة جديدة/ })).toHaveCount(0)
+    await expect(page.getByTestId('ads-manager-new')).toHaveCount(0)
 
     // Server-side enforcement — a direct POST is rejected regardless of the UI (analyst has
     // projects.view so can list, but lacks campaigns.create → 403).
@@ -150,7 +154,7 @@ test.describe('Client Viewer (scoped to one project)', () => {
     // create action. Each select carries its options plus one placeholder (AGENCY-006).
     await page.goto('/agency/campaigns')
     await switchToEnglish(page)
-    await expect(page.getByRole('button', { name: /New campaign|حملة جديدة/ })).toHaveCount(0)
+    await expect(page.getByTestId('ads-manager-new')).toHaveCount(0)
 
     /*
      * This viewer holds PROJECT scope and no client scope, so the control offers projects directly.
