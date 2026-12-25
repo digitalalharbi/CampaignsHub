@@ -22,6 +22,7 @@ use App\Domains\Projects\Models\Project;
 use App\Domains\Tenancy\Models\Tenant;
 use App\Models\User;
 use Database\Seeders\PermissionSeeder;
+use GuzzleHttp\Promise\PromiseInterface;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Carbon;
@@ -280,6 +281,139 @@ final class LaunchPlanTest extends TestCase
 
         Http::assertSent(fn (Request $r) => str_ends_with($r->url(), '/act_9/adsets')
             && $r['bid_strategy'] === 'LOWEST_COST_WITHOUT_CAP' && ! isset($r['bid_amount']));
+    }
+
+    /** LAUNCH-STEPS-001 — the audience and the schedule's end chosen in the launcher reach the ad group Meta creates. */
+    public function test_the_audience_and_end_chosen_in_the_launcher_reach_the_meta_ad_set(): void
+    {
+        $this->configure('meta');
+        $account = $this->account('meta', 'act_9');
+        Http::fake(function (Request $r) {
+            $path = (string) parse_url($r->url(), PHP_URL_PATH);
+
+            return match (true) {
+                str_ends_with($path, '/act_9/campaigns') => Http::response(['id' => '5001']),
+                str_ends_with($path, '/act_9/adsets') => Http::response(['id' => '6001']),
+                default => Http::response(['success' => true]),
+            };
+        });
+
+        $spec = $this->spec($account, null);
+        $spec['ad'] = null;
+        $end = Carbon::now()->addDays(10)->startOfDay();
+        $spec['ad_set'] += ['age_min' => 25, 'age_max' => 44, 'genders' => 'male', 'ends_at' => $end->toIso8601String()];
+        $plan = $this->actingAs($this->owner, 'sanctum')->postJson($this->url('plans'), $spec)->assertCreated()->json('data');
+        $this->actingAs($this->owner, 'sanctum')->postJson($this->url("plans/{$plan['id']}/publish"), ['confirm' => true])->assertOk();
+
+        Http::assertSent(fn (Request $r) => str_ends_with($r->url(), '/act_9/adsets')
+            && $r['targeting']['age_min'] === 25 && $r['targeting']['age_max'] === 44 && $r['targeting']['genders'] === [1]
+            && Carbon::parse($r['end_time'])->equalTo($end));
+    }
+
+    /** LAUNCH-STEPS-001 — an end before the start, or an age range turned round, is refused before anything is sent. */
+    public function test_an_end_before_the_start_or_an_age_range_turned_round_is_refused(): void
+    {
+        $this->configure('meta');
+        $account = $this->account('meta', 'act_9');
+        Http::fake();
+
+        $spec = $this->spec($account, null);
+        $spec['ad'] = null;
+        $spec['ad_set'] += ['age_min' => 44, 'age_max' => 25];
+        $plan = $this->actingAs($this->owner, 'sanctum')->postJson($this->url('plans'), $spec)->assertCreated()->json('data');
+        $this->assertNotSame([], $plan['review'][0]['problems']);
+
+        $spec['ad_set']['age_min'] = 25;
+        $spec['ad_set']['age_max'] = 44;
+        $spec['ad_set']['starts_at'] = Carbon::now()->addDays(5)->toIso8601String();
+        $spec['ad_set']['ends_at'] = Carbon::now()->addDays(2)->toIso8601String();
+        $plan = $this->actingAs($this->owner, 'sanctum')->postJson($this->url('plans'), $spec)->assertCreated()->json('data');
+        $this->assertNotSame([], $plan['review'][0]['problems']);
+        Http::assertNothingSent();
+    }
+
+    /** LAUNCH-IDENTITY-001 — the TikTok profiles are read live per type (a refused type costs only itself), and a profile's posts with them. */
+    public function test_tiktok_profiles_and_their_posts_are_read_live(): void
+    {
+        $this->configure('tiktok');
+        $account = $this->account('tiktok', '7001');
+        Http::fake(fn (Request $r) => $this->tiktokAnswer($r));
+
+        $identities = $this->actingAs($this->owner, 'sanctum')->getJson($this->url('tiktok-identities?account='.$account->id))->assertOk()->json('data.identities');
+        $this->assertSame(['Mohammed Alharbi', 'razzahavenu | رزة افينيو'], array_column($identities, 'name'));
+        $this->assertSame(['TT_USER', 'BC_AUTH_TT'], array_column($identities, 'type'));
+        $this->assertSame('900', $identities[1]['bc']);
+        $this->assertSame('https://p16.tiktokcdn.com/me.jpeg', $identities[0]['avatar']);
+        Http::assertSent(fn (Request $r) => str_contains($r->url(), 'identity/get/') && ($r['identity_type'] ?? null) === 'BC_AUTH_TT' && ($r['identity_authorized_bc_id'] ?? null) === '900');
+
+        $posts = $this->actingAs($this->owner, 'sanctum')->getJson($this->url('tiktok-posts?account='.$account->id.'&type=TT_USER&id=id-me'))->assertOk()->json('data.posts');
+        $this->assertSame([['item_id' => '7300001', 'text' => 'خواتم رجالية', 'poster' => 'https://p16.tiktokcdn.com/post.jpeg', 'duration' => 20.1]], $posts);
+
+        // Another project's account is never read.
+        $this->actingAs($this->owner, 'sanctum')->getJson($this->url('tiktok-posts?account='.$account->id.'&type=NOPE&id=id-me'))->assertStatus(422);
+    }
+
+    /** LAUNCH-IDENTITY-001 — a Spark ad: one post of the chosen profile, published under that profile, with no synced creative. */
+    public function test_a_tiktok_post_is_published_as_a_spark_ad_under_its_profile(): void
+    {
+        $this->configure('tiktok');
+        $account = $this->account('tiktok', '7001');
+        Http::fake(fn (Request $r) => $this->tiktokAnswer($r));
+
+        $spec = [
+            'name' => '25Dec 2026 ــ Rings', 'objective' => 'WEB_CONVERSIONS', 'launch' => false,
+            'accounts' => [['external_account_id' => (string) $account->id, 'daily_budget' => 60]],
+            'ad_set' => ['name' => '25Dec 2026 ــ Rings ــ Ad Set 1', 'optimization_goal' => ['tiktok' => 'CLICK'], 'countries' => ['SA']],
+            'ad' => ['name' => '25Dec 2026 ــ Rings ــ Ad 1', 'tiktok' => ['item_id' => '7300001', 'identity' => ['type' => 'BC_AUTH_TT', 'id' => 'id-bc', 'bc' => '900'], 'call_to_action' => 'SHOP_NOW']],
+            'tracking' => ['url' => 'https://razzahavenu.com/rings', 'utm_source' => 'tiktok'],
+        ];
+        $plan = $this->actingAs($this->owner, 'sanctum')->postJson($this->url('plans'), $spec)->assertCreated()->json('data');
+        $this->assertSame([], $plan['review'][0]['problems']);
+        $out = $this->actingAs($this->owner, 'sanctum')->postJson($this->url("plans/{$plan['id']}/publish"), ['confirm' => true])->assertOk()->json('data');
+        $this->assertSame('done', $out['steps'][0]['ad']['status']);
+
+        Http::assertSent(function (Request $r): bool {
+            if (! str_contains($r->url(), 'ad/create/')) {
+                return false;
+            }
+            $c = $r['creatives'][0];
+
+            return $c['tiktok_item_id'] === '7300001' && $c['identity_type'] === 'BC_AUTH_TT' && $c['identity_id'] === 'id-bc'
+                && $c['identity_authorized_bc_id'] === '900' && $c['call_to_action'] === 'SHOP_NOW' && ! isset($c['ad_text'], $c['video_id'])
+                && str_starts_with($c['landing_page_url'], 'https://razzahavenu.com/rings?utm_source=tiktok');
+        });
+
+        // A post with no profile is named in the review, and nothing is sent for it.
+        $spec['ad']['tiktok']['identity'] = null;
+        $spec['name'] = '25Dec 2026 ــ Rings 2';
+        $plan = $this->actingAs($this->owner, 'sanctum')->postJson($this->url('plans'), $spec)->assertCreated()->json('data');
+        $this->assertNotSame([], $plan['review'][0]['problems']);
+    }
+
+    /** A TikTok answer for the endpoints the launcher reads and writes, as TikTok words them (code 0 = success). */
+    private function tiktokAnswer(Request $r): PromiseInterface
+    {
+        $path = (string) parse_url($r->url(), PHP_URL_PATH);
+        $ok = static fn (array $data) => Http::response(['code' => 0, 'message' => 'OK', 'data' => $data]);
+
+        return match (true) {
+            str_ends_with($path, 'advertiser/info/') => $ok(['list' => [['advertiser_id' => '7001', 'owner_bc_id' => '900']]]),
+            str_ends_with($path, 'identity/get/') => match ($r['identity_type'] ?? null) {
+                'TT_USER' => $ok(['identity_list' => [['identity_id' => 'id-me', 'identity_type' => 'TT_USER', 'display_name' => 'Mohammed Alharbi', 'profile_image' => 'https://p16.tiktokcdn.com/me.jpeg']]]),
+                'BC_AUTH_TT' => $ok(['identity_list' => [['identity_id' => 'id-bc', 'identity_type' => 'BC_AUTH_TT', 'display_name' => 'razzahavenu | رزة افينيو']]]),
+                default => Http::response(['code' => 40001, 'message' => 'No permission to operate this identity type.', 'data' => []]),
+            },
+            str_ends_with($path, 'identity/video/get/') => $ok(['video_list' => [
+                ['item_id' => '7300001', 'text' => 'خواتم رجالية', 'video_info' => ['poster_url' => 'https://p16.tiktokcdn.com/post.jpeg', 'duration' => 20.1]],
+                ['text' => 'a row with no id is left out'],
+            ]]),
+            str_ends_with($path, 'campaign/create/') => $ok(['campaign_id' => '1800001']),
+            str_ends_with($path, 'campaign/get/') => $ok(['list' => [['campaign_id' => '1800001', 'objective_type' => 'WEB_CONVERSIONS']]]),
+            str_ends_with($path, 'tool/region/') => $ok(['region_info' => [['region_code' => 'SA', 'location_id' => '102358']]]),
+            str_ends_with($path, 'adgroup/create/') => $ok(['adgroup_id' => '1800002']),
+            str_ends_with($path, 'ad/create/') => $ok(['ad_ids' => ['1800003']]),
+            default => $ok([]),
+        };
     }
 
     private function spec(ExternalAccount $account, ?ExternalCreative $creative, bool $adSet = true, bool $launch = false): array

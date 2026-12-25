@@ -54,6 +54,32 @@ final class LaunchPlanController extends Controller
             : ApiResponse::success(['pages' => [], 'message' => $out['message']], 'Meta did not return pages.');
     }
 
+    /** GET …/launch/tiktok-identities?account= — LAUNCH-IDENTITY-001: the TikTok profiles a new ad can be published under. */
+    public function tiktokIdentities(Request $request, string $project): JsonResponse
+    {
+        abort_unless($request->user()?->hasPermission('campaigns.view'), 403);
+        $account = (string) $request->query('account', '');
+        abort_if($account === '', 422, 'Choose a TikTok ad account first.');
+        $out = $this->plans->tiktokIdentities($this->projectId($project), $account);
+
+        return ApiResponse::success(['identities' => $out['identities'], 'message' => $out['message']], 'TikTok profiles.');
+    }
+
+    /** GET …/launch/tiktok-posts?account=&type=&id=&bc= — LAUNCH-IDENTITY-001: one profile's posts a Spark ad can run. */
+    public function tiktokPosts(Request $request, string $project): JsonResponse
+    {
+        abort_unless($request->user()?->hasPermission('campaigns.view'), 403);
+        $data = $request->validate([
+            'account' => ['required', 'string', 'max:64'],
+            'type' => ['required', 'string', 'in:TT_USER,BC_AUTH_TT,AUTH_CODE'],
+            'id' => ['required', 'string', 'max:64'],
+            'bc' => ['nullable', 'string', 'max:64'],
+        ]);
+        $out = $this->plans->tiktokPosts($this->projectId($project), $data['account'], ['type' => $data['type'], 'id' => $data['id'], 'bc' => $data['bc'] ?? null]);
+
+        return ApiResponse::success(['posts' => $out['posts'], 'message' => $out['message']], 'TikTok posts.');
+    }
+
     public function budgetSplit(Request $request, string $project): JsonResponse
     {
         abort_unless($request->user()?->hasPermission('campaigns.view'), 403);

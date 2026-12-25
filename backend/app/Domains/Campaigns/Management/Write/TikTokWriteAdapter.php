@@ -253,6 +253,11 @@ final class TikTokWriteAdapter extends AbstractWriteAdapter implements ReadsBack
             return $refusal;
         }
 
+        [$bands, $ageRefusal] = $this->ageBands($input);
+        if ($ageRefusal !== null) {
+            return $ageRefusal;
+        }
+
         $response = $this->send($connector, 'POST', 'adgroup/create/', array_filter([
             'advertiser_id' => $target->accountExternalId,
             'campaign_id' => $target->externalId,
@@ -261,7 +266,14 @@ final class TikTokWriteAdapter extends AbstractWriteAdapter implements ReadsBack
             'location_ids' => $ids,
             'budget_mode' => isset($input['daily_budget']) ? 'BUDGET_MODE_DAY' : null,
             'budget' => isset($input['daily_budget']) ? (float) $input['daily_budget'] : null,
-            ...$this->schedule(['starts_at' => (string) ($input['starts_at'] ?? Carbon::now()->toIso8601String())]),
+            ...$this->schedule(['starts_at' => (string) ($input['starts_at'] ?? Carbon::now()->toIso8601String()), 'ends_at' => $input['ends_at'] ?? null]),
+            // LAUNCH-STEPS-001 — the audience chosen in the launcher; TikTok's own defaults when none was.
+            'age_groups' => $bands === null ? null : array_map(static fn (array $b): string => $b[0], $bands),
+            'gender' => match ($input['genders'] ?? null) {
+                'male' => 'GENDER_MALE',
+                'female' => 'GENDER_FEMALE',
+                default => null,
+            },
             'optimization_goal' => $goal,
             'billing_event' => self::GOAL_BILLING[$goal],
             'bid_type' => 'BID_TYPE_NO_BID',
@@ -276,6 +288,29 @@ final class TikTokWriteAdapter extends AbstractWriteAdapter implements ReadsBack
     /** @param  array<string, mixed>  $input */
     private function createAd(ApiAdvertisingConnector $connector, WriteTarget $target, array $input): WriteOutcome
     {
+        // LAUNCH-IDENTITY-001 — a Spark ad: the chosen profile's own post, published under that profile; TikTok shows the post's caption.
+        if (isset($input['tiktok_item_id'])) {
+            $response = $this->send($connector, 'POST', 'ad/create/', [
+                'advertiser_id' => $target->accountExternalId,
+                'adgroup_id' => $target->externalId,
+                'creatives' => [array_filter([
+                    'ad_name' => (string) $input['name'],
+                    'identity_type' => (string) $input['identity_type'],
+                    'identity_id' => (string) $input['identity_id'],
+                    'identity_authorized_bc_id' => isset($input['identity_authorized_bc_id']) ? (string) $input['identity_authorized_bc_id'] : null,
+                    'ad_format' => 'SINGLE_VIDEO',
+                    'tiktok_item_id' => (string) $input['tiktok_item_id'],
+                    'call_to_action' => (string) $input['call_to_action'],
+                    'landing_page_url' => (string) $input['url'],
+                    'operation_status' => 'DISABLE',
+                ], static fn ($v) => $v !== null)],
+            ], idempotent: false);
+            $data = (array) (($response->json() ?? [])['data'] ?? []);
+            $id = $data['ad_ids'][0] ?? $data['creatives'][0]['ad_id'] ?? $data['ad_id'] ?? null;
+
+            return $this->verdict($response, [], is_scalar($id) ? (string) $id : null);
+        }
+
         $source = (string) ($input['source_ad_external_id'] ?? '');
         $read = $this->send($connector, 'GET', 'ad/get/', [
             'advertiser_id' => $target->accountExternalId,
@@ -338,14 +373,9 @@ final class TikTokWriteAdapter extends AbstractWriteAdapter implements ReadsBack
             return $refusal;
         }
 
-        $min = isset($input['age_min']) ? (int) $input['age_min'] : null;
-        $max = isset($input['age_max']) ? (int) $input['age_max'] : null;
-        $bands = null;
-        if ($min !== null || $max !== null) {
-            $bands = array_values(array_filter(self::AGE_BANDS, static fn (array $b): bool => $b[1] >= ($min ?? 13) && ($max === null || $max >= 65 || $b[2] <= $max)));
-            if ($bands === []) {
-                return WriteOutcome::refused('TikTok targets age in fixed bands (13-17, 18-24, 25-34, 35-44, 45-54, 55+); no band lies inside the range chosen.');
-            }
+        [$bands, $ageRefusal] = $this->ageBands($input);
+        if ($ageRefusal !== null) {
+            return $ageRefusal;
         }
         $genders = (string) ($input['genders'] ?? 'all');
 
@@ -425,6 +455,26 @@ final class TikTokWriteAdapter extends AbstractWriteAdapter implements ReadsBack
     }
 
     /** @return array<string, string> */
+    /**
+     * TikTok targets age in fixed bands; the bands that lie inside the range asked, or a refusal when none does.
+     *
+     * @param  array<string, mixed>  $input
+     * @return array{0: ?list<array{0: string, 1: int, 2: int}>, 1: ?WriteOutcome}
+     */
+    private function ageBands(array $input): array
+    {
+        $min = isset($input['age_min']) ? (int) $input['age_min'] : null;
+        $max = isset($input['age_max']) ? (int) $input['age_max'] : null;
+        if ($min === null && $max === null) {
+            return [null, null];
+        }
+        $bands = array_values(array_filter(self::AGE_BANDS, static fn (array $b): bool => $b[1] >= ($min ?? 13) && ($max === null || $max >= 65 || $b[2] <= $max)));
+
+        return $bands === []
+            ? [null, WriteOutcome::refused('TikTok targets age in fixed bands (13-17, 18-24, 25-34, 35-44, 45-54, 55+); no band lies inside the range chosen.')]
+            : [$bands, null];
+    }
+
     private function schedule(array $input): array
     {
         $fmt = static fn (string $v): string => Carbon::parse($v)->utc()->format('Y-m-d H:i:s');

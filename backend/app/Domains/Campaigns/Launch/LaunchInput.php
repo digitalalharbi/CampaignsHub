@@ -47,6 +47,11 @@ final class LaunchInput
             'ad_set.bid_amount' => ['nullable', 'array'],
             'ad_set.bid_amount.*' => ['numeric', 'gt:0', 'max:10000000'],
             'ad_set.starts_at' => ['nullable', 'date'],
+            // LAUNCH-STEPS-001 — the schedule's end and the audience's age and gender, set when the ad group is created.
+            'ad_set.ends_at' => ['nullable', 'date', 'after:now'],
+            'ad_set.age_min' => ['nullable', 'integer', 'min:13', 'max:65'],
+            'ad_set.age_max' => ['nullable', 'integer', 'min:13', 'max:65'],
+            'ad_set.genders' => ['nullable', Rule::in(['all', 'male', 'female'])],
             'ad' => ['nullable', 'array'],
             'ad.name' => ['required_with:ad', 'string', 'min:1', 'max:250'],
             'ad.creative_id' => ['nullable', 'array'],
@@ -61,6 +66,12 @@ final class LaunchInput
             'ad.meta.message' => ['nullable', 'string', 'max:2000'],
             'ad.meta.call_to_action' => ['nullable', Rule::in(self::META_CALLS)],
             'ad.tiktok.ad_text' => ['nullable', 'string', 'max:100'],
+            // LAUNCH-IDENTITY-001 — a Spark ad: one post of one TikTok profile, published under that profile.
+            'ad.tiktok.item_id' => ['nullable', 'string', 'regex:/^[0-9]{1,32}$/'],
+            'ad.tiktok.identity' => ['nullable', 'array'],
+            'ad.tiktok.identity.type' => ['required_with:ad.tiktok.identity', Rule::in(['TT_USER', 'BC_AUTH_TT', 'AUTH_CODE'])],
+            'ad.tiktok.identity.id' => ['required_with:ad.tiktok.identity', 'string', 'max:64'],
+            'ad.tiktok.identity.bc' => ['nullable', 'string', 'max:64'],
             'ad.tiktok.call_to_action' => ['nullable', Rule::in(self::TIKTOK_CALLS)],
             'tracking' => ['nullable', 'array'],
             'tracking.url' => ['nullable', 'url:https', 'max:2048'],
@@ -115,6 +126,10 @@ final class LaunchInput
             'countries' => $provider === 'google' ? null : ($set['countries'] ?? null),
             'bid_amount' => ((array) ($set['bid_amount'] ?? []))[$provider] ?? null,
             'starts_at' => $set['starts_at'] ?? null,
+            'ends_at' => $provider === 'google' ? null : ($set['ends_at'] ?? null),
+            'age_min' => $provider === 'google' ? null : ($set['age_min'] ?? null),
+            'age_max' => $provider === 'google' ? null : ($set['age_max'] ?? null),
+            'genders' => $provider === 'google' || ($set['genders'] ?? 'all') === 'all' ? null : $set['genders'],
             'page_id' => $provider === 'meta' ? (((array) (((array) ($spec['ad'] ?? []))['page_id'] ?? []))['meta'] ?? null) : null,
         ];
         $valid = Validator::make($data, [
@@ -125,8 +140,15 @@ final class LaunchInput
             'countries.*' => ['string', 'regex:/^[A-Z]{2}$/'],
             'bid_amount' => $provider === 'google' ? ['required', 'numeric', 'gt:0', 'max:10000000'] : ['nullable', 'numeric', 'gt:0'],
             'starts_at' => ['nullable', 'date'],
+            'ends_at' => ['nullable', 'date', 'after:now'],
+            'age_min' => ['nullable', 'integer', 'min:13', 'max:65'],
+            'age_max' => ['nullable', 'integer', 'min:13', 'max:65', 'gte:age_min'],
+            'genders' => ['nullable', Rule::in(['male', 'female'])],
             'page_id' => ['nullable', 'string', 'regex:/^[0-9]{1,32}$/'],
         ])->validate();
+        if (isset($valid['starts_at'], $valid['ends_at']) && strtotime((string) $valid['ends_at']) <= strtotime((string) $valid['starts_at'])) {
+            throw ValidationException::withMessages(['ends_at' => ['The end must come after the start.']]);
+        }
 
         return array_filter($valid, static fn ($v) => $v !== null);
     }
@@ -156,6 +178,39 @@ final class LaunchInput
         }
 
         $creativeId = ((array) ($ad['creative_id'] ?? []))[$provider] ?? null;
+
+        // LAUNCH-IDENTITY-001 — a TikTok Spark ad runs a post of the chosen profile; it needs no synced creative and no ad text.
+        $tiktok = (array) ($ad['tiktok'] ?? []);
+        if ($provider === 'tiktok' && is_string($tiktok['item_id'] ?? null) && $tiktok['item_id'] !== '') {
+            $identity = (array) ($tiktok['identity'] ?? []);
+            $data = Validator::make([
+                'item_id' => $tiktok['item_id'],
+                'identity_type' => $identity['type'] ?? null,
+                'identity_id' => $identity['id'] ?? null,
+                'identity_authorized_bc_id' => $identity['bc'] ?? null,
+                'call_to_action' => $tiktok['call_to_action'] ?? null,
+                'url' => $url,
+            ], [
+                'item_id' => ['required', 'string', 'regex:/^[0-9]{1,32}$/'],
+                'identity_type' => ['required', Rule::in(['TT_USER', 'BC_AUTH_TT', 'AUTH_CODE'])],
+                'identity_id' => ['required', 'string', 'max:64'],
+                'identity_authorized_bc_id' => [($identity['type'] ?? null) === 'BC_AUTH_TT' ? 'required' : 'nullable', 'string', 'max:64'],
+                'call_to_action' => ['required', Rule::in(self::TIKTOK_CALLS)],
+                'url' => ['required', 'url:https', 'max:2048'],
+            ], [
+                'identity_type.required' => 'Choose the TikTok profile this post belongs to.',
+                'url.required' => 'A TikTok ad needs the landing page link.',
+            ])->validate();
+
+            return $name + array_filter([
+                'tiktok_item_id' => (string) $data['item_id'],
+                'identity_type' => (string) $data['identity_type'],
+                'identity_id' => (string) $data['identity_id'],
+                'identity_authorized_bc_id' => isset($data['identity_authorized_bc_id']) ? (string) $data['identity_authorized_bc_id'] : null,
+                'call_to_action' => (string) $data['call_to_action'],
+                'url' => (string) $data['url'],
+            ], static fn ($v) => $v !== null);
+        }
 
         // META-PAGES-001 — with no synced creative chosen, a Meta ad is a new link ad published under the chosen Facebook Page.
         if ($provider === 'meta' && ($creativeId === null || $creativeId === '')) {

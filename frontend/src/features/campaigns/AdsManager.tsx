@@ -2,7 +2,7 @@ import { useCanWriteCampaigns } from './writeControl'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Building2, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Columns3, ExternalLink, GitCompare, Image as ImageIcon, Layers, Link2, Megaphone, Plus, Search, SlidersHorizontal } from 'lucide-react'
+import { Building2, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Columns3, ExternalLink, GitCompare, Image as ImageIcon, Layers, Link2, Megaphone, Search, SlidersHorizontal } from 'lucide-react'
 import { usePortalPath } from '@/app/portalPath'
 import { ProviderMark } from '@/components/ProviderMark'
 import { Button } from '@/components/ui/Button'
@@ -37,6 +37,7 @@ import { SpendLimitChip } from '@/features/budget/SpendLimitChip'
 import { useSpendLimits } from '@/features/budget/spendLimitsApi'
 import { CampaignComparison } from './CampaignComparison'
 import { CompareMenu } from './CompareMenu'
+import { NewCampaignMenu } from '@/features/launch/NewCampaignMenu'
 import { HoverMenu, MenuChoice } from './HoverMenu'
 import { listCampaigns } from './api'
 import { AccountCampaigns, AccountCovers, AccountSpark, useAccountCovers } from './AdsManagerAccounts'
@@ -502,7 +503,7 @@ export function AdsManager() {
             </button>
           ))}
           {canCreate && (
-            <Button size="sm" className="my-2 ms-auto" onClick={() => navigate(portal('/launch'))} data-testid="ads-manager-new"><Plus size={15} aria-hidden /> {ar ? 'حملة جديدة' : 'New campaign'}</Button>
+            <div className="my-2 ms-auto"><NewCampaignMenu ar={ar} testid="ads-manager-new" onNew={() => navigate(portal('/launch'))} onExisting={() => navigate(portal('/launch?from=existing'))} /></div>
           )}
         </div>
 
