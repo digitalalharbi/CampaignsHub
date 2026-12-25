@@ -1,6 +1,6 @@
 import { Fragment, useState, type ReactNode } from 'react'
 import { ArrowDown, ArrowUp, ArrowUpDown, BarChart3, CalendarPlus, Check, ChevronDown, Copy, CopyPlus, Download, ExternalLink, Eye, Layers, Link2, Loader2, MoreHorizontal, Pause, Pencil, Play, Plus, RefreshCw, Search, Send, Settings2, Trash2, X } from 'lucide-react'
-import { HoverMenu } from '@/features/campaigns/HoverMenu'
+import { FitMenu } from './FitMenu'
 import { PeriodText } from '@/components/ui/PeriodText'
 import { Num } from '@/components/ui/Num'
 import { fmtDate } from '@/lib/datetime'
@@ -82,7 +82,7 @@ export interface LibraryActions {
   markShared: (r: ReportRow, shareId: string, on: boolean) => void
   regenerate: (r: ReportRow) => void
   toggleDrilldown: (r: ReportRow, on: boolean) => void
-  /** The honest notice: no mail path exists here. */
+  /** REPORT-MAIL-NOW-001 — send the report by email now (or say plainly why it cannot be). */
   send: (r: ReportRow) => void
   remove: (r: ReportRow) => void
   /** The link's open statistics (anonymous, aggregated). */
@@ -130,8 +130,8 @@ export function sortLibrary(rows: ReportRow[], linksOf: (id: string) => ReportLi
   })
 }
 
-const CHIP = 'inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-surface-secondary px-2 py-0.5 text-2xs font-semibold text-text-secondary'
-const PRIMARY_SM = 'inline-flex h-7 items-center gap-1 whitespace-nowrap rounded-lg bg-brand-600 px-2.5 text-[11px] font-bold text-white hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-50'
+const CHIP = 'inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-surface-secondary px-2 py-0.5 text-2xs font-semibold md:text-xs text-text-secondary'
+const PRIMARY_SM = 'inline-flex h-7 items-center gap-1 whitespace-nowrap rounded-lg bg-brand-600 px-2.5 text-xs font-bold md:h-8 md:px-3 text-white hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-50'
 
 const STATE: Record<ReportLinkSummary['state'], { ar: string; en: string; dot: string }> = {
   active: { ar: 'فعّال', en: 'Active', dot: 'bg-success' },
@@ -152,7 +152,7 @@ export const isUnusedLink = (l: ReportLinkSummary) => l.shared_with_client_at ==
 function ViewsBar({ views, max, tone = 'brand' }: { views: number; max: number; tone?: 'brand' | 'success' }) {
   const pct = max > 0 ? Math.max(views > 0 ? 4 : 0, Math.round((views / max) * 100)) : 0
   return (
-    <span aria-hidden className="block h-1.5 w-full min-w-[56px] overflow-hidden rounded-full bg-surface-secondary">
+    <span aria-hidden className="block h-1.5 w-full min-w-[36px] overflow-hidden rounded-full bg-surface-secondary">
       <span className={`block h-full rounded-full ${tone === 'success' ? 'bg-success' : 'bg-brand-500'}`} style={{ width: `${pct}%` }} />
     </span>
   )
@@ -202,7 +202,7 @@ function LinkLine({ r, link, ar, actions, maxViews, picked, onPick }: {
           </span>
         )}
       </span>
-      <span className="flex min-w-[150px] flex-1 items-center gap-2 text-2xs text-text-muted sm:max-w-[260px]" data-tip={ar ? 'مشاهدات الرابط، ومنها مشاهدات الفريق' : 'Views of the link, the team’s own included'}>
+      <span className="flex min-w-[150px] flex-1 items-center gap-2 text-2xs text-text-muted md:text-xs sm:max-w-[260px]" data-tip={ar ? 'مشاهدات الرابط، ومنها مشاهدات الفريق' : 'Views of the link, the team’s own included'}>
         <span className="inline-flex shrink-0 items-center gap-1 font-semibold text-text-primary"><Eye size={12} aria-hidden className="text-text-muted" /><Num className="tnum">{link.view_count.toLocaleString('en-US')}</Num></span>
         <ViewsBar views={link.view_count} max={maxViews} tone={sent ? 'success' : 'brand'} />
         <span className="shrink-0 whitespace-nowrap">{when ? (ar ? `آخر مشاهدة ${when}` : `last viewed ${when}`) : (ar ? 'لا مشاهدات بعد' : 'no views yet')}</span>
@@ -214,7 +214,7 @@ function LinkLine({ r, link, ar, actions, maxViews, picked, onPick }: {
           aria-pressed={sent}
           onClick={() => actions.markShared(r, link.id, !sent)}
           data-tip={sent ? (ar ? 'عند العميل — اضغط للإلغاء' : 'With the client — press to unmark') : (ar ? 'حدّده كالرابط اللي أُرسل للعميل' : 'Mark it as the link sent to the client')}
-          className={`group/sent inline-flex h-7 items-center gap-1 rounded-lg border px-2 text-2xs font-bold ${sent ? 'border-success bg-success/10 text-success hover:border-danger hover:bg-danger/10 hover:text-danger' : likely ? 'border-dashed border-success/60 text-success hover:bg-success/10' : 'border-border text-text-muted hover:bg-surface-hover hover:text-text-primary'}`}
+          className={`group/sent inline-flex h-7 md:h-8 items-center gap-1 rounded-lg border px-2 text-2xs md:text-xs font-bold ${sent ? 'border-success bg-success/10 text-success hover:border-danger hover:bg-danger/10 hover:text-danger' : likely ? 'border-dashed border-success/60 text-success hover:bg-success/10' : 'border-border text-text-muted hover:bg-surface-hover hover:text-text-primary'}`}
         >
           {sent ? <><Check size={12} aria-hidden className="group-hover/sent:hidden" /><X size={12} aria-hidden className="hidden group-hover/sent:inline" /></> : likely ? <Check size={12} aria-hidden /> : <Send size={12} aria-hidden />}
           {sent ? (ar ? 'عند العميل' : 'With client') : likely ? (ar ? 'غالبًا عند العميل — ثبّت' : 'Likely with client — mark') : (ar ? 'أُرسل للعميل؟' : 'Sent?')}
@@ -222,33 +222,31 @@ function LinkLine({ r, link, ar, actions, maxViews, picked, onPick }: {
         {link.state !== 'expired' && (
           <button type="button" data-testid={`report-link-pause-${link.id}`} aria-pressed={link.state === 'paused'} onClick={() => actions.pause(r, link.id, link.state !== 'paused')}
             data-tip={link.state === 'paused' ? (ar ? 'تفعيل الرابط بنفس عنوانه وإعداداته' : 'Activate the link at the same address and settings') : (ar ? 'وقّف الرابط مؤقتًا — العنوان والإعدادات باقية' : 'Pause the link — the address and settings stay')}
-            className={`inline-flex h-7 items-center gap-1 rounded-lg px-2 text-2xs font-bold ${link.state === 'paused' ? 'bg-brand-600 text-white hover:bg-brand-700' : 'border border-warning text-warning hover:bg-warning/10'}`}>
+            className={`inline-flex h-7 md:h-8 items-center gap-1 rounded-lg px-2 text-2xs md:text-xs font-bold ${link.state === 'paused' ? 'bg-brand-600 text-white hover:bg-brand-700' : 'border border-warning text-warning hover:bg-warning/10'}`}>
             {link.state === 'paused' ? <Play size={12} aria-hidden /> : <Pause size={12} aria-hidden />}
             {link.state === 'paused' ? (ar ? 'تفعيل' : 'Activate') : (ar ? 'إيقاف' : 'Pause')}
           </button>
         )}
         <button type="button" data-testid={`report-link-insights-${link.id}`} onClick={() => actions.insights(r, link.id)}
           data-tip={ar ? 'مشاهدات الرابط: الزوار والأجهزة والأوقات' : 'The link’s views: visitors, devices and times'}
-          className="inline-flex h-7 items-center gap-1 rounded-lg border border-border px-2 text-2xs font-semibold text-text-secondary hover:bg-surface-hover hover:text-text-primary">
+          className="inline-flex h-7 md:h-8 items-center gap-1 rounded-lg border border-border px-2 text-2xs md:text-xs font-semibold text-text-secondary hover:bg-surface-hover hover:text-text-primary">
           <BarChart3 size={12} aria-hidden /> {ar ? 'المشاهدات' : 'Views'}
         </button>
         <button type="button" data-testid={`report-link-copy-${link.id}`} onClick={() => actions.copyLink(r, link.id)} disabled={link.state !== 'active'}
           data-tip={ar ? 'نسخ الرابط' : 'Copy the link'}
-          className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-border text-text-secondary hover:bg-surface-hover hover:text-text-primary disabled:opacity-40">
+          className="inline-flex h-7 md:h-8 w-7 items-center justify-center rounded-lg border border-border text-text-secondary hover:bg-surface-hover hover:text-text-primary disabled:opacity-40">
           <Copy size={13} aria-hidden /><span className="sr-only">{ar ? 'نسخ' : 'Copy'}</span>
         </button>
         <button type="button" data-testid={`report-link-open-${link.id}`} onClick={() => actions.openLink(r, link.id)} disabled={link.state !== 'active'}
           data-tip={ar ? 'افتح الرابط كما يشوفه العميل' : 'Open the link as the client sees it'}
-          className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-border text-text-secondary hover:bg-surface-hover hover:text-text-primary disabled:opacity-40">
+          className="inline-flex h-7 md:h-8 w-7 items-center justify-center rounded-lg border border-border text-text-secondary hover:bg-surface-hover hover:text-text-primary disabled:opacity-40">
           <ExternalLink size={13} aria-hidden /><span className="sr-only">{ar ? 'فتح' : 'Open'}</span>
         </button>
-        <HoverMenu
+        <FitMenu
           testid={`report-link-more-${link.id}`}
           summaryTestid={`report-link-more-open-${link.id}`}
           label={ar ? 'خيارات الرابط' : 'Link options'}
-          width={220}
-          chevron={false}
-          summaryClassName="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-border text-text-secondary hover:bg-surface-hover hover:text-text-primary"
+          summaryClassName="inline-flex h-7 md:h-8 w-7 items-center justify-center rounded-lg border border-border text-text-secondary hover:bg-surface-hover hover:text-text-primary"
           summary={<><MoreHorizontal size={13} aria-hidden /><span className="sr-only">{ar ? 'خيارات الرابط' : 'Link options'}</span></>}
         >
           {(close) => (
@@ -264,7 +262,7 @@ function LinkLine({ r, link, ar, actions, maxViews, picked, onPick }: {
               </button>
             </div>
           )}
-        </HoverMenu>
+        </FitMenu>
       </span>
     </li>
   )
@@ -275,7 +273,7 @@ const FORM: Record<string, { ar: string; en: string }> = {
   detailed: { ar: 'تفصيلي', en: 'Detailed' },
 }
 
-const MENU_ITEM = 'flex w-full items-center gap-2 rounded-lg px-3 py-2 text-start text-sm font-semibold text-text-primary hover:bg-surface-hover disabled:cursor-not-allowed disabled:opacity-50'
+const MENU_ITEM = 'flex w-full items-center gap-2 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-start text-sm font-semibold text-text-primary hover:bg-surface-hover disabled:cursor-not-allowed disabled:opacity-50'
 
 /**
  * REPORTS-BY-CLIENT-001, corrected by the Owner 2026-12-24 21:36 «خلها على هيئة جدول» and 22:42 «قلل الابعاد قد ما تقدر … لا احتاج
@@ -307,12 +305,12 @@ export function ReportLibraryTable({ rows, linksOf, linksKnown, ar, actions, exp
   const maxReportViews = Math.max(0, ...rows.map(reportViews))
   const pickLink = (key: string, on: boolean) => onPickLinks(on ? [...new Set([...pickedLinks, key])] : pickedLinks.filter((k) => k !== key))
   const all = rows.length > 0 && rows.every((r) => picked.includes(r.id))
-  const th = 'whitespace-nowrap px-2 py-2 text-start text-2xs font-semibold text-text-muted'
-  const sortable = (key: Exclude<LibrarySortKey, 'default'>, label: string, firstDir: 'asc' | 'desc') => {
+  const th = 'whitespace-nowrap px-2 py-2.5 text-start text-xs font-semibold text-text-muted'
+  const sortable = (key: Exclude<LibrarySortKey, 'default'>, label: string, firstDir: 'asc' | 'desc', extra = '') => {
     const on = sort.key === key
     const Icon = !on ? ArrowUpDown : sort.dir === 'asc' ? ArrowUp : ArrowDown
     return (
-      <th className={th} aria-sort={on ? (sort.dir === 'asc' ? 'ascending' : 'descending') : 'none'}>
+      <th className={`${th} ${extra}`} aria-sort={on ? (sort.dir === 'asc' ? 'ascending' : 'descending') : 'none'}>
         <button type="button" data-testid={`reports-sort-${key}`}
           onClick={() => onSort(on ? (sort.dir === firstDir ? { key, dir: firstDir === 'asc' ? 'desc' : 'asc' } : { key: 'default', dir: 'desc' }) : { key, dir: firstDir })}
           title={ar ? 'رتّب بهذا العمود — اضغط مرة أخرى لعكس الترتيب، والثالثة للترتيب الأصلي' : 'Sort by this column — again to reverse, a third time for the original order'}
@@ -323,7 +321,7 @@ export function ReportLibraryTable({ rows, linksOf, linksKnown, ar, actions, exp
       </th>
     )
   }
-  const SMALL = 'inline-flex h-7 items-center gap-1 whitespace-nowrap rounded-lg border border-border px-2 text-[11px] font-semibold text-text-secondary hover:bg-surface-hover hover:text-text-primary'
+  const SMALL = 'inline-flex h-7 items-center gap-1 whitespace-nowrap rounded-lg border border-border px-2 text-xs font-semibold md:h-8 md:px-2.5 text-text-secondary hover:bg-surface-hover hover:text-text-primary'
 
   return (
     <div className="overflow-hidden rounded-2xl border border-border bg-surface" data-testid="reports-library">
@@ -331,11 +329,11 @@ export function ReportLibraryTable({ rows, linksOf, linksKnown, ar, actions, exp
         <colgroup className="max-md:hidden">
           <col className="w-9" />
           <col />
-          <col className="w-[14%]" />
-          <col className="w-[15%]" />
-          <col className="w-[10%]" />
-          <col className="w-[9%]" />
-          <col className="w-[272px] 2xl:w-[372px]" />
+          <col className="w-[13%] max-lg:w-0" />
+          <col className="w-[150px] lg:w-[190px]" />
+          <col className="w-[10%] max-xl:w-[17%]" />
+          <col className="w-[10%] max-xl:w-0" />
+          <col className="w-[230px] lg:w-[290px] 2xl:w-[400px]" />
         </colgroup>
         <thead className="max-md:hidden">
           <tr className="border-b border-border bg-surface-secondary/50">
@@ -344,10 +342,10 @@ export function ReportLibraryTable({ rows, linksOf, linksKnown, ar, actions, exp
                 onChange={(e) => onPick(e.target.checked ? rows.map((r) => r.id) : [])} className="h-4 w-4 accent-brand-600" />
             </th>
             {sortable('name', ar ? 'التقرير' : 'Report', 'asc')}
-            <th className={th}>{ar ? 'الفترة' : 'Period'}</th>
+            <th className={`${th} max-lg:invisible max-lg:px-0`}>{ar ? 'الفترة' : 'Period'}</th>
             {sortable('links', ar ? 'الروابط' : 'Links', 'desc')}
             {sortable('views', ar ? 'المشاهدات' : 'Views', 'desc')}
-            {sortable('last', ar ? 'آخر مشاهدة' : 'Last viewed', 'desc')}
+            {sortable('last', ar ? 'آخر مشاهدة' : 'Last viewed', 'desc', 'max-xl:invisible max-xl:px-0')}
             <th data-col="actions" className={`${th} text-end`}>{ar ? 'الإجراءات' : 'Actions'}</th>
           </tr>
         </thead>
@@ -379,20 +377,20 @@ export function ReportLibraryTable({ rows, linksOf, linksKnown, ar, actions, exp
                 {r.period.from && <> {ar ? 'من' : 'from'} <Num className="tnum">{formatPeriodDay(r.period.from, ar ? 'ar' : 'en')}</Num></>}
               </span>
             ) : r.period.from && r.period.to ? (
-              <Num className="tnum whitespace-nowrap"><PeriodText from={r.period.from} to={r.period.to} /></Num>
+              <Num className="tnum max-md:whitespace-nowrap"><PeriodText from={r.period.from} to={r.period.to} /></Num>
             ) : '—'
 
             return (
               <Fragment key={r.id}>
                 <tr data-testid={`report-row-${r.id}`}
                   className={`border-b border-border align-middle hover:bg-surface-secondary/40 max-md:grid max-md:grid-cols-[auto_minmax(0,1fr)_auto] max-md:items-center max-md:gap-x-2 max-md:gap-y-1.5 max-md:px-3 max-md:py-2 ${isOpen ? 'bg-surface-secondary/40' : ''}`}>
-                  <td className="px-2 py-2 max-md:p-0">
+                  <td className="px-2 py-2 max-md:p-0 md:py-3">
                     <input type="checkbox" aria-label={ar ? `تحديد «${r.name}»` : `Select “${r.name}”`} data-testid="reports-pick" checked={picked.includes(r.id)}
                       onChange={(e) => onPick(e.target.checked ? [...picked, r.id] : picked.filter((id) => id !== r.id))} className="h-4 w-4 accent-brand-600" />
                   </td>
-                  <td className="min-w-0 px-2 py-2 max-md:col-span-2 max-md:p-0">
+                  <td className="min-w-0 px-2 py-2 max-md:col-span-2 max-md:p-0 md:py-3">
                     <div className="flex min-w-0 items-center gap-1.5">
-                      <button type="button" onClick={() => actions.open(r)} data-testid="report-card" title={r.name} className="min-w-0 break-words text-start font-bold text-text-primary hover:text-brand-600 md:truncate">
+                      <button type="button" onClick={() => actions.open(r)} data-testid="report-card" title={r.name} className="min-w-0 break-words text-start font-bold text-text-primary hover:text-brand-600 md:truncate md:text-base">
                         {r.name}
                       </button>
                       {form && <span className={`${CHIP} shrink-0 max-xl:hidden`}>{ar ? form.ar : form.en}</span>}
@@ -403,18 +401,18 @@ export function ReportLibraryTable({ rows, linksOf, linksKnown, ar, actions, exp
                         </span>
                       )}
                     </div>
-                    <p className="truncate text-2xs text-text-muted md:hidden">{periodNode}</p>
+                    <p className="truncate text-2xs text-text-muted lg:hidden md:text-xs">{periodNode}</p>
                     {failed && (
                       <p data-testid={`export-failure-note-${r.id}`} className="truncate text-2xs text-danger" title={`${failed.format.toUpperCase()}: ${exportFailureCopy(failed.failure_reason, ar)}`}>
                         {`${failed.format.toUpperCase()}: ${exportFailureCopy(failed.failure_reason, ar)}`}
                       </p>
                     )}
                   </td>
-                  <td className="min-w-0 truncate px-2 py-2 text-xs text-text-secondary max-md:hidden" data-testid={`report-period-mode-${r.id}`} title={periodTitle}>
+                  <td className="min-w-0 px-2 py-2 text-xs leading-snug text-text-secondary max-md:hidden md:py-3 md:text-sm max-lg:invisible max-lg:px-0 max-lg:[&>*]:hidden" data-testid={`report-period-mode-${r.id}`} title={periodTitle}>
                     {periodNode}
                   </td>
-                  <td className="min-w-0 px-2 py-2 max-md:col-start-2 max-md:p-0">
-                    <div className="flex min-w-0 flex-nowrap items-center gap-1 overflow-hidden">
+                  <td className="min-w-0 px-2 py-2 max-md:col-start-2 max-md:p-0 md:py-3">
+                    <div className="flex min-w-0 flex-nowrap items-center gap-1 overflow-hidden md:flex-wrap md:gap-y-1 md:overflow-visible">
                       {r.is_draft ? <span className="text-xs text-text-muted">—</span> : !linksKnown ? null : links.length === 0 ? (
                         ready ? (
                           <button type="button" data-testid={`report-new-link-empty-${r.id}`} onClick={() => actions.manageLinks(r)} className={SMALL}>
@@ -423,7 +421,7 @@ export function ReportLibraryTable({ rows, linksOf, linksKnown, ar, actions, exp
                         ) : <span className="text-xs text-text-muted">—</span>
                       ) : (
                         <button type="button" data-testid={`report-links-toggle-${r.id}`} aria-expanded={isOpen} onClick={toggle}
-                          className="inline-flex h-7 items-center gap-1 rounded-lg px-1 text-xs font-semibold text-text-primary hover:bg-surface-hover">
+                          className="inline-flex h-7 items-center gap-1 rounded-lg px-1 text-xs font-semibold text-text-primary hover:bg-surface-hover md:h-8 md:text-sm">
                           {live.length > 0 && <span className="inline-flex items-center gap-1"><span aria-hidden className="h-2 w-2 rounded-full bg-success" /><Num className="tnum">{live.length}</Num> {ar ? 'فعّال' : 'active'}</span>}
                           {paused.length > 0 && <span className="inline-flex items-center gap-1 text-text-muted"><span aria-hidden className="h-2 w-2 rounded-full bg-warning" /><Num className="tnum">{paused.length}</Num> {ar ? 'موقوف' : 'off'}</span>}
                           <ChevronDown size={12} aria-hidden className={`text-text-muted transition-transform ${isOpen ? 'rotate-180' : ''}`} />
@@ -438,40 +436,40 @@ export function ReportLibraryTable({ rows, linksOf, linksKnown, ar, actions, exp
                         <button type="button" data-testid={`report-sent-quick-${r.id}`} aria-pressed onClick={() => actions.markShared(r, sent.id, false)}
                           data-tip={ar ? 'عند العميل — اضغط للإلغاء' : 'With the client — press to unmark'}
                           aria-label={ar ? 'عند العميل — اضغط لإلغاء التحديد' : 'With the client — press to unmark'}
-                          className="group/sent inline-flex h-6 items-center gap-1 whitespace-nowrap rounded-full bg-success/10 px-2 text-2xs font-bold text-success hover:bg-danger/10 hover:text-danger">
+                          className="group/sent inline-flex h-6 items-center gap-1 whitespace-nowrap rounded-full md:h-7 md:px-2.5 bg-success/10 px-2 text-2xs md:text-xs font-bold text-success hover:bg-danger/10 hover:text-danger">
                           <Check size={11} aria-hidden className="group-hover/sent:hidden" /><X size={11} aria-hidden className="hidden group-hover/sent:inline" /> {ar ? 'عند العميل' : 'With client'}
                         </button>
                       ) : likely ? (
                         <button type="button" data-testid={`report-sent-likely-${r.id}`} aria-pressed={false} onClick={() => actions.markShared(r, likely.id, true)}
                           data-tip={ar ? 'شاهده أكثر من جهاز خلال آخر 5 أيام — اضغط لتثبيته كالرابط اللي عند العميل' : 'Viewed on more than one device in the last 5 days — press to mark it as the client’s link'}
-                          className="inline-flex h-6 items-center gap-1 whitespace-nowrap rounded-full border border-dashed border-success/60 px-2 text-2xs font-bold text-success hover:bg-success/10">
+                          className="inline-flex h-6 items-center gap-1 whitespace-nowrap rounded-full md:h-7 md:px-2.5 border border-dashed border-success/60 px-2 text-2xs md:text-xs font-bold text-success hover:bg-success/10">
                           <Check size={11} aria-hidden /> {ar ? 'عند العميل؟' : 'With client?'}
                         </button>
                       ) : live.length === 1 ? (
                         <button type="button" data-testid={`report-sent-quick-${r.id}`} aria-pressed={false} onClick={() => actions.markShared(r, live[0].id, true)}
                           title={ar ? 'حدّد رابطه الفعّال كالرابط المرسل للعميل' : 'Mark its active link as the one sent to the client'}
-                          className="inline-flex h-6 items-center gap-1 whitespace-nowrap rounded-full border border-dashed border-border px-2 text-2xs font-semibold text-text-muted hover:border-success hover:text-success">
+                          className="inline-flex h-6 items-center gap-1 whitespace-nowrap rounded-full md:h-7 md:px-2.5 border border-dashed border-border px-2 text-2xs md:text-xs font-semibold text-text-muted hover:border-success hover:text-success">
                           <Send size={11} aria-hidden /> {ar ? 'أُرسل؟' : 'Sent?'}
                         </button>
                       ) : live.length > 1 ? (
                         <button type="button" data-testid={`report-sent-quick-${r.id}`} aria-pressed={false} onClick={() => setOpen(r.id)}
-                          className="inline-flex h-6 items-center gap-1 whitespace-nowrap rounded-full border border-dashed border-border px-2 text-2xs font-semibold text-text-muted hover:border-success hover:text-success">
+                          className="inline-flex h-6 items-center gap-1 whitespace-nowrap rounded-full md:h-7 md:px-2.5 border border-dashed border-border px-2 text-2xs md:text-xs font-semibold text-text-muted hover:border-success hover:text-success">
                           <Send size={11} aria-hidden /> {ar ? 'حدّد المرسل' : 'Pick the sent one'}
                         </button>
                       ) : null)}
                       {pickedHere > 0 && <span className="text-2xs font-semibold text-danger"><Num className="tnum">{pickedHere}</Num> {ar ? 'للحذف' : 'to remove'}</span>}
                     </div>
                   </td>
-                  <td className="min-w-0 px-2 py-2 max-md:p-0">
+                  <td className="min-w-0 px-2 py-2 max-md:p-0 md:py-3">
                     {links.length > 0 ? (
-                      <span className="flex min-w-0 items-center gap-1.5 text-xs max-md:justify-end" data-tip={ar ? 'مشاهدات روابط التقرير، ومنها مشاهدات الفريق' : 'Views of the report’s links, the team’s own included'}>
+                      <span className="flex min-w-0 items-center gap-1.5 text-xs max-md:justify-end md:text-sm" data-tip={ar ? 'مشاهدات روابط التقرير، ومنها مشاهدات الفريق' : 'Views of the report’s links, the team’s own included'}>
                         <span className="inline-flex shrink-0 items-center gap-1 font-semibold text-text-primary"><Eye size={12} aria-hidden className="text-text-muted" /><Num className="tnum">{views.toLocaleString('en-US')}</Num></span>
                         <span className="min-w-[36px] flex-1 max-md:w-12 max-md:flex-none"><ViewsBar views={views} max={maxReportViews} tone={sent ? 'success' : 'brand'} /></span>
-                        {lastWhen && <span className={`shrink-0 whitespace-nowrap text-2xs md:hidden ${pulse === 'busy' ? 'text-success' : 'text-text-muted'}`}>{pulse === 'idle' ? (ar ? 'خامل' : 'Idle') : lastWhen}</span>}
+                        {lastWhen && <span className={`shrink-0 whitespace-nowrap text-2xs xl:hidden ${pulse === 'busy' ? 'text-success' : 'text-text-muted'}`}>{pulse === 'idle' ? (ar ? 'خامل' : 'Idle') : lastWhen}</span>}
                       </span>
                     ) : <span className="text-xs text-text-muted max-md:hidden">—</span>}
                   </td>
-                  <td className="min-w-0 truncate px-2 py-2 text-2xs text-text-secondary max-md:hidden" data-testid={`report-last-opened-${r.id}`} title={lastOpened ? fmtDate(lastOpened) : undefined}>
+                  <td className="min-w-0 truncate px-2 py-2 text-2xs text-text-secondary max-md:hidden md:py-3 md:text-xs max-xl:invisible max-xl:px-0" data-testid={`report-last-opened-${r.id}`} title={lastOpened ? fmtDate(lastOpened) : undefined}>
                     {links.length === 0 ? '—' : (
                       <span className="inline-flex min-w-0 items-center gap-1" data-pulse={pulse}>
                         <span aria-hidden className={`h-1.5 w-1.5 shrink-0 rounded-full ${pulse === 'busy' ? 'bg-success' : pulse === 'idle' ? 'bg-text-muted' : 'bg-border'}`} />
@@ -479,8 +477,8 @@ export function ReportLibraryTable({ rows, linksOf, linksKnown, ar, actions, exp
                       </span>
                     )}
                   </td>
-                  <td data-col="actions" className="px-2 py-2 max-md:col-span-2 max-md:col-start-2 max-md:p-0">
-                    <div className="flex items-center justify-end gap-1 max-md:[&>*]:min-w-0 max-md:[&>*]:flex-1 max-md:[&>button]:justify-center max-md:[&>details:last-child]:flex-none" data-testid={`report-card-actions-${r.id}`}>
+                  <td data-col="actions" className="px-2 py-2 max-md:col-span-2 max-md:col-start-2 max-md:p-0 md:py-3">
+                    <div className="flex items-center justify-end gap-1 max-md:[&>*]:min-w-0 max-md:[&>*]:flex-1 max-md:[&>button]:justify-center max-md:[&>button:first-child]:flex-[1.7] max-md:[&>details:last-child]:flex-none" data-testid={`report-card-actions-${r.id}`}>
                       {r.is_draft ? (
                         <button type="button" data-testid={`report-draft-continue-${r.id}`} onClick={() => actions.open(r)} className={PRIMARY_SM}>
                           <Pencil size={12} aria-hidden /> {ar ? 'متابعة تحرير المسودة' : 'Continue editing draft'}
@@ -492,13 +490,13 @@ export function ReportLibraryTable({ rows, linksOf, linksKnown, ar, actions, exp
                               onClick={() => actions.copyLink(r, sent?.state === 'active' ? sent.id : live.length === 1 ? live[0].id : undefined)}
                               data-tip={ar ? 'نسخ رابط العميل كما هو — بدون رابط جديد' : 'Copy the client’s link as it is — no new link is made'}
                               className={PRIMARY_SM}>
-                              <Copy size={12} aria-hidden /> {ar ? 'نسخ الرابط' : 'Copy link'}
+                              <Copy size={12} aria-hidden /> <span className="md:max-lg:sr-only">{ar ? 'نسخ الرابط' : 'Copy link'}</span>
                             </button>
                           )}
                           {quick && (
                             <button type="button" data-testid={`report-pause-${r.id}`} aria-pressed={quick.state === 'paused'} onClick={() => actions.pause(r, quick.id, quick.state !== 'paused')}
                               data-tip={quick.state === 'paused' ? (ar ? 'تفعيل الرابط' : 'Activate the link') : (ar ? (sent ? 'إيقاف رابط العميل مؤقتًا' : 'إيقاف الرابط مؤقتًا') : 'Pause the link')}
-                              className={quick.state === 'paused' ? `${PRIMARY_SM} w-7 justify-center px-0` : 'inline-flex h-7 w-7 items-center justify-center rounded-lg border border-warning text-warning hover:bg-warning/10'}>
+                              className={quick.state === 'paused' ? `${PRIMARY_SM} w-7 justify-center px-0 md:w-8 md:px-0` : 'inline-flex h-7 w-7 items-center justify-center rounded-lg border border-warning text-warning hover:bg-warning/10 md:h-8 md:w-8'}>
                               {quick.state === 'paused' ? <Play size={12} aria-hidden /> : <Pause size={12} aria-hidden />}
                               <span className="sr-only">{quick.state === 'paused' ? (ar ? 'تفعيل' : 'Activate') : (ar ? 'إيقاف' : 'Pause')}</span>
                             </button>
@@ -512,12 +510,10 @@ export function ReportLibraryTable({ rows, linksOf, linksKnown, ar, actions, exp
                             <Pencil size={12} aria-hidden /> <span className="max-2xl:sr-only">{ar ? 'تعديل الأصل' : 'Edit original'}</span><span aria-hidden className="md:hidden">{ar ? 'تعديل' : 'Edit'}</span>
                           </button>
                           {ready && (
-                            <HoverMenu
+                            <FitMenu
                               testid={`report-export-menu-${r.id}`}
                               summaryTestid={`report-export-open-${r.id}`}
                               label={ar ? 'تصدير' : 'Export'}
-                              width={300}
-                              chevron={false}
                               summaryClassName={`${SMALL} max-md:w-full max-md:justify-center`}
                               summary={<><Download size={12} aria-hidden /> <span className="max-2xl:sr-only max-md:not-sr-only">{ar ? 'تصدير' : 'Export'}</span></>}
                             >
@@ -531,17 +527,15 @@ export function ReportLibraryTable({ rows, linksOf, linksKnown, ar, actions, exp
                                   </button>
                                 </div>
                               )}
-                            </HoverMenu>
+                            </FitMenu>
                           )}
                         </>
                       )}
-                      <HoverMenu
+                      <FitMenu
                         testid={`report-more-menu-${r.id}`}
                         summaryTestid={`report-more-open-${r.id}`}
                         label={ar ? 'المزيد' : 'More'}
-                        width={250}
-                        chevron={false}
-                        summaryClassName={`${SMALL} w-7 justify-center px-0`}
+                        summaryClassName={`${SMALL} w-7 justify-center px-0 md:w-8 md:px-0`}
                         summary={<><MoreHorizontal size={14} aria-hidden /><span className="sr-only">{ar ? 'المزيد' : 'More'}</span></>}
                       >
                         {(close) => (
@@ -556,10 +550,10 @@ export function ReportLibraryTable({ rows, linksOf, linksKnown, ar, actions, exp
                                 <RefreshCw size={14} aria-hidden /> {ar ? 'إعادة الإنشاء' : 'Regenerate'}
                               </button>
                             )}
-                            <div className="px-3 py-1.5"><ReportVersionHistory report={r} /></div>
+                            <ReportVersionHistory report={r} itemClassName={MENU_ITEM} />
                             {ready && (
-                              <button type="button" data-testid={`report-send-${r.id}`} title={ar ? 'الإرسال بالبريد غير متاح' : 'Email sending is not available'} onClick={() => { close(); actions.send(r) }} className={`${MENU_ITEM} text-text-muted`}>
-                                <Send size={14} aria-hidden /> {ar ? 'الإرسال بالبريد (غير متاح)' : 'Send by email (not available)'}
+                              <button type="button" data-testid={`report-send-${r.id}`} onClick={() => { close(); actions.send(r) }} className={MENU_ITEM}>
+                                <Send size={14} aria-hidden /> {ar ? 'إرسال بالبريد' : 'Send by email'}
                               </button>
                             )}
                             <button type="button" data-testid={`report-delete-${r.id}`} onClick={() => { close(); actions.remove(r) }} className={`${MENU_ITEM} text-danger`}>
@@ -567,7 +561,7 @@ export function ReportLibraryTable({ rows, linksOf, linksKnown, ar, actions, exp
                             </button>
                           </div>
                         )}
-                      </HoverMenu>
+                      </FitMenu>
                     </div>
                   </td>
                 </tr>
@@ -619,10 +613,10 @@ export function ReportsToolbar({ ar, search, onSearch, rows, linksOf, group, onG
 }) {
   const sortChips: Array<[Exclude<LibrarySortKey, 'default'>, string]> = [['views', ar ? 'الأكثر مشاهدة' : 'Most viewed'], ['last', ar ? 'آخر مشاهدة' : 'Last viewed'], ['name', ar ? 'الاسم' : 'Name']]
   const switcher = (
-    <div className="inline-flex shrink-0 rounded-lg border border-border bg-surface-secondary p-0.5 md:order-last md:ms-auto" role="group" aria-label={ar ? 'التقارير أو جدولتها' : 'Reports or their schedules'}>
+    <div className="inline-flex shrink-0 rounded-lg border border-border bg-surface-secondary p-0.5 lg:order-last lg:ms-auto" role="group" aria-label={ar ? 'التقارير أو جدولتها' : 'Reports or their schedules'}>
       {([['documents', ar ? 'التقارير' : 'Reports'], ['schedules', ar ? 'المجدولة' : 'Scheduled']] as const).map(([id, label]) => (
         <button key={id} type="button" data-testid={`reports-section-${id}`} aria-pressed={section === id} onClick={() => onSection(id)}
-          className={`h-7 rounded-md px-2.5 text-2xs font-semibold ${section === id ? 'bg-surface text-text-primary' : 'text-text-secondary hover:text-text-primary'}`}>
+          className={`h-7 md:h-8 rounded-md px-2.5 text-2xs md:text-xs font-semibold ${section === id ? 'bg-surface text-text-primary' : 'text-text-secondary hover:text-text-primary'}`}>
           <span>{label}</span>
         </button>
       ))}
@@ -631,36 +625,48 @@ export function ReportsToolbar({ ar, search, onSearch, rows, linksOf, group, onG
 
   return (
     <div data-testid="reports-filters" className="rounded-2xl border border-border bg-surface p-2">
-      <div data-testid="reports-filters-controls" className="flex min-w-0 flex-wrap items-center gap-2">
+      <div data-testid="reports-filters-controls" className="flex min-w-0 flex-wrap items-center gap-2 lg:flex-nowrap">
         {section === 'documents' && (
-          <span className="relative block min-w-0 flex-1 md:w-56 md:flex-none">
+          <span className="relative block min-w-0 flex-1 md:min-w-[140px] md:max-w-[240px]">
             <Search size={14} aria-hidden className="pointer-events-none absolute end-2.5 top-2 text-text-muted" />
             <input type="search" data-testid="reports-search" value={search} aria-label={ar ? 'ابحث في التقارير' : 'Search reports'}
               placeholder={ar ? 'ابحث في التقارير…' : 'Search reports…'} onChange={(e) => onSearch(e.target.value)}
-              className="h-8 w-full rounded-xl border border-border bg-surface pe-8 ps-2.5 text-xs text-text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40" />
+              className="h-8 w-full rounded-xl border border-border bg-surface pe-8 ps-2.5 text-xs text-text-primary md:text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40" />
           </span>
         )}
         {switcher}
         {section === 'documents' && (
           <>
-            <div className="basis-full md:basis-auto">
+            <div className="basis-full lg:basis-auto lg:shrink-0">
               <LibraryFilters rows={rows} linksOf={linksOf} value={group} onChange={onGroup} ar={ar} />
             </div>
             {group !== 'all' && (
-              <span data-testid="reports-applied" className="inline-flex h-7 items-center gap-1 rounded-full bg-brand-500/10 px-2 text-2xs font-semibold text-brand-600">
+              <span data-testid="reports-applied" className="inline-flex h-7 md:h-8 items-center gap-1 rounded-full bg-brand-500/10 px-2 text-2xs md:text-xs font-semibold text-brand-600">
                 {groupName(group, ar)}
                 <button type="button" data-testid="reports-reset" onClick={() => onGroup('all')} aria-label={ar ? 'إلغاء التصنيف' : 'Clear the group'} className="rounded-full p-0.5 hover:bg-brand-500/20">
                   <X size={11} aria-hidden />
                 </button>
               </span>
             )}
-            <div role="group" aria-label={ar ? 'ترتيب التقارير' : 'Order the reports'} className={`grid w-full gap-1 md:hidden ${unused > 0 ? 'grid-cols-4' : 'grid-cols-3'}`} data-testid="reports-sort-phone">
+            {unused > 0 && (
+              <button type="button" data-testid="reports-pick-unused-links" onClick={onPickUnused}
+                data-tip={ar ? 'روابط بدون مشاهدات أو موقوفة وليست عند العميل — حدّدها للحذف' : 'Links with no views or off, and not with the client — pick them for removal'}
+                className="inline-flex h-7 md:h-8 items-center gap-1 whitespace-nowrap rounded-full border border-dashed border-danger/50 px-2.5 text-2xs md:text-xs font-semibold text-danger hover:bg-danger/5 max-xl:hidden">
+                <Trash2 size={11} aria-hidden /> <span><Num className="tnum">{unused}</Num> {ar ? 'غير مستخدمة · حدّدها' : 'unused · pick them'}</span>
+              </button>
+            )}
+          </>
+        )}
+      </div>
+      {section === 'documents' && (
+        <div className="mt-2 xl:hidden">
+          <div role="group" aria-label={ar ? 'ترتيب التقارير' : 'Order the reports'} className={`grid w-full gap-1 xl:hidden ${unused > 0 ? 'grid-cols-4' : 'grid-cols-3'}`} data-testid="reports-sort-phone">
               {sortChips.map(([key, label]) => {
                 const on = sort.key === key
                 return (
                   <button key={key} type="button" aria-pressed={on} data-testid={`reports-sort-phone-${key}`}
                     onClick={() => onSort(on ? { key, dir: sort.dir === 'asc' ? 'desc' : 'asc' } : { key, dir: key === 'name' ? 'asc' : 'desc' })}
-                    className={`inline-flex h-7 min-w-0 items-center justify-center gap-1 whitespace-nowrap rounded-full border px-1 text-2xs font-semibold ${on ? 'border-brand-600 text-brand-600' : 'border-border text-text-secondary'}`}>
+                    className={`inline-flex h-7 md:h-8 min-w-0 items-center justify-center gap-1 whitespace-nowrap rounded-full border px-1 text-2xs md:text-xs font-semibold ${on ? 'border-brand-600 text-brand-600' : 'border-border text-text-secondary'}`}>
                     {!on && <ArrowUpDown size={10} aria-hidden className="opacity-50" />}
                     {label}
                     {on && (sort.dir === 'asc' ? <ArrowUp size={11} aria-hidden /> : <ArrowDown size={11} aria-hidden />)}
@@ -669,21 +675,13 @@ export function ReportsToolbar({ ar, search, onSearch, rows, linksOf, group, onG
               })}
               {unused > 0 && (
                 <button type="button" data-testid="reports-pick-unused-links-phone" onClick={onPickUnused} aria-label={ar ? `${unused} روابط غير مستخدمة — حدّدها للحذف` : `${unused} unused links — pick them for removal`}
-                  className="inline-flex h-7 min-w-0 items-center justify-center gap-1 whitespace-nowrap rounded-full border border-dashed border-danger/50 px-1 text-2xs font-semibold text-danger">
+                  className="inline-flex h-7 md:h-8 min-w-0 items-center justify-center gap-1 whitespace-nowrap rounded-full border border-dashed border-danger/50 px-1 text-2xs md:text-xs font-semibold text-danger">
                   <Trash2 size={11} aria-hidden /> <Num className="tnum">{unused}</Num> {ar ? 'غير مستخدمة' : 'unused'}
                 </button>
               )}
             </div>
-            {unused > 0 && (
-              <button type="button" data-testid="reports-pick-unused-links" onClick={onPickUnused}
-                data-tip={ar ? 'روابط بدون مشاهدات أو موقوفة وليست عند العميل — حدّدها للحذف' : 'Links with no views or off, and not with the client — pick them for removal'}
-                className="inline-flex h-7 items-center gap-1 whitespace-nowrap rounded-full border border-dashed border-danger/50 px-2.5 text-2xs font-semibold text-danger hover:bg-danger/5 max-md:hidden">
-                <Trash2 size={11} aria-hidden /> <span><Num className="tnum">{unused}</Num> {ar ? 'غير مستخدمة · حدّدها' : 'unused · pick them'}</span>
-              </button>
-            )}
-          </>
-        )}
-      </div>
+        </div>
+      )}
     </div>
   )
 }
@@ -714,14 +712,14 @@ export function LibraryFilters({ rows, linksOf, value, onChange, ar }: {
   ar: boolean
 }) {
   return (
-    <div role="group" aria-label={ar ? 'تصنيف التقارير' : 'Report groups'} className="flex flex-wrap gap-1 max-md:grid max-md:grid-cols-4" data-testid="reports-groups">
+    <div role="group" aria-label={ar ? 'تصنيف التقارير' : 'Report groups'} className="flex flex-wrap gap-1 max-md:grid max-md:grid-cols-4 lg:flex-nowrap" data-testid="reports-groups">
       {FILTERS.map((f) => {
         const n = rows.filter((r) => inFilter(r, linksOf(r.id), f.key)).length
         if (!f.always && n === 0) return null
         const on = value === f.key
         return (
           <button key={f.key} type="button" aria-pressed={on} data-testid={`reports-group-${f.key}`} onClick={() => onChange(f.key)}
-            className={`inline-flex h-7 min-w-0 items-center justify-center gap-1 whitespace-nowrap rounded-full border px-2.5 text-2xs font-semibold max-md:px-1 max-md:text-2xs ${on ? 'border-brand-600 bg-brand-600 text-white' : 'border-border text-text-secondary hover:bg-surface-hover hover:text-text-primary'}`}>
+            className={`inline-flex h-7 md:h-8 min-w-0 items-center justify-center gap-1 whitespace-nowrap rounded-full border px-2.5 text-2xs md:text-xs font-semibold max-md:px-1 max-md:text-2xs ${on ? 'border-brand-600 bg-brand-600 text-white' : 'border-border text-text-secondary hover:bg-surface-hover hover:text-text-primary'}`}>
             <span className="min-w-0 truncate">{ar ? f.ar : f.en}</span>
             <Num className={`tnum rounded-full px-1.5 text-2xs ${on ? 'bg-white/20' : 'bg-surface-secondary'}`}>{n.toLocaleString('en-US')}</Num>
           </button>

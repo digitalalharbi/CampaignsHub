@@ -42,7 +42,11 @@ describe('the row action for rebuilding a report', () => {
     useProject.setState({ currentProjectId: null })
   })
 
-  const rebuild = async () => fireEvent.click(await screen.findByRole('button', { name: /إعادة التوليد|إعادة الإنشاء|Regenerate|Rebuild/ }))
+  // The action sits in the row's «more» menu, which is not drawn until it opens — open it first, as a reader does.
+  const rebuild = async () => {
+    fireEvent.click(await screen.findByTestId('report-more-open-r1'))
+    fireEvent.click(await screen.findByRole('button', { name: /إعادة التوليد|إعادة الإنشاء|Regenerate|Rebuild/ }))
+  }
 
   it('asks first on a completed report and posts nothing until confirmed', async () => {
     vi.mocked(listReports).mockResolvedValue(listing('completed') as never)
