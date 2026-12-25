@@ -134,7 +134,7 @@ export function CategoriesPanel({ data, ar, picked = null, onPick }: { data: Acc
       {err && <div className="mb-2"><Alert severity="danger" title={err} /></div>}
 
       {narrow ? (
-        <ul className="grid gap-2" data-testid="roles-cards">
+        <ul className="grid grid-cols-1 gap-2 [&>li]:min-w-0" data-testid="roles-cards">
           {data.categories.map((c) => (
             <li key={c.slug} data-testid={`category-${c.slug}`} className={`rounded-xl border p-3 ${picked === c.slug ? 'border-brand-500' : 'border-border'}`}>
               <div className="flex items-center justify-between gap-2">

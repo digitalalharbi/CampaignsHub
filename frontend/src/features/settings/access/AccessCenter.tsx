@@ -148,7 +148,7 @@ function Board({ data, ar, filter, setFilter, onOpen }: {
         ]} />
       </div>
 
-      <ul className="grid gap-1.5" data-testid="access-rows">
+      <ul className="grid grid-cols-1 gap-1.5 [&>li]:min-w-0" data-testid="access-rows">
         {showInvites && invitations.map((i) => <InvitationRow key={`i-${i.id}`} row={i} ar={ar} onOpen={() => onOpen({ kind: 'invitation', row: i })} />)}
         {showMembers && members.map((m) => <MemberRow key={`m-${m.id}`} row={m} ar={ar} onOpen={() => onOpen({ kind: 'member', row: m })} />)}
         {showInvites && data.revoked.map((r) => (

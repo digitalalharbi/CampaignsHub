@@ -48,7 +48,8 @@ export function SeesStrip({ row, ar }: { row: Row; ar: boolean }) {
 
   return (
     <span className="flex min-w-0 items-center gap-1.5" data-testid="sees-strip" data-open={pages}>
-      <span className="flex items-center gap-0.5">
+      {/* Wraps on a phone: a row never grows past its card (access-center.spec.ts at 375px). */}
+      <span className="flex min-w-0 flex-wrap items-center gap-0.5">
         {rail.map(({ group, open }) => (
           <span key={group.key} title={`${ar ? group.ar : group.en}${open.length > 0 ? '' : ar ? ' — مخفي' : ' — hidden'}`}
             data-testid={`sees-group-${group.key}`} data-open={open.length > 0 ? 'true' : 'false'}
