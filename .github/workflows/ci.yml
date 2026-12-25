@@ -130,7 +130,15 @@ jobs:
           php-version: '8.4'
           extensions: pdo_pgsql, redis, intl, bcmath, gd, zip, pcntl
           coverage: none
+      - name: Composer cache
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/composer-cache
+          key: composer-${{ runner.os }}-${{ hashFiles('backend/composer.lock') }}
+          restore-keys: composer-${{ runner.os }}-
       - run: composer install --no-interaction --prefer-dist
+        env:
+          COMPOSER_CACHE_DIR: ${{ runner.temp }}/composer-cache
       - run: cp .env.example .env && php artisan key:generate
       # AUTOPILOT-001 — the agent's cost guard and merge gate, exercised with a stubbed `gh`.
       # Cheap, hermetic, no network: it is here because a workflow that only parses is not a
@@ -183,7 +191,15 @@ jobs:
           php-version: '8.4'
           extensions: pdo_pgsql, redis, intl, bcmath, gd, zip, pcntl
           coverage: none
+      - name: Composer cache
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/composer-cache
+          key: composer-${{ runner.os }}-${{ hashFiles('backend/composer.lock') }}
+          restore-keys: composer-${{ runner.os }}-
       - run: composer install --no-interaction --prefer-dist
+        env:
+          COMPOSER_CACHE_DIR: ${{ runner.temp }}/composer-cache
       - run: cp .env.example .env && php artisan key:generate
       # `ArabicTextLayerTest` drives the real python contract suite behind the PDF text-layer
       # normaliser. Without pikepdf on the runner it marked itself SKIPPED — so the one test that
@@ -252,7 +268,15 @@ jobs:
           php-version: '8.4'
           extensions: pdo_pgsql, redis, intl, bcmath, gd, zip, pcntl
           coverage: none
+      - name: Composer cache
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/composer-cache
+          key: composer-${{ runner.os }}-${{ hashFiles('backend/composer.lock') }}
+          restore-keys: composer-${{ runner.os }}-
       - run: composer install --no-interaction --prefer-dist
+        env:
+          COMPOSER_CACHE_DIR: ${{ runner.temp }}/composer-cache
       - run: cp .env.example .env && php artisan key:generate
       - name: Tests that read the repository outside backend/
         env:

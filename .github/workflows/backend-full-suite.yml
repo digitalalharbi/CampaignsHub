@@ -67,7 +67,15 @@ jobs:
           php-version: '8.4'
           extensions: pdo_pgsql, redis, intl, bcmath, gd, zip, pcntl
           coverage: none
+      - name: Composer cache
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/composer-cache
+          key: composer-${{ runner.os }}-${{ hashFiles('backend/composer.lock') }}
+          restore-keys: composer-${{ runner.os }}-
       - run: composer install --no-interaction --prefer-dist
+        env:
+          COMPOSER_CACHE_DIR: ${{ runner.temp }}/composer-cache
       - run: cp .env.example .env && php artisan key:generate
       - name: Python dependency for the PDF text-layer contract
         run: python3 -m pip install --quiet pikepdf
@@ -144,7 +152,15 @@ jobs:
           php-version: '8.4'
           extensions: pdo_pgsql, redis, intl, bcmath, gd, zip, pcntl
           coverage: none
+      - name: Composer cache
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/composer-cache
+          key: composer-${{ runner.os }}-${{ hashFiles('backend/composer.lock') }}
+          restore-keys: composer-${{ runner.os }}-
       - run: composer install --no-interaction --prefer-dist
+        env:
+          COMPOSER_CACHE_DIR: ${{ runner.temp }}/composer-cache
       - run: cp .env.example .env && php artisan key:generate
       - name: Python dependency for the PDF text-layer contract
         run: python3 -m pip install --quiet pikepdf
