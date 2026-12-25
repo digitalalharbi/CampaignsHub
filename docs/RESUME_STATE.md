@@ -3,7 +3,21 @@
 - **Owner 13:40–14:14:** TikTok's «إنشاء إعلان» screens; «طور انشاء الحملات بنفس الفكرة … لكل المنصات»; profile and content from the account or uploaded; «أدمج … قائمة منسدلة»; «ضروري جداً تفعيلها 100% وايضاً MCP».
 - **Built:** LAUNCH-STEPS-001 (the page of sections, its sheets and «نشر»; audience and end date reaching Meta, Snapchat and TikTok, and through MCP) and LAUNCH-FROM-EXISTING-001 (the two-door menu, copying an earlier plan). Both IMPLEMENTED_NOT_VERIFIED.
 - **Next on its own branch:** LAUNCH-IDENTITY-UPLOAD-001 — the TikTok identity, posts from the account, and uploading content to each platform.
-- **Open from before:** #2009, #2010, #2011, #2012 waiting for the Owner's merge (#2012 after #2010).
+- **On `feat/launch-identity` (#2014, stacked on #2013):** LAUNCH-IDENTITY-001 — the TikTok profile and its posts read live, chosen on the page and over MCP (`get_launch_tiktok_identities`), published as a Spark ad. Uploading new content is not built. IMPLEMENTED_NOT_VERIFIED.
+- **Open from before:** #2011 waiting for the Owner's merge; #2009 and #2012 merged, #2010 closed as carried by #2012.
+
+# CURRENT STATE — 2026-12-25 — a report's summary on a rhythm, to anyone, with a button to its live link, on `feat/report-mail-schedule`
+
+- **Stacked on `feat/report-mail-summary` (#2010), not merged yet.**
+- **Built:** REPORT-MAIL-SCHEDULE-001: daily, weekly on a chosen day, or monthly at 08:00 Riyadh, each period once. It uses a table of its own beside the approved scheduled reports. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** `ReportMailScheduleTest` 6, `ReportMailNowTest` 6, schedule guards; vitest reports, lib and styles 1,545; the dialog rendered at 1470 and 390 px with no scroll.
+
+# CURRENT STATE — 2026-12-25 — a report by email in the summaries' layout, to anyone, with a button to its link, on `feat/report-mail-summary`
+
+- **#2008 merged `6a6ee217f`, deployed** (run 51727357932, second attempt after an SSH timeout). Read on Production 07:55–08:05 Riyadh: labels and menus stay inside the screen; one test send reached the Owner's address.
+- **Owner 08:02:** the message must be the summaries' layout by objective and period, with a click to open the report's link, and must reach someone outside the system once.
+- **Built:** REPORT-MAIL-SUMMARY-001. IMPLEMENTED_NOT_VERIFIED. Scheduled sends are not moved to it (fingerprinted files).
+- **Local evidence:** `ReportMailNowTest` 6; mail and inventory guards (only the PHP 8.4 render errors, the same on main); vitest reports 993.
 
 # CURRENT STATE — 2026-12-25 — #2008 read on Production; one-line link cells; the report mail as the summaries, on `fix/reports-links-one-line`
 
