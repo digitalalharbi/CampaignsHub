@@ -76,7 +76,7 @@ final class MailPreviewsTest extends TestCase
 
         // 22 messages (the owner invitation joined in EMAIL-RTL-001) × 2 languages (digest-single-project, digest-client-weekly and digest-restricted-daily joined the gallery, then the welcome and the role-change notice).
         // DIGESTS-CADENCE-BUDGETS-001 added the project monthly, «ملخص المشاريع» daily/weekly/monthly and ten alert families: 14 × 2.
-        $this->assertCount(112, $files); // SECURITY-MAIL-TRACKING-001 added the two-step on and off notices in both languages; SALLA-EASY-LINK-001 added account-store-link-code in both languages; SALLA-WELCOME-MAIL-002 added the store welcome in both languages; NOTIF-V2-ENGINE-001 added notifications-v2-notice in both languages; PLATFORM-INBOX-ATTENTION-001 added the platform reply to a visitor in both languages; SPEND-SUMMARY-EXTERNAL-RECIPIENTS-001 added spend-summary-weekly and spend-summary-external in both languages; // EMAIL-DIGESTS-OPERATIONAL-001 added digest-project, digest-project-leads and digest-portfolio in both languages; // LOGIN-004 added the Google link message in both languages; EMAIL-SYSTEM-P0 added monthly, agency-branded, password-changed and delivery-reminder; EMAIL-GAPS added two scheduled-report and two client-request messages.
+        $this->assertCount(114, $files); // REPORT-MAIL-SUMMARY-001 added report-summary (a report sent by email) in both languages; SECURITY-MAIL-TRACKING-001 added the two-step on and off notices in both languages; SALLA-EASY-LINK-001 added account-store-link-code in both languages; SALLA-WELCOME-MAIL-002 added the store welcome in both languages; NOTIF-V2-ENGINE-001 added notifications-v2-notice in both languages; PLATFORM-INBOX-ATTENTION-001 added the platform reply to a visitor in both languages; SPEND-SUMMARY-EXTERNAL-RECIPIENTS-001 added spend-summary-weekly and spend-summary-external in both languages; // EMAIL-DIGESTS-OPERATIONAL-001 added digest-project, digest-project-leads and digest-portfolio in both languages; // LOGIN-004 added the Google link message in both languages; EMAIL-SYSTEM-P0 added monthly, agency-branded, password-changed and delivery-reminder; EMAIL-GAPS added two scheduled-report and two client-request messages.
     }
 
     /**
@@ -250,7 +250,9 @@ final class MailPreviewsTest extends TestCase
         foreach ($this->render() as $name => $html) {
             // SPEND-SUMMARY-EXTERNAL-RECIPIENTS-001 — the mail to a recipient OUTSIDE the platform is self-contained: no link into the
             // product at all (no settings, no policies page, no login); its one way out is the signed unsubscribe link.
-            if (str_starts_with($name, 'spend-summary-external')) {
+            // REPORT-MAIL-SUMMARY-001 — a report sent by email reaches readers outside the workspace the same way: the report's own
+            // link is its one button, and nothing else leads into the product.
+            if (str_starts_with($name, 'spend-summary-external') || str_starts_with($name, 'report-summary')) {
                 $this->assertStringNotContainsString('/app/', $html, "{$name} links into the platform");
                 $this->assertStringNotContainsString('/privacy', $html, "{$name} links into the platform");
 
