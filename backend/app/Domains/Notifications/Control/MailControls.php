@@ -15,6 +15,7 @@ use App\Domains\Notifications\Mail\InvitationMail;
 use App\Domains\Notifications\Mail\OperationalDigestMail;
 use App\Domains\Notifications\Mail\OperationalMail;
 use App\Domains\Notifications\Mail\PlatformReplyMail;
+use App\Domains\Notifications\Mail\ReportSummaryMail;
 use App\Domains\Notifications\Mail\ScheduledReportMail;
 use App\Domains\Notifications\Mail\SecurityAlertMail;
 use App\Domains\Notifications\Mail\SpendSummaryMail;
@@ -96,7 +97,7 @@ final class MailControls
             CredentialMail::class, InvitationMail::class, SecurityAlertMail::class, PlatformReplyMail::class, StoreWelcomeMail::class, StoreLinkCodeMail::class => self::LOCKED,
             DailyDigestMail::class => 'digests',
             OperationalDigestMail::class, SpendSummaryMail::class => $external ? 'client' : 'digests',
-            ScheduledReportMail::class => 'client',
+            ScheduledReportMail::class, ReportSummaryMail::class => 'client',
             AlertBundleMail::class, EngineMail::class => 'alerts',
             OperationalMail::class => self::operational((string) ($data['kind'] ?? '')),
             default => self::LOCKED,
@@ -106,7 +107,7 @@ final class MailControls
     public const MAILABLES = [
         CredentialMail::class, InvitationMail::class, SecurityAlertMail::class, PlatformReplyMail::class, DailyDigestMail::class,
         OperationalDigestMail::class, SpendSummaryMail::class, ScheduledReportMail::class, AlertBundleMail::class, EngineMail::class,
-        OperationalMail::class, StoreWelcomeMail::class, StoreLinkCodeMail::class,
+        OperationalMail::class, StoreWelcomeMail::class, StoreLinkCodeMail::class, ReportSummaryMail::class,
     ];
 
     private static function operational(string $kind): string
