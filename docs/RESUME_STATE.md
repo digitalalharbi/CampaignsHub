@@ -1,3 +1,9 @@
+# CURRENT STATE — 2026-12-25 — members' activity read on Production; town names in Arabic, the access log in words, on `fix/place-names-arabic`
+
+- **Read on Production ~08:50 Riyadh:** the team board shows each member's last sign-in and place, and the drawer shows the activity (75 sign-ins, 26 working days, areas, places). MEMBER-ACTIVITY-001 VERIFIED.
+- **Found there and built:** PLACE-NAMES-AR-001 («Ad Dir‘īyah» → «الدرعية») and ACCESS-LOG-NO-CODES-001 (no stored code in the log). IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** vitest settings, lib and styles (297), `tsc -b`.
+
 # CURRENT STATE — 2026-12-25 — hover labels and menus inside the screen, bigger table, email sending, on `fix/reports-labels-menus-mail`
 
 - **#2007 merged** (MEMBER-ACTIVITY-001).
