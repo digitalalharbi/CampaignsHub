@@ -1,3 +1,10 @@
+# CURRENT STATE — 2026-12-25 — settings, team permissions, identity and the all-projects integrations rebuilt, on `feat/settings-integrations-pro`
+
+- **Owner 20:52–21:30:** the internal pages (integrations «كل المشاريع», settings, permissions, identity) primitive and partly ineffective; «ما ادري وش آلي يظهر لهم»; rows like before but creative, with more information and control.
+- **Built:** INTEGRATIONS-ALL-CLIENTS-002, TEAM-SEES-001, TEAM-ACCESS-TABS-001, BRANDING-EFFECTIVE-001, SETTINGS-GENERAL-002, SETTINGS-SECURITY-002, SETTINGS-CLIENTS-002, SETTINGS-NAV-002. All IMPLEMENTED_NOT_VERIFIED.
+- **Found, not built (Owner's call or its own PR):** the identity controls no surface read (favicon, square icon, e-mail header, dark slots, extra colours, fonts, white label) are no longer offered — making one work changes client reports or mails; the workspace security policy (idle session, new-device and failed sign-in alerts) is stored and not enforced — its own security PR.
+- **Local evidence:** see the PR; backend `NovIntegrationsOverviewTest` 6, `AccessCenterTest` 25.
+
 # CURRENT STATE — 2026-12-25 — content uploaded into the launcher by drag and drop, sent to TikTok and Meta, on `feat/launch-upload`
 
 - **Stacked on #2015** (LAUNCH-FLOW-001). Owner 16:00: «رفع المحتوى ضروري جدا ويفضل يكون سحب وافلات».
