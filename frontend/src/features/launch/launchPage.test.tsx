@@ -32,22 +32,28 @@ async function chooseObjective(goal = 'traffic') {
   fireEvent.click(screen.getByTestId('launch-objective-next'))
 }
 
+/** LAUNCH-FLOW-001 — every ready account comes ticked; a test that needs one makes sure it is, rather than pressing it off. */
+async function tick(id: string) {
+  const box = await screen.findByTestId(`launch-account-${id}`) as HTMLInputElement
+  if (!box.checked) fireEvent.click(box)
+}
+
 /**
- * LAUNCH-STEPS-001 — the guided first pass: each sheet's «التالي» opens the next section still incomplete, and the last one closes
- * on the page of sections.
+ * LAUNCH-FLOW-001 — the guided pass, TikTok's order: accounts → content → audience → budget and duration, each «التالي» opening the
+ * next step with its defaults; the last one («مراجعة ونشر») lands on the summary. The name is then set from the summary's «تعديل».
  */
 async function build({ creative = 'cr1', budget = '60' }: { creative?: string | null; budget?: string } = {}) {
   await chooseObjective()
-  fireEvent.click(await screen.findByTestId('launch-account-acc1'))
-  fireEvent.click(screen.getByTestId('launch-next'))                       // → details
-  fireEvent.change(screen.getByTestId('launch-name'), { target: { value: 'Ramadan' } })
-  fireEvent.click(screen.getByTestId('launch-obj-meta-OUTCOME_SALES'))
-  fireEvent.click(screen.getByTestId('launch-opt-meta-OFFSITE_CONVERSIONS'))
+  await tick('acc1')
   fireEvent.click(screen.getByTestId('launch-next'))                       // → content
   if (creative) fireEvent.click(await screen.findByTestId(`launch-creative-${creative}`))
-  fireEvent.click(screen.getByTestId('launch-next'))                       // → budget (targeting is complete: Saudi Arabia)
+  fireEvent.click(screen.getByTestId('launch-next'))                       // → audience (automatic: Saudi Arabia)
+  fireEvent.click(screen.getByTestId('launch-next'))                       // → budget and duration
   fireEvent.change(await screen.findByTestId('launch-budget-acc1'), { target: { value: budget } })
-  fireEvent.click(screen.getByTestId('launch-next'))                       // nothing left: back on the page
+  fireEvent.click(screen.getByTestId('launch-next'))                       // → the summary
+  fireEvent.click(screen.getByTestId('launch-edit-info'))
+  fireEvent.change(screen.getByTestId('launch-name'), { target: { value: 'Ramadan' } })
+  fireEvent.click(screen.getByTestId('launch-next'))                       // «تم»
 }
 
 /** LAUNCH-001 / LAUNCH-STEPS-001 — one page of sections, «نشر» at the foot, and nothing sent before the confirmation. */
@@ -76,17 +82,25 @@ describe('the launch page', () => {
     vi.mocked(useTikTokIdentities).mockReturnValue(ok({ identities: [
       { type: 'TT_USER', id: 'id-me', bc: null, name: 'Mohammed Alharbi', avatar: null },
       { type: 'BC_AUTH_TT', id: 'id-bc', bc: '900', name: 'razzahavenu | رزة افينيو', avatar: null },
+      { type: 'AUTH_CODE', id: 'id-c1', bc: null, name: 'KHALID', avatar: null },
     ] }) as never)
     vi.mocked(useTikTokPosts).mockReturnValue(ok({ posts: [{ item_id: '7300001', text: 'خواتم رجالية', poster: 'https://p16.tiktokcdn.com/post.jpeg', duration: 20 }] }) as never)
     renderWithProviders(<LaunchPage />, { locale: 'ar', route: '/agency/launch' })
     await chooseObjective()
-    fireEvent.click(await screen.findByTestId('launch-account-tt1'))
+    await tick('tt1')
     fireEvent.click(screen.getByTestId('launch-sheet-close'))
     fireEvent.click(screen.getByTestId('launch-edit-content'))
 
     expect(await screen.findByTestId('launch-tiktok-identities')).toHaveTextContent('Mohammed Alharbi')
     expect(useTikTokIdentities).toHaveBeenCalledWith('p1', 'tt1')
+    // The account's own profiles lead; a creator who authorised posts waits behind one line until it is opened.
+    expect(screen.queryByTestId('launch-tiktok-identity-id-c1')).not.toBeInTheDocument()
+    fireEvent.click(screen.getByTestId('launch-tiktok-creators-toggle'))
+    expect(screen.getByTestId('launch-tiktok-identity-id-c1')).toHaveTextContent('KHALID')
     fireEvent.click(screen.getByTestId('launch-tiktok-identity-id-bc'))
+    // The chosen profile stays as one line with «تغيير»; the list is out of the way of the posts.
+    expect(screen.getByTestId('launch-tiktok-identity-chosen')).toHaveTextContent('razzahavenu | رزة افينيو')
+    expect(screen.queryByTestId('launch-tiktok-identities')).not.toBeInTheDocument()
     expect(useTikTokPosts).toHaveBeenLastCalledWith('p1', 'tt1', { type: 'BC_AUTH_TT', id: 'id-bc', bc: '900' })
     fireEvent.click(await screen.findByTestId('launch-tiktok-post-7300001'))
     expect(screen.getByTestId('launch-tiktok-spark-note')).toBeInTheDocument()
@@ -146,14 +160,44 @@ describe('the launch page', () => {
     }
   })
 
+  /** LAUNCH-FLOW-001 — «التالي» to the budget with every default filled; the budget is a tap on a suggestion, the duration too. */
+  it('walks accounts, content, audience and budget with defaults, and takes a suggested budget and a duration in days', async () => {
+    renderWithProviders(<LaunchPage />, { locale: 'ar', route: '/agency/launch' })
+    await chooseObjective('sales')
+    expect((await screen.findByTestId('launch-account-acc1') as HTMLInputElement).checked).toBe(true)
+    fireEvent.click(screen.getByTestId('launch-next'))
+    expect(await screen.findByTestId('launch-step-content')).toBeInTheDocument()
+    fireEvent.click(await screen.findByTestId('launch-creative-cr1'))
+    fireEvent.click(screen.getByTestId('launch-next'))
+    expect(screen.getByTestId('launch-step-targeting')).toBeInTheDocument()
+    fireEvent.click(screen.getByTestId('launch-next'))
+    expect(screen.getByTestId('launch-step-budget').closest('[role="dialog"]')).toHaveTextContent('الميزانية والمدة · 4/4')
+    expect(screen.getByTestId('launch-next')).toBeDisabled()
+    fireEvent.click(screen.getByTestId('launch-budget-pick-acc1-150'))
+    fireEvent.click(screen.getByTestId('launch-duration-7'))
+    expect(screen.getByTestId('launch-next')).toHaveTextContent('مراجعة ونشر')
+    fireEvent.click(screen.getByTestId('launch-next'))
+
+    expect(screen.getByTestId('launch-publish')).toBeEnabled()
+    fireEvent.click(screen.getByTestId('launch-save'))
+    await waitFor(() => expect(savePlan).toHaveBeenCalledWith('p1', expect.objectContaining({
+      name: expect.stringMatching(/^\d{1,2}[A-Z][a-z]{2} \d{4} ــ Sales$/),
+      objectives: { meta: 'OUTCOME_SALES' }, accounts: [{ external_account_id: 'acc1', daily_budget: 150 }],
+      ad_set: expect.objectContaining({ optimization_goal: { meta: 'OFFSITE_CONVERSIONS' }, starts_at: null, ends_at: expect.stringMatching(/T23:59:00\+03:00$/) }),
+    }), null))
+  })
+
   it('keeps «نشر» off until every section is complete, and each section reopens its own sheet', async () => {
     renderWithProviders(<LaunchPage />, { locale: 'ar', route: '/agency/launch' })
     await chooseObjective()
-    fireEvent.click(await screen.findByTestId('launch-account-acc1'))
+    await tick('acc1')
     fireEvent.click(screen.getByTestId('launch-sheet-close'))
 
     expect(screen.getByTestId('launch-section-accounts')).toHaveAttribute('data-done', 'yes')
-    expect(screen.getByTestId('launch-section-info')).toHaveAttribute('data-done', 'no')
+    // LAUNCH-FLOW-001 — the details come filled: the name in the Owner's style, the objective and optimisation the goal maps to.
+    expect(screen.getByTestId('launch-section-info')).toHaveAttribute('data-done', 'yes')
+    expect(screen.getByTestId('launch-section-info')).toHaveTextContent(/\d{1,2}[A-Z][a-z]{2} \d{4} ــ Traffic/)
+    expect(screen.getByTestId('launch-section-content')).toHaveAttribute('data-done', 'no')
     expect(screen.getByTestId('launch-publish')).toBeDisabled()
     fireEvent.click(screen.getByTestId('launch-edit-info'))
     expect(await screen.findByTestId('launch-step-info')).toBeInTheDocument()
@@ -171,7 +215,7 @@ describe('the launch page', () => {
     vi.mocked(useLaunchOptions).mockReturnValue(ok(o) as never)
     renderWithProviders(<LaunchPage />, { locale: 'ar', route: '/agency/launch' })
     await chooseObjective()
-    fireEvent.click(await screen.findByTestId('launch-account-acc1'))
+    await tick('acc1')
     fireEvent.click(screen.getByTestId('launch-sheet-close'))
     fireEvent.click(screen.getByTestId('launch-edit-content'))
 
@@ -311,7 +355,7 @@ describe('the launch page', () => {
     vi.mocked(useMetaPages).mockReturnValue(ok({ pages: [{ id: '1081', name: 'Karam Alnakhil', category: 'Food', picture_url: null, followers: 12500, link: null }] }) as never)
     renderWithProviders(<LaunchPage />, { locale: 'en', route: '/agency/launch' })
     await chooseObjective()
-    fireEvent.click(await screen.findByTestId('launch-account-acc1'))
+    await tick('acc1')
     fireEvent.click(screen.getByTestId('launch-sheet-close'))
     fireEvent.click(screen.getByTestId('launch-edit-content'))
 
@@ -392,7 +436,7 @@ describe('the launch page', () => {
     expect(within(list).queryByTestId('launch-readiness')).not.toBeInTheDocument()
     expect(list.textContent).not.toMatch(/Purchase|PageView|Not seen|No data/)
 
-    fireEvent.click(screen.getByTestId('launch-account-acc1'))
+    await tick('acc1')
     fireEvent.click(screen.getByTestId('launch-sheet-close'))
     fireEvent.click(screen.getByTestId('launch-edit-content'))
     const table = await screen.findByTestId('launch-readiness')
@@ -418,11 +462,15 @@ describe('the launch page', () => {
     renderWithProviders(<LaunchPage />, { locale: 'en', route: '/agency/launch' })
     await chooseObjective('sales')
 
-    fireEvent.click(await screen.findByTestId('launch-account-acc1'))
-    fireEvent.click(screen.getByTestId('launch-next'))
+    await tick('acc1')
+    fireEvent.click(screen.getByTestId('launch-sheet-close'))
+    fireEvent.click(screen.getByTestId('launch-edit-info'))
     const proposal = await screen.findByTestId('launch-proposal-measurement_first')
     expect(proposal).toHaveTextContent('Traffic first')
     expect(proposal).toHaveTextContent('Check that the platform receives the Purchase event')
+    // The platform's code is said as its manager says it (Production 2026-12-25 showed «TRAFFIC» bare).
+    expect(proposal).toHaveTextContent('Traffic')
+    expect(proposal).not.toHaveTextContent('OUTCOME_TRAFFIC')
 
     fireEvent.click(screen.getByTestId('launch-apply-acc1'))
     expect(screen.getByTestId('launch-apply-acc1')).toHaveTextContent('Applied to the plan')
@@ -457,7 +505,7 @@ describe('the launch page', () => {
     } as never)
     renderWithProviders(<LaunchPage />, { locale: 'en', route: '/agency/launch' })
     await chooseObjective()
-    fireEvent.click(await screen.findByTestId('launch-account-acc1'))
+    await tick('acc1')
     fireEvent.click(screen.getByTestId('launch-sheet-close'))
     fireEvent.click(screen.getByTestId('launch-edit-budget'))
 
@@ -485,8 +533,9 @@ describe('the launch page', () => {
     renderWithProviders(<LaunchPage />, { locale: 'en', route: '/agency/launch' })
     await chooseObjective('sales')
 
-    fireEvent.click(await screen.findByTestId('launch-account-acc1'))
-    fireEvent.click(screen.getByTestId('launch-next'))
+    await tick('acc1')
+    fireEvent.click(screen.getByTestId('launch-sheet-close'))
+    fireEvent.click(screen.getByTestId('launch-edit-info'))
     const proposal = await screen.findByTestId('launch-proposal-measurement_first')
     expect(proposal).toHaveTextContent('No synced results yet')
     expect(proposal.textContent).not.toMatch(/does not exist|is missing/i)
@@ -503,9 +552,11 @@ describe('the launch page', () => {
 
     expect(screen.getByTestId('launch-step-accounts')).toBeInTheDocument()
     expect(screen.getByTestId('launch-section-goal')).toHaveTextContent('Leads')
-    expect(screen.getByTestId('launch-section-accounts')).toHaveAttribute('data-done', 'no')
-    fireEvent.click(screen.getByTestId('launch-account-acc1'))
+    // LAUNCH-FLOW-001 — every ready account comes ticked; pressing one takes it off.
     expect(screen.getByTestId('launch-section-accounts')).toHaveTextContent('Razzah Meta')
     expect(screen.getByTestId('launch-section-accounts')).toHaveAttribute('data-done', 'yes')
+    expect(screen.getByTestId('launch-step-accounts').closest('[role="dialog"]')).toHaveTextContent('1/4')
+    fireEvent.click(screen.getByTestId('launch-account-acc1'))
+    expect(screen.getByTestId('launch-section-accounts')).toHaveAttribute('data-done', 'no')
   })
 })

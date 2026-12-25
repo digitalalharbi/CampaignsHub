@@ -9,6 +9,7 @@ use App\Domains\Integrations\Catalogue\ProviderCatalogue;
 use App\Domains\Integrations\Catalogue\ProviderDefinition;
 use App\Domains\Integrations\Catalogue\ProviderKind;
 use App\Domains\Integrations\Services\BoundAccountVisibility;
+use App\Domains\Metrics\Models\DailyMetric;
 use App\Domains\Metrics\Models\EntityDailyMetric;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -72,6 +73,27 @@ final class LaunchReadiness
             ->selectRaw('external_account_id, sum(page_views) as page_views, sum(add_to_cart) as add_to_cart, sum(leads) as leads, sum(purchases) as purchases')
             ->get()
             ->keyBy(fn ($r) => (string) $r->external_account_id);
+
+        // LAUNCH-READINESS-CAMPAIGN-GRAIN-001 — an account whose platform reports results only by campaign (TikTok's Smart+
+        // campaigns sync no ad-group rows) is read at the campaign grain, from the same synced rows the campaigns page sums.
+        // Without this, an account with hundreds of purchases read «no synced results», and the launcher proposed «measure first».
+        $missing = array_values(array_filter(array_map(fn ($a) => (string) $a['id'], $accounts), fn (string $id) => ! $sums->has($id)));
+        if ($missing !== []) {
+            $keys = array_keys(self::EVENTS);
+            $select = implode(', ', array_map(fn (string $k) => "sum(value) filter (where metric_key = '{$k}') as {$k}", $keys));
+            $campaignGrain = BoundAccountVisibility::apply(DailyMetric::query(), 'daily_metrics')
+                ->where('daily_metrics.tenant_id', $tenantId)
+                ->where('daily_metrics.project_id', $projectId)
+                ->where('daily_metrics.is_demo', false)
+                ->where('daily_metrics.metric_date', '>=', $since)
+                ->whereIn('daily_metrics.external_account_id', $missing)
+                ->groupBy('daily_metrics.external_account_id')
+                ->selectRaw("daily_metrics.external_account_id, count(*) as row_count, {$select}")
+                ->get()
+                ->filter(fn ($r) => (int) $r->row_count > 0)
+                ->keyBy(fn ($r) => (string) $r->external_account_id);
+            $sums = $sums->union($campaignGrain);
+        }
 
         $out = [];
         foreach ($accounts as $account) {

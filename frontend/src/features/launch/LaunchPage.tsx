@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { BarChart3, CheckCircle2, CircleCheck, CircleDashed, CircleDot, CircleHelp, ClipboardList, FileText, Filter, Megaphone, MousePointerClick, Rocket, ShoppingCart, Users, XCircle } from 'lucide-react'
@@ -23,7 +23,7 @@ import { publishPlan, savePlan, splitBudget, useLaunchOptions, useLaunchPlans, u
 import { AdPreview, Chip, ModeChoice, SectionRow, Segments } from './launchParts'
 import { NewCampaignMenu } from './NewCampaignMenu'
 import { TikTokAdFields } from './TikTokAdFields'
-import { AGES, COUNTRIES, GENDERS, OBJECTIVE_LABEL, SECTIONS, SECTION_TITLE, countryText, ctaText, goalText, type SectionId } from './launchVocab'
+import { AGES, COUNTRIES, DURATIONS, FLOW, GENDERS, GOAL_OBJECTIVE, GOAL_OPTIMISATION, OBJECTIVE_LABEL, SECTIONS, SECTION_TITLE, budgetSuggestions, countryText, ctaText, defaultName, endAfterDays, eventText, goalText, type SectionId } from './launchVocab'
 import { localStill } from '@/features/content/providerMedia'
 import { withMark } from '@/lib/money/mark'
 import { ChoiceSelect } from '@/components/ui/Select'
@@ -152,6 +152,32 @@ function Launch() {
     onError: () => { void qc.invalidateQueries({ queryKey: ['launch', 'plans'] }) },
   })
 
+  /**
+   * LAUNCH-FLOW-001 — the details come filled: each chosen platform gets the objective the goal maps to (the strategy's own proposal
+   * when it has measured the account) and the first optimisation the goal prefers. Only an empty choice is filled; a person's pick stays.
+   */
+  useEffect(() => {
+    if (!goal || providers.length === 0) return
+    setSpec((st) => {
+      let changed = false
+      const objectives = { ...(st.objectives ?? {}) }
+      const opt = { ...(st.ad_set?.optimization_goal ?? {}) }
+      for (const p of providers) {
+        if (!objectives[p.provider]) {
+          const measured = (strategy.data?.accounts ?? []).find((x) => x.provider === p.provider && st.accounts.some((a) => a.external_account_id === x.account_id))?.objective
+          const pick = [measured, ...(GOAL_OBJECTIVE[goal]?.[p.provider] ?? [])].find((o) => o && p.objectives.includes(o)) ?? p.objectives[0]
+          if (pick) { objectives[p.provider] = pick; changed = true }
+        }
+        if (st.ad_set && !opt[p.provider] && p.optimization_goals.length > 0) {
+          opt[p.provider] = (GOAL_OPTIMISATION[goal] ?? []).find((g) => p.optimization_goals.includes(g)) ?? p.optimization_goals[0]!
+          changed = true
+        }
+      }
+      if (!changed) return st
+      return { ...st, objective: st.objective || Object.values(objectives)[0] || '', objectives, ad_set: st.ad_set ? { ...st.ad_set, optimization_goal: opt } : st.ad_set }
+    })
+  }, [goal, providers, strategy.data])
+
   if (!currentProjectId) {
     return <div className="space-y-6"><PageIntro title={title} purpose={purpose} /><ProjectChooser purpose="recommendations" /></div>
   }
@@ -186,12 +212,13 @@ function Launch() {
     content: spec.ad_set === null || spec.ad === null || (providers.length > 0 && providers.every(creativeOk) && (!needsUrl || url !== null)),
     targeting: spec.ad_set === null || (spec.ad_set.countries ?? []).length > 0,
     budget: spec.accounts.length > 0 && (spec.accounts.every((a) => (a.daily_budget ?? 0) > 0) || (spec.ad_set?.daily_budget ?? 0) > 0),
-    schedule: timing === 'always' || Boolean(spec.ad_set?.starts_at),
+    schedule: timing === 'always' || Boolean(spec.ad_set?.starts_at) || Boolean(spec.ad_set?.ends_at),
   }
   const allDone = SECTIONS.every((s) => done[s])
   const problemsTotal = (plan?.review ?? []).reduce((n, r) => n + r.problems.length, 0)
   const finished = plan !== null && plan.status !== 'draft'
-  const nextOpen = (from: SectionId): SectionId | null => SECTIONS.slice(SECTIONS.indexOf(from) + 1).find((s) => s !== 'goal' && !done[s]) ?? null
+  // LAUNCH-FLOW-001 — «التالي» walks the flow in order, each step already holding its defaults; a section opened from the summary closes on «تم».
+  const nextOpen = (from: SectionId): SectionId | null => (FLOW.includes(from) ? FLOW[FLOW.indexOf(from) + 1] ?? null : null)
 
   // LAUNCH-RESUME-001 — a saved plan is reachable from the objective dialog as well as the history below it.
   const openPlan = (p: LaunchPlan) => {
@@ -220,12 +247,9 @@ function Launch() {
     setGoal(p.spec.business_goal ?? 'sales'); setAsking(false); setEditing(null); setTiming('always')
     setAudience(set && ((set.countries ?? []).join() !== 'SA' || set.age_min != null || set.age_max != null || (set.genders ?? 'all') !== 'all') ? 'custom' : 'auto')
   }
-  const close = () => { setSpec(named); setEditing(null) }
-  const advance = () => {
-    if (editing === null) return
-    setSpec(named)
-    setEditing(nextOpen(editing))
-  }
+  // The ad group's and ad's names are taken from the campaign's at save time, so a default name changed later still names them.
+  const close = () => setEditing(null)
+  const advance = () => { if (editing !== null) setEditing(nextOpen(editing)) }
 
   const previewProviders = providers.map((p) => p.provider)
   const shown = previewOf && previewProviders.includes(previewOf) ? previewOf : previewProviders[0] ?? null
@@ -262,7 +286,12 @@ function Launch() {
           onCancel={() => (goal === null ? navigate(portal('/campaigns')) : setAsking(false))}
           onNext={() => {
             const first = goal === null
-            setGoal(picked); setSpec((st) => ({ ...st, business_goal: picked, launch: first ? Boolean(options.data?.launch_permitted) : st.launch })); setAsking(false)
+            // LAUNCH-FLOW-001 — a first objective fills the defaults: every ready account ticked, the name in the Owner's style.
+            setGoal(picked); setSpec((st) => ({
+              ...st, business_goal: picked, launch: first ? Boolean(options.data?.launch_permitted) : st.launch,
+              accounts: first && st.accounts.length === 0 ? usable.map((a) => ({ external_account_id: a.id, daily_budget: null })) : st.accounts,
+              name: first && st.name.trim() === '' ? defaultName(picked) : st.name,
+            })); setAsking(false)
             if (first) setEditing('accounts')
           }} />
       )}
@@ -368,12 +397,12 @@ function Launch() {
       )}
 
       {editing !== null && (
-        <Modal open onClose={close} title={SECTION_TITLE[editing][ar ? 0 : 1]} size="lg"
+        <Modal open onClose={close} title={FLOW.includes(editing) ? `${SECTION_TITLE[editing][ar ? 0 : 1]} · ${FLOW.indexOf(editing) + 1}/${FLOW.length}` : SECTION_TITLE[editing][ar ? 0 : 1]} size="lg"
           footer={<>
             <Button variant="secondary" onClick={close} data-testid="launch-sheet-close">{ar ? 'إغلاق' : 'Close'}</Button>
-            <Button disabled={!done[editing]} onClick={advance} data-testid="launch-next">{nextOpen(editing) ? (ar ? 'التالي' : 'Next') : (ar ? 'تم' : 'Done')}</Button>
+            <Button disabled={!done[editing]} onClick={advance} data-testid="launch-next">{nextOpen(editing) ? (ar ? 'التالي' : 'Next') : FLOW.includes(editing) ? (ar ? 'مراجعة ونشر' : 'Review & publish') : (ar ? 'تم' : 'Done')}</Button>
           </>}>
-          <div className="space-y-4" data-testid={`launch-step-${editing}`}>
+          <div className="space-y-3" data-testid={`launch-step-${editing}`}>
             {editing === 'accounts' && (
               <>
                 <p className="text-sm text-text-secondary">{ar ? 'اختر حسابًا أو أكثر من كل منصة — تُنشأ الحملة نفسها على كل حساب تختاره.' : 'Choose one or more accounts on each platform — the same campaign is created on every account you choose.'}</p>
@@ -417,7 +446,7 @@ function Launch() {
                       <p className="flex items-center gap-2 text-sm font-bold text-text-primary"><ProviderMark provider={p.provider} size={18} />{providerLabel(p.provider, ar ? 'ar' : 'en')}
                         {p.ad_set_refusal && <Badge tone="warning">{problemText(p.ad_set_refusal, ar)}</Badge>}</p>
                       {goal && proposals.map((x) => (
-                        <ProposalLine key={x.account_id} proposal={x} ar={ar} applied={objectiveOf(p.provider) === x.objective}
+                        <ProposalLine key={x.account_id} proposal={x} ar={ar} objectiveText={objectiveText} applied={objectiveOf(p.provider) === x.objective}
                           onApply={() => x.objective && setSpec((st) => ({ ...st, objective: st.objective || x.objective!, objectives: { ...(st.objectives ?? {}), [p.provider]: x.objective! } }))} />
                       ))}
                       <div className="space-y-1.5">
@@ -471,7 +500,11 @@ function Launch() {
                 <p className="text-sm text-text-muted">{ar ? 'الحملة بلا إعلان — فعّل المجموعة والإعلان من «معلومات الحملة» ← إعدادات متقدمة.' : 'The campaign has no ad — switch the ad group and the ad on in «Campaign details» → Advanced settings.'}</p>
               ) : (
                 <>
-                  <div className="lg:hidden">{preview}</div>
+                  {/* On a phone the preview waits behind one line, so the step opens on the content itself. */}
+                  <details className="rounded-xl border border-border p-2.5 lg:hidden" data-testid="launch-preview-phone">
+                    <summary className="cursor-pointer text-xs font-semibold text-text-secondary">{ar ? 'معاينة الإعلان' : 'Ad preview'}</summary>
+                    <div className="mt-2">{preview}</div>
+                  </details>
                   {providers.map((p) => (
                     <div key={p.provider} className="space-y-3 rounded-xl border border-border p-3" data-testid={`launch-ad-${p.provider}`}>
                       <p className="flex items-center gap-2 text-sm font-bold text-text-primary"><ProviderMark provider={p.provider} size={18} />{providerLabel(p.provider, ar ? 'ar' : 'en')}
@@ -581,28 +614,66 @@ function Launch() {
 
             {editing === 'budget' && (
               <>
-                <p className="text-sm text-text-secondary">{ar ? 'الميزانية اليومية لكل حساب، بعملته.' : 'The daily budget for each account, in its currency.'}</p>
-                <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+                {/* LAUNCH-FLOW-001 — TikTok's «الميزانية والمدة»: a tap on a suggested daily amount, or «مخصص» for any other. */}
+                <div className="space-y-2" data-testid="launch-budgets">
                   {spec.accounts.map((a) => {
                     const acc = accounts.find((x) => x.id === a.external_account_id)
+                    const picks = budgetSuggestions(acc?.currency)
+                    const custom = a.daily_budget != null && !picks.includes(a.daily_budget)
                     return (
-                      <div key={a.external_account_id} className="space-y-2 rounded-xl border border-border p-3">
-                        <p className="flex items-center gap-2 text-sm font-semibold text-text-primary"><ProviderMark provider={acc?.provider ?? ''} size={16} className="shrink-0" /><span className="truncate">{acc?.name ?? ''}</span></p>
-                        <Field label={`${ar ? 'يومية' : 'Daily'} (${acc?.currency ?? ''})`}>
-                          <Input type="number" min={0} step="0.01" inputMode="decimal" value={a.daily_budget ?? ''} onChange={(e) => setBudget(a.external_account_id, e.target.value)} data-testid={`launch-budget-${a.external_account_id}`} />
-                        </Field>
+                      <div key={a.external_account_id} className="space-y-1.5 rounded-xl border border-border p-2.5">
+                        <p className="flex items-center gap-2 text-xs font-semibold text-text-primary"><ProviderMark provider={acc?.provider ?? ''} size={16} className="shrink-0" /><span className="truncate">{acc?.name ?? ''}</span><span className="ms-auto text-text-muted">{ar ? 'يوميًا' : 'daily'} · {acc?.currency ?? ''}</span></p>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          {picks.map((v) => (
+                            <Chip key={v} on={a.daily_budget === v} testId={`launch-budget-pick-${a.external_account_id}-${v}`} onClick={() => setBudget(a.external_account_id, String(v))}><Num>{v}</Num></Chip>
+                          ))}
+                          <span className="inline-flex w-24 items-center">
+                            <Input type="number" min={0} step="0.01" inputMode="decimal" placeholder={ar ? 'مخصص' : 'Custom'} value={custom ? a.daily_budget ?? '' : ''} className="h-9 py-1"
+                              onChange={(e) => setBudget(a.external_account_id, e.target.value)} data-testid={`launch-budget-${a.external_account_id}`} />
+                          </span>
+                        </div>
                       </div>
                     )
                   })}
                 </div>
-                {spec.ad_set && (
-                  <Field label={ar ? 'ميزانية المجموعة اليومية (اختياري)' : 'Ad group daily budget (optional)'}>
-                    <Input type="number" min={0} step="0.01" value={spec.ad_set.daily_budget ?? ''} onChange={(e) => setAdSet({ daily_budget: e.target.value === '' ? null : Number(e.target.value) })} data-testid="launch-adset-budget" />
+                {spec.ad_set && providers.filter((p) => p.bid_required).map((p) => (
+                  <Field key={p.provider} label={`${providerLabel(p.provider, ar ? 'ar' : 'en')} — ${ar ? 'أقصى مزايدة للنقرة (مطلوبة)' : 'max bid per click (required)'}`}>
+                    <Input type="number" min={0} step="0.01" inputMode="decimal" value={spec.ad_set!.bid_amount?.[p.provider] ?? ''} onChange={(e) => setAdSet({ bid_amount: { ...(spec.ad_set!.bid_amount ?? {}), [p.provider]: Number(e.target.value) } })} data-testid={`launch-bid-${p.provider}`} />
                   </Field>
+                ))}
+                {spec.ad_set && (
+                  <div className="space-y-1.5" data-testid="launch-duration">
+                    <p className="text-xs font-semibold text-text-secondary">{ar ? 'المدة' : 'Duration'}</p>
+                    <div className="flex flex-wrap gap-1.5">
+                      <Chip on={timing === 'always'} testId="launch-duration-always" onClick={() => { setTiming('always'); setAdSet({ starts_at: null, ends_at: null }) }}>{ar ? 'باستمرار' : 'Continuously'}</Chip>
+                      {DURATIONS.map((d) => {
+                        const end = endAfterDays(d)
+                        return <Chip key={d} on={timing === 'custom' && !spec.ad_set!.starts_at && spec.ad_set!.ends_at === end} testId={`launch-duration-${d}`} onClick={() => { setTiming('custom'); setAdSet({ starts_at: null, ends_at: end }) }}>{ar ? `${d} يومًا` : `${d} days`}</Chip>
+                      })}
+                      <Chip on={false} testId="launch-duration-custom" onClick={() => { setTiming('custom'); setEditing('schedule') }}>{ar ? 'تواريخ مخصصة' : 'Custom dates'}</Chip>
+                    </div>
+                  </div>
                 )}
-                <BudgetPanel projectId={currentProjectId} spec={spec} accounts={accounts} ar={ar}
-                  onChange={(budget) => setSpec((st) => ({ ...st, budget }))}
-                  onApply={(amounts) => setSpec((st) => ({ ...st, accounts: st.accounts.map((a) => (amounts[a.external_account_id] !== undefined ? { ...a, daily_budget: amounts[a.external_account_id] } : a)) }))} />
+                <details className="rounded-xl border border-border p-2.5" data-testid="launch-budget-advanced">
+                  <summary className="cursor-pointer text-xs font-semibold text-text-secondary">{ar ? 'توزيع مبلغ واحد على الحسابات، وميزانية المجموعة' : 'Split one amount over the accounts, and the ad group budget'}</summary>
+                  <div className="mt-3 space-y-3">
+                    {spec.ad_set && (
+                      <Field label={ar ? 'ميزانية المجموعة اليومية (اختياري)' : 'Ad group daily budget (optional)'}>
+                        <Input type="number" min={0} step="0.01" value={spec.ad_set.daily_budget ?? ''} onChange={(e) => setAdSet({ daily_budget: e.target.value === '' ? null : Number(e.target.value) })} data-testid="launch-adset-budget" />
+                      </Field>
+                    )}
+                    <BudgetPanel projectId={currentProjectId} spec={spec} accounts={accounts} ar={ar}
+                      onChange={(budget) => setSpec((st) => ({ ...st, budget }))}
+                      onApply={(amounts) => setSpec((st) => ({ ...st, accounts: st.accounts.map((a) => (amounts[a.external_account_id] !== undefined ? { ...a, daily_budget: amounts[a.external_account_id] } : a)) }))} />
+                  </div>
+                </details>
+                {options.data?.launch_permitted && (
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="text-xs font-semibold text-text-secondary">{ar ? 'عند النشر:' : 'When published:'}</span>
+                    <Chip on={spec.launch} testId="launch-run-on" onClick={() => setSpec((s) => ({ ...s, launch: true }))}>{ar ? 'تعمل فورًا' : 'Runs at once'}</Chip>
+                    <Chip on={!spec.launch} testId="launch-run-off" onClick={() => setSpec((s) => ({ ...s, launch: false }))}>{ar ? 'موقوفة' : 'Paused'}</Chip>
+                  </div>
+                )}
               </>
             )}
 
@@ -937,7 +1008,7 @@ const ACTION_TEXT: Record<string, { en: string; ar: string }> = {
   check_the_platform_receives_the_event: { en: 'Check that the platform receives this event.', ar: 'تحقق من أن المنصة تستقبل هذا الحدث.' },
 }
 
-function ProposalLine({ proposal, ar, applied, onApply }: { proposal: StrategyAccount; ar: boolean; applied: boolean; onApply: () => void }) {
+function ProposalLine({ proposal, ar, applied, onApply, objectiveText }: { proposal: StrategyAccount; ar: boolean; applied: boolean; onApply: () => void; objectiveText: (o: string) => string }) {
   const stage = STAGE_TEXT[proposal.stage]
   return (
     <div className="mt-1.5 space-y-1 rounded-lg border border-border bg-surface-hover/40 p-2 text-xs" data-testid={`launch-proposal-${proposal.stage}`}>
@@ -946,8 +1017,8 @@ function ProposalLine({ proposal, ar, applied, onApply }: { proposal: StrategyAc
         ? <p className="text-text-muted">{ar ? 'هذه المنصة لا تدعم هذا الهدف عبر واجهتها.' : 'This platform does not offer this objective through its API.'}</p>
         : (
           <p className="text-text-secondary">
-            <Num className="font-mono">{proposal.objective}</Num>
-            {proposal.optimization_event && <> · {ar ? 'التحسين لحدث' : 'optimise for'} <Num className="font-mono">{proposal.optimization_event}</Num></>}
+            {objectiveText(proposal.objective ?? '')}
+            {proposal.optimization_event && <> · {ar ? 'التحسين لحدث' : 'optimise for'} {eventText(proposal.optimization_event, ar)}</>}
           </p>
         )}
       {proposal.measurement_plan.map((m) => (
