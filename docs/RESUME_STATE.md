@@ -3,7 +3,13 @@
 - **Owner 13:40–14:14:** TikTok's «إنشاء إعلان» screens; «طور انشاء الحملات بنفس الفكرة … لكل المنصات»; profile and content from the account or uploaded; «أدمج … قائمة منسدلة»; «ضروري جداً تفعيلها 100% وايضاً MCP».
 - **Built:** LAUNCH-STEPS-001 (the page of sections, its sheets and «نشر»; audience and end date reaching Meta, Snapchat and TikTok, and through MCP) and LAUNCH-FROM-EXISTING-001 (the two-door menu, copying an earlier plan). Both IMPLEMENTED_NOT_VERIFIED.
 - **Next on its own branch:** LAUNCH-IDENTITY-UPLOAD-001 — the TikTok identity, posts from the account, and uploading content to each platform.
-- **Open from before:** #2011 waiting for the Owner's merge; #2009 and #2012 merged, #2010 closed as carried by #2012.
+- **Open from before:** none; #2009, #2011 and #2012 merged, #2010 closed as carried by #2012.
+
+# CURRENT STATE — 2026-12-25 — members' activity read on Production; town names in Arabic, the access log in words, on `fix/place-names-arabic`
+
+- **Read on Production ~08:50 Riyadh:** the team board shows each member's last sign-in and place, and the drawer shows the activity (75 sign-ins, 26 working days, areas, places). MEMBER-ACTIVITY-001 VERIFIED.
+- **Found there and built:** PLACE-NAMES-AR-001 («Ad Dir‘īyah» → «الدرعية») and ACCESS-LOG-NO-CODES-001 (no stored code in the log). IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** vitest settings, lib and styles (297), `tsc -b`.
 
 # CURRENT STATE — 2026-12-25 — a report's summary on a rhythm, to anyone, with a button to its live link, on `feat/report-mail-schedule`
 

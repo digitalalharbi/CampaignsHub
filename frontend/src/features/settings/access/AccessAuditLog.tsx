@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { ChevronDown, History } from 'lucide-react'
 import { fmtDate } from '@/lib/datetime'
 import { useAccessAudit, type AccessData, type AuditChange } from './accessApi'
-import { ACTION_LABEL, CHANGE_FIELD_LABEL } from './labels'
+import { actionLabel, CHANGE_FIELD_LABEL } from './labels'
 
 /**
  * ACCESS-SECTIONS-001 — «سجل الصلاحيات»: every permission change in the workspace, compact. One line each — what,
@@ -38,7 +38,7 @@ export function AccessAuditLog({ data, ar }: { data: AccessData; ar: boolean }) 
               {entries.map((e, i) => (
                 <li key={i} className="py-1.5">
                   <div className="flex flex-wrap gap-x-2 text-text-secondary">
-                    <span className="font-semibold text-text-primary">{ar ? (ACTION_LABEL[e.action]?.ar ?? e.action) : (ACTION_LABEL[e.action]?.en ?? e.action)}</span>
+                    <span className="font-semibold text-text-primary">{actionLabel(e.action, ar)}</span>
                     {e.target && <span dir="auto">· {e.target}</span>}
                     {e.by && <span>· {ar ? 'بواسطة' : 'by'} {e.by}</span>}
                     <span className="tnum">· {fmtDate(e.at)}</span>
