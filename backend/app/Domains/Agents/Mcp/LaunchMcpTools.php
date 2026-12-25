@@ -32,6 +32,8 @@ final class LaunchMcpTools
 
     public const PAGES = 'get_launch_meta_pages';
 
+    public const TIKTOK = 'get_launch_tiktok_identities';
+
     public const STRATEGY = 'get_launch_strategy';
 
     public const DRAFT = 'draft_launch_plan';
@@ -48,7 +50,7 @@ final class LaunchMcpTools
     /** @return list<string> */
     public static function names(): array
     {
-        return [self::OPTIONS, self::PAGES, self::STRATEGY, self::DRAFT, self::LIST, self::PUBLISH];
+        return [self::OPTIONS, self::PAGES, self::TIKTOK, self::STRATEGY, self::DRAFT, self::LIST, self::PUBLISH];
     }
 
     public static function handles(string $name): bool
@@ -66,7 +68,7 @@ final class LaunchMcpTools
     public static function permissions(): array
     {
         return [
-            self::OPTIONS => 'campaigns.view', self::PAGES => 'campaigns.view', self::STRATEGY => 'campaigns.view', self::LIST => 'campaigns.view',
+            self::OPTIONS => 'campaigns.view', self::PAGES => 'campaigns.view', self::TIKTOK => 'campaigns.view', self::STRATEGY => 'campaigns.view', self::LIST => 'campaigns.view',
             self::DRAFT => 'campaigns.create', self::PUBLISH => 'campaigns.create',
         ];
     }
@@ -89,6 +91,11 @@ final class LaunchMcpTools
                 'inputSchema' => ['type' => 'object', 'properties' => ['project_id' => $project, 'external_account_id' => ['type' => 'string', 'description' => 'A Meta account id from get_launch_options.']], 'required' => ['project_id', 'external_account_id'], 'additionalProperties' => false],
             ],
             [
+                'name' => self::TIKTOK,
+                'description' => 'The TikTok profiles a new TikTok ad can be published under, read live from TikTok for one TikTok ad account of this project, each with its recent posts (item_id, caption, still). To run one post as a Spark ad, put ad.tiktok {item_id, identity {type, id, bc}, call_to_action} in draft_launch_plan; the post\'s own caption is shown, so no ad text is needed.',
+                'inputSchema' => ['type' => 'object', 'properties' => ['project_id' => $project, 'external_account_id' => ['type' => 'string', 'description' => 'A TikTok account id from get_launch_options.']], 'required' => ['project_id', 'external_account_id'], 'additionalProperties' => false],
+            ],
+            [
                 'name' => self::STRATEGY,
                 'description' => 'For a business goal, the objective each ad account of this project has earned from what it was seen to measure: stage, objective, the event to optimise for, and what is still missing. A proposal only; changes nothing.',
                 'inputSchema' => ['type' => 'object', 'properties' => ['project_id' => $project, 'goal' => ['type' => 'string', 'enum' => JourneyPlanner::GOALS]], 'required' => ['project_id', 'goal'], 'additionalProperties' => false],
@@ -107,7 +114,7 @@ final class LaunchMcpTools
                         'external_account_id' => ['type' => 'string'], 'daily_budget' => ['type' => 'number'],
                     ], 'required' => ['external_account_id']]],
                     'ad_set' => ['type' => 'object', 'description' => 'name, optimization_goal (platform => goal), countries (ISO codes, e.g. ["SA"]), daily_budget, bid_amount (platform => number; Google needs one), starts_at, ends_at (after starts_at; leave both out to run continuously), age_min and age_max (13-65; leave out for no limit), genders (all, male or female).'],
-                    'ad' => ['type' => 'object', 'description' => 'name; creative_id (platform => a creative id from get_launch_options); for a new Meta link ad page_id {"meta": "…"} and meta {message, call_to_action}; for TikTok tiktok {ad_text, call_to_action}; for Google google {headlines (3-15, ≤30 chars), descriptions (2-4, ≤90 chars)}.'],
+                    'ad' => ['type' => 'object', 'description' => 'name; creative_id (platform => a creative id from get_launch_options); for a new Meta link ad page_id {"meta": "…"} and meta {message, call_to_action}; for TikTok tiktok {ad_text, call_to_action} with a synced creative, or tiktok {item_id, identity {type, id, bc}, call_to_action} to run one post of a profile from get_launch_tiktok_identities as a Spark ad; for Google google {headlines (3-15, ≤30 chars), descriptions (2-4, ≤90 chars)}.'],
                     'tracking' => ['type' => 'object', 'description' => 'url (https landing page), utm_source, utm_medium, utm_campaign.'],
                     'launch' => ['type' => 'boolean', 'description' => 'true (default) runs the campaigns once created; false leaves them paused.'],
                     'budget' => ['type' => 'object', 'description' => 'Optional split of one total: mode manual or assisted, total, currency, shares (account id => percent).'],
@@ -141,6 +148,7 @@ final class LaunchMcpTools
             return match ($name) {
                 self::OPTIONS => $this->options($user, $project),
                 self::PAGES => $this->pages($project, $arguments),
+                self::TIKTOK => $this->tiktok($project, $arguments),
                 self::STRATEGY => $this->strategy($user, $project, $arguments),
                 self::DRAFT => $this->draft($user, $project, $arguments),
                 self::LIST => $this->list($project),
@@ -171,6 +179,23 @@ final class LaunchMcpTools
      * @param  array<string, mixed>  $arguments
      * @return array<string, mixed>
      */
+    /** LAUNCH-IDENTITY-001 — the TikTok profiles and, for each, its recent posts (at most 12), read live. */
+    private function tiktok(Project $project, array $arguments): array
+    {
+        $account = (string) ($arguments['external_account_id'] ?? '');
+        if ($account === '') {
+            return ['error' => 'external_account_id is required: a TikTok account from get_launch_options.'];
+        }
+        $out = $this->plans->tiktokIdentities((string) $project->getKey(), $account);
+        $profiles = [];
+        foreach ($out['identities'] as $identity) {
+            $posts = $this->plans->tiktokPosts((string) $project->getKey(), $account, $identity);
+            $profiles[] = $identity + ['posts' => array_slice($posts['posts'], 0, 12), 'posts_message' => $posts['message']];
+        }
+
+        return ['profiles' => $profiles, 'message' => $out['message']];
+    }
+
     private function pages(Project $project, array $arguments): array
     {
         $account = (string) ($arguments['external_account_id'] ?? '');

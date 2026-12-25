@@ -247,6 +247,8 @@ Route::middleware(['auth:sanctum', 'tenant', 'portal:app,agency', 'project'])->p
     Route::get('launch/options', [LaunchPlanController::class, 'options'])->middleware('project.can:campaigns.view')->name('launch.options');
     Route::get('launch/strategy', [LaunchPlanController::class, 'strategy'])->middleware('project.can:campaigns.view')->name('launch.strategy');
     Route::get('launch/meta-pages', [LaunchPlanController::class, 'metaPages'])->middleware('project.can:campaigns.view')->name('launch.meta-pages');
+    Route::get('launch/tiktok-identities', [LaunchPlanController::class, 'tiktokIdentities'])->middleware(['project.can:campaigns.view', 'throttle:30,1'])->name('launch.tiktok-identities');
+    Route::get('launch/tiktok-posts', [LaunchPlanController::class, 'tiktokPosts'])->middleware(['project.can:campaigns.view', 'throttle:30,1'])->name('launch.tiktok-posts');
     Route::post('launch/budget-split', [LaunchPlanController::class, 'budgetSplit'])->middleware('project.can:campaigns.view')->name('launch.budget-split');
     Route::get('launch/plans', [LaunchPlanController::class, 'index'])->middleware('project.can:campaigns.view')->name('launch.plans.index');
     Route::post('launch/plans', [LaunchPlanController::class, 'store'])->middleware('project.can:campaigns.manage')->name('launch.plans.store');

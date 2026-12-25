@@ -130,6 +130,22 @@ final class LaunchPlanService
         return $this->split->allocate($total, $currency, $slots);
     }
 
+    /** LAUNCH-IDENTITY-001 — the TikTok profiles a new ad can be published under, read live. */
+    public function tiktokIdentities(string $projectId, string $accountId): array
+    {
+        return $this->writes->tiktokIdentities($projectId, $accountId);
+    }
+
+    /**
+     * LAUNCH-IDENTITY-001 — one TikTok profile's posts, read live.
+     *
+     * @param  array{type: string, id: string, bc?: ?string}  $identity
+     */
+    public function tiktokPosts(string $projectId, string $accountId, array $identity): array
+    {
+        return $this->writes->tiktokPosts($projectId, $accountId, $identity);
+    }
+
     /** @return array{ok: bool, pages: list<array<string, mixed>>, message: ?string} */
     public function metaPages(string $projectId, string $accountId): array
     {

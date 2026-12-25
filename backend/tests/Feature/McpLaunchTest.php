@@ -144,6 +144,36 @@ final class McpLaunchTest extends TestCase
             && Carbon::parse($r['end_time'])->equalTo($end));
     }
 
+    /** LAUNCH-IDENTITY-001 — the conversation reads a TikTok account's profiles, each with its recent posts, to run one as a Spark ad. */
+    public function test_the_conversation_reads_the_tiktok_profiles_and_their_posts(): void
+    {
+        foreach (PlatformCredentials::for('tiktok')->requires() as $key) {
+            config()->set("ad_platforms.platforms.tiktok.{$key}", "test-{$key}");
+        }
+        $connection = app(TokenVault::class)->open(tenantId: $this->tenant->id, provider: 'tiktok', tokens: new OAuthTokens('AT', 'RT', Carbon::now()->addDay()), connectionName: 'tt'.uniqid());
+        $tiktok = ExternalAccount::create(['tenant_id' => $this->tenant->id, 'provider_connection_id' => $connection->id, 'provider' => 'tiktok', 'account_type' => 'ad_account', 'external_id' => '7001', 'name' => 'Razzah TikTok', 'status' => 'active', 'currency' => 'SAR']);
+        ProjectIntegrationBinding::create(['tenant_id' => $this->tenant->id, 'project_id' => $this->project->id, 'external_account_id' => $tiktok->id, 'provider' => 'tiktok', 'purpose' => 'ads', 'is_active' => true]);
+        Http::fake(function (Request $r) {
+            $path = (string) parse_url($r->url(), PHP_URL_PATH);
+            $ok = static fn (array $data) => Http::response(['code' => 0, 'message' => 'OK', 'data' => $data]);
+
+            return match (true) {
+                str_ends_with($path, 'identity/get/') => ($r['identity_type'] ?? null) === 'TT_USER'
+                    ? $ok(['identity_list' => [['identity_id' => 'id-me', 'identity_type' => 'TT_USER', 'display_name' => 'Mohammed Alharbi']]])
+                    : $ok(['identity_list' => []]),
+                str_ends_with($path, 'identity/video/get/') => $ok(['video_list' => [['item_id' => '7300001', 'text' => 'خواتم', 'video_info' => ['poster_url' => 'https://p16.tiktokcdn.com/post.jpeg']]]]),
+                default => $ok([]),
+            };
+        });
+        $token = $this->token(['read_only' => true]);
+        $this->assertContains('get_launch_tiktok_identities', $this->tools($token));
+
+        $out = $this->answer($this->mcp($token, 'get_launch_tiktok_identities', ['project_id' => (string) $this->project->id, 'external_account_id' => (string) $tiktok->id]));
+        $this->assertSame('Mohammed Alharbi', $out['profiles'][0]['name']);
+        $this->assertSame('7300001', $out['profiles'][0]['posts'][0]['item_id']);
+        Http::assertNotSent(fn (Request $r) => $r->method() !== 'GET');
+    }
+
     private function plan(): array
     {
         $creative = ExternalCreative::create([

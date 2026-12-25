@@ -66,6 +66,12 @@ final class LaunchInput
             'ad.meta.message' => ['nullable', 'string', 'max:2000'],
             'ad.meta.call_to_action' => ['nullable', Rule::in(self::META_CALLS)],
             'ad.tiktok.ad_text' => ['nullable', 'string', 'max:100'],
+            // LAUNCH-IDENTITY-001 — a Spark ad: one post of one TikTok profile, published under that profile.
+            'ad.tiktok.item_id' => ['nullable', 'string', 'regex:/^[0-9]{1,32}$/'],
+            'ad.tiktok.identity' => ['nullable', 'array'],
+            'ad.tiktok.identity.type' => ['required_with:ad.tiktok.identity', Rule::in(['TT_USER', 'BC_AUTH_TT', 'AUTH_CODE'])],
+            'ad.tiktok.identity.id' => ['required_with:ad.tiktok.identity', 'string', 'max:64'],
+            'ad.tiktok.identity.bc' => ['nullable', 'string', 'max:64'],
             'ad.tiktok.call_to_action' => ['nullable', Rule::in(self::TIKTOK_CALLS)],
             'tracking' => ['nullable', 'array'],
             'tracking.url' => ['nullable', 'url:https', 'max:2048'],
@@ -172,6 +178,39 @@ final class LaunchInput
         }
 
         $creativeId = ((array) ($ad['creative_id'] ?? []))[$provider] ?? null;
+
+        // LAUNCH-IDENTITY-001 — a TikTok Spark ad runs a post of the chosen profile; it needs no synced creative and no ad text.
+        $tiktok = (array) ($ad['tiktok'] ?? []);
+        if ($provider === 'tiktok' && is_string($tiktok['item_id'] ?? null) && $tiktok['item_id'] !== '') {
+            $identity = (array) ($tiktok['identity'] ?? []);
+            $data = Validator::make([
+                'item_id' => $tiktok['item_id'],
+                'identity_type' => $identity['type'] ?? null,
+                'identity_id' => $identity['id'] ?? null,
+                'identity_authorized_bc_id' => $identity['bc'] ?? null,
+                'call_to_action' => $tiktok['call_to_action'] ?? null,
+                'url' => $url,
+            ], [
+                'item_id' => ['required', 'string', 'regex:/^[0-9]{1,32}$/'],
+                'identity_type' => ['required', Rule::in(['TT_USER', 'BC_AUTH_TT', 'AUTH_CODE'])],
+                'identity_id' => ['required', 'string', 'max:64'],
+                'identity_authorized_bc_id' => [($identity['type'] ?? null) === 'BC_AUTH_TT' ? 'required' : 'nullable', 'string', 'max:64'],
+                'call_to_action' => ['required', Rule::in(self::TIKTOK_CALLS)],
+                'url' => ['required', 'url:https', 'max:2048'],
+            ], [
+                'identity_type.required' => 'Choose the TikTok profile this post belongs to.',
+                'url.required' => 'A TikTok ad needs the landing page link.',
+            ])->validate();
+
+            return $name + array_filter([
+                'tiktok_item_id' => (string) $data['item_id'],
+                'identity_type' => (string) $data['identity_type'],
+                'identity_id' => (string) $data['identity_id'],
+                'identity_authorized_bc_id' => isset($data['identity_authorized_bc_id']) ? (string) $data['identity_authorized_bc_id'] : null,
+                'call_to_action' => (string) $data['call_to_action'],
+                'url' => (string) $data['url'],
+            ], static fn ($v) => $v !== null);
+        }
 
         // META-PAGES-001 — with no synced creative chosen, a Meta ad is a new link ad published under the chosen Facebook Page.
         if ($provider === 'meta' && ($creativeId === null || $creativeId === '')) {

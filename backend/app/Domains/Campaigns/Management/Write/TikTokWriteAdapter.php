@@ -288,6 +288,29 @@ final class TikTokWriteAdapter extends AbstractWriteAdapter implements ReadsBack
     /** @param  array<string, mixed>  $input */
     private function createAd(ApiAdvertisingConnector $connector, WriteTarget $target, array $input): WriteOutcome
     {
+        // LAUNCH-IDENTITY-001 — a Spark ad: the chosen profile's own post, published under that profile; TikTok shows the post's caption.
+        if (isset($input['tiktok_item_id'])) {
+            $response = $this->send($connector, 'POST', 'ad/create/', [
+                'advertiser_id' => $target->accountExternalId,
+                'adgroup_id' => $target->externalId,
+                'creatives' => [array_filter([
+                    'ad_name' => (string) $input['name'],
+                    'identity_type' => (string) $input['identity_type'],
+                    'identity_id' => (string) $input['identity_id'],
+                    'identity_authorized_bc_id' => isset($input['identity_authorized_bc_id']) ? (string) $input['identity_authorized_bc_id'] : null,
+                    'ad_format' => 'SINGLE_VIDEO',
+                    'tiktok_item_id' => (string) $input['tiktok_item_id'],
+                    'call_to_action' => (string) $input['call_to_action'],
+                    'landing_page_url' => (string) $input['url'],
+                    'operation_status' => 'DISABLE',
+                ], static fn ($v) => $v !== null)],
+            ], idempotent: false);
+            $data = (array) (($response->json() ?? [])['data'] ?? []);
+            $id = $data['ad_ids'][0] ?? $data['creatives'][0]['ad_id'] ?? $data['ad_id'] ?? null;
+
+            return $this->verdict($response, [], is_scalar($id) ? (string) $id : null);
+        }
+
         $source = (string) ($input['source_ad_external_id'] ?? '');
         $read = $this->send($connector, 'GET', 'ad/get/', [
             'advertiser_id' => $target->accountExternalId,

@@ -15,6 +15,7 @@ use App\Domains\Campaigns\Services\CoverCache;
 use App\Domains\Integrations\Enums\ConnectorStatus;
 use App\Domains\Integrations\Models\ExternalAccount;
 use App\Domains\Integrations\Providers\ApiAdvertisingConnector;
+use App\Domains\Integrations\Providers\TikTokConnector;
 use App\Domains\Integrations\Registry\AdvertisingConnectorRegistry;
 use App\Domains\Integrations\Services\BoundAccountVisibility;
 use App\Domains\Integrations\Support\PlatformHttp;
@@ -520,6 +521,116 @@ final class CampaignWriteService
      *
      * @return array{ok: bool, pages: list<array<string, mixed>>, message: ?string}
      */
+    /**
+     * LAUNCH-IDENTITY-001 — the TikTok profiles a new ad can be published under, read live from TikTok (`identity/get/`) for one
+     * TikTok ad account of this project: the linked TikTok account (TT_USER), the ones authorised to its Business Center
+     * (BC_AUTH_TT, asked with the advertiser's owner Business Center) and authorised creators (AUTH_CODE). A type TikTok refuses
+     * costs only that type.
+     *
+     * @return array{ok: bool, identities: list<array{type: string, id: string, bc: ?string, name: ?string, avatar: ?string}>, message: ?string}
+     */
+    public function tiktokIdentities(string $projectId, string $accountId): array
+    {
+        $account = ExternalAccount::query()->with('connection')->find($accountId);
+        $refusal = $this->accountRefusal($account, BoundAccountVisibility::activeAccountIds($projectId));
+        if ($refusal !== null || $account === null || $account->provider !== 'tiktok') {
+            return ['ok' => false, 'identities' => [], 'message' => $refusal !== null ? $this->refusalText($refusal) : 'That is not a TikTok ad account of this project.'];
+        }
+
+        $connector = $this->connector($account);
+        $advertiser = (string) $account->external_id;
+        $info = $connector->providerRequest()->get($connector->providerUrl('advertiser/info/'), [
+            'advertiser_ids' => json_encode([$advertiser], JSON_THROW_ON_ERROR),
+            'fields' => json_encode(['advertiser_id', 'owner_bc_id'], JSON_THROW_ON_ERROR),
+        ]);
+        $ownerBc = PlatformHttp::succeeded($info) ? ((($info->json() ?? [])['data']['list'][0]['owner_bc_id'] ?? null)) : null;
+        $ownerBc = is_scalar($ownerBc) && (string) $ownerBc !== '' ? (string) $ownerBc : null;
+
+        $found = [];
+        $reasons = [];
+        foreach (['TT_USER', 'BC_AUTH_TT', 'AUTH_CODE'] as $type) {
+            if ($type === 'BC_AUTH_TT' && $ownerBc === null) {
+                continue;
+            }
+            $response = $connector->providerRequest()->get($connector->providerUrl('identity/get/'), array_filter([
+                'advertiser_id' => $advertiser,
+                'identity_type' => $type,
+                'identity_authorized_bc_id' => $type === 'BC_AUTH_TT' ? $ownerBc : null,
+                'page_size' => 100,
+            ], static fn ($v) => $v !== null));
+            if (! PlatformHttp::succeeded($response)) {
+                $reasons[] = PlatformHttp::reason($response);
+
+                continue;
+            }
+            foreach ((array) ((($response->json() ?? [])['data']['identity_list']) ?? []) as $row) {
+                if (! is_array($row) || ! is_scalar($row['identity_id'] ?? null) || (string) $row['identity_id'] === '') {
+                    continue;
+                }
+                $avatar = $row['profile_image'] ?? $row['avatar_url'] ?? null;
+                $bc = $row['identity_authorized_bc_id'] ?? ($type === 'BC_AUTH_TT' ? $ownerBc : null);
+                $found[] = [
+                    'type' => is_string($row['identity_type'] ?? null) ? $row['identity_type'] : $type,
+                    'id' => (string) $row['identity_id'],
+                    'bc' => is_scalar($bc) && (string) $bc !== '' ? (string) $bc : null,
+                    'name' => is_string($row['display_name'] ?? null) && $row['display_name'] !== '' ? $row['display_name'] : null,
+                    'avatar' => is_string($avatar) && str_starts_with($avatar, 'https://') ? $avatar : null,
+                ];
+            }
+        }
+
+        return [
+            'ok' => $found !== [] || $reasons === [],
+            'identities' => $found,
+            'message' => $found === [] ? (ProviderErrorText::forStorage($reasons[0] ?? null) ?? 'TikTok returned no profile for this ad account. Link a TikTok account to it in TikTok Business Center.') : null,
+        ];
+    }
+
+    /**
+     * LAUNCH-IDENTITY-001 — the posts of one TikTok profile a Spark ad can run (`identity/video/get/`), with each post's still and
+     * length as TikTok names them. A post is never composed or guessed: a row without its own id is left out.
+     *
+     * @param  array{type: string, id: string, bc?: ?string}  $identity
+     * @return array{ok: bool, posts: list<array{item_id: string, text: ?string, poster: ?string, duration: ?float}>, message: ?string}
+     */
+    public function tiktokPosts(string $projectId, string $accountId, array $identity): array
+    {
+        $account = ExternalAccount::query()->with('connection')->find($accountId);
+        $refusal = $this->accountRefusal($account, BoundAccountVisibility::activeAccountIds($projectId));
+        if ($refusal !== null || $account === null || $account->provider !== 'tiktok') {
+            return ['ok' => false, 'posts' => [], 'message' => $refusal !== null ? $this->refusalText($refusal) : 'That is not a TikTok ad account of this project.'];
+        }
+
+        $connector = $this->connector($account);
+        $response = $connector->providerRequest()->get($connector->providerUrl('identity/video/get/'), array_filter([
+            'advertiser_id' => (string) $account->external_id,
+            'identity_type' => $identity['type'],
+            'identity_id' => $identity['id'],
+            'identity_authorized_bc_id' => $identity['bc'] ?? null,
+        ], static fn ($v) => $v !== null && $v !== ''));
+        if (! PlatformHttp::succeeded($response)) {
+            return ['ok' => false, 'posts' => [], 'message' => ProviderErrorText::forStorage(PlatformHttp::reason($response)) ?? 'TikTok did not return this profile\'s posts.'];
+        }
+
+        $data = (array) ((($response->json() ?? [])['data']) ?? []);
+        $posts = [];
+        foreach ((array) ($data['video_list'] ?? $data['list'] ?? []) as $row) {
+            if (! is_array($row) || ! is_scalar($row['item_id'] ?? null) || (string) $row['item_id'] === '') {
+                continue;
+            }
+            $media = TikTokConnector::sparkMedia($row);
+            $text = $row['text'] ?? $row['item_text'] ?? null;
+            $posts[] = [
+                'item_id' => (string) $row['item_id'],
+                'text' => is_string($text) && $text !== '' ? $text : null,
+                'poster' => $media['poster'] ?? null,
+                'duration' => $media['duration'] ?? null,
+            ];
+        }
+
+        return ['ok' => true, 'posts' => $posts, 'message' => $posts === [] ? 'TikTok returned no post for this profile.' : null];
+    }
+
     public function metaPages(string $projectId, string $accountId): array
     {
         $account = ExternalAccount::query()->with('connection')->find($accountId);

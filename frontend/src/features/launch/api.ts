@@ -87,7 +87,13 @@ export interface LaunchSpec {
     name: string
     creative_id?: Record<string, string>
     google?: { headlines: string[]; descriptions: string[] }
-    tiktok?: { ad_text: string; call_to_action: string }
+    tiktok?: {
+      ad_text?: string
+      call_to_action: string
+      /** LAUNCH-IDENTITY-001 — a Spark ad: one post of one TikTok profile, published under that profile. */
+      item_id?: string | null
+      identity?: TikTokIdentityRef | null
+    }
     /** META-PAGES-001 — the Facebook Page a Meta ad is published under, by provider. */
     page_id?: Record<string, string>
     meta?: { message: string; call_to_action: string }
@@ -209,6 +215,27 @@ export const useMetaPages = (projectId: string | null, accountId: string | null)
   queryKey: ['launch', 'meta-pages', projectId, accountId],
   queryFn: () => getData<{ pages: MetaPage[]; message?: string | null }>(`${base(projectId!)}/meta-pages?account=${encodeURIComponent(accountId!)}`),
   enabled: Boolean(projectId) && Boolean(accountId),
+  retry: false,
+  staleTime: 60_000,
+})
+
+/** LAUNCH-IDENTITY-001 — a TikTok profile a new ad can be published under, read live from TikTok. */
+export interface TikTokIdentity { type: 'TT_USER' | 'BC_AUTH_TT' | 'AUTH_CODE'; id: string; bc: string | null; name: string | null; avatar: string | null }
+export interface TikTokIdentityRef { type: TikTokIdentity['type']; id: string; bc?: string | null }
+export interface TikTokPost { item_id: string; text: string | null; poster: string | null; duration: number | null }
+
+export const useTikTokIdentities = (projectId: string | null, accountId: string | null) => useQuery({
+  queryKey: ['launch', 'tiktok-identities', projectId, accountId],
+  queryFn: () => getData<{ identities: TikTokIdentity[]; message?: string | null }>(`${base(projectId!)}/tiktok-identities?account=${encodeURIComponent(accountId!)}`),
+  enabled: Boolean(projectId) && Boolean(accountId),
+  retry: false,
+  staleTime: 60_000,
+})
+
+export const useTikTokPosts = (projectId: string | null, accountId: string | null, identity: TikTokIdentityRef | null) => useQuery({
+  queryKey: ['launch', 'tiktok-posts', projectId, accountId, identity?.type, identity?.id, identity?.bc],
+  queryFn: () => getData<{ posts: TikTokPost[]; message?: string | null }>(`${base(projectId!)}/tiktok-posts?account=${encodeURIComponent(accountId!)}&type=${identity!.type}&id=${encodeURIComponent(identity!.id)}${identity!.bc ? `&bc=${encodeURIComponent(identity!.bc)}` : ''}`),
+  enabled: Boolean(projectId) && Boolean(accountId) && identity !== null,
   retry: false,
   staleTime: 60_000,
 })

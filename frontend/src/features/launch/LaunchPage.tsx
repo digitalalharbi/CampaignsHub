@@ -22,6 +22,7 @@ import { accounts as countedAccounts } from '@/lib/counted'
 import { publishPlan, savePlan, splitBudget, useLaunchOptions, useLaunchPlans, useLaunchStrategy, useMetaPages, type MetaPage, type AccountReadiness, type BudgetAllocation, type BudgetMode, type BusinessGoal, type EventStatus, type StrategyAccount, type LaunchOptions, type LaunchPlan, type LaunchReviewRow, type ReadinessItem, type LaunchSpec, type LaunchStep, type StepState } from './api'
 import { AdPreview, Chip, ModeChoice, SectionRow, Segments } from './launchParts'
 import { NewCampaignMenu } from './NewCampaignMenu'
+import { TikTokAdFields } from './TikTokAdFields'
 import { AGES, COUNTRIES, GENDERS, OBJECTIVE_LABEL, SECTIONS, SECTION_TITLE, countryText, ctaText, goalText, type SectionId } from './launchVocab'
 import { localStill } from '@/features/content/providerMedia'
 import { withMark } from '@/lib/money/mark'
@@ -97,6 +98,8 @@ function Launch() {
   const [audience, setAudience] = useState<'auto' | 'custom'>('auto')
   const [timing, setTiming] = useState<'always' | 'custom'>('always')
   const [previewOf, setPreviewOf] = useState<string | null>(null)
+  // LAUNCH-IDENTITY-001 — what the preview shows for TikTok: the chosen post's still and the profile's name.
+  const [tiktokPick, setTiktokPick] = useState<{ still: string | null; name: string | null }>({ still: null, name: null })
   const navigate = useNavigate()
   // LAUNCH-FROM-EXISTING-001 — the campaigns page's menu can open the dialog on «إنشاء من حملة موجودة».
   const [params] = useSearchParams()
@@ -170,7 +173,7 @@ function Launch() {
     const ad = spec.ad!
     if (p.ad_fields === 'search_ad') return (ad.google?.headlines ?? []).filter((h) => h.trim() !== '').length >= 3 && (ad.google?.descriptions ?? []).filter((d) => d.trim() !== '').length >= 2
     if (p.ad_fields === 'meta_ad') return Boolean(ad.creative_id?.meta) || (Boolean(ad.page_id?.meta) && (ad.meta?.message ?? '').trim() !== '')
-    if (p.ad_fields === 'tiktok_ad') return Boolean(ad.creative_id?.tiktok) && (ad.tiktok?.ad_text ?? '').trim() !== ''
+    if (p.ad_fields === 'tiktok_ad') return (Boolean(ad.tiktok?.item_id) && Boolean(ad.tiktok?.identity)) || (Boolean(ad.creative_id?.tiktok) && (ad.tiktok?.ad_text ?? '').trim() !== '')
     return Boolean(ad.creative_id?.[p.provider])
   }
   const needsUrl = providers.some((p) => p.ad_fields === 'search_ad' || p.ad_fields === 'tiktok_ad' || (p.ad_fields === 'meta_ad' && !spec.ad?.creative_id?.meta))
@@ -200,7 +203,7 @@ function Launch() {
   // LAUNCH-NEW-001 — opening a saved plan never takes away creating a new one: this clears the open plan and asks the objective again.
   const startNew = (from: 'new' | 'existing' = 'new') => {
     setPlan(null); setSpec(empty()); setGoal(null); setErrors([]); setConfirming(false); setSpendOk(false); setEditing(null); setAudience('auto'); setTiming('always'); publish.reset(); save.reset()
-    setDoor(from); setAsking(true)
+    setTiktokPick({ still: null, name: null }); setDoor(from); setAsking(true)
   }
   /**
    * LAUNCH-FROM-EXISTING-001 — a new campaign carrying an earlier one's accounts, objectives, content, audience and budgets. It is a new
@@ -228,16 +231,18 @@ function Launch() {
   const shown = previewOf && previewProviders.includes(previewOf) ? previewOf : previewProviders[0] ?? null
   const stillOf = (p: string | null) => {
     if (!p) return null
+    if (p === 'tiktok' && spec.ad?.tiktok?.item_id) return tiktokPick.still
     const id = spec.ad?.creative_id?.[p]
     return id ? localStill(ownCreatives(p).find((c) => c.id === id)?.thumbnail_url ?? null) : null
   }
   const identityOf = (p: string | null) => {
     if (!p) return null
     if (p === 'meta' && spec.ad?.page_id?.meta) return metaPages.data?.pages.find((pg) => pg.id === spec.ad?.page_id?.meta)?.name ?? null
+    if (p === 'tiktok' && tiktokPick.name) return tiktokPick.name
     const acc = spec.accounts.map((a) => accounts.find((x) => x.id === a.external_account_id)).find((a) => a?.provider === p)
     return acc?.name ?? null
   }
-  const textOf = (p: string | null) => p === 'meta' ? spec.ad?.meta?.message ?? null : p === 'tiktok' ? spec.ad?.tiktok?.ad_text ?? null : p === 'google' ? spec.ad?.google?.headlines?.[0] ?? null : null
+  const textOf = (p: string | null) => p === 'meta' ? spec.ad?.meta?.message ?? null : p === 'tiktok' ? (spec.ad?.tiktok?.item_id ? (ar ? 'نص المنشور كما هو على TikTok' : 'The post’s own caption') : spec.ad?.tiktok?.ad_text ?? null) : p === 'google' ? spec.ad?.google?.headlines?.[0] ?? null : null
   const ctaOf = (p: string | null) => p === 'meta' ? ctaText(spec.ad?.meta?.call_to_action ?? 'LEARN_MORE', ar) : p === 'tiktok' ? ctaText(spec.ad?.tiktok?.call_to_action ?? 'LEARN_MORE', ar) : null
   const preview = <AdPreview ar={ar} providers={previewProviders} active={shown} onPick={setPreviewOf} still={stillOf(shown)} identity={identityOf(shown)} text={textOf(shown)} cta={ctaOf(shown)} url={url} />
 
@@ -471,7 +476,15 @@ function Launch() {
                     <div key={p.provider} className="space-y-3 rounded-xl border border-border p-3" data-testid={`launch-ad-${p.provider}`}>
                       <p className="flex items-center gap-2 text-sm font-bold text-text-primary"><ProviderMark provider={p.provider} size={18} />{providerLabel(p.provider, ar ? 'ar' : 'en')}
                         {p.ad_refusal && <Badge tone="warning">{problemText(p.ad_refusal, ar)}</Badge>}</p>
-                      {p.ad_fields === 'search_ad' ? (
+                      {p.ad_fields === 'tiktok_ad' ? (
+                        <TikTokAdFields ar={ar} projectId={currentProjectId}
+                          accountId={spec.accounts.map((a) => accounts.find((x) => x.id === a.external_account_id)).find((a) => a?.provider === 'tiktok')?.id ?? null}
+                          tiktok={spec.ad!.tiktok ?? { call_to_action: 'LEARN_MORE' }} creativeId={spec.ad!.creative_id?.tiktok ?? null} creatives={ownCreatives('tiktok')}
+                          onTiktok={(t) => setAd({ tiktok: t })}
+                          onCreative={(id) => { const rest = { ...(spec.ad!.creative_id ?? {}) }; if (id) rest.tiktok = id; else delete rest.tiktok; setAd({ creative_id: rest }) }}
+                          onPicked={(still, name) => setTiktokPick((cur) => ({ still, name: name ?? cur.name }))}
+                          cta={<CtaChips ar={ar} calls={TIKTOK_CALLS} value={spec.ad!.tiktok?.call_to_action ?? 'LEARN_MORE'} testId="launch-tiktok-cta" onChange={(c) => setAd({ tiktok: { ...(spec.ad!.tiktok ?? {}), call_to_action: c } })} />} />
+                      ) : p.ad_fields === 'search_ad' ? (
                         <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
                           <Field label={ar ? 'العناوين (3–15، سطر لكل عنوان)' : 'Headlines (3–15, one per line)'}><textarea className="w-full rounded-lg border border-border bg-surface p-2 text-sm" rows={4} value={(spec.ad!.google?.headlines ?? []).join('\n')} onChange={(e) => setAd({ google: { headlines: e.target.value.split('\n'), descriptions: spec.ad!.google?.descriptions ?? [] } })} data-testid="launch-google-headlines" /></Field>
                           <Field label={ar ? 'الأوصاف (2–4، سطر لكل وصف)' : 'Descriptions (2–4, one per line)'}><textarea className="w-full rounded-lg border border-border bg-surface p-2 text-sm" rows={4} value={(spec.ad!.google?.descriptions ?? []).join('\n')} onChange={(e) => setAd({ google: { headlines: spec.ad!.google?.headlines ?? [], descriptions: e.target.value.split('\n') } })} data-testid="launch-google-descriptions" /></Field>
@@ -505,12 +518,6 @@ function Launch() {
                           onMessage={(m) => setAd({ meta: { message: m, call_to_action: spec.ad!.meta?.call_to_action ?? 'LEARN_MORE' } })}
                           onCallToAction={(c) => setAd({ meta: { message: spec.ad!.meta?.message ?? '', call_to_action: c } })}
                           onClearCreative={() => { const rest = { ...(spec.ad!.creative_id ?? {}) }; delete rest.meta; setAd({ creative_id: rest }) }} />
-                      )}
-                      {p.ad_fields === 'tiktok_ad' && (
-                        <div className="space-y-3">
-                          <Field label={ar ? 'نص الإعلان' : 'Ad text'}><Input maxLength={100} value={spec.ad!.tiktok?.ad_text ?? ''} onChange={(e) => setAd({ tiktok: { ad_text: e.target.value, call_to_action: spec.ad!.tiktok?.call_to_action ?? 'LEARN_MORE' } })} data-testid="launch-tiktok-text" /></Field>
-                          <CtaChips ar={ar} calls={TIKTOK_CALLS} value={spec.ad!.tiktok?.call_to_action ?? 'LEARN_MORE'} testId="launch-tiktok-cta" onChange={(c) => setAd({ tiktok: { ad_text: spec.ad!.tiktok?.ad_text ?? '', call_to_action: c } })} />
-                        </div>
                       )}
                     </div>
                   ))}

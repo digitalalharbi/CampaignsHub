@@ -6,9 +6,9 @@ import { useProject } from '@/stores/project'
 
 vi.mock('./api', async (orig) => {
   const actual = await (orig() as Promise<Record<string, unknown>>)
-  return { ...actual, useLaunchOptions: vi.fn(), useLaunchPlans: vi.fn(), useLaunchStrategy: vi.fn(), splitBudget: vi.fn(), savePlan: vi.fn(), publishPlan: vi.fn(), useMetaPages: vi.fn() }
+  return { ...actual, useLaunchOptions: vi.fn(), useLaunchPlans: vi.fn(), useLaunchStrategy: vi.fn(), splitBudget: vi.fn(), savePlan: vi.fn(), publishPlan: vi.fn(), useMetaPages: vi.fn(), useTikTokIdentities: vi.fn(), useTikTokPosts: vi.fn() }
 })
-import { publishPlan, savePlan, splitBudget, useLaunchOptions, useLaunchPlans, useLaunchStrategy, useMetaPages } from './api'
+import { publishPlan, savePlan, splitBudget, useLaunchOptions, useLaunchPlans, useLaunchStrategy, useMetaPages, useTikTokIdentities, useTikTokPosts } from './api'
 
 const ok = (data: unknown) => ({ data, isPending: false, isLoading: false, isError: false, error: null, refetch: vi.fn() })
 const options = (state: 'available' | 'awaiting_credentials' = 'available') => ({
@@ -60,9 +60,53 @@ describe('the launch page', () => {
     vi.mocked(useLaunchPlans).mockReturnValue(ok([]) as never)
     vi.mocked(useLaunchStrategy).mockReturnValue({ data: undefined, isPending: false } as never)
     vi.mocked(useMetaPages).mockReturnValue(ok({ pages: [] }) as never)
+    vi.mocked(useTikTokIdentities).mockReturnValue(ok({ identities: [] }) as never)
+    vi.mocked(useTikTokPosts).mockReturnValue(ok({ posts: [] }) as never)
     vi.mocked(savePlan).mockResolvedValue(plan() as never)
   })
   afterEach(() => { signOut(); useProject.setState({ currentProjectId: null } as never) })
+
+  /** LAUNCH-IDENTITY-001 — TikTok's profile first, then a post of that profile as a Spark ad: its own caption, no ad text. */
+  it('chooses the TikTok profile, then one of its posts, and saves a Spark ad under that profile', async () => {
+    const tt = options()
+    tt.accounts = [{ id: 'tt1', provider: 'tiktok', name: 'razzahavenu', currency: 'SAR', state: 'available', launch_permitted: true, objectives: ['WEB_CONVERSIONS'] }] as never
+    tt.providers = [{ provider: 'tiktok', objectives: ['WEB_CONVERSIONS'], optimization_goals: ['CLICK'], bid_strategies: [], placement_families: [], ad_set_refusal: null, ad_refusal: null, ad_fields: 'tiktok_ad', countries_in_ad_set: true, bid_required: false }] as never
+    tt.creatives = { tiktok: [] } as never
+    vi.mocked(useLaunchOptions).mockReturnValue(ok(tt) as never)
+    vi.mocked(useTikTokIdentities).mockReturnValue(ok({ identities: [
+      { type: 'TT_USER', id: 'id-me', bc: null, name: 'Mohammed Alharbi', avatar: null },
+      { type: 'BC_AUTH_TT', id: 'id-bc', bc: '900', name: 'razzahavenu | رزة افينيو', avatar: null },
+    ] }) as never)
+    vi.mocked(useTikTokPosts).mockReturnValue(ok({ posts: [{ item_id: '7300001', text: 'خواتم رجالية', poster: 'https://p16.tiktokcdn.com/post.jpeg', duration: 20 }] }) as never)
+    renderWithProviders(<LaunchPage />, { locale: 'ar', route: '/agency/launch' })
+    await chooseObjective()
+    fireEvent.click(await screen.findByTestId('launch-account-tt1'))
+    fireEvent.click(screen.getByTestId('launch-sheet-close'))
+    fireEvent.click(screen.getByTestId('launch-edit-content'))
+
+    expect(await screen.findByTestId('launch-tiktok-identities')).toHaveTextContent('Mohammed Alharbi')
+    expect(useTikTokIdentities).toHaveBeenCalledWith('p1', 'tt1')
+    fireEvent.click(screen.getByTestId('launch-tiktok-identity-id-bc'))
+    expect(useTikTokPosts).toHaveBeenLastCalledWith('p1', 'tt1', { type: 'BC_AUTH_TT', id: 'id-bc', bc: '900' })
+    fireEvent.click(await screen.findByTestId('launch-tiktok-post-7300001'))
+    expect(screen.getByTestId('launch-tiktok-spark-note')).toBeInTheDocument()
+    expect(screen.queryByTestId('launch-tiktok-text')).not.toBeInTheDocument()
+    expect(screen.getAllByTestId('launch-preview')[0]).toHaveTextContent('razzahavenu | رزة افينيو')
+    fireEvent.click(screen.getByTestId('launch-tiktok-cta-SHOP_NOW'))
+    fireEvent.change(screen.getByTestId('launch-url'), { target: { value: 'https://razzahavenu.com/rings' } })
+    expect(screen.getByTestId('launch-section-content')).toHaveAttribute('data-done', 'yes')
+    fireEvent.click(screen.getByTestId('launch-sheet-close'))
+    fireEvent.click(screen.getByTestId('launch-edit-info'))
+    fireEvent.change(screen.getByTestId('launch-name'), { target: { value: 'Rings' } })
+    fireEvent.click(screen.getByTestId('launch-obj-tiktok-WEB_CONVERSIONS'))
+    fireEvent.click(screen.getByTestId('launch-opt-tiktok-CLICK'))
+    fireEvent.click(screen.getByTestId('launch-sheet-close'))
+    fireEvent.click(screen.getByTestId('launch-save'))
+
+    await waitFor(() => expect(savePlan).toHaveBeenCalledWith('p1', expect.objectContaining({
+      ad: expect.objectContaining({ tiktok: { call_to_action: 'SHOP_NOW', item_id: '7300001', identity: { type: 'BC_AUTH_TT', id: 'id-bc', bc: '900' } } }),
+    }), null))
+  })
 
   it('walks the sections once, then «نشر» saves the plan and publishes only through the confirmation', async () => {
     vi.mocked(publishPlan).mockResolvedValue(plan({ status: 'published', unified_campaign_id: 'uc1', steps: [{ account_id: 'acc1', provider: 'meta', campaign: { status: 'done', external_id: '5001' }, ad_set: null, ad: null, launched: null }] }) as never)
