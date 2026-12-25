@@ -734,6 +734,12 @@ final class AccessCenterController extends Controller
                 'is_self' => $u->id === $actor->id,
                 'areas' => $audience === 'team' ? AccessCatalogue::levelsFor($effective) : null,
                 'sections' => $audience === 'team' ? AccessSections::statesFor($effective, AccessSections::offIn($deny)) : null,
+                /*
+                 * TEAM-SEES-001 (Owner 2026-12-25: «ما ادري وش آلي يظهر لهم») — the keys this person holds, the same set the
+                 * rail is filtered by (`HasRoles::permissionKeys()`: role + allow − deny), so the screen can draw the pages
+                 * they open rather than describe them. Additive; nothing above changes.
+                 */
+                'permissions' => $audience === 'team' ? array_values(array_map('strval', $effective)) : [],
                 'overrides' => ['allow' => count($allow), 'deny' => count($deny) - count(AccessSections::offIn($deny))],
                 'override_areas' => array_values(array_unique(array_filter(array_map(fn ($k) => AccessCatalogue::areaOf((string) $k), [...$allow, ...$deny])))),
                 'scope' => [
@@ -772,6 +778,7 @@ final class AccessCenterController extends Controller
                     'category_name_en' => $cat['name_en'] ?? null,
                     'areas' => $client ? null : AccessCatalogue::levelsFor($effective),
                     'sections' => $client ? null : AccessSections::statesFor($effective, AccessSections::offIn($o['deny'])),
+                    'permissions' => $client ? [] : array_values(array_map('strval', $effective)),
                     'overrides' => ['allow' => count($o['allow']), 'deny' => count($o['deny']) - count(AccessSections::offIn($o['deny']))],
                     'override_areas' => array_values(array_unique(array_filter(array_map(fn ($k) => AccessCatalogue::areaOf((string) $k), [...$o['allow'], ...$o['deny']])))),
                     'scope' => ['all' => false, 'clients' => array_values(array_map(fn ($id) => ['id' => $id, 'name' => $clientNames[$id] ?? '—'], $ids))],

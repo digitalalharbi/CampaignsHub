@@ -51,6 +51,8 @@ export interface AccessMember {
   is_self: boolean
   areas: AreaLevels | null
   sections?: SectionStates | null
+  /** TEAM-SEES-001 — the keys this member holds (role + allow − deny), the set their rail is filtered by. */
+  permissions?: string[]
   overrides: { allow: number; deny: number }
   override_areas: string[]
   scope: Scope
@@ -67,6 +69,7 @@ export interface AccessInvitation {
   category_name_en: string | null
   areas: AreaLevels | null
   sections?: SectionStates | null
+  permissions?: string[]
   overrides: { allow: number; deny: number }
   override_areas: string[]
   scope: Scope

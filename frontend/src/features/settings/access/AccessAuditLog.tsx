@@ -9,8 +9,8 @@ import { actionLabel, CHANGE_FIELD_LABEL } from './labels'
  * whom, by whom, when — and the fields that moved (before → after; lists as + added / − removed). Folded by default
  * so the board stays the first thing on the page.
  */
-export function AccessAuditLog({ data, ar }: { data: AccessData; ar: boolean }) {
-  const [open, setOpen] = useState(false)
+export function AccessAuditLog({ data, ar, defaultOpen = false }: { data: AccessData; ar: boolean; defaultOpen?: boolean }) {
+  const [open, setOpen] = useState(defaultOpen)
   const q = useAccessAudit()
   const entries = q.data?.entries ?? []
   const names = new Map<string, string>([
