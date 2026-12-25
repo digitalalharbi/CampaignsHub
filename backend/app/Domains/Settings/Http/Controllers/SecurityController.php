@@ -6,6 +6,7 @@ namespace App\Domains\Settings\Http\Controllers;
 
 use App\Domains\Audit\AuditLogger;
 use App\Domains\Audit\Models\AuditLog;
+use App\Domains\Settings\Support\WorkspaceSecurityPolicy;
 use App\Domains\Tenancy\Context\TenantContext;
 use App\Domains\Tenancy\Models\Tenant;
 use App\Http\Controllers\Controller;
@@ -72,10 +73,7 @@ final class SecurityController extends Controller
     public function showPolicy(Request $request): JsonResponse
     {
         $tenant = $this->tenant();
-        $policy = array_merge(
-            ['session_timeout_minutes' => 120, 'alert_new_device' => true, 'alert_failed_logins' => true],
-            (array) (($tenant->settings ?? [])['security'] ?? []),
-        );
+        $policy = WorkspaceSecurityPolicy::of($tenant);
 
         return ApiResponse::success(['policy' => $policy], 'Security policy retrieved.');
     }

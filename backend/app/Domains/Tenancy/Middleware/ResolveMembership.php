@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Domains\Tenancy\Middleware;
 
 use App\Domains\Agents\Http\Middleware\ConfineMcpTokens;
+use App\Domains\Identity\Support\WorkspaceIdleTimeout;
 use App\Domains\Identity\Support\WorkspaceTwoStep;
 use App\Domains\Platform\Support\SupportAccess;
 use App\Domains\Tenancy\Context\MembershipContext;
@@ -105,6 +106,8 @@ final class ResolveMembership
             // The tenant is read in full here: the relation on a resolved membership may carry only a few columns.
             $tenant = Tenant::query()->find($membership->tenant_id);
             $denied = app(ReviewAccess::class)->deny($request, $user, $tenant)
+                // SECURITY-POLICY-ENFORCED-001 — an idle browser session is ended before anything else is asked of it.
+                ?? app(WorkspaceIdleTimeout::class)->deny($request, $user, $tenant)
                 ?? app(WorkspaceTwoStep::class)->deny($request, $user, $membership, $tenant);
             if ($denied !== null) {
                 return $denied;
