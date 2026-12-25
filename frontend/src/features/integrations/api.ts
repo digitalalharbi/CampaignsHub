@@ -1030,6 +1030,8 @@ export interface ClientIntegrationRow {
   platforms: string[]
   needs_action: boolean
   issues: { provider: string; account: string | null; reason: 'failed' | 'access_lost' | 'old' | 'never'; error_category: string | null; last_synced_at: string | null }[]
+  /** INTEGRATIONS-ALL-CLIENTS-002 — every source of the project, healthy ones too (`reason` null), so the row can sync each in place. */
+  accounts?: { id: string; provider: string; name: string | null; reason: 'failed' | 'access_lost' | 'old' | 'never' | null; error_category: string | null; last_synced_at: string | null }[]
   last_success_at: string | null
 }
 
