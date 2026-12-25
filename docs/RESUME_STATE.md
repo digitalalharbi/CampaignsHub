@@ -1,3 +1,9 @@
+# CURRENT STATE — 2026-12-26 — settings, permissions, identity, integrations, security and ops read on Production, on `fix/settings-after-review`
+
+- **#2019 `62a71295c`, #2018 `8db5552f7`, #2020 `d1da01b10` merged by the Owner (logged in `CHANGE_MANAGEMENT.md` §5), each deploy succeeded.**
+- **Read 01:55 Riyadh in the Owner's browser:** integrations for all projects, team and permissions (what each member sees), identity, general, security, clients and the settings nav; 375 px frame with no sideways scroll. Eight rows VERIFIED; ALERTS-LOADING-001 and SECURITY-POLICY-ENFORCED-001 stay IMPLEMENTED_NOT_VERIFIED (not exercised).
+- **Found and built:** SETTINGS-CLIENTS-ROW-FILL-001 (an odd last client fills its row). IMPLEMENTED_NOT_VERIFIED.
+
 # CURRENT STATE — 2026-12-25 — alerts wait for their ledger, task sources in words, on `fix/ops-loading-words`
 
 - **Read on Production 22:40 Riyadh (all projects):** /agency/alerts showed «0» and «لا تنبيهات مفتوحة» while 17 were loading; /agency/tasks printed `delivery_pack`.
