@@ -229,7 +229,7 @@ final class LaunchPlanService
                     $problems[] = 'ad:'.$refusal;
                 } else {
                     try {
-                        LaunchInput::ad($plan->spec, $provider);
+                        LaunchInput::ad($plan->spec, $provider, $projectId);
                     } catch (ValidationException $e) {
                         $problems[] = 'ad:'.implode(' ', array_map(static fn ($m) => implode(' ', $m), $e->errors()));
                     }
@@ -470,7 +470,7 @@ final class LaunchPlanService
 
         if (isset($spec['ad']) && isset($spec['ad_set']) && ($step['ad']['external_id'] ?? null) === null) {
             try {
-                $input = LaunchInput::ad($spec, $provider);
+                $input = LaunchInput::ad($spec, $provider, $projectId);
             } catch (ValidationException $e) {
                 $step['ad'] = ['status' => 'failed', 'error' => implode(' ', array_map(static fn ($m) => implode(' ', $m), $e->errors()))];
 

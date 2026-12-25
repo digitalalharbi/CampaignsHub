@@ -8,6 +8,7 @@ use App\Domains\Integrations\Providers\ApiAdvertisingConnector;
 use App\Domains\Integrations\Support\PlatformHttp;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Storage;
 
 /**
  * Meta Marketing API — every node is addressed by its own id (`POST /{id}`), and a change is a
@@ -134,6 +135,14 @@ final class MetaWriteAdapter extends AbstractWriteAdapter implements ReadsBackSt
 
         if ($action === WriteAction::CreateAd) {
             $creativeId = isset($input['creative_external_id']) ? (string) $input['creative_external_id'] : null;
+            if ($creativeId === null && isset($input['upload']) && is_array($input['upload'])) {
+                // LAUNCH-UPLOAD-001 — an image or a video dropped into the launcher, uploaded to the ad account, then its creative.
+                $made = $this->creativeFromUpload($connector, $target, $input, $input['upload']);
+                if ($made instanceof WriteOutcome) {
+                    return $made;
+                }
+                $creativeId = $made;
+            }
             if ($creativeId === null) {
                 // META-PAGES-001 — a new link ad: its creative is created first, published under the chosen Facebook Page.
                 $made = $this->send($connector, 'POST', $this->account($target->accountExternalId).'/adcreatives', [
@@ -311,5 +320,49 @@ final class MetaWriteAdapter extends AbstractWriteAdapter implements ReadsBackSt
     private function account(string $id): string
     {
         return str_starts_with($id, 'act_') ? $id : 'act_'.$id;
+    }
+
+    /**
+     * LAUNCH-UPLOAD-001 — the uploaded file as an ad creative under the chosen Page: an image by its hash, a video by its id with
+     * the cover the launcher took.
+     *
+     * @param  array<string, mixed>  $input
+     * @param  array<string, mixed>  $upload
+     */
+    private function creativeFromUpload(ApiAdvertisingConnector $connector, WriteTarget $target, array $input, array $upload): string|WriteOutcome
+    {
+        $account = $this->account($target->accountExternalId);
+        $hashOf = function (string $diskPath) use ($connector, $account): string|WriteOutcome {
+            $response = $this->send($connector, 'POST', $account.'/adimages', ['bytes' => base64_encode((string) Storage::disk('local')->get($diskPath))], idempotent: false, asForm: true);
+            $images = (array) (($response->json() ?? [])['images'] ?? []);
+            $hash = is_array(reset($images)) ? (reset($images)['hash'] ?? null) : null;
+
+            return PlatformHttp::succeeded($response) && is_string($hash) && $hash !== '' ? $hash : $this->verdict($response);
+        };
+        $cta = ['type' => (string) ($input['call_to_action'] ?? 'LEARN_MORE'), 'value' => ['link' => (string) $input['url']]];
+
+        if (($upload['kind'] ?? null) === 'video') {
+            $video = $this->sendFile($connector, $account.'/advideos', ['name' => (string) $upload['name']], 'source', (string) $upload['path'], (string) $upload['name']);
+            $videoId = ($video->json() ?? [])['id'] ?? null;
+            if (! PlatformHttp::succeeded($video) || ! is_scalar($videoId)) {
+                return $this->verdict($video);
+            }
+            $cover = $hashOf((string) $upload['poster_path']);
+            if ($cover instanceof WriteOutcome) {
+                return $cover;
+            }
+            $spec = ['page_id' => (string) $input['page_id'], 'video_data' => ['video_id' => (string) $videoId, 'image_hash' => $cover, 'message' => (string) $input['message'], 'call_to_action' => $cta]];
+        } else {
+            $hash = $hashOf((string) $upload['path']);
+            if ($hash instanceof WriteOutcome) {
+                return $hash;
+            }
+            $spec = ['page_id' => (string) $input['page_id'], 'link_data' => ['image_hash' => $hash, 'link' => (string) $input['url'], 'message' => (string) $input['message'], 'call_to_action' => $cta]];
+        }
+
+        $made = $this->send($connector, 'POST', $account.'/adcreatives', ['name' => (string) $input['name'], 'object_story_spec' => $spec], idempotent: false);
+        $id = ($made->json() ?? [])['id'] ?? null;
+
+        return PlatformHttp::succeeded($made) && is_scalar($id) ? (string) $id : $this->verdict($made);
     }
 }

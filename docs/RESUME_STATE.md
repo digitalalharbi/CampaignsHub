@@ -1,3 +1,10 @@
+# CURRENT STATE — 2026-12-25 — content uploaded into the launcher by drag and drop, sent to TikTok and Meta, on `feat/launch-upload`
+
+- **Stacked on #2015** (LAUNCH-FLOW-001). Owner 16:00: «رفع المحتوى ضروري جدا ويفضل يكون سحب وافلات».
+- **Built:** LAUNCH-UPLOAD-001: drop or choose a JPG, PNG, MP4 or MOV; it is sent in 4 MB pieces, checked by its bytes and kept privately. At publish it goes to TikTok (a video, with its cover, under the account's own profile) and to Meta (image or video under the Page). IMPLEMENTED_NOT_VERIFIED.
+- **Not built:** Snapchat and Google upload, an MCP path, clearing old uploads.
+- **Local evidence:** `LaunchPlanTest` (3 new), launch and adapter suites 103; vitest launch 24; `launch-upload.spec.ts` with `launch.spec.ts` on Chrome (9); a real MP4 uploaded to the local server, its cover stored teal as drawn.
+
 # CURRENT STATE — 2026-12-25 — campaign creation walks «التالي» with defaults to the budget, on `fix/launch-profiles-accounts`
 
 - **#2014 merged `5d984b24b` (Owner, with only `meta-owner-approval` queued), deployed (run 51784287449).** Read 15:35 Riyadh in the Owner's browser on razzahavenu: «حملة جديدة» opens «إنشاء جديد / إنشاء من حملة موجودة», the sections and sheets work, the TikTok profiles and a post read live, the Spark preview draws. #2013 closed as carried by #2014.
@@ -5,6 +12,11 @@
 - **Owner 16:00:** «التالي التالي حتى الميزانية» with defaults, budget suggestions or custom, fewer dimensions, upload by drag and drop.
 - **Built:** LAUNCH-FLOW-001, LAUNCH-ACCOUNTS-ADS-ONLY-001, LAUNCH-READINESS-CAMPAIGN-GRAIN-001, LAUNCH-PROFILES-COMPACT-001. IMPLEMENTED_NOT_VERIFIED. **Next, on its own branch:** LAUNCH-UPLOAD-001 (drag and drop, sent to each platform).
 - **Local evidence:** `LaunchReadinessTest` 8 (one new, fails on main), launch suites; vitest launch 23, guards 690; Chrome specs 14; rendered at 1470 and 390 px.
+
+# CURRENT STATE — 2026-12-25 — Composer downloads cached in CI, on `ci/composer-cache`
+
+- **Found:** four CI jobs on #2015 and #2016 stopped at `composer install` on GitHub's HTTP 429 (codeload) before any test ran; every job downloaded every PHP package with no cache.
+- **Built:** CI-COMPOSER-CACHE-001 — `actions/cache` on Composer's download cache before each `composer install` (six places). IMPLEMENTED_NOT_VERIFIED until a later run restores it.
 
 # CURRENT STATE — 2026-12-25 — campaign creation in TikTok's shape, for every platform at once, on `feat/launch-steps`
 

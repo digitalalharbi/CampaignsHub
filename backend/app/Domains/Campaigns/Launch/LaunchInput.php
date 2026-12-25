@@ -55,6 +55,8 @@ final class LaunchInput
             'ad' => ['nullable', 'array'],
             'ad.name' => ['required_with:ad', 'string', 'min:1', 'max:250'],
             'ad.creative_id' => ['nullable', 'array'],
+            // LAUNCH-UPLOAD-001 — one file dropped into the launcher, sent to every platform that takes it.
+            'ad.upload_id' => ['nullable', 'uuid'],
             'ad.creative_id.*' => ['string', 'max:64'],
             'ad.google.headlines' => ['nullable', 'array', 'max:15'],
             'ad.google.headlines.*' => ['string', 'max:30'],
@@ -158,7 +160,7 @@ final class LaunchInput
      *
      * @throws ValidationException
      */
-    public static function ad(array $spec, string $provider): array
+    public static function ad(array $spec, string $provider, ?string $projectId = null): array
     {
         $ad = (array) ($spec['ad'] ?? []);
         $name = Validator::make(['name' => $ad['name'] ?? null], ['name' => ['required', 'string', 'min:1', 'max:250']])->validate();
@@ -210,6 +212,70 @@ final class LaunchInput
                 'call_to_action' => (string) $data['call_to_action'],
                 'url' => (string) $data['url'],
             ], static fn ($v) => $v !== null);
+        }
+
+        // LAUNCH-UPLOAD-001 — a file dropped into the launcher: TikTok publishes a video under the chosen profile, Meta an image or a
+        // video under the chosen Page. Another platform keeps its own content (a creative it ran) until its upload is built.
+        $uploadId = is_string($ad['upload_id'] ?? null) && $ad['upload_id'] !== '' ? (string) $ad['upload_id'] : null;
+        if ($uploadId !== null && in_array($provider, ['tiktok', 'meta'], true) && ($creativeId === null || $creativeId === '')) {
+            $upload = $projectId === null ? null : LaunchUpload::query()->where('project_id', $projectId)->whereKey($uploadId)->where('status', LaunchUpload::READY)->first();
+            if ($upload === null) {
+                throw ValidationException::withMessages(['upload_id' => ['The uploaded file is not ready in this project — upload it again.']]);
+            }
+            if ($provider === 'tiktok') {
+                if ($upload->kind !== 'video') {
+                    throw ValidationException::withMessages(['upload_id' => ['TikTok runs a video here — upload a video for TikTok, or choose one of its posts.']]);
+                }
+                $identity = (array) ($tiktok['identity'] ?? []);
+                $data = Validator::make([
+                    'identity_type' => $identity['type'] ?? null, 'identity_id' => $identity['id'] ?? null, 'identity_authorized_bc_id' => $identity['bc'] ?? null,
+                    'ad_text' => $tiktok['ad_text'] ?? null, 'call_to_action' => $tiktok['call_to_action'] ?? null, 'url' => $url,
+                ], [
+                    // A creator's authorised posts (AUTH_CODE) run only as Spark ads; a new video runs under the account's own profile.
+                    'identity_type' => ['required', Rule::in(['TT_USER', 'BC_AUTH_TT'])],
+                    'identity_id' => ['required', 'string', 'max:64'],
+                    'identity_authorized_bc_id' => [($identity['type'] ?? null) === 'BC_AUTH_TT' ? 'required' : 'nullable', 'string', 'max:64'],
+                    'ad_text' => ['required', 'string', 'min:1', 'max:100'],
+                    'call_to_action' => ['required', Rule::in(self::TIKTOK_CALLS)],
+                    'url' => ['required', 'url:https', 'max:2048'],
+                ], [
+                    'identity_type.required' => 'Choose the TikTok profile the video is published under.',
+                    'identity_type.in' => 'A new video runs under the account\'s own TikTok profile, not a creator\'s.',
+                    'url.required' => 'A TikTok ad needs the landing page link.',
+                ])->validate();
+
+                return $name + array_filter([
+                    'upload' => $upload->forAdapter(),
+                    'identity_type' => (string) $data['identity_type'],
+                    'identity_id' => (string) $data['identity_id'],
+                    'identity_authorized_bc_id' => isset($data['identity_authorized_bc_id']) ? (string) $data['identity_authorized_bc_id'] : null,
+                    'ad_text' => (string) $data['ad_text'],
+                    'call_to_action' => (string) $data['call_to_action'],
+                    'url' => (string) $data['url'],
+                ], static fn ($v) => $v !== null);
+            }
+
+            $meta = (array) ($ad['meta'] ?? []);
+            $data = Validator::make([
+                'page_id' => ((array) ($ad['page_id'] ?? []))['meta'] ?? null,
+                'message' => $meta['message'] ?? null,
+                'call_to_action' => $meta['call_to_action'] ?? 'LEARN_MORE',
+                'url' => $url,
+            ], [
+                'page_id' => ['required', 'string', 'regex:/^[0-9]{1,32}$/'],
+                'message' => ['required', 'string', 'min:1', 'max:2000'],
+                'call_to_action' => ['required', Rule::in(self::META_CALLS)],
+                'url' => ['required', 'url:https', 'max:2048'],
+            ], [
+                'page_id.required' => 'Choose the Facebook Page this ad is published under.',
+                'message.required' => 'Write the ad text.',
+                'url.required' => 'A Meta ad needs the landing page link (Link & tracking).',
+            ])->validate();
+            if ($upload->kind === 'video' && $upload->poster_path === null) {
+                throw ValidationException::withMessages(['upload_id' => ['Meta needs a cover for a video — upload it again from the launcher so its first frame is taken.']]);
+            }
+
+            return $name + ['upload' => $upload->forAdapter(), 'page_id' => (string) $data['page_id'], 'message' => (string) $data['message'], 'call_to_action' => (string) $data['call_to_action'], 'url' => (string) $data['url']];
         }
 
         // META-PAGES-001 — with no synced creative chosen, a Meta ad is a new link ad published under the chosen Facebook Page.

@@ -19,6 +19,7 @@ use App\Domains\Campaigns\Http\Controllers\CreativeAnalysisController;
 use App\Domains\Campaigns\Http\Controllers\GoogleKeywordController;
 use App\Domains\Campaigns\Http\Controllers\GoogleSearchController;
 use App\Domains\Campaigns\Http\Controllers\LaunchPlanController;
+use App\Domains\Campaigns\Http\Controllers\LaunchUploadController;
 use App\Domains\Commerce\Http\Controllers\StoreAnalyticsController;
 use App\Domains\Commerce\Http\Controllers\StoreFunnelController;
 use App\Domains\Disclaimers\Http\Controllers\DisclaimerController;
@@ -250,6 +251,10 @@ Route::middleware(['auth:sanctum', 'tenant', 'portal:app,agency', 'project'])->p
     Route::get('launch/meta-pages', [LaunchPlanController::class, 'metaPages'])->middleware('project.can:campaigns.view')->name('launch.meta-pages');
     Route::get('launch/tiktok-identities', [LaunchPlanController::class, 'tiktokIdentities'])->middleware(['project.can:campaigns.view', 'throttle:30,1'])->name('launch.tiktok-identities');
     Route::get('launch/tiktok-posts', [LaunchPlanController::class, 'tiktokPosts'])->middleware(['project.can:campaigns.view', 'throttle:30,1'])->name('launch.tiktok-posts');
+    // LAUNCH-UPLOAD-001 — the drop zone: a file arrives in pieces and is checked by its bytes before a publish may send it.
+    Route::post('launch/uploads', [LaunchUploadController::class, 'start'])->middleware(['project.can:campaigns.manage', 'throttle:30,1'])->name('launch.uploads.start');
+    Route::post('launch/uploads/{upload}/chunks', [LaunchUploadController::class, 'chunk'])->middleware(['project.can:campaigns.manage', 'throttle:600,1'])->name('launch.uploads.chunk');
+    Route::post('launch/uploads/{upload}/finish', [LaunchUploadController::class, 'finish'])->middleware(['project.can:campaigns.manage', 'throttle:30,1'])->name('launch.uploads.finish');
     Route::post('launch/budget-split', [LaunchPlanController::class, 'budgetSplit'])->middleware('project.can:campaigns.view')->name('launch.budget-split');
     Route::get('launch/plans', [LaunchPlanController::class, 'index'])->middleware('project.can:campaigns.view')->name('launch.plans.index');
     Route::post('launch/plans', [LaunchPlanController::class, 'store'])->middleware('project.can:campaigns.manage')->name('launch.plans.store');

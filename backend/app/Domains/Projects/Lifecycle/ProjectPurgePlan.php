@@ -54,6 +54,8 @@ final class ProjectPurgePlan
         'external_entity_mappings' => self::PURGE,
         'campaign_annotations' => self::PURGE,
         'launch_plans' => self::PURGE,
+        // LAUNCH-UPLOAD-001 — a file dropped into the project's launcher goes with the project.
+        'launch_uploads' => self::PURGE,
         'platform_evidences' => self::PURGE,
         'spend_reconciliations' => self::PURGE,
         // Syncs of this project's links (the links themselves are this project's rows, not the account).

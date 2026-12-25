@@ -7,6 +7,7 @@ namespace Tests\Feature;
 use App\Domains\Access\Models\Permission;
 use App\Domains\Access\Models\Role;
 use App\Domains\Audit\Models\AuditLog;
+use App\Domains\Campaigns\Launch\LaunchUpload;
 use App\Domains\Campaigns\Models\ExternalAd;
 use App\Domains\Campaigns\Models\ExternalAdSet;
 use App\Domains\Campaigns\Models\ExternalCampaign;
@@ -25,8 +26,10 @@ use Database\Seeders\PermissionSeeder;
 use GuzzleHttp\Promise\PromiseInterface;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 /**
@@ -390,6 +393,141 @@ final class LaunchPlanTest extends TestCase
         $this->assertNotSame([], $plan['review'][0]['problems']);
     }
 
+    /** LAUNCH-UPLOAD-001 — a file arrives in pieces, in order, and is accepted only when its own bytes are an image or a video. */
+    public function test_a_file_dropped_into_the_launcher_arrives_in_pieces_and_is_checked_by_its_bytes(): void
+    {
+        Storage::fake('local');
+        $png = $this->png();
+        $half = intdiv(strlen($png), 2);
+        $id = $this->actingAs($this->owner, 'sanctum')->postJson($this->url('uploads'), ['name' => 'ring.png', 'mime' => 'image/png', 'size' => strlen($png)])
+            ->assertCreated()->assertJsonPath('data.chunk_size', 4 * 1024 * 1024)->json('data.id');
+
+        // Out of order, a piece is refused; in order, both land and the file is ready.
+        $this->actingAs($this->owner, 'sanctum')->post($this->url("uploads/{$id}/chunks"), ['index' => 1, 'chunk' => UploadedFile::fake()->createWithContent('b', substr($png, $half))], ['Accept' => 'application/json'])->assertStatus(422);
+        $this->actingAs($this->owner, 'sanctum')->post($this->url("uploads/{$id}/chunks"), ['index' => 0, 'chunk' => UploadedFile::fake()->createWithContent('a', substr($png, 0, $half))], ['Accept' => 'application/json'])->assertOk();
+        $this->actingAs($this->owner, 'sanctum')->postJson($this->url("uploads/{$id}/finish"))->assertStatus(422);
+        $this->actingAs($this->owner, 'sanctum')->post($this->url("uploads/{$id}/chunks"), ['index' => 1, 'chunk' => UploadedFile::fake()->createWithContent('b', substr($png, $half))], ['Accept' => 'application/json'])->assertOk();
+        $done = $this->actingAs($this->owner, 'sanctum')->postJson($this->url("uploads/{$id}/finish"))->assertOk()->json('data');
+        $this->assertSame(['ready', 'image', strlen($png)], [$done['status'], $done['kind'], $done['received']]);
+        $this->assertSame(md5($png), LaunchUpload::query()->find($id)->md5);
+
+        // A file named an image whose bytes are not one is refused and removed.
+        $text = 'not an image at all';
+        $bad = $this->actingAs($this->owner, 'sanctum')->postJson($this->url('uploads'), ['name' => 'x.png', 'mime' => 'image/png', 'size' => strlen($text)])->json('data.id');
+        $this->actingAs($this->owner, 'sanctum')->post($this->url("uploads/{$bad}/chunks"), ['index' => 0, 'chunk' => UploadedFile::fake()->createWithContent('a', $text)], ['Accept' => 'application/json'])->assertOk();
+        $this->actingAs($this->owner, 'sanctum')->postJson($this->url("uploads/{$bad}/finish"))->assertStatus(422);
+        $this->assertNull(LaunchUpload::query()->find($bad));
+        // A type the platforms do not take is refused before any byte is sent.
+        $this->actingAs($this->owner, 'sanctum')->postJson($this->url('uploads'), ['name' => 'x.gif', 'mime' => 'image/gif', 'size' => 10])->assertStatus(422);
+
+        // Another project never reaches this upload.
+        $other = Project::create(['client_workspace_id' => $this->project->client_workspace_id, 'name' => 'Other', 'status' => 'active']);
+        $this->actingAs($this->owner, 'sanctum')->postJson("/api/v1/projects/{$other->id}/launch/uploads/{$id}/finish")->assertNotFound();
+    }
+
+    /** LAUNCH-UPLOAD-001 — a dropped video goes to TikTok's library, its cover with it, and the ad runs it under the chosen profile. */
+    public function test_an_uploaded_video_is_published_on_tiktok_under_the_chosen_profile_with_its_cover(): void
+    {
+        Storage::fake('local');
+        $this->configure('tiktok');
+        $account = $this->account('tiktok', '7001');
+        Http::fake(fn (Request $r) => $this->tiktokAnswer($r));
+        $video = "\x00\x00\x00\x20ftypisom\x00\x00\x02\x00isomiso2avc1mp41".str_repeat("\x00", 64);
+        $upload = $this->uploaded('ring.mp4', 'video/mp4', $video, poster: true);
+
+        $spec = [
+            'name' => '25Dec 2026 ــ Rings', 'objective' => 'WEB_CONVERSIONS', 'launch' => false,
+            'accounts' => [['external_account_id' => (string) $account->id, 'daily_budget' => 60]],
+            'ad_set' => ['name' => '25Dec 2026 ــ Rings ــ Ad Set 1', 'optimization_goal' => ['tiktok' => 'CLICK'], 'countries' => ['SA']],
+            'ad' => ['name' => '25Dec 2026 ــ Rings ــ Ad 1', 'upload_id' => $upload, 'tiktok' => ['identity' => ['type' => 'BC_AUTH_TT', 'id' => 'id-bc', 'bc' => '900'], 'ad_text' => 'خواتم رجالية', 'call_to_action' => 'SHOP_NOW']],
+            'tracking' => ['url' => 'https://razzahavenu.com/rings'],
+        ];
+        $plan = $this->actingAs($this->owner, 'sanctum')->postJson($this->url('plans'), $spec)->assertCreated()->json('data');
+        $this->assertSame([], $plan['review'][0]['problems']);
+        $out = $this->actingAs($this->owner, 'sanctum')->postJson($this->url("plans/{$plan['id']}/publish"), ['confirm' => true])->assertOk()->json('data');
+        $this->assertSame(['done', '1800003'], [$out['steps'][0]['ad']['status'], $out['steps'][0]['ad']['external_id']]);
+
+        Http::assertSent(fn (Request $r) => str_contains($r->url(), 'file/video/ad/upload/') && $r->isMultipart()
+            && collect($r->data())->contains(fn ($part) => ($part['name'] ?? null) === 'video_file')
+            && collect($r->data())->contains(fn ($part) => ($part['name'] ?? null) === 'video_signature' && $part['contents'] === md5($video)));
+        Http::assertSent(fn (Request $r) => str_contains($r->url(), 'file/image/ad/upload/') && $r->isMultipart());
+        Http::assertSent(function (Request $r): bool {
+            if (! str_contains($r->url(), 'ad/create/')) {
+                return false;
+            }
+            $c = $r['creatives'][0];
+
+            return $c['video_id'] === 'v-1' && $c['image_ids'] === ['img-1'] && $c['identity_type'] === 'BC_AUTH_TT' && $c['ad_text'] === 'خواتم رجالية' && $c['ad_format'] === 'SINGLE_VIDEO';
+        });
+
+        // An image is refused for TikTok, and a creator's profile is refused for a new video: both are named in the review.
+        $image = $this->uploaded('ring.png', 'image/png', $this->png());
+        $spec['ad']['upload_id'] = $image;
+        $spec['name'] = 'Rings image';
+        $plan = $this->actingAs($this->owner, 'sanctum')->postJson($this->url('plans'), $spec)->assertCreated()->json('data');
+        $this->assertStringContainsString('upload a video', implode(' ', $plan['review'][0]['problems']));
+        $spec['ad']['upload_id'] = $upload;
+        $spec['ad']['tiktok']['identity'] = ['type' => 'AUTH_CODE', 'id' => 'creator'];
+        $spec['name'] = 'Rings creator';
+        $plan = $this->actingAs($this->owner, 'sanctum')->postJson($this->url('plans'), $spec)->assertCreated()->json('data');
+        $this->assertStringContainsString('own TikTok profile', implode(' ', $plan['review'][0]['problems']));
+    }
+
+    /** LAUNCH-UPLOAD-001 — a dropped image becomes a Meta link ad under the chosen Page, by the hash Meta gives it. */
+    public function test_an_uploaded_image_is_published_on_meta_under_the_chosen_page(): void
+    {
+        Storage::fake('local');
+        $this->configure('meta');
+        $account = $this->account('meta', 'act_9');
+        Http::fake(function (Request $r) {
+            $path = (string) parse_url($r->url(), PHP_URL_PATH);
+
+            return match (true) {
+                str_ends_with($path, '/act_9/campaigns') => Http::response(['id' => '5001']),
+                str_ends_with($path, '/act_9/adsets') => Http::response(['id' => '6001']),
+                str_ends_with($path, '/act_9/adimages') => Http::response(['images' => ['bytes' => ['hash' => 'h-77', 'url' => 'https://scontent.example/i.png']]]),
+                str_ends_with($path, '/act_9/adcreatives') => Http::response(['id' => '8001']),
+                str_ends_with($path, '/act_9/ads') => Http::response(['id' => '7001']),
+                default => Http::response(['success' => true]),
+            };
+        });
+        $png = $this->png();
+        $upload = $this->uploaded('ring.png', 'image/png', $png);
+
+        $spec = $this->spec($account, null);
+        $spec['ad'] = ['name' => 'Hero', 'creative_id' => [], 'upload_id' => $upload, 'page_id' => ['meta' => '1081'], 'meta' => ['message' => 'Rings, delivered.', 'call_to_action' => 'SHOP_NOW']];
+        $plan = $this->actingAs($this->owner, 'sanctum')->postJson($this->url('plans'), $spec)->assertCreated()->assertJsonPath('data.review.0.problems', [])->json('data');
+        $out = $this->actingAs($this->owner, 'sanctum')->postJson($this->url("plans/{$plan['id']}/publish"), ['confirm' => true])->assertOk()->json('data');
+        $this->assertSame(['done', '7001'], [$out['steps'][0]['ad']['status'], $out['steps'][0]['ad']['external_id']]);
+
+        Http::assertSent(fn (Request $r) => str_ends_with($r->url(), '/act_9/adimages') && $r['bytes'] === base64_encode($png));
+        Http::assertSent(fn (Request $r) => str_ends_with($r->url(), '/act_9/adcreatives')
+            && $r['object_story_spec']['page_id'] === '1081'
+            && $r['object_story_spec']['link_data']['image_hash'] === 'h-77'
+            && $r['object_story_spec']['link_data']['message'] === 'Rings, delivered.');
+        Http::assertSent(fn (Request $r) => str_ends_with($r->url(), '/act_9/ads') && $r['creative']['creative_id'] === '8001' && $r['status'] === 'PAUSED');
+    }
+
+    private function png(): string
+    {
+        $im = imagecreatetruecolor(8, 8);
+        ob_start();
+        imagepng($im);
+
+        return (string) ob_get_clean();
+    }
+
+    /** Uploads a file through the launcher's own three steps and answers its id. */
+    private function uploaded(string $name, string $mime, string $bytes, bool $poster = false): string
+    {
+        $id = $this->actingAs($this->owner, 'sanctum')->postJson($this->url('uploads'), ['name' => $name, 'mime' => $mime, 'size' => strlen($bytes)])->assertCreated()->json('data.id');
+        $this->actingAs($this->owner, 'sanctum')->post($this->url("uploads/{$id}/chunks"), ['index' => 0, 'chunk' => UploadedFile::fake()->createWithContent('p', $bytes)], ['Accept' => 'application/json'])->assertOk();
+        $files = $poster ? ['poster' => UploadedFile::fake()->createWithContent('cover.png', $this->png())] : [];
+        $this->actingAs($this->owner, 'sanctum')->post($this->url("uploads/{$id}/finish"), $files, ['Accept' => 'application/json'])->assertOk();
+
+        return (string) $id;
+    }
+
     /** A TikTok answer for the endpoints the launcher reads and writes, as TikTok words them (code 0 = success). */
     private function tiktokAnswer(Request $r): PromiseInterface
     {
@@ -412,6 +550,8 @@ final class LaunchPlanTest extends TestCase
             str_ends_with($path, 'tool/region/') => $ok(['region_info' => [['region_code' => 'SA', 'location_id' => '102358']]]),
             str_ends_with($path, 'adgroup/create/') => $ok(['adgroup_id' => '1800002']),
             str_ends_with($path, 'ad/create/') => $ok(['ad_ids' => ['1800003']]),
+            str_ends_with($path, 'file/video/ad/upload/') => $ok([['video_id' => 'v-1', 'video_cover_url' => 'https://p16.tiktokcdn.com/cover.jpeg']]),
+            str_ends_with($path, 'file/image/ad/upload/') => $ok(['image_id' => 'img-1']),
             default => $ok([]),
         };
     }

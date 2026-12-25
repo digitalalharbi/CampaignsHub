@@ -16,7 +16,7 @@ const sameIdentity = (a: TikTokIdentityRef | null | undefined, b: TikTokIdentity
  * published under, then its content — a post of that profile (a Spark ad, its own caption shown) or a video the account already ran.
  * The profiles and posts are read live from TikTok; nothing is chosen for the person.
  */
-export function TikTokAdFields({ ar, projectId, accountId, tiktok, creativeId, creatives, onTiktok, onCreative, onPicked, cta }: {
+export function TikTokAdFields({ ar, projectId, accountId, tiktok, creativeId, creatives, onTiktok, onCreative, onPicked, cta, upload = null }: {
   ar: boolean
   projectId: string
   accountId: string | null
@@ -28,6 +28,8 @@ export function TikTokAdFields({ ar, projectId, accountId, tiktok, creativeId, c
   /** What the preview shows: the chosen content's still and the profile's name. */
   onPicked: (still: string | null, name: string | null) => void
   cta: React.ReactNode
+  /** LAUNCH-UPLOAD-001 — a file dropped into the launcher: a video runs on TikTok under the account's own profile. */
+  upload?: { kind: 'image' | 'video'; still: string | null } | null
 }) {
   const identities = useTikTokIdentities(projectId, accountId)
   const list = identities.data?.identities ?? []
@@ -41,6 +43,8 @@ export function TikTokAdFields({ ar, projectId, accountId, tiktok, creativeId, c
   const creators = list.filter((i) => i.type === 'AUTH_CODE')
   const current = list.find((i) => sameIdentity(chosen, i)) ?? null
   const [picking, setPicking] = useState(false)
+  // An uploaded video replaces the posts and the library on TikTok, unless a post or a library video was chosen.
+  const usesUpload = upload?.kind === 'video' && !tiktok.item_id && !creativeId
   // Open by default only when the account has no profile of its own to offer; the person's own toggle wins after that.
   const [creatorsOpen, setCreatorsOpen] = useState<boolean | null>(null)
   const showCreators = creatorsOpen ?? own.length === 0
@@ -87,7 +91,7 @@ export function TikTokAdFields({ ar, projectId, accountId, tiktok, creativeId, c
             <ul role="radiogroup" aria-label={ar ? 'الملف التعريفي' : 'Profile'} className="grid grid-cols-1 gap-2 sm:grid-cols-2 [&>*]:min-w-0" data-testid="launch-tiktok-identities">
               {own.map(identityRow)}
             </ul>
-            {creators.length > 0 && (
+            {creators.length > 0 && !usesUpload && (
               <div className="space-y-2 rounded-xl border border-border p-2" data-testid="launch-tiktok-creators">
                 <button type="button" onClick={() => setCreatorsOpen(!showCreators)} aria-expanded={showCreators} data-testid="launch-tiktok-creators-toggle"
                   className="flex w-full items-center justify-between gap-2 text-xs font-bold text-text-secondary">
@@ -111,7 +115,12 @@ export function TikTokAdFields({ ar, projectId, accountId, tiktok, creativeId, c
         )}
       </div>
 
-      <div className="space-y-2">
+      {usesUpload ? (
+        <p className="rounded-lg bg-surface-secondary/60 p-2 text-xs text-text-secondary" data-testid="launch-tiktok-upload-note">{ar ? 'يُنشر الفيديو المرفوع باسم الملف التعريفي المختار، مع نص الإعلان والزر.' : 'The uploaded video is published under the chosen profile, with the ad text and button.'}</p>
+      ) : upload?.kind === 'image' && !tiktok.item_id && !creativeId ? (
+        <p className="rounded-lg bg-warning/10 p-2 text-xs text-warning" data-testid="launch-tiktok-upload-image">{ar ? 'تيك توك يعرض فيديو هنا — اختر منشورًا أو فيديو من المكتبة، أو ارفع فيديو.' : 'TikTok runs a video here — choose a post or a library video, or upload a video.'}</p>
+      ) : null}
+      {!usesUpload && <div className="space-y-2">
         <div className="grid grid-cols-2 gap-1 rounded-xl bg-surface-secondary p-1" role="tablist" aria-label={ar ? 'مصدر المحتوى' : 'Content source'}>
           {([['posts', Clapperboard, ar ? 'منشورات TikTok' : 'TikTok posts'], ['library', LayoutGrid, ar ? 'مكتبة الإعلانات' : 'Ads library']] as const).map(([id, Icon, label]) => (
             <button key={id} type="button" role="tab" aria-selected={source === id} onClick={() => setSource(id)} data-testid={`launch-tiktok-source-${id}`}
@@ -163,7 +172,7 @@ export function TikTokAdFields({ ar, projectId, accountId, tiktok, creativeId, c
             </ul>
           )
         )}
-      </div>
+      </div>}
 
       {tiktok.item_id ? (
         <p className="rounded-lg bg-surface-secondary/60 p-2 text-xs text-text-secondary" data-testid="launch-tiktok-spark-note">{ar ? 'إعلان Spark: يظهر المنشور بنصه واسم الملف التعريفي كما هو على TikTok.' : 'Spark ad: the post shows with its own caption and the profile’s name, as on TikTok.'}</p>
