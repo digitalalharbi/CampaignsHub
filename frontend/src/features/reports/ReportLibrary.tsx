@@ -326,11 +326,16 @@ export function ReportLibraryTable({ rows, linksOf, linksKnown, ar, actions, exp
   return (
     <div className="overflow-hidden rounded-2xl border border-border bg-surface" data-testid="reports-library">
       <table className="w-full table-fixed text-sm max-md:block">
+        {/*
+          Read on Production 2026-12-25 at 1084 and 1470 px: the name had 166 px at 1084 (names cut), and a link count beside
+          «عند العميل؟» needs 181 px, so at 190 the pill dropped to a second line and those rows grew to 89 px. Below 1280 px the
+          period now sits under the name (as last-viewed sits under the views), and the links column is 200 px: one line a row.
+        */}
         <colgroup className="max-md:hidden">
           <col className="w-9" />
           <col />
-          <col className="w-[13%] max-lg:w-0" />
-          <col className="w-[150px] lg:w-[190px]" />
+          <col className="w-[13%] max-xl:w-0" />
+          <col className="w-[150px] lg:w-[200px]" />
           <col className="w-[10%] max-xl:w-[17%]" />
           <col className="w-[10%] max-xl:w-0" />
           <col className="w-[230px] lg:w-[290px] 2xl:w-[400px]" />
@@ -342,7 +347,7 @@ export function ReportLibraryTable({ rows, linksOf, linksKnown, ar, actions, exp
                 onChange={(e) => onPick(e.target.checked ? rows.map((r) => r.id) : [])} className="h-4 w-4 accent-brand-600" />
             </th>
             {sortable('name', ar ? 'التقرير' : 'Report', 'asc')}
-            <th className={`${th} max-lg:invisible max-lg:px-0`}>{ar ? 'الفترة' : 'Period'}</th>
+            <th className={`${th} max-xl:invisible max-xl:px-0`}>{ar ? 'الفترة' : 'Period'}</th>
             {sortable('links', ar ? 'الروابط' : 'Links', 'desc')}
             {sortable('views', ar ? 'المشاهدات' : 'Views', 'desc')}
             {sortable('last', ar ? 'آخر مشاهدة' : 'Last viewed', 'desc', 'max-xl:invisible max-xl:px-0')}
@@ -401,14 +406,14 @@ export function ReportLibraryTable({ rows, linksOf, linksKnown, ar, actions, exp
                         </span>
                       )}
                     </div>
-                    <p className="truncate text-2xs text-text-muted lg:hidden md:text-xs">{periodNode}</p>
+                    <p className="truncate text-2xs text-text-muted xl:hidden md:text-xs">{periodNode}</p>
                     {failed && (
                       <p data-testid={`export-failure-note-${r.id}`} className="truncate text-2xs text-danger" title={`${failed.format.toUpperCase()}: ${exportFailureCopy(failed.failure_reason, ar)}`}>
                         {`${failed.format.toUpperCase()}: ${exportFailureCopy(failed.failure_reason, ar)}`}
                       </p>
                     )}
                   </td>
-                  <td className="min-w-0 px-2 py-2 text-xs leading-snug text-text-secondary max-md:hidden md:py-3 md:text-sm max-lg:invisible max-lg:px-0 max-lg:[&>*]:hidden" data-testid={`report-period-mode-${r.id}`} title={periodTitle}>
+                  <td className="min-w-0 px-2 py-2 text-xs leading-snug text-text-secondary max-md:hidden md:py-3 md:text-sm max-xl:invisible max-xl:px-0 max-xl:[&>*]:hidden" data-testid={`report-period-mode-${r.id}`} title={periodTitle}>
                     {periodNode}
                   </td>
                   <td className="min-w-0 px-2 py-2 max-md:col-start-2 max-md:p-0 md:py-3">

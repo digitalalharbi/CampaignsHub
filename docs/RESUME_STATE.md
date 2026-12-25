@@ -1,3 +1,9 @@
+# CURRENT STATE — 2026-12-25 — #2008 read on Production; one-line link cells; the report mail as the summaries, on `fix/reports-links-one-line`
+
+- **#2008 merged `6a6ee217f`, deployed (run 51727357932, second attempt after an SSH timeout; `index-BuQIt81c.js`).** Read 07:55–08:05 Riyadh: HOVER-LABEL-FIT-001 and REPORTS-MENU-FIT-001 VERIFIED; a test report mailed to agency@campaignshub.io only (ledger `sent`, `accepted`).
+- **Found:** «عند العميل؟» beside the link count dropped to a second line (rows 89 px); names had 166 px at 1084 px. **Built:** links column 200 px, period under the name below 1280 px.
+- **Owner 08:02:** the report mail must follow the summaries' layout by the report's objective and period, open the report's link, and reach outside addresses that hold no account. Next PR: REPORT-MAIL-SUMMARY-001.
+
 # CURRENT STATE — 2026-12-25 — hover labels and menus inside the screen, bigger table, email sending, on `fix/reports-labels-menus-mail`
 
 - **#2007 merged** (MEMBER-ACTIVITY-001).
