@@ -210,14 +210,14 @@ final class AccessCenter
             $role = $stored->get($slug);
             $defaults = WorkspaceRolePresets::defaults($slug);
             $keys = $role !== null ? $role->permissions->pluck('key')->map(fn ($k) => (string) $k)->all() : $defaults;
-            $edited = $slug !== WorkspaceRolePresets::OWNER && (array_diff($keys, $defaults) !== [] || array_diff($defaults, $keys) !== [] || ($role?->pages ?? []) !== []);
+            $edited = $slug !== WorkspaceRolePresets::OWNER && (array_diff($keys, $defaults) !== [] || array_diff($defaults, $keys) !== [] || ($role->pages ?? []) !== []);
             $describe(
                 $slug,
                 $role !== null ? $role->displayName(true) : $presets[$slug]['ar'],
                 $role !== null ? $role->displayName(false) : $presets[$slug]['en'],
                 $slug === WorkspaceRolePresets::OWNER ? 'owner' : 'builtin',
                 $keys,
-                ['based_on' => $slug, 'renamed' => $role !== null && trim((string) $role->label) !== '', 'edited' => $edited, 'pages' => $role?->pages ?? []],
+                ['based_on' => $slug, 'renamed' => $role !== null && trim((string) $role->label) !== '', 'edited' => $edited, 'pages' => $role->pages ?? []],
             );
         }
 
