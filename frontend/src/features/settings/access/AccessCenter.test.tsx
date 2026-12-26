@@ -39,6 +39,27 @@ vi.mock('./accessApi', async (importOriginal) => {
   }
 })
 
+/** ROLE-CONTROL-FULL-001 — the role screen's boxes, as `/settings/roles` answers them (the keys an action switches). */
+vi.mock('../api', async (importOriginal) => {
+  const real = await importOriginal<typeof import('../api')>()
+  return {
+    ...real,
+    useRoles: () => ({
+      data: {
+        roles: [],
+        grantable: ['campaigns.view', 'campaigns.update', 'budget.view', 'budget.manage', 'analytics.view', 'clients.view', 'clients.view_all', 'content.view'],
+        sections: [
+          { key: 'campaigns', ar: 'الحملات', en: 'Campaigns', page: 'campaigns.view', actions: [{ key: 'campaigns.update', ar: 'عدّل', en: 'Edit' }] },
+          { key: 'finance', ar: 'المالية', en: 'Finance', page: 'budget.view', actions: [{ key: 'budget.manage', ar: 'أضف ميزانية', en: 'Add a budget' }] },
+          { key: 'analytics', ar: 'التحليلات', en: 'Analytics', page: 'analytics.view', actions: [] },
+        ],
+      },
+      isLoading: false,
+      isError: false,
+    }),
+  }
+})
+
 const SECTIONS = [
   { key: 'campaigns', ar: 'الحملات', en: 'Campaigns' },
   { key: 'budgets', ar: 'الميزانيات', en: 'Budgets' },
@@ -366,40 +387,60 @@ describe('AccessCenter', () => {
     await waitFor(() => expect(actions.resend.mutateAsync).toHaveBeenCalledWith('inv1'))
   })
 
-  it('lets the owner create a category from areas, and never deletes one in use', async () => {
+  it('lets the owner create a role named and started from one, and never deletes one in use', async () => {
     data.categories[3].members = 2
     renderWithProviders(<AccessCenter />, { locale: 'ar', route: '/agency/settings/permissions?view=roles' })
     expect(screen.getByTestId('category-delete-cat-1')).toBeDisabled()
-    // TEAM-ROLES-NAMED-001 supersedes «a built-in is not edited here»: every role is edited from this panel now.
     expect(screen.getByTestId('category-edit-media-buyer')).toBeInTheDocument()
     expect(screen.queryByTestId('category-delete-media-buyer')).toBeNull()
 
+    // ROLE-CONTROL-FULL-001 — a new role is named and started from one; its pages are then set in the role editor.
     fireEvent.click(screen.getByTestId('category-new'))
     fireEvent.change(screen.getByTestId('category-name'), { target: { value: 'قراءة فقط' } })
-    fireEvent.click(screen.getByTestId('toggle-projects-view'))
-    expect(screen.getByTestId('toggle-projects-view')).toHaveAttribute('aria-checked', 'true')
+    expect(screen.queryByTestId('area-toggles')).toBeNull()
     fireEvent.click(screen.getByTestId('category-save'))
-    await waitFor(() => expect(actions.createCategory.mutateAsync).toHaveBeenCalledWith({ name: 'قراءة فقط', areas: { projects: 'view', campaigns: 'none', finance: 'none', team: 'none' }, all_clients: false }))
+    await waitFor(() => expect(actions.createCategory.mutateAsync).toHaveBeenCalledWith({ name: 'قراءة فقط' }))
   })
 
-  it('renames a ready-made role and edits its boxes from one editor (TEAM-ROLES-NAMED-001)', async () => {
+  it('ROLE-CONTROL-FULL-001 — «تعديل» opens the role page by page: a hidden page, a hidden category, a level and the name are saved', async () => {
+    data.categories[1] = { ...data.categories[1], permissions: ['campaigns.view', 'campaigns.update', 'budget.view', 'budget.manage', 'analytics.view'] }
     renderWithProviders(<AccessCenter />, { locale: 'ar', route: '/agency/settings/permissions?view=roles' })
     fireEvent.click(screen.getByTestId('category-edit-media-buyer'))
-    expect(screen.getByTestId('category-name')).toHaveValue('مشتري إعلانات')
-    fireEvent.change(screen.getByTestId('category-name'), { target: { value: 'أخصائي حملات' } })
-    fireEvent.click(screen.getByTestId('toggle-finance-none'))
-    fireEvent.click(screen.getByTestId('category-save'))
+    const editor = await screen.findByTestId('role-editor')
+    expect(editor).toHaveAttribute('data-role', 'media-buyer')
+    expect(within(editor).getByTestId('role-name')).toHaveValue('مشتري إعلانات')
+
+    // Every category of the side menu and every page of it: the analytics views, the forms and the tracking links included.
+    for (const g of ['home', 'agents', 'clients', 'analytics', 'campaigns', 'content', 'reports', 'finance', 'operations', 'integrations', 'settings']) {
+      expect(within(editor).getByTestId(`role-group-${g}`)).toBeInTheDocument()
+    }
+    expect(within(editor).getByTestId('role-group-analytics')).toHaveTextContent('المتجر')
+    expect(within(editor).getByTestId('role-group-campaigns')).toHaveTextContent('روابط التتبع')
+    expect(within(editor).getByTestId('role-line-campaigns.view')).toHaveAttribute('data-level', 'manage')
+
+    fireEvent.change(within(editor).getByTestId('role-name'), { target: { value: 'أخصائي حملات' } })
+    fireEvent.click(within(editor).getByTestId('role-page-/ads'))
+    fireEvent.click(within(editor).getByTestId('role-level-budget.view-none'))
+    fireEvent.click(within(editor).getByTestId('role-page-/analytics?tab=store'))
+    expect(within(editor).getByTestId('role-line-budget.view')).toHaveAttribute('data-level', 'none')
+    fireEvent.click(within(editor).getByTestId('role-save'))
+
     await waitFor(() => expect(actions.updateCategory.mutateAsync).toHaveBeenCalledWith({
-      slug: 'media-buyer', name: 'أخصائي حملات', areas: { projects: 'view', campaigns: 'manage', finance: 'none', team: 'none' }, all_clients: false,
+      slug: 'media-buyer',
+      name: 'أخصائي حملات',
+      keys: ['analytics.view', 'campaigns.update', 'campaigns.view'],
+      pages: { '/ads': false, '/budgets': false, '/spend-limits': false, '/analytics?tab=store': false },
     }))
   })
 
-  it('renames the agency manager without touching its boxes', async () => {
+  it('renames the agency manager without touching its pages', async () => {
     renderWithProviders(<AccessCenter />, { locale: 'ar', route: '/agency/settings/permissions?view=roles' })
     fireEvent.click(screen.getByTestId('category-edit-tenant-owner'))
-    expect(screen.queryByTestId('area-toggles')).toBeNull()
-    fireEvent.change(screen.getByTestId('category-name'), { target: { value: 'المدير العام' } })
-    fireEvent.click(screen.getByTestId('category-save'))
+    const editor = await screen.findByTestId('role-editor')
+    expect(within(editor).getByTestId('role-locked')).toBeInTheDocument()
+    expect(within(editor).queryByTestId('role-groups')).toBeNull()
+    fireEvent.change(within(editor).getByTestId('role-name'), { target: { value: 'المدير العام' } })
+    fireEvent.click(within(editor).getByTestId('role-save'))
     await waitFor(() => expect(actions.updateCategory.mutateAsync).toHaveBeenCalledWith({ slug: 'tenant-owner', name: 'المدير العام' }))
     expect(screen.queryByTestId('category-duplicate-tenant-owner')).toBeNull()
   })
@@ -430,14 +471,17 @@ describe('AccessCenter', () => {
     expect(screen.queryByTestId('roles-matrix')).toBeNull()
   })
 
-  it('TEAM-ROLES-RAIL-001 — a role the workspace made shows its pages, and its levels are one press away', async () => {
+  it('ROLE-CONTROL-FULL-001 — a role the workspace made is set page by page in the same editor', async () => {
     data.categories[3] = { ...data.categories[3], permissions: ['campaigns.view'] }
     renderWithProviders(<AccessCenter />, { locale: 'ar', route: '/agency/settings/permissions?view=roles' })
     fireEvent.click(screen.getByTestId('category-open-cat-1'))
-    const panel = await screen.findByTestId('custom-role-panel')
-    expect(within(panel).getByTestId('sees-rail-campaigns')).toBeInTheDocument()
-    fireEvent.click(within(panel).getByTestId('custom-role-levels'))
-    expect(await screen.findByTestId('category-editor')).toBeInTheDocument()
+    const editor = await screen.findByTestId('role-editor')
+    expect(editor).toHaveAttribute('data-role', 'cat-1')
+    expect(within(editor).getByTestId('role-line-campaigns.view')).toHaveAttribute('data-level', 'view')
+    fireEvent.click(within(editor).getByTestId('role-level-analytics.view-view'))
+    expect(within(editor).getByTestId('role-line-analytics.view')).toHaveAttribute('data-level', 'view')
+    fireEvent.click(within(editor).getByTestId('role-save'))
+    await waitFor(() => expect(actions.updateCategory.mutateAsync).toHaveBeenCalledWith(expect.objectContaining({ slug: 'cat-1', keys: ['analytics.view', 'campaigns.view'] })))
   })
 
   it('hides category controls from anybody but the owner', () => {

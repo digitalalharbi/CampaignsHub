@@ -194,6 +194,8 @@ final class AccessCenter
                 'renamed' => (bool) ($extra['renamed'] ?? false),
                 'edited' => (bool) ($extra['edited'] ?? false),
                 'all_clients' => in_array('clients.view_all', $keys, true),
+                // ROLE-CONTROL-FULL-001 — the pages the workspace showed or hid for this role, over the product's own list.
+                'pages' => (object) ($extra['pages'] ?? []),
                 'admin' => AccessCatalogue::isAdminSet($keys),
                 // TEAM-ROLES-RAIL-001 — the role's keys, so the screen draws the side menu it opens with the rail's own rule
                 // (`pageOpenFor`), the way it already draws a member's. Read only; the same reader sees the areas built from them.
@@ -208,14 +210,14 @@ final class AccessCenter
             $role = $stored->get($slug);
             $defaults = WorkspaceRolePresets::defaults($slug);
             $keys = $role !== null ? $role->permissions->pluck('key')->map(fn ($k) => (string) $k)->all() : $defaults;
-            $edited = $slug !== WorkspaceRolePresets::OWNER && (array_diff($keys, $defaults) !== [] || array_diff($defaults, $keys) !== []);
+            $edited = $slug !== WorkspaceRolePresets::OWNER && (array_diff($keys, $defaults) !== [] || array_diff($defaults, $keys) !== [] || ($role?->pages ?? []) !== []);
             $describe(
                 $slug,
                 $role !== null ? $role->displayName(true) : $presets[$slug]['ar'],
                 $role !== null ? $role->displayName(false) : $presets[$slug]['en'],
                 $slug === WorkspaceRolePresets::OWNER ? 'owner' : 'builtin',
                 $keys,
-                ['based_on' => $slug, 'renamed' => $role !== null && trim((string) $role->label) !== '', 'edited' => $edited],
+                ['based_on' => $slug, 'renamed' => $role !== null && trim((string) $role->label) !== '', 'edited' => $edited, 'pages' => $role?->pages ?? []],
             );
         }
 
@@ -225,7 +227,7 @@ final class AccessCenter
             }
             $keys = $role->permissions->pluck('key')->map(fn ($k) => (string) $k)->all();
             // A role the tenant made keeps the name THEY typed in both languages (ROLE-LABEL-001).
-            $describe((string) $slug, $role->displayName(true), $role->displayName(false), $role->is_system ? 'builtin' : 'custom', $keys, ['based_on' => $role->preset()]);
+            $describe((string) $slug, $role->displayName(true), $role->displayName(false), $role->is_system ? 'builtin' : 'custom', $keys, ['based_on' => $role->preset(), 'pages' => $role->pages ?? []]);
         }
 
         return $out;
@@ -259,6 +261,23 @@ final class AccessCenter
         $role->permissions()->sync(Permission::query()->whereIn('key', $keys)->pluck('id')->all());
 
         return $role;
+    }
+
+    /**
+     * ROLE-CONTROL-FULL-001 — a role's keys after the role editor set them: every key the editor may set becomes exactly what it
+     * sent, every other key the role holds (the base) is kept. A key the editor may not set is ignored, never added.
+     *
+     * @param  list<string>  $before
+     * @param  list<mixed>  $wanted
+     * @return list<string>
+     */
+    public function withKeys(array $before, array $wanted): array
+    {
+        $settable = WorkspaceRolePresets::roleKeys();
+        $kept = array_values(array_diff($before, $settable));
+        $set = array_values(array_intersect(array_map('strval', $wanted), $settable));
+
+        return AccessCatalogue::existing(array_values(array_unique([...$kept, ...$set, ...AccessCatalogue::BASE])));
     }
 
     /**

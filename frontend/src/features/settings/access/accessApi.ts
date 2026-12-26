@@ -36,6 +36,8 @@ export interface Category {
   edited?: boolean
   /** TEAM-ROLES-RAIL-001 — the role's keys, so its side menu is drawn with the rail's own rule; absent from an older server. */
   permissions?: string[]
+  /** ROLE-CONTROL-FULL-001 — page → shown or hidden, the workspace's decisions over the product's page list (`[]` when none). */
+  pages?: Record<string, boolean> | unknown[]
 }
 
 export interface Scope { all: boolean; clients: { id: string; name: string }[] }
@@ -55,6 +57,8 @@ export interface AccessMember {
   sections?: SectionStates | null
   /** TEAM-SEES-001 — the keys this member holds (role + allow − deny), the set their rail is filtered by. */
   permissions?: string[]
+  /** ROLE-CONTROL-FULL-001 — the page decisions of the member's role. */
+  role_pages?: Record<string, boolean> | unknown[]
   overrides: { allow: number; deny: number }
   override_areas: string[]
   scope: Scope
@@ -72,6 +76,7 @@ export interface AccessInvitation {
   areas: AreaLevels | null
   sections?: SectionStates | null
   permissions?: string[]
+  role_pages?: Record<string, boolean> | unknown[]
   overrides: { allow: number; deny: number }
   override_areas: string[]
   scope: Scope
@@ -178,11 +183,11 @@ export function useAccessActions() {
     toggle: useMutation({ mutationFn: (id: string) => postData(`/settings/team/${id}/toggle`), onSuccess: inv }),
     remove: useMutation({ mutationFn: (id: string) => deleteData(`/settings/team/${id}`), onSuccess: inv }),
     createCategory: useMutation({
-      mutationFn: (b: { name: string; from?: string; areas: Record<string, Level>; all_clients?: boolean }) => postData<{ slug: string }>('/settings/access/categories', b),
+      mutationFn: (b: { name: string; from?: string; areas?: Record<string, Level>; all_clients?: boolean; keys?: string[]; pages?: Record<string, boolean> }) => postData<{ slug: string }>('/settings/access/categories', b),
       onSuccess: inv,
     }),
     updateCategory: useMutation({
-      mutationFn: (b: { slug: string; name?: string; areas?: Record<string, Level>; all_clients?: boolean }) => putData(`/settings/access/categories/${b.slug}`, b),
+      mutationFn: (b: { slug: string; name?: string; areas?: Record<string, Level>; all_clients?: boolean; keys?: string[]; pages?: Record<string, boolean> }) => putData(`/settings/access/categories/${b.slug}`, b),
       onSuccess: inv,
     }),
     deleteCategory: useMutation({ mutationFn: (slug: string) => deleteData(`/settings/access/categories/${slug}`), onSuccess: inv }),

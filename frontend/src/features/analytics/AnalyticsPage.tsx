@@ -181,6 +181,7 @@ import { creativeScope, decodePath, drillInto, drillUpTo, encodePath, namesVersi
   type DrillLevel, type DrillStep,
 } from './drilldown'
 import { FinancialDisclaimer } from '@/features/funding/FinancialDisclaimer'
+import { useSectionAllowed } from '@/lib/accessSections'
 
 /*
  * UX-ANALYTICS-TABS-001 — twelve tabs on one line, and six of them began with the same word.
@@ -296,6 +297,9 @@ export const ANALYTICS_SECTIONS: readonly { id: string; ar: string; en: string; 
   // `?tab=quality`, `?tab=live` or `?tab=compare` link finds no section and opens «الملخص» (sectionOf's fallback).
 ]
 
+/** ROLE-CONTROL-FULL-001 — the `?tab=` each view's side-menu address carries (`analyticsNavGroup`), the name a role hides it by. */
+const SECTION_TAB: Record<string, string> = { board: 'objective', platforms: 'platforms', creative: 'creative', site: 'site', store: 'store' }
+
 /** A section link from before the report-parity regrouping lands on the section that holds its panels now. */
 const LEGACY_SECTION: Record<string, string> = { s_campaigns: 's_board', s_funnel: 's_board' }
 
@@ -409,7 +413,14 @@ export function AnalyticsPage({ surface = 'analytics' }: { surface?: Surface } =
   const widgetLayout = useWidgetLayout(isAnalysis ? currentProjectId : null, 'analytics')
   const hasWidgetTab = isAnalysis && (widgetLayout.data?.widgets ?? []).some((w) => w.visible)
   const tab = isAnalysis ? urlTab : 'performance'
-  const sections = hasWidgetTab ? [...ANALYTICS_SECTIONS, { id: 'links', ar: 'تحليلات إضافية', en: 'Insights', icon: Sparkles, members: ['links'] }] : ANALYTICS_SECTIONS
+  /*
+   * ROLE-CONTROL-FULL-001 — a role may hide one of these views (Owner 2026-12-26: «احتاج تحكم 100% فيما يظهر ولا يظهر»): the page
+   * drops it from its own bar, and an address that names it opens the first view the role keeps.
+   */
+  const viewAllowed = useSectionAllowed()
+  const keptSections = ANALYTICS_SECTIONS.filter((x) => viewAllowed(`/agency/analytics${SECTION_TAB[x.id] ? `?tab=${SECTION_TAB[x.id]}` : ''}`))
+  const shownSections = keptSections.length > 0 ? keptSections : ANALYTICS_SECTIONS
+  const sections = hasWidgetTab ? [...shownSections, { id: 'links', ar: 'تحليلات إضافية', en: 'Insights', icon: Sparkles, members: ['links'] }] : shownSections
   const sectionOf = (t0: string) => {
     const t = LEGACY_SECTION[t0] ?? t0
 

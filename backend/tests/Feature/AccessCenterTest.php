@@ -236,6 +236,72 @@ final class AccessCenterTest extends TestCase
         $this->deleteJson('/api/v1/settings/access/categories/tenant-owner')->assertStatus(422);
     }
 
+    /**
+     * ROLE-CONTROL-FULL-001 (Owner 2026-12-26: «احتاج تحكم 100% فيما يظهر ولا يظهر وما يمكن تعديله او لا») — a role is set page by
+     * page: the keys the editor may set become exactly what it sent (the base is kept, a key it may not set is ignored), and the
+     * pages it shows or hides are kept on the role, read back by the access center and by the member's own access.
+     */
+    public function test_the_role_editor_sets_keys_and_pages_and_the_member_reads_them(): void
+    {
+        Sanctum::actingAs($this->owner);
+
+        $this->putJson('/api/v1/settings/access/categories/project-manager', [
+            'keys' => ['campaigns.view', 'campaigns.update', 'clients.view', 'analytics.view', 'not.a.key'],
+            'pages' => ['/clients' => true, '/analytics?tab=store' => false, '/planner' => false],
+        ])->assertOk();
+
+        $role = Role::where('tenant_id', $this->tenant->id)->where('slug', 'project-manager')->firstOrFail();
+        $keys = $role->permissions()->pluck('key')->all();
+        $this->assertContains('campaigns.update', $keys);
+        $this->assertContains('clients.view', $keys);
+        $this->assertNotContains('budget.view', $keys, 'a settable key not sent is taken away');
+        $this->assertContains('projects.view.all', $keys, 'the base is kept');
+        $this->assertNotContains('not.a.key', $keys);
+        $this->assertEquals(['/analytics?tab=store' => false, '/clients' => true, '/planner' => false], $role->fresh()->pages);
+
+        $cat = collect($this->getJson('/api/v1/settings/access')->assertOk()->json('data.categories'))->firstWhere('slug', 'project-manager');
+        $this->assertEquals(['/analytics?tab=store' => false, '/clients' => true, '/planner' => false], $cat['pages']);
+        $this->assertTrue($cat['edited']);
+        $this->assertDatabaseHas('audit_logs', ['tenant_id' => $this->tenant->id, 'action' => 'access.category_updated']);
+
+        $member = $this->member('pm@a.test', $role->fresh());
+        Sanctum::actingAs($member);
+        $this->getJson('/api/v1/me/access')->assertOk()->assertJsonPath('data.role.pages./clients', true)->assertJsonPath('data.role.pages./planner', false);
+
+        // Back to the product's own list: no page map, the preset's own keys.
+        Sanctum::actingAs($this->owner);
+        $this->postJson('/api/v1/settings/access/categories/project-manager/reset')->assertOk();
+        $this->assertNull($role->fresh()->pages);
+        $this->assertContains('budget.view', $role->fresh()->permissions()->pluck('key')->all());
+    }
+
+    public function test_a_page_map_that_names_no_page_is_refused_and_the_agency_manager_is_not_reshaped(): void
+    {
+        Sanctum::actingAs($this->owner);
+        $this->putJson('/api/v1/settings/access/categories/viewer', ['pages' => ['https://evil.test' => true]])->assertStatus(422);
+        $this->putJson('/api/v1/settings/access/categories/viewer', ['pages' => ['/campaigns' => 'yes']])->assertStatus(422);
+        $this->putJson('/api/v1/settings/access/categories/tenant-owner', ['pages' => ['/campaigns' => false]])->assertStatus(422);
+        $this->putJson('/api/v1/settings/access/categories/tenant-owner', ['keys' => ['campaigns.view']])->assertStatus(422);
+        $this->assertDatabaseMissing('roles', ['tenant_id' => $this->tenant->id, 'slug' => 'viewer']);
+
+        // A new role starts from one and is shaped page by page in the same request.
+        $slug = $this->postJson('/api/v1/settings/access/categories', [
+            'name' => 'قراءة الحملات', 'from' => 'viewer', 'keys' => ['campaigns.view'], 'pages' => ['/ads' => false],
+        ])->assertStatus(201)->json('data.slug');
+        $made = Role::where('tenant_id', $this->tenant->id)->where('slug', $slug)->firstOrFail();
+        $this->assertSame(['/ads' => false], $made->pages);
+        $this->assertNotContains('content.view', $made->permissions()->pluck('key')->all());
+    }
+
+    public function test_a_role_editor_key_the_actor_does_not_hold_is_refused(): void
+    {
+        $narrow = $this->member('narrow2@a.test', $this->role('narrow-two', ['settings.manage', 'campaigns.view', 'projects.view', 'projects.view.all']));
+        Sanctum::actingAs($narrow);
+        // Only the owner shapes roles at all; the page map does not open a second door.
+        $this->putJson('/api/v1/settings/access/categories/viewer', ['pages' => ['/budgets' => true]])->assertForbidden();
+        $this->putJson('/api/v1/settings/access/categories/viewer', ['keys' => ['budget.view']])->assertForbidden();
+    }
+
     public function test_only_the_owner_shapes_categories(): void
     {
         $admin = $this->member('admin@a.test', $this->role('settings-admin', Permission::where('key', '!=', 'clients.view_all')->pluck('key')->all()));

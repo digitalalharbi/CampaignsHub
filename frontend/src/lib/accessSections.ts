@@ -13,7 +13,8 @@ import { useAuth } from '@/stores/auth'
  * member's rail without signing in again.
  */
 export interface MyAccess {
-  role: { slug: string; name_ar: string; name_en: string } | null
+  /** ROLE-CONTROL-FULL-001 — `pages`: page → shown or hidden, the workspace's own decisions over the product's page list. */
+  role: { slug: string; name_ar: string; name_en: string; pages?: RolePages | unknown[] } | null
   is_owner: boolean
   sections: string[]
   all_sections: { key: string; ar: string; en: string; allowed: boolean }[]
@@ -137,6 +138,21 @@ export const ROLE_PAGES: Readonly<Record<string, readonly RegExp[]>> = {
   ],
 }
 
+/**
+ * ROLE-CONTROL-FULL-001 (Owner 2026-12-26: «احتاج تحكم 100% فيما يظهر ولا يظهر») — a page as the role editor names it: the address
+ * without its portal, with the one query a page may carry (`?tab=`, the analytics views). The server accepts only this shape.
+ */
+export type RolePages = Record<string, boolean>
+
+export function pageId(to: string): string {
+  const [path, query = ''] = to.replace(/^\/(app|agency)/, '').split('#')[0].split('?')
+  const tab = new URLSearchParams(query).get('tab')
+  return `${path || '/'}${tab ? `?tab=${tab}` : ''}`
+}
+
+/** A page map as the server sends it: an empty one arrives as `[]` from PHP. */
+export const rolePagesOf = (v: unknown): RolePages => (v && typeof v === 'object' && !Array.isArray(v) ? v as RolePages : {})
+
 /** Whether a role-limited member may open an address (true when the role is not limited). */
 export function rolePageAllowed(roleSlug: string | null | undefined, to: string): boolean {
   const pages = roleSlug ? ROLE_PAGES[roleSlug] : undefined
@@ -182,10 +198,18 @@ export interface AccessView {
   isOwner: boolean
   permissions: readonly string[] | null
   sections: readonly string[] | undefined
+  /** ROLE-CONTROL-FULL-001 — the role's own page decisions; a page named here wins over the product's page list. */
+  pages?: RolePages
+}
+
+/** Whether a role shows a page, before keys: the workspace's decision if it made one, else the product's page list. */
+export function rolePageShown(view: Pick<AccessView, 'roleSlug' | 'pages'>, to: string): boolean {
+  const decided = view.pages?.[pageId(to)]
+  return decided ?? rolePageAllowed(view.roleSlug, to)
 }
 
 export function pageOpenFor(view: AccessView, to: string): boolean {
-  if (!view.isOwner && !rolePageAllowed(view.roleSlug, to)) return false
+  if (!view.isOwner && !rolePageShown(view, to)) return false
   const perm = permissionOfPath(to)
   if (perm !== null && view.permissions !== null && !view.isOwner && !view.permissions.includes(perm)) return false
   if (!view.sections) return true
@@ -205,6 +229,7 @@ export function useSectionAllowed(): (to: string) => boolean {
     isOwner: Boolean(q.data?.is_owner) || Boolean(user?.is_platform_admin),
     permissions: user ? user.permissions : null,
     sections,
+    pages: rolePagesOf(q.data?.role?.pages),
   }, to)
 }
 
