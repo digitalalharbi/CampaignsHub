@@ -415,6 +415,9 @@ describe('AccessCenter', () => {
       expect(within(editor).getByTestId(`role-group-${g}`)).toBeInTheDocument()
     }
     expect(within(editor).getByTestId('role-group-analytics')).toHaveTextContent('المتجر')
+    // A hidden line of several pages lists them, never as one run-on name.
+    expect(within(editor).getByTestId('role-line-ai.view')).toHaveAttribute('data-level', 'none')
+    expect(within(editor).getByTestId('role-line-ai.view')).toHaveTextContent(/الوكلاء.*·.*المساعد/)
     expect(within(editor).getByTestId('role-group-campaigns')).toHaveTextContent('روابط التتبع')
     expect(within(editor).getByTestId('role-line-campaigns.view')).toHaveAttribute('data-level', 'manage')
 

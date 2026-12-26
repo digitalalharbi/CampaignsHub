@@ -143,6 +143,15 @@ describe('FILES-PAGE-ONE-001 — the files board', () => {
     expect(screen.getByTestId('files-tile-all')).toHaveTextContent('2')
   })
 
+  it('names a project once: not again beside a client of the same name', async () => {
+    vi.mocked(getFilesLibrary).mockResolvedValue(library([exp('b'), exp('n', { client_name: 'NASEL', project_name: 'Nasel ' })]))
+    renderWithProviders(<FilesLibraryPage />, { route: '/agency/files', locale: 'ar' })
+
+    expect(await screen.findByTestId('file-project-b')).toHaveTextContent('رواق')
+    expect(screen.getByTestId('file-row-report-n')).toBeInTheDocument()
+    expect(screen.queryByTestId('file-project-n')).toBeNull()
+  })
+
   it('reads the kind from the name or the type', () => {
     expect(kindOf({ name: 'a.xlsx', type: null }).label).toBe('XLSX')
     expect(kindOf({ name: 'shot.png', type: 'image/png' }).label).toBe('IMG')
