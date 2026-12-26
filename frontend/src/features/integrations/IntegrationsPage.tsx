@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useLocation } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { useLatestSearchParams } from '@/lib/url/latestSearchParams'
 import {
   fetchConnectionHub, removeConnection,
@@ -16,9 +16,8 @@ import { AllClientsIntegrations } from './AllClientsIntegrations'
 import { SourcePlatformRows } from './SourcePlatformRows'
 import { PlatformCategory, PlatformName, latest } from './PlatformCategory'
 import { SocialSources } from '@/features/social/SocialSources'
-import { useNavigate } from 'react-router-dom'
 import { usePortalPath } from '@/app/portalPath'
-import { listProjects } from '@/features/projects/api'
+import { listClientWorkspaces, listProjects } from '@/features/projects/api'
 import { StoresPanel } from '@/features/commerce/StoresPanel'
 import { listStoreProviders } from '@/features/commerce/api'
 import { listMeasurementProviders } from '@/features/measurement/api'
@@ -26,19 +25,17 @@ import { fetchSocial } from '@/features/social/api'
 import { PropertiesPanel } from '@/features/measurement/PropertiesPanel'
 import { Button } from '@/components/ui/Button'
 import { FitPage } from '@/components/fit/FitPage'
-import { Pager } from '@/components/fit/Pager'
-import { useFitRows } from '@/components/fit/useFitRows'
 import { useColumns } from '@/components/fit/useColumns'
 import { useTabParam } from '@/components/fit/useTabParam'
 import { Skeleton } from '@/components/ui/States'
 import { Check, Plus, Plug, Layers3, ShieldCheck, Megaphone, ShoppingBag, Users, Globe, Sparkles } from 'lucide-react'
 import { Badge } from '@/components/ui/Badge'
 import { ProviderMark } from '@/components/ProviderMark'
-import { PLATFORM_ORDER, canonicalPlatform, platformLabel, sortByPlatform } from '@/lib/platforms'
+import { canonicalPlatform, platformLabel, sortByPlatform } from '@/lib/platforms'
 import { useUi } from '@/stores/ui'
 import { useProject } from '@/stores/project'
 import { useAgencyClient } from '@/stores/agencyClient'
-import { accounts as countedAccounts, campaigns as countedCampaigns } from '@/lib/counted'
+import { ClientAvatar } from '@/features/agency/ClientScopeChip'
 
 type Bilingual = { ar: string; en: string }
 const RECONNECT_COPY: { reconnected: Bilingual; untouched: Bilingual; reasons: Record<string, Bilingual> } = {
@@ -71,22 +68,76 @@ export const HUB_SECTIONS: Array<{ key: 'sources' | 'platforms' | 'audit'; ar: s
 /**
  * INTEG-PROJECT-SPACE-001 (Owner 2026-11-06) — «شاشة التكاملات هي مساحة المشروع المحدد».
  *
- * The centre is the SELECTED project's own space. Switching the project in the sidebar remounts it
- * (`key`), and every query it makes carries the project id — so nothing of the previous project is
- * rendered, or even held in a cache entry this project reads. With no project selected there is a simple
- * project chooser and nothing else: never a mixed list of everybody's accounts.
+ * The centre is the SELECTED project's own space. Switching the project remounts it (`key`), and every query it makes
+ * carries the project id — so nothing of the previous project is rendered, or even held in a cache entry this project reads.
+ *
+ * INTEGRATIONS-SCOPE-001 (Owner 2026-12-26: «باقي هذي لاختيار المشروع … احتاج تعديل المنطق») — the page follows the ONE
+ * scope the top bar holds, in both portals:
+ *
+ * - «كل المشاريع» in the top bar → the board of every project (needs action first, each row opens its project). There is no
+ *   second chooser any more: the board IS the choice, so the bare grid of names under «المشروع المحدد» is gone.
+ * - a project in the top bar → that project's space.
+ * - the page's own switch moves the same scope: «كل المشاريع» clears it (as the top bar does), and the second segment is the
+ *   project by name — the one open now, or the last one opened here, one press back. It never reads «المشروع المحدد» over
+ *   nothing selected.
+ * - `?view=all` is the address of the board: kept in step with the scope, and an old link to it still opens the board.
  */
+const LAST_KEY = 'ch.integrations.lastProject'
+type LastProject = { id: string; name: string; client_id: string | null }
+
+const readLast = (): LastProject | null => {
+  try {
+    const v = JSON.parse(localStorage.getItem(LAST_KEY) ?? 'null') as Partial<LastProject> | null
+    return v && typeof v.id === 'string' && typeof v.name === 'string' ? { id: v.id, name: v.name, client_id: typeof v.client_id === 'string' ? v.client_id : null } : null
+  } catch { return null }
+}
+const writeLast = (v: LastProject) => { try { localStorage.setItem(LAST_KEY, JSON.stringify(v)) } catch { /* storage unavailable */ } }
+
 export function IntegrationsPage() {
   const currentProjectId = useProject((s) => s.currentProjectId)
   const setProject = useProject((s) => s.setCurrentProjectId)
+  const client = useAgencyClient((s) => s.currentClientId)
   const setClient = useAgencyClient((s) => s.setCurrentClientId)
   const inAgency = useLocation().pathname.startsWith('/agency')
   const ar = useUi((s) => s.locale) === 'ar'
   const [params, setParams] = useLatestSearchParams()
-  // INTEGRATIONS-ALL-CLIENTS-001 — the agency's second view: every client at once. It lives in the address (`?view=all`) and on THIS page:
-  // changing the client in the side menu never navigates away from it.
-  const all = inAgency && params.get('view') === 'all'
-  const setView = (next: 'client' | 'all') => setParams((p) => { const n = new URLSearchParams(p); if (next === 'all') n.set('view', 'all'); else n.delete('view'); return n }, { replace: true })
+  const projects = useQuery({ queryKey: ['projects'], queryFn: () => listProjects(), retry: false })
+  const current = currentProjectId === null ? undefined : projects.data?.find((p) => p.id === currentProjectId)
+  // The client's own logo beside the project's name (agency only: the list is agency-scoped and answers 403 to an advertiser).
+  const clients = useQuery({ queryKey: ['agency-scope', 'clients'], queryFn: listClientWorkspaces, enabled: inAgency, retry: false })
+  const logoOf = (clientId: string | null) => (clientId === null ? null : clients.data?.find((c) => c.id === clientId)?.logo_url ?? null)
+  const [last, setLast] = useState<LastProject | null>(() => readLast())
+
+  /* An old link or bookmark to the board (`?view=all`) asks for every project: the scope moves there once, on arrival. */
+  const askedAll = params.get('view') === 'all'
+  const arrived = useRef(false)
+  useEffect(() => {
+    if (arrived.current) return
+    arrived.current = true
+    if (askedAll && currentProjectId !== null) { setProject(null); if (inAgency) setClient(null) }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+  const board = currentProjectId === null || (askedAll && !arrived.current)
+
+  /* The address says which of the two the page shows, so a reload or a shared link lands on the same view. */
+  // Written only when it differs: the writer changes with every navigation, so an unconditional write would loop.
+  const viewParam = params.get('view')
+  useEffect(() => {
+    const want = useProject.getState().currentProjectId === null ? 'all' : null
+    if (viewParam === want) return
+    setParams((p) => {
+      const next = new URLSearchParams(p)
+      if (want === null) next.delete('view'); else next.set('view', want)
+      return next
+    }, { replace: true })
+  }, [currentProjectId, viewParam, setParams])
+
+  /* The project open now is the one the switch offers back after «كل المشاريع». */
+  useEffect(() => {
+    if (!current) return
+    const mine = { id: current.id, name: current.name, client_id: current.client_workspace_id ?? null }
+    writeLast(mine); setLast(mine)
+  }, [current?.id, current?.name, current?.client_workspace_id]) // eslint-disable-line react-hooks/exhaustive-deps
 
   /* A project opens on its sources: the tab of the previous project (kept in the address now) is not carried over to the next. */
   const lastProject = useRef(currentProjectId)
@@ -96,127 +147,60 @@ export function IntegrationsPage() {
     setParams((p) => { const next = new URLSearchParams(p); next.delete('section'); return next }, { replace: true })
   }, [currentProjectId, setParams])
 
+  const open = (projectId: string, clientId: string | null) => {
+    if (inAgency && clientId !== null) setClient(clientId)
+    setProject(projectId)
+  }
+  const goAll = () => { setProject(null); if (inAgency) setClient(null) }
+  /* A row of a client with no project yet: a platform is linked to a project, so the way on is the client's page, where one is added. */
+  const navigate = useNavigate()
+  const pick = (clientId: string, projectId: string | null) => {
+    if (projectId !== null) open(projectId, clientId)
+    else if (inAgency) navigate(`/agency/clients/${clientId}`)
+  }
+
+  /* The project the second segment names: the open one, or the last one opened here if it still exists. */
+  const back = current
+    ? { id: current.id, name: current.name, client_id: current.client_workspace_id ?? null, logo: logoOf(current.client_workspace_id ?? null) }
+    : last && projects.data?.some((p) => p.id === last.id) ? { ...last, logo: logoOf(last.client_id) } : null
+
   /*
-   * AGENCY-FIT-001 — the two views are a control in the page's own title row (every body is a fitted page that
-   * seats it there), not a block of their own above it.
+   * AGENCY-FIT-001 — the switch is a control in the page's own title row (every body is a fitted page that seats it there),
+   * not a block of its own above it.
    */
-  const viewSwitch = inAgency ? (
-    <div role="tablist" aria-label={ar ? 'عرض التكاملات' : 'Integrations view'} className="flex w-fit gap-1 rounded-[13px] border border-border bg-surface-secondary p-1" data-testid="integrations-view">
-      {([['client', ar ? 'المشروع المحدد' : 'Selected project'], ['all', ar ? 'كل المشاريع' : 'All projects']] as const).map(([key, label]) => (
+  const scopeSwitch = (
+    <div role="tablist" aria-label={ar ? 'نطاق التكاملات' : 'Integrations scope'} className="flex w-fit min-w-0 max-w-full gap-1 rounded-[13px] border border-border bg-surface-secondary p-1" data-testid="integrations-view">
+      <button
+        type="button"
+        role="tab"
+        aria-selected={board}
+        onClick={goAll}
+        data-testid="integrations-view-all"
+        className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-[10px] px-3 py-1 text-sm font-semibold transition-colors ${board ? 'bg-surface text-text-primary shadow-sm' : 'text-text-secondary hover:text-text-primary'}`}
+      >
+        <Layers3 size={15} aria-hidden />
+        {ar ? 'كل المشاريع' : 'All projects'}
+      </button>
+      {back && (
         <button
-          key={key}
           type="button"
           role="tab"
-          aria-selected={(key === 'all') === all}
-          onClick={() => setView(key)}
-          data-testid={`integrations-view-${key}`}
-          className={`whitespace-nowrap rounded-[10px] px-3 py-1 text-base font-semibold transition-colors ${(key === 'all') === all ? 'bg-surface text-text-primary shadow-sm' : 'text-text-secondary hover:text-text-primary'}`}
+          aria-selected={!board}
+          onClick={() => open(back.id, back.client_id)}
+          title={back.name}
+          data-testid="integrations-view-client"
+          className={`flex min-w-0 items-center gap-1.5 rounded-[10px] px-2.5 py-1 text-sm font-semibold transition-colors ${!board ? 'bg-surface text-text-primary shadow-sm' : 'text-text-secondary hover:text-text-primary'}`}
         >
-          {label}
+          <ClientAvatar name={back.name} logo={back.logo} size={18} />
+          <span className="min-w-0 max-w-[11rem] truncate" data-testid="integrations-view-client-name">{back.name}</span>
         </button>
-      ))}
+      )}
     </div>
-  ) : undefined
-
-  return all
-    ? <AllClientsIntegrations viewSwitch={viewSwitch} onPick={(clientId, projectId) => { setClient(clientId); setProject(projectId); setView('client') }} />
-    : currentProjectId === null ? <ProjectChooser viewSwitch={viewSwitch} /> : <ProjectSpace key={currentProjectId} projectId={currentProjectId} viewSwitch={viewSwitch} />
-}
-
-const isAdPlatform = (key: string): boolean => (PLATFORM_ORDER as readonly string[]).includes(canonicalPlatform(key))
-
-/** A project card in the chooser is this tall, and the grid's gap is 8px. */
-const CHOOSER_CARD = 68
-const CHOOSER_GAP = 8
-
-function ProjectChooser({ viewSwitch }: { viewSwitch?: ReactNode }) {
-  const ar = useUi((s) => s.locale) === 'ar'
-  const choose = useProject((s) => s.setCurrentProjectId)
-  const setClient = useAgencyClient((s) => s.setCurrentClientId)
-  const inAgency = useLocation().pathname.startsWith('/agency')
-  const projects = useQuery({ queryKey: ['projects'], queryFn: () => listProjects(), retry: false })
-  const [search, setSearch] = useState('')
-  // The agency's switcher may already have narrowed to one client: the chooser offers that client's projects.
-  const client = useAgencyClient((s) => s.currentClientId)
-  const shown = (projects.data ?? [])
-    .filter((p) => !inAgency || client === null || p.client_workspace_id === client)
-    .filter((p) => p.name.toLowerCase().includes(search.trim().toLowerCase()))
-  /* AGENCY-FIT-001 — a page of whole rows of cards that fit the screen. */
-  const cols = useColumns([[1280, 3], [640, 2]])
-  const fit = useFitRows({ rowHeight: CHOOSER_CARD + CHOOSER_GAP, reserve: 0, min: 1, max: 12, fallback: 1000 })
-  const perPage = fit.locked ? Math.max(1, fit.rows * cols) : 1000
-  const [page, setPage] = useState(1)
-  const pages = Math.max(1, Math.ceil(shown.length / perPage))
-  const current = Math.min(page, pages)
-  useEffect(() => { setPage(1) }, [search])
-  const pageRows = shown.slice((current - 1) * perPage, current * perPage)
-
-  return (
-    <FitPage
-      testid="hub-project-chooser"
-      dir={ar ? 'rtl' : 'ltr'}
-      introTestid="integrations-intro"
-      title={ar ? 'التكاملات' : 'Integrations'}
-      info={ar ? 'اختر مشروعًا' : 'Choose a project'}
-      actions={viewSwitch}
-      toolbar={
-        <input
-          type="search"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          placeholder={ar ? 'بحث' : 'Search'}
-          aria-label={ar ? 'بحث' : 'Search'}
-          className="w-full max-w-sm rounded-xl border border-border bg-surface px-3 py-2 text-sm text-text-primary outline-none"
-          data-testid="hub-project-search"
-        />
-      }
-    >
-      <div className="flex min-h-0 min-w-0 flex-1 flex-col" dir={ar ? 'rtl' : 'ltr'}>
-      <div ref={fit.ref as never} className="min-h-0 flex-1">
-      {projects.isLoading ? <Skeleton className="h-32 w-full" /> : (
-        <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3">
-          {pageRows.map((p) => (
-            <li key={p.id} className="min-w-0">
-              <button
-                type="button"
-                onClick={() => {
-                  // The agency's sidebar switcher is client → project: it is told the client too, so it shows this choice.
-                  if (inAgency) setClient(p.client_workspace_id)
-                  choose(p.id)
-                }}
-                style={{ height: CHOOSER_CARD }}
-                className="flex w-full min-w-0 items-center justify-between gap-3 rounded-2xl border border-border bg-surface px-4 text-start transition-colors hover:bg-surface-hover"
-                data-testid={`hub-choose-${p.id}`}
-              >
-                <span className="flex min-w-0 flex-col gap-1">
-                  <span className="truncate text-base font-bold text-text-primary">{p.name}</span>
-                  <span className="flex flex-wrap items-center gap-1.5 text-sm font-semibold text-text-secondary">
-                    <span className="tnum rounded-full bg-surface-secondary px-2 py-0.5" data-testid={`hub-card-accounts-${p.id}`}>
-                      {countedAccounts(p.summary?.accounts ?? 0, ar ? 'ar' : 'en')}
-                    </span>
-                    <span className="tnum rounded-full bg-surface-secondary px-2 py-0.5" data-testid={`hub-card-campaigns-${p.id}`}>
-                      {countedCampaigns(p.summary?.campaigns ?? 0, ar ? 'ar' : 'en')}
-                    </span>
-                  </span>
-                </span>
-                <span className="flex shrink-0 items-center gap-1">
-                  {sortByPlatform((p.summary?.providers ?? []).filter(isAdPlatform), (key) => key).map((key) => <ProviderMark key={key} provider={key} size={18} />)}
-                </span>
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-      {!projects.isLoading && shown.length === 0 && (
-        <p className="rounded-2xl border border-dashed border-border px-6 py-8 text-center text-xs text-text-secondary" data-testid="hub-project-none">
-          {ar ? 'لا مشروع' : 'No project'}
-        </p>
-      )}
-      </div>
-      {fit.locked && <Pager testid="hub-project-pager" page={current} pages={pages} onPage={setPage} total={shown.length} ar={ar} hideWhenSingle />}
-      </div>
-    </FitPage>
   )
+
+  return board
+    ? <AllClientsIntegrations viewSwitch={scopeSwitch} clientId={inAgency ? client : null} onClearClient={() => setClient(null)} onPick={pick} />
+    : <ProjectSpace key={currentProjectId} projectId={currentProjectId as string} viewSwitch={scopeSwitch} />
 }
 
 function ProjectSpace({ projectId: currentProjectId, viewSwitch }: { projectId: string; viewSwitch?: ReactNode }) {
@@ -475,8 +459,8 @@ function ProjectSpace({ projectId: currentProjectId, viewSwitch }: { projectId: 
         twice), and the figures are the compact strip under it.
       */
       actions={<>
-        {projectName && <span className="min-w-0 max-w-[12rem] truncate rounded-full border border-border px-2 py-1 text-sm font-semibold text-text-secondary" title={projectName}>{projectName}</span>}
-        {viewSwitch}
+        {/* INTEGRATIONS-SCOPE-001 — the switch names the project (with its client's logo), so no second chip repeats it. */}
+        {viewSwitch ?? (projectName && <span className="min-w-0 max-w-[12rem] truncate rounded-full border border-border px-2 py-1 text-sm font-semibold text-text-secondary" title={projectName}>{projectName}</span>)}
         {live.length === 0 && tab === 'sources' && visible('ads') ? null : (
           <Button onClick={() => startLink()} data-testid="hub-connect">
             <Plus size={15} /> {ar ? 'ربط' : 'Link'}
