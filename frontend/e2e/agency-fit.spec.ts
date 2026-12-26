@@ -26,7 +26,7 @@ const PAGES: Array<{ name: string; path: string; project?: boolean }> = [
   { name: 'spend limits · limits', path: '/agency/spend-limits', project: true },
   { name: 'spend limits · readings', path: '/agency/spend-limits?tab=readings', project: true },
   { name: 'integrations · all clients', path: '/agency/integrations?view=all' },
-  { name: 'integrations · chooser', path: '/agency/integrations' },
+  { name: 'integrations · no project (the board)', path: '/agency/integrations' },
   { name: 'integrations · sources', path: '/agency/integrations', project: true },
   { name: 'integrations · platforms', path: '/agency/integrations?section=platforms', project: true },
   { name: 'integrations · audit', path: '/agency/integrations?section=audit', project: true },

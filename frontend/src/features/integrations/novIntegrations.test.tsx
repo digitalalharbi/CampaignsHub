@@ -126,14 +126,28 @@ describe('the agency view of every client', () => {
     expect(screen.queryByTestId('all-clients-row-k3')).toBeNull()
   })
 
-  it('opening a client makes it the working one and returns to the client view on the same page', async () => {
-    state.overview = [row({ client_id: 'k1', client_name: 'Alpha' })]
+  it('opening a project makes it the working one; a client with no project yet opens its page, where one is added', async () => {
+    state.overview = [row({ client_id: 'k1', client_name: 'Alpha', project_id: 'p-1', project_name: 'Razzah' }), row({ client_id: 'k2', client_name: 'Beta', sources: 0, platforms: [] })]
     useProject.setState({ currentProjectId: null })
-    renderWithProviders(<IntegrationsPage />, { locale: 'ar', route: '/agency/integrations?view=all' })
+    renderWithProviders(
+      <Routes>
+        <Route path="/agency/integrations" element={<IntegrationsPage />} />
+        <Route path="/agency/clients/:clientId" element={<span data-testid="client-page" />} />
+      </Routes>,
+      { locale: 'ar', route: '/agency/integrations?view=all' },
+    )
 
-    fireEvent.click(await screen.findByTestId('all-clients-open-k1'))
+    const none = await screen.findByTestId('all-clients-open-k2')
+    expect(none).toHaveTextContent('أضف مشروعًا')
+
+    fireEvent.click(screen.getByTestId('all-clients-open-p-1'))
     await waitFor(() => expect(useAgencyClient.getState().currentClientId).toBe('k1'))
+    expect(useProject.getState().currentProjectId).toBe('p-1')
     await waitFor(() => expect(screen.queryByTestId('all-clients-integrations')).toBeNull())
+
+    fireEvent.click(screen.getByTestId('integrations-view-all'))
+    fireEvent.click(await screen.findByTestId('all-clients-open-k2'))
+    expect(await screen.findByTestId('client-page')).toBeInTheDocument()
   })
 
   it('INTEGRATIONS-ALL-CLIENTS-002 — searching and a platform chip narrow the rows; the tiles say the split', async () => {
@@ -184,10 +198,15 @@ describe('the agency view of every client', () => {
     useAuth.setState({ user: null })
   })
 
-  it('the second view exists for the agency only', async () => {
+  it('INTEGRATIONS-SCOPE-001 — the advertiser has the same switch: the open project by name, and «كل المشاريع» opens the board', async () => {
+    state.overview = [row({ client_id: 'k1', client_name: 'Alpha', project_id: 'p-1', project_name: 'Razzah' })]
     renderWithProviders(<IntegrationsPage />, { locale: 'ar', route: '/app/integrations' })
+
     await screen.findByTestId('hub-section-link-platforms')
-    expect(screen.queryByTestId('integrations-view')).toBeNull()
+    await waitFor(() => expect(screen.getByTestId('integrations-view-client-name')).toHaveTextContent('Razzah'))
+    fireEvent.click(screen.getByTestId('integrations-view-all'))
+    expect(useProject.getState().currentProjectId).toBeNull()
+    expect(await screen.findByTestId('all-clients-row-p-1')).toBeInTheDocument()
   })
 })
 

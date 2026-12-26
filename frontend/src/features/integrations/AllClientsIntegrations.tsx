@@ -37,7 +37,13 @@ const stateOf = (r: ClientIntegrationRow): Exclude<StatusFilter, 'all'> => (r.so
 /** A refused grant or a failed run stops the data; an old or never-run sync only delays it. */
 const issueTone = (i: Issue): 'danger' | 'warning' => (i.reason === 'failed' || i.reason === 'access_lost' ? 'danger' : 'warning')
 
-export function AllClientsIntegrations({ onPick, viewSwitch }: { onPick: (clientId: string, projectId: string | null) => void; viewSwitch?: ReactNode }) {
+/**
+ * INTEGRATIONS-SCOPE-001 — with a client chosen in the top bar but no project (a client of no project yet), the board is
+ * that client's rows, with a chip that says so and clears it.
+ */
+export function AllClientsIntegrations({ onPick, viewSwitch, clientId = null, onClearClient }: {
+  onPick: (clientId: string, projectId: string | null) => void; viewSwitch?: ReactNode; clientId?: string | null; onClearClient?: () => void
+}) {
   const locale = useUi((s) => s.locale)
   const ar = locale === 'ar'
   const [status, setStatus] = useState<StatusFilter>('all')
@@ -45,7 +51,8 @@ export function AllClientsIntegrations({ onPick, viewSwitch }: { onPick: (client
   const [platform, setPlatform] = useState<string | null>(null)
   const [term, setTerm] = useState('')
   const q = useQuery({ queryKey: ['integrations-clients-overview'], queryFn: fetchClientsIntegrationOverview, retry: false })
-  const rows = useMemo(() => q.data ?? [], [q.data])
+  const rows = useMemo(() => (q.data ?? []).filter((r) => clientId === null || r.client_id === clientId), [q.data, clientId])
+  const scopedClient = clientId === null ? null : (q.data ?? []).find((r) => r.client_id === clientId)?.client_name ?? null
 
   const counts = useMemo(() => ({
     all: rows.length,
@@ -146,6 +153,13 @@ export function AllClientsIntegrations({ onPick, viewSwitch }: { onPick: (client
               </button>
             ))}
           </div>
+          {scopedClient !== null && onClearClient && (
+            <button type="button" onClick={onClearClient} data-testid="all-clients-client-scope" title={ar ? 'اعرض كل المشاريع' : 'Show every project'}
+              className="flex h-9 min-w-0 items-center gap-1.5 rounded-full border border-brand-500 bg-brand-primary-soft px-3 text-xs font-semibold text-text-primary">
+              <span className="max-w-[10rem] truncate">{scopedClient}</span>
+              <X size={13} aria-hidden />
+            </button>
+          )}
           {filtered && (
             <button type="button" onClick={() => { setStatus('all'); setPlatform(null); setTerm('') }} data-testid="all-clients-clear" className="flex h-9 items-center gap-1 rounded-full px-2.5 text-xs font-semibold text-text-secondary hover:bg-surface-hover">
               <X size={13} aria-hidden /> {ar ? 'مسح' : 'Clear'}
@@ -263,13 +277,17 @@ function ProjectRow({ row, ar, locale, onPick, canSync }: { row: ClientIntegrati
         <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5 py-2 ps-4 pe-2 lg:flex-nowrap">
           <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-surface-secondary text-sm font-extrabold text-text-primary" aria-hidden>{name.trim().charAt(0)}</span>
           <span className="flex min-w-0 flex-1 flex-col lg:w-52 lg:flex-none">
-            <span className="truncate text-sm font-bold text-text-primary" title={name}>{name}</span>
-            <span className="truncate text-xs text-text-muted" title={row.client_name}>{row.client_name !== name ? row.client_name : (ar ? 'المشروع الرئيسي' : 'Main project')}</span>
+            {/* The name opens the project too, as «افتح» does: the row reads as the way in, not only the button at its end. */}
+            {row.project_id !== null ? (
+              <button type="button" onClick={() => onPick(row.client_id, row.project_id)} title={name} data-testid={`all-clients-name-${rowKey(row)}`} data-untranslatable
+                className="min-w-0 truncate text-start text-sm font-bold text-text-primary hover:text-brand-600 focus-visible:text-brand-600 focus-visible:outline-none">{name}</button>
+            ) : <span className="truncate text-sm font-bold text-text-primary" title={name}>{name}</span>}
+            <span className="truncate text-xs text-text-muted" title={row.client_name}>{row.project_id === null ? (ar ? 'لا مشروع بعد' : 'No project yet') : row.client_name !== name ? row.client_name : (ar ? 'المشروع الرئيسي' : 'Main project')}</span>
           </span>
           <StateBadge state={state} tone={tone} ar={ar} testid={state === 'none' ? undefined : `all-clients-badge-${rowKey(row)}`} className="lg:order-last" />
 
           {/* What happened → what is required, on one line; the full list of issues is the line's tooltip. */}
-          <span className="order-last flex w-full min-w-0 items-center gap-1.5 text-xs lg:order-none lg:w-auto lg:flex-1" title={allIssues.join('\n')}>
+          <span className={`flex min-w-0 items-center gap-1.5 text-xs lg:order-none lg:w-auto lg:flex-1 ${state === 'none' ? 'order-2 flex-1' : 'order-last w-full'}`} title={allIssues.join('\n')}>
             {state === 'action' && first ? (
               <>
                 <span className={`flex min-w-0 items-center gap-1 rounded-md px-2 py-1 font-semibold text-text-primary ${tone === 'danger' ? 'bg-danger-soft' : 'bg-warning-soft'}`}>
@@ -292,7 +310,9 @@ function ProjectRow({ row, ar, locale, onPick, canSync }: { row: ClientIntegrati
               <Clock3 size={12} aria-hidden /> {row.last_success_at ? dataAge(row.last_success_at, ar) : (ar ? 'لم تتزامن' : 'Never')}
             </span>
           )}
-          <span className="flex shrink-0 items-center gap-1.5" data-testid={`all-clients-marks-${rowKey(row)}`}>
+          {/* Below lg the name keeps the first line to itself (with its state); the platforms and the actions share the second. */}
+          <span className="order-1 basis-full lg:hidden" aria-hidden />
+          <span className="order-2 flex shrink-0 items-center gap-1.5 lg:order-none" data-testid={`all-clients-marks-${rowKey(row)}`}>
             {sortByPlatform(row.platforms, (k) => k).map((k) => {
               const trouble = troubleOf(canonicalPlatform(k))
               return (
@@ -305,7 +325,7 @@ function ProjectRow({ row, ar, locale, onPick, canSync }: { row: ClientIntegrati
             {row.sources > 0 && <span className="tnum text-xs font-semibold text-text-muted" title={ar ? 'عدد الحسابات المربوطة' : 'Linked accounts'}>{row.sources}</span>}
           </span>
 
-          <span className="ms-auto flex shrink-0 items-center gap-1 lg:order-last lg:ms-0">
+          <span className="order-2 ms-auto flex shrink-0 items-center gap-1 lg:order-last lg:ms-0">
             {canSync && syncable.length > 0 && row.project_id !== null && (
               <button type="button" onClick={() => void syncAll()} disabled={busy || queuedAll} data-testid={`all-clients-sync-${rowKey(row)}`}
                 title={ar ? 'زامن كل حسابات المشروع الآن' : 'Sync every account of the project now'}
@@ -320,7 +340,7 @@ function ProjectRow({ row, ar, locale, onPick, canSync }: { row: ClientIntegrati
               data-testid={`all-clients-open-${rowKey(row)}`}
               className={`flex h-8 shrink-0 items-center rounded-lg px-3 text-xs font-bold transition-colors ${state === 'healthy' ? 'border border-border text-text-primary hover:bg-surface' : 'bg-brand-500 text-white hover:bg-brand-600'}`}
             >
-              {state === 'action' ? (first?.reason === 'access_lost' ? (ar ? 'أعد الربط' : 'Reconnect') : (ar ? 'عالج' : 'Fix')) : state === 'none' ? (ar ? 'اربط منصة' : 'Link a platform') : (ar ? 'افتح' : 'Open')}
+              {row.project_id === null ? (ar ? 'أضف مشروعًا' : 'Add a project') : state === 'action' ? (first?.reason === 'access_lost' ? (ar ? 'أعد الربط' : 'Reconnect') : (ar ? 'عالج' : 'Fix')) : state === 'none' ? (ar ? 'اربط منصة' : 'Link a platform') : (ar ? 'افتح' : 'Open')}
             </button>
             {sources.length > 0 && (
               <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} data-testid={`all-clients-expand-${rowKey(row)}`}

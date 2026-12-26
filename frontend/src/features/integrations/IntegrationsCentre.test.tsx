@@ -5,7 +5,7 @@ import { findingsOf } from './IntegrationAudit'
 import { sortSources } from './ConnectionHub'
 import { statusTone } from './StatusChips'
 import type {
-  ConnectionHub as Hub, EstateProject, HubConnection, IntegrationAuditEntry, IntegrationStatus, IntegrationStatuses,
+  ClientIntegrationRow, ConnectionHub as Hub, EstateProject, HubConnection, IntegrationAuditEntry, IntegrationStatus, IntegrationStatuses,
 } from './api'
 import { renderWithProviders, choiceLabels } from '@/test/utils'
 import { useProject } from '@/stores/project'
@@ -36,6 +36,8 @@ const calls = vi.hoisted(() => ({
   writes: [] as string[],
 }))
 const audit = vi.hoisted(() => ({ entries: [] as IntegrationAuditEntry[], total: 0 }))
+/** INTEGRATIONS-SCOPE-001 — what the all-projects board reads. */
+const overview = vi.hoisted(() => ({ rows: [] as ClientIntegrationRow[] }))
 
 vi.mock('./api', async (importOriginal) => {
   const actual = await importOriginal<typeof import('./api')>()
@@ -48,6 +50,7 @@ vi.mock('./api', async (importOriginal) => {
     },
     fetchConnectionHubWithRemoved: (projectId?: string | null) => Promise.resolve(hub.byProject[projectId ?? ''] ?? hub.data),
     fetchEstate: () => Promise.resolve({ projects: estate.projects }),
+    fetchClientsIntegrationOverview: () => Promise.resolve(overview.rows),
     listConnectors: () => Promise.resolve([]),
     listAccounts: () => Promise.resolve({
       accounts: [], summary: { total: 0, linked: 0, unlinked: 0 },
@@ -184,6 +187,9 @@ function entry(over: Partial<IntegrationAuditEntry> = {}): IntegrationAuditEntry
 beforeEach(() => {
   // INTEG-PROJECT-SPACE-001 — the centre is the SELECTED project's space; these read it standing in p-1.
   useProject.setState({ currentProjectId: 'p-1' })
+  useAgencyClient.setState({ currentClientId: null })
+  overview.rows = []
+  localStorage.removeItem('ch.integrations.lastProject')
   stores.providers = []
   hub.data = { connections: [], connectable: [] }
   hub.byProject = {}
@@ -503,64 +509,84 @@ describe('the Integrations Centre: linked sources — search, sort, re-authorise
   })
 })
 
-describe('the Integrations Centre: no project selected — the chooser', () => {
+/**
+ * INTEGRATIONS-SCOPE-001 (Owner 2026-12-26: «باقي هذي لاختيار المشروع … احتاج تعديل المنطق») — the page follows the one scope
+ * the top bar holds. With no project chosen it is the all-projects board (the board IS the choice: no second chooser), the
+ * page's switch moves the same scope, and its second segment is a project by name, never «المشروع المحدد» over nothing.
+ */
+describe('the Integrations Centre: no project selected — the board, never a second chooser', () => {
+  const ROW = (over: Partial<ClientIntegrationRow> = {}): ClientIntegrationRow => ({
+    client_id: 'ws-1', client_name: 'Razzah Co', project_id: 'p-1', project_name: 'Razzah Avenue', sources: 1, platforms: ['snapchat'],
+    needs_action: false, issues: [], last_success_at: null, ...over,
+  })
+
   beforeEach(() => {
     useProject.setState({ currentProjectId: null })
     projects.list = [
-      { id: 'p-1', name: 'Razzah Avenue', client_workspace_id: 'ws-1', summary: { accounts: 2, providers: ['snapchat'], campaigns: 14, data_last_synced_at: null, team_members: 1, attention: null } },
+      { id: 'p-1', name: 'Razzah Avenue', client_workspace_id: 'ws-1' },
       { id: 'p-new', name: 'Brand New Client', client_workspace_id: 'ws-2' },
     ]
+    overview.rows = [ROW(), ROW({ client_id: 'ws-2', client_name: 'New Co', project_id: 'p-new', project_name: 'Brand New Client', sources: 0, platforms: [] })]
     hub.data = { connections: [connection()], connectable: [META] }
   })
 
-  it('lists every project as a card with a few numbers, including one nothing feeds yet, and never an account list', async () => {
+  it('shows the board of every project, not a grid of names, and asks no project hub', async () => {
     renderWithProviders(<IntegrationsPage />)
 
-    const chooser = await screen.findByTestId('hub-project-chooser')
-    expect(await screen.findByTestId('hub-choose-p-1')).toHaveTextContent('Razzah Avenue')
-    expect(screen.getByTestId('hub-card-accounts-p-1')).toHaveTextContent('2')
-    expect(screen.getByTestId('hub-card-campaigns-p-1')).toHaveTextContent('14')
-    expect(screen.getByTestId('hub-choose-p-new')).toHaveTextContent('Brand New Client')
-    expect(screen.getByTestId('hub-card-accounts-p-new')).toHaveTextContent('0')
-    expect(screen.getByTestId('hub-choose-p-new')).not.toHaveTextContent('Healthy')
-
-    // Nothing but the chooser: no sources, no tabs, no connect button, and the hub was never asked.
+    expect(await screen.findByTestId('all-clients-row-p-1')).toHaveTextContent('Razzah Avenue')
+    expect(screen.getByTestId('all-clients-row-p-new')).toHaveTextContent('Brand New Client')
+    expect(screen.queryByTestId('hub-project-chooser')).toBeNull()
     expect(screen.queryByTestId('connection-hub')).toBeNull()
-    expect(screen.queryByTestId('hub-sections')).toBeNull()
-    expect(screen.queryByTestId('hub-connect')).toBeNull()
-    expect(screen.queryByTestId('hub-row-c-1')).toBeNull()
-    expect(chooser).not.toHaveTextContent('snap@person.test')
     expect(hub.asked).toEqual([])
+
+    // The switch: «كل المشاريع» pressed, and no second segment while nothing was ever opened here.
+    expect(screen.getByTestId('integrations-view-all')).toHaveAttribute('aria-selected', 'true')
+    expect(screen.queryByTestId('integrations-view-client')).toBeNull()
   })
 
-  it('searches the projects by name', async () => {
-    renderWithProviders(<IntegrationsPage />)
+  it('a row opens its project; «كل المشاريع» clears the scope and the project stays one press back, by name', async () => {
+    renderWithProviders(<IntegrationsPage />, { route: '/agency/integrations?view=all' })
 
-    await screen.findByTestId('hub-choose-p-1')
-    fireEvent.change(screen.getByTestId('hub-project-search'), { target: { value: 'brand' } })
-    expect(screen.queryByTestId('hub-choose-p-1')).toBeNull()
-    expect(screen.getByTestId('hub-choose-p-new')).toBeInTheDocument()
-
-    fireEvent.change(screen.getByTestId('hub-project-search'), { target: { value: 'zzz' } })
-    expect(screen.getByTestId('hub-project-none')).toBeInTheDocument()
-  })
-
-  /** In the agency portal the sidebar switcher is client → project: the chooser follows it, and tells it what was chosen. */
-  it('in the agency portal offers the selected client\'s projects only, and hands the choice to the switcher', async () => {
-    useAgencyClient.setState({ currentClientId: 'ws-2' })
-    const { unmount } = renderWithProviders(<IntegrationsPage />, { route: '/agency/integrations' })
-
-    expect(await screen.findByTestId('hub-choose-p-new')).toBeInTheDocument()
-    expect(screen.queryByTestId('hub-choose-p-1')).toBeNull()
-    unmount()
-
-    // No client chosen yet: every project is offered, and choosing one selects its client too.
-    useAgencyClient.setState({ currentClientId: null })
-    renderWithProviders(<IntegrationsPage />, { route: '/agency/integrations' })
-    fireEvent.click(await screen.findByTestId('hub-choose-p-1'))
+    fireEvent.click(await screen.findByTestId('all-clients-name-p-1'))
     expect(useProject.getState().currentProjectId).toBe('p-1')
     expect(useAgencyClient.getState().currentClientId).toBe('ws-1')
-    useAgencyClient.setState({ currentClientId: null })
+    expect(await screen.findByTestId('connection-hub')).toBeInTheDocument()
+    expect(screen.queryByTestId('all-clients-integrations')).toBeNull()
+    await waitFor(() => expect(screen.getByTestId('integrations-view-client-name')).toHaveTextContent('Razzah Avenue'))
+    expect(screen.getByTestId('integrations-view-client')).toHaveAttribute('aria-selected', 'true')
+
+    fireEvent.click(screen.getByTestId('integrations-view-all'))
+    expect(useProject.getState().currentProjectId).toBeNull()
+    expect(useAgencyClient.getState().currentClientId).toBeNull()
+    expect(await screen.findByTestId('all-clients-integrations')).toBeInTheDocument()
+    expect(screen.getByTestId('integrations-view-client-name')).toHaveTextContent('Razzah Avenue')
+    expect(screen.getByTestId('integrations-view-client')).toHaveAttribute('aria-selected', 'false')
+
+    fireEvent.click(screen.getByTestId('integrations-view-client'))
+    expect(useProject.getState().currentProjectId).toBe('p-1')
+    expect(await screen.findByTestId('connection-hub')).toBeInTheDocument()
+  })
+
+  it('an old link to the board (?view=all) opens the board even with a project chosen, and clears the scope once', async () => {
+    useProject.setState({ currentProjectId: 'p-1' })
+    useAgencyClient.setState({ currentClientId: 'ws-1' })
+    renderWithProviders(<IntegrationsPage />, { route: '/agency/integrations?view=all' })
+
+    expect(await screen.findByTestId('all-clients-integrations')).toBeInTheDocument()
+    expect(useProject.getState().currentProjectId).toBeNull()
+    expect(useAgencyClient.getState().currentClientId).toBeNull()
+    expect(screen.queryByTestId('connection-hub')).toBeNull()
+  })
+
+  it('in the agency, a client chosen in the top bar narrows the board to its projects, with a chip that clears it', async () => {
+    useAgencyClient.setState({ currentClientId: 'ws-2' })
+    renderWithProviders(<IntegrationsPage />, { route: '/agency/integrations' })
+
+    expect(await screen.findByTestId('all-clients-row-p-new')).toBeInTheDocument()
+    expect(screen.queryByTestId('all-clients-row-p-1')).toBeNull()
+    fireEvent.click(screen.getByTestId('all-clients-client-scope'))
+    expect(useAgencyClient.getState().currentClientId).toBeNull()
+    expect(await screen.findByTestId('all-clients-row-p-1')).toBeInTheDocument()
   })
 
   /** The project comes first: there is no way to reach a platform before one is chosen, and after it is fixed. */
@@ -568,7 +594,7 @@ describe('the Integrations Centre: no project selected — the chooser', () => {
     hub.byProject = { 'p-new': { connections: [], connectable: [META] } }
     renderWithProviders(<IntegrationsPage />)
 
-    fireEvent.click(await screen.findByTestId('hub-choose-p-new'))
+    fireEvent.click(await screen.findByTestId('all-clients-open-p-new'))
     expect(useProject.getState().currentProjectId).toBe('p-new')
 
     fireEvent.click(await screen.findByTestId('hub-connect-empty'))
