@@ -195,6 +195,43 @@ final class WorkspaceRolePresetsTest extends TestCase
         $this->putJson('/api/v1/settings/roles/viewer', ['permissions' => ['platform.everything']])->assertStatus(422);
     }
 
+    /**
+     * TEAM-ROLES-EVERY-PAGE-001 — the agents, the conversations, the files and the subscription are boxes on the role screen
+     * now: their reading key and everyday action can be ticked, under the same grant-only-what-you-hold rule, while the
+     * standing mandates and paying for the plan stay with the levels.
+     */
+    public function test_the_side_menu_pages_without_a_box_have_one_now(): void
+    {
+        Sanctum::actingAs($this->owner);
+        $sections = collect($this->getJson('/api/v1/settings/roles')->assertOk()->json('data.sections'))->keyBy('key');
+
+        $this->assertSame('ai.view', $sections['agents']['page']);
+        $this->assertSame('messaging.view', $sections['messages']['page']);
+        $this->assertSame('drive.view', $sections['files']['page']);
+        $this->assertSame('subscriptions.view', $sections['subscription']['page']);
+        $editable = WorkspaceRolePresets::editableKeys();
+        $this->assertNotContains('ai.manage', $editable);
+        $this->assertNotContains('subscriptions.manage', $editable);
+
+        $this->putJson('/api/v1/settings/roles/viewer', ['permissions' => ['clients.view', 'ai.view', 'drive.view', 'drive.manage']])
+            ->assertOk()->assertJsonPath('data.permissions', ['clients.view', 'ai.view', 'drive.view', 'drive.manage']);
+        $this->assertContains('ai.view', $this->keysOf('viewer'));
+        $this->assertContains('drive.manage', $this->keysOf('viewer'));
+
+        // Unticked again, it leaves the role: the box is the key, not a picture of it.
+        $this->putJson('/api/v1/settings/roles/viewer', ['permissions' => ['clients.view']])->assertOk();
+        $this->assertNotContains('ai.view', $this->keysOf('viewer'));
+    }
+
+    public function test_a_new_page_box_is_ticked_on_only_by_somebody_who_holds_its_key(): void
+    {
+        $admin = $this->member('admin@a.test', $this->customRole('settings-admin', ['settings.manage', 'clients.view']));
+        Sanctum::actingAs($admin);
+
+        $this->putJson('/api/v1/settings/roles/viewer', ['permissions' => ['clients.view', 'ai.view']])->assertForbidden();
+        $this->putJson('/api/v1/settings/roles/viewer', ['permissions' => ['clients.view', 'subscriptions.view']])->assertForbidden();
+    }
+
     /** Role escalation: a box is switched ON only by somebody who holds that key. */
     public function test_nobody_grants_a_permission_they_do_not_hold(): void
     {

@@ -1,3 +1,9 @@
+# CURRENT STATE — 2026-12-26 — every page of the side menu is a role box, on `feat/role-boxes-every-page`
+
+- **#2025 merged `ea2ac3382` by the Owner before its CI finished (logged in `CHANGE_MANAGEMENT.md` §5).** Its deploy queued behind the runners.
+- **Built (TEAM-ROLES-EVERY-PAGE-001, its own PR: it widens what the role screen hands out):** الوكلاء, المحادثات, الملفات and الاشتراك as boxes, each with its everyday action; mandates and paying for the plan stay with the levels. IMPLEMENTED_NOT_VERIFIED.
+- **Next (Owner 20:40):** /agency/files.
+
 # CURRENT STATE — 2026-12-26 — /agency/team is one board: tiles that filter, one tab row, a member in one row, on `feat/team-page-clear`
 
 - **#2023 merged `e35102853` and deployed (run 51948057282).** Read 2026-12-26 ~15:40 Riyadh in a tab of mine: with a project chosen the page is its space; under «كل المشاريع» the board (9 rows) with the project one press back. Not read: opening by name, 375 px, «أضف مشروعًا». #2021 merged `f25996c42`; the evidence for both goes in one docs PR after this one.
