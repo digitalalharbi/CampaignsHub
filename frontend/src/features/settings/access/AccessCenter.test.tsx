@@ -177,6 +177,36 @@ describe('AccessCenter', () => {
     expect(within(buyer).getByTestId('sees-strip').querySelectorAll('svg').length).toBe(1)
   })
 
+  it('TEAM-PAGE-ONE-002 — a client deleted after a member was scoped to it is not reach: «عميل محذوف», never «—»', () => {
+    // Production 2026-12-26: a portal member scoped to a deleted client read a lone «—».
+    data = { ...data, members: [...data.members.slice(0, 2), { ...data.members[2], scope: { all: false, clients: [{ id: 'gone', name: '—' }] } }] }
+    renderWithProviders(<AccessCenter />, { locale: 'ar' })
+    const portal = within(screen.getByTestId('access-row-member-client@acme.test')).getByTestId('row-reach')
+    expect(portal).toHaveTextContent('عميل محذوف')
+    expect(portal).not.toHaveTextContent('—')
+    expect(portal).toHaveAttribute('data-gone', 'true')
+  })
+
+  it('TEAM-PAGE-ONE-002 — a member scoped to a live and a deleted client reads the live one only', () => {
+    data = { ...data, members: [data.members[0], { ...data.members[1], scope: { all: false, clients: [{ id: 'c1', name: 'Acme' }, { id: 'gone', name: '—' }] } }, data.members[2]] }
+    renderWithProviders(<AccessCenter />, { locale: 'ar' })
+    const reach = within(screen.getByTestId('access-row-member-sara@a.test')).getByTestId('row-reach')
+    expect(reach).toHaveTextContent('Acme')
+    expect(reach).not.toHaveTextContent('—')
+  })
+
+  it('TEAM-PAGE-ONE-002 — a client nobody manages is flagged by its chip, not by a coloured row', async () => {
+    // Production 2026-12-26: eight of nine rows wore a warning border and a warning button; the chip says it once.
+    agency.coverage = [{ id: 'c2', name: 'Beta', managers: [], followers: [], has_manager: false }]
+    renderWithProviders(<AccessCenter />, { locale: 'ar', route: '/agency/team' })
+    fireEvent.click(await screen.findByTestId('access-tab-clients'))
+    const row = await screen.findByTestId('coverage-c2')
+    expect(row.className).not.toMatch(/warning/)
+    expect(within(row).getByTestId('coverage-open-c2').className).not.toMatch(/warning/)
+    expect(within(row).getByTestId('coverage-flag-c2')).toHaveTextContent('بلا مدير مشروع')
+    agency.coverage = []
+  })
+
   it('invites a team member with a category, one area switched off and a client — and previews it first', async () => {
     renderWithProviders(<AccessCenter />, { locale: 'ar' })
     fireEvent.click(screen.getByTestId('access-invite'))
@@ -386,12 +416,28 @@ describe('AccessCenter', () => {
     await waitFor(() => expect(actions.resetCategory.mutateAsync).toHaveBeenCalledWith('media-buyer'))
   })
 
-  it('draws every area of every role as a mark, not a sentence', () => {
+  it('TEAM-ROLES-RAIL-001 — a role is a row: who holds it, the clients it reaches, the side menu it opens', () => {
+    data.categories[2] = { ...data.categories[2], permissions: ['budget.view', 'billing.view'] }
     renderWithProviders(<AccessCenter />, { locale: 'ar', route: '/agency/settings/permissions?view=roles' })
     const row = screen.getByTestId('category-finance')
-    expect(within(row).getByTestId('area-mark-finance')).toHaveAttribute('data-level', 'manage')
-    expect(within(row).getByTestId('area-mark-projects')).toHaveAttribute('data-level', 'view')
-    expect(within(row).getByTestId('area-mark-campaigns')).toHaveAttribute('data-level', 'none')
+    expect(within(row).getByTestId('category-people-finance')).toHaveTextContent('لا أحد بعد')
+    expect(within(row).getByTestId('category-clients-finance')).toHaveAttribute('data-all', 'true')
+    expect(within(row).getByTestId('sees-money-mark')).toHaveAttribute('data-on', 'true')
+    // Its holders are faces with their names on hover, and counted in words.
+    const people = within(screen.getByTestId('category-media-buyer')).getByTestId('category-people-media-buyer')
+    expect(people).toHaveTextContent('1 عضو')
+    expect(people.querySelector('[title]')?.getAttribute('title')).toContain('Sara')
+    expect(screen.queryByTestId('roles-matrix')).toBeNull()
+  })
+
+  it('TEAM-ROLES-RAIL-001 — a role the workspace made shows its pages, and its levels are one press away', async () => {
+    data.categories[3] = { ...data.categories[3], permissions: ['campaigns.view'] }
+    renderWithProviders(<AccessCenter />, { locale: 'ar', route: '/agency/settings/permissions?view=roles' })
+    fireEvent.click(screen.getByTestId('category-open-cat-1'))
+    const panel = await screen.findByTestId('custom-role-panel')
+    expect(within(panel).getByTestId('sees-rail-campaigns')).toBeInTheDocument()
+    fireEvent.click(within(panel).getByTestId('custom-role-levels'))
+    expect(await screen.findByTestId('category-editor')).toBeInTheDocument()
   })
 
   it('hides category controls from anybody but the owner', () => {

@@ -66,11 +66,33 @@ describe('RolesPanel', () => {
 
   it('TEAM-SEES-001 — the menu the role draws follows each box as it is ticked', () => {
     renderWithProviders(<RolesPanel />, { locale: 'ar' })
-    const sees = () => screen.getByTestId('role-sees')
-    expect(within(sees()).getByTestId('sees-page-campaigns')).toBeInTheDocument()
+    const campaigns = () => screen.getByTestId('role-group-campaigns')
+    const before = Number(campaigns().dataset.open)
+    expect(before).toBeGreaterThan(0)
     fireEvent.click(screen.getByTestId('perm-campaigns.view'))
-    expect(within(sees()).queryByTestId('sees-page-campaigns')).toBeNull()
-    expect(within(sees()).getByTestId('sees-hidden-campaigns')).toBeInTheDocument()
+    expect(Number(campaigns().dataset.open)).toBeLessThan(before)
+    expect(within(screen.getByTestId('role-sees')).getByTestId('sees-strip')).toBeInTheDocument()
+  })
+
+  it('TEAM-ROLES-RAIL-001 — every category of the side menu is a card, and every page of it is named', () => {
+    renderWithProviders(<RolesPanel />, { locale: 'ar' })
+    for (const g of ['home', 'agents', 'clients', 'analytics', 'campaigns', 'content', 'reports', 'finance', 'operations', 'integrations', 'settings']) {
+      expect(screen.queryByTestId(`role-group-${g}`), g).not.toBeNull()
+    }
+    // The analytics pages share one key: one line opens or shuts them together, and it names them all.
+    expect(screen.getByTestId('role-group-analytics')).toHaveTextContent('المتجر')
+    expect(screen.getByTestId('role-group-analytics')).toHaveTextContent('الموقع')
+    // A project manager holds «العملاء», but its menu never draws that page: the line says so instead of looking open.
+    expect(screen.getByTestId('role-line-nowhere-clients.view')).toHaveTextContent('لا تظهر لهذا الدور')
+  })
+
+  it('TEAM-ROLES-RAIL-001 — a key this screen cannot hand out is shown as the role holds it, and a page no key opens says who gets it', () => {
+    renderWithProviders(<RolesPanel fullKeys={['campaigns.view', 'ai.view']} onEditLevels={() => {}} />, { locale: 'ar' })
+    expect(screen.getByTestId('role-fixed-ai.view')).toHaveAttribute('data-on', 'true')
+    expect(screen.getByTestId('role-fixed-drive.view')).toHaveAttribute('data-on', 'false')
+    expect(screen.getByTestId('role-fixed-levels-ai.view')).toHaveTextContent('من المستويات')
+    expect(screen.getByTestId('role-group-campaigns')).toHaveTextContent('لكل عضو')
+    expect(screen.getByTestId('role-group-home')).toHaveTextContent('للجميع')
   })
 
   it('controlled from the roles matrix, it shows the picked role and no second row of chips', () => {

@@ -46,7 +46,12 @@ export function SeesStrip({ row, ar }: { row: Row; ar: boolean }) {
   if (row.audience !== 'team') {
     return <span className="text-xs text-text-muted" data-testid="sees-strip-portal">{ar ? 'بوابة العميل فقط' : 'Client portal only'}</span>
   }
-  const view = viewOf(row)
+
+  return <ViewStrip view={viewOf(row)} ar={ar} />
+}
+
+/** The same strip for any access view — a member's, or a role's before anyone holds it (TEAM-ROLES-RAIL-001). */
+export function ViewStrip({ view, ar }: { view: AccessView; ar: boolean }) {
   const rail = seenRail(view)
   const open = rail.reduce((a, g) => a + g.open.length, 0)
   const total = rail.reduce((a, g) => a + g.open.length + g.closed.length, 0)

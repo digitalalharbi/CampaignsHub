@@ -1,53 +1,33 @@
 import { useMemo, useState } from 'react'
-import {
-  BarChart3, Check, Copy, Eye, FileText, FolderKanban, Globe2, Image, Lock, Megaphone, MessagesSquare, Minus, Pencil, Plug, Plus,
-  RotateCcw, Settings2, Trash2, UserPlus, Users, Wallet, type LucideIcon,
-} from 'lucide-react'
+import { ChevronLeft, Copy, Globe2, Lock, Pencil, Plus, RotateCcw, ShieldCheck, Trash2, Users } from 'lucide-react'
 import { Modal } from '@/components/ui/Modal'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import { Alert } from '@/components/ui/Alert'
 import { Switch } from '@/components/ui/Switch'
 import { toApiError } from '@/lib/api/client'
-import { useNarrow } from '../useNarrow'
 import { levelsOf, useAccessActions, type AccessData, type Category, type Level } from './accessApi'
-import { AreaToggles, ChipPicker, LEVEL_LABEL } from './AreaControls'
+import { AreaToggles, ChipPicker } from './AreaControls'
+import { ViewStrip } from './MemberSees'
+import { AvatarStack } from './people'
+import type { AccessView } from '@/lib/accessSections'
 
-type Editing = { mode: 'new'; from: string } | { mode: 'edit'; cat: Category }
-
-/** One picture per area, so a row of ten reads at a glance. An area the catalogue adds later falls back to a dot. */
-const AREA_ICON: Record<string, LucideIcon> = {
-  projects: FolderKanban,
-  campaigns: Megaphone,
-  content: Image,
-  results: BarChart3,
-  leads: UserPlus,
-  finance: Wallet,
-  requests: MessagesSquare,
-  integrations: Plug,
-  files: FileText,
-  team: Settings2,
-}
-
-/** One word per area under its picture in the matrix head; the full name is the picture's tooltip. */
-const AREA_SHORT: Record<string, { ar: string; en: string }> = {
-  projects: { ar: 'المشاريع', en: 'Projects' },
-  campaigns: { ar: 'الحملات', en: 'Campaigns' },
-  content: { ar: 'المحتوى', en: 'Content' },
-  results: { ar: 'التقارير', en: 'Reports' },
-  leads: { ar: 'المهتمين', en: 'Leads' },
-  finance: { ar: 'المالية', en: 'Finance' },
-  requests: { ar: 'الرسائل', en: 'Messages' },
-  integrations: { ar: 'التكاملات', en: 'Integrations' },
-  files: { ar: 'الملفات', en: 'Files' },
-  team: { ar: 'الإعدادات', en: 'Settings' },
-}
+export type Editing = { mode: 'new'; from: string } | { mode: 'edit'; cat: Category }
 
 /** The ready-made role a new one starts from when nothing is picked: the narrowest, so nothing opens by accident. */
 const DEFAULT_FROM = 'viewer'
 
-/** Below this card width the matrix becomes one card per role. */
-const MATRIX_MIN_PX = 920
+/** What a role opens, as the rail would draw it for someone who holds it and nothing else (TEAM-ROLES-RAIL-001). */
+export const roleView = (c: Category): AccessView => ({
+  roleSlug: c.slug, isOwner: c.kind === 'owner', permissions: c.permissions ?? [], sections: undefined,
+})
+
+/*
+ * One row a role, the same five columns as a member's row (TEAM-ROLES-RAIL-001, Owner 2026-12-26: «ما اعرف وش يظهر للفريق
+ * … والاعدادات معقدة»): who it is, who holds it, the clients it reaches, the side menu it opens with its page count and money
+ * mark, and its controls. The matrix of ten area icons it replaces was read cell by cell and named nothing a member sees.
+ */
+const ROLE_ROW = 'grid w-full min-w-0 grid-cols-2 items-center gap-x-3 gap-y-1.5 rounded-xl border px-3 py-2 transition-colors sm:gap-x-4 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,0.8fr)_minmax(0,1.2fr)_auto] [&>*]:min-w-0'
 
 /**
  * TEAM-ROLES-NAMED-001 — «الأدوار» (Owner 2026-12-02: «الصلاحيات للفريق معقدة … تسميات الصلاحيات ابي اسمي آلي وأعطيه
@@ -65,8 +45,6 @@ export function CategoriesPanel({ data, ar, picked = null, onPick }: { data: Acc
   const { deleteCategory, resetCategory } = useAccessActions()
   const [editing, setEditing] = useState<Editing | null>(null)
   const [err, setErr] = useState('')
-  const [card, setCard] = useState<HTMLElement | null>(null)
-  const narrow = useNarrow(card, MATRIX_MIN_PX)
   const owner = data.me.is_owner
   const nameOf = (slug: string | null | undefined) => {
     const c = data.categories.find((x) => x.slug === slug)
@@ -108,86 +86,65 @@ export function CategoriesPanel({ data, ar, picked = null, onPick }: { data: Acc
     </span>
   )
 
-  const people = (c: Category) => (
-    <span className="tnum relative inline-flex shrink-0 items-center gap-1 text-xs text-text-muted"
-      title={ar ? `${c.members} عضو${c.pending > 0 ? ` · ${c.pending} دعوة بانتظار القبول` : ''}` : `${c.members} members${c.pending > 0 ? ` · ${c.pending} pending invitations` : ''}`}>
-      <Users size={12} aria-hidden />{c.members.toLocaleString('en-US')}
-      {c.pending > 0 && <span className="h-1.5 w-1.5 rounded-full bg-warning" data-testid={`category-pending-${c.slug}`} aria-hidden />}
-    </span>
-  )
+  const people = (c: Category) => {
+    const holders = data.members.filter((m) => m.audience === 'team' && m.category === c.slug).map((m) => ({ key: m.id, name: m.name }))
+    const n = Math.max(c.members, holders.length)
+    return (
+      <span className="flex min-w-0 items-center gap-1.5 text-xs" data-testid={`category-people-${c.slug}`}
+        title={ar ? `${n} عضو${c.pending > 0 ? ` · ${c.pending} دعوة بانتظار القبول` : ''}` : `${n} members${c.pending > 0 ? ` · ${c.pending} pending invitations` : ''}`}>
+        {holders.length > 0 ? <AvatarStack people={holders} max={3} /> : <Users size={13} className="shrink-0 text-text-muted" aria-hidden />}
+        <span className={`tnum truncate ${n > 0 ? 'text-text-secondary' : 'text-text-muted'}`}>
+          {n > 0 ? (ar ? `${n.toLocaleString('en-US')} عضو` : `${n.toLocaleString('en-US')} ${n === 1 ? 'member' : 'members'}`) : (ar ? 'لا أحد بعد' : 'Nobody yet')}
+        </span>
+        {c.pending > 0 && <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-warning" data-testid={`category-pending-${c.slug}`} aria-hidden />}
+      </span>
+    )
+  }
 
   const clients = (c: Category) => (
-    <span className="inline-flex text-text-muted" title={c.all_clients ? (ar ? 'كل العملاء' : 'Every client') : (ar ? 'العملاء المختارون فقط' : 'Chosen clients only')}>
-      {c.all_clients ? <Globe2 size={15} className="text-brand-600" aria-label={ar ? 'كل العملاء' : 'Every client'} /> : <Users size={15} aria-label={ar ? 'العملاء المختارون فقط' : 'Chosen clients only'} />}
+    <span data-testid={`category-clients-${c.slug}`} data-all={c.all_clients || c.kind === 'owner' ? 'true' : 'false'}
+      className={`inline-flex min-w-0 max-w-full items-center gap-1 justify-self-start rounded-full px-2 py-0.5 text-xs font-semibold ${c.all_clients || c.kind === 'owner' ? 'bg-brand-primary-soft text-brand-700' : 'bg-surface-secondary text-text-secondary'}`}>
+      {c.all_clients || c.kind === 'owner' ? <Globe2 size={12} aria-hidden className="shrink-0" /> : <Users size={12} aria-hidden className="shrink-0" />}
+      <span className="truncate">{c.all_clients || c.kind === 'owner' ? (ar ? 'كل العملاء' : 'Every client') : (ar ? 'عملاء محددون' : 'Chosen clients')}</span>
     </span>
   )
 
   return (
-    <section ref={setCard} data-testid="categories-panel" className="rounded-2xl border border-border bg-surface p-4">
+    <section data-testid="categories-panel" className="rounded-2xl border border-border bg-surface p-4">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-base font-bold text-text-primary">{ar ? 'الأدوار' : 'Roles'} <span className="tnum text-sm font-normal text-text-muted">{data.categories.length.toLocaleString('en-US')}</span></h2>
-        <div className="flex items-center gap-3">
-          <Legend ar={ar} />
-          {owner && <Button size="sm" onClick={() => setEditing({ mode: 'new', from: DEFAULT_FROM })} data-testid="category-new"><Plus size={14} aria-hidden /> {ar ? 'دور جديد' : 'New role'}</Button>}
-        </div>
+        {owner && <Button size="sm" onClick={() => setEditing({ mode: 'new', from: DEFAULT_FROM })} data-testid="category-new"><Plus size={14} aria-hidden /> {ar ? 'دور جديد' : 'New role'}</Button>}
       </div>
       {err && <div className="mb-2"><Alert severity="danger" title={err} /></div>}
 
-      {narrow ? (
-        <ul className="grid grid-cols-1 gap-2 [&>li]:min-w-0" data-testid="roles-cards">
-          {data.categories.map((c) => (
-            <li key={c.slug} data-testid={`category-${c.slug}`} className={`rounded-xl border p-3 ${picked === c.slug ? 'border-brand-500' : 'border-border'}`}>
-              <div className="flex items-center justify-between gap-2">
+      <ul className="grid gap-1.5" data-testid="roles-list">
+        {data.categories.map((c) => {
+          const on = picked === c.slug
+          return (
+            <li key={c.slug} data-testid={`category-${c.slug}`} aria-current={on ? 'true' : undefined}
+              className={`${ROLE_ROW} ${on ? 'border-brand-500 bg-brand-primary-soft/30' : 'border-border hover:bg-surface-hover'}`}>
+              <span className="col-span-2 flex min-w-0 items-center gap-2.5 lg:col-span-1">
+                <span className={`flex size-9 shrink-0 items-center justify-center rounded-full ${c.kind === 'owner' ? 'bg-warning-soft text-warning' : 'bg-brand-primary-soft text-brand-600'}`} aria-hidden>
+                  {c.kind === 'owner' ? <Lock size={15} /> : <ShieldCheck size={15} />}
+                </span>
                 {name(c)}
-                <span className="flex shrink-0 items-center gap-2">{clients(c)}{people(c)}{actions(c)}</span>
-              </div>
-              <div className="mt-2 flex flex-wrap items-center gap-1">
-                {data.areas.map((a) => <Mark key={a.key} level={c.areas[a.key]?.level ?? 'none'} area={a.key} label={ar ? a.ar : a.en} ar={ar} withIcon />)}
-              </div>
+              </span>
+              {people(c)}
+              {clients(c)}
+              <ViewStrip view={roleView(c)} ar={ar} />
+              <span className="flex items-center justify-end gap-0.5">
+                {actions(c)}
+                {onPick && (
+                  <button type="button" onClick={() => onPick(c.slug)} data-testid={`category-open-${c.slug}`} aria-label={ar ? 'افتح صفحاته' : 'Open its pages'}
+                    className="touch-exempt inline-flex h-7 items-center gap-0.5 rounded-md px-1.5 text-xs font-semibold text-text-secondary hover:bg-surface-hover hover:text-text-primary">
+                    <span className="hidden sm:inline">{ar ? 'صفحاته' : 'Pages'}</span><ChevronLeft size={14} className="ltr:rotate-180" aria-hidden />
+                  </button>
+                )}
+              </span>
             </li>
-          ))}
-        </ul>
-      ) : (
-        <table className="w-full table-fixed text-sm" data-testid="roles-matrix">
-          <colgroup>
-            <col />
-            {data.areas.map((a) => <col key={a.key} className="w-14" />)}
-            <col className="w-14" />
-            <col className="w-14" />
-            {owner && <col className="w-24" />}
-          </colgroup>
-          <thead>
-            <tr className="border-b border-border text-text-muted">
-              <th className="py-2 text-start text-xs font-semibold">{ar ? 'الدور' : 'Role'}</th>
-              {data.areas.map((a) => {
-                const Icon = AREA_ICON[a.key]
-                return (
-                  <th key={a.key} className="px-0.5 py-2 text-center font-medium" title={ar ? a.ar : a.en}>
-                    {Icon && <Icon size={15} className="mx-auto" aria-hidden />}
-                    <span className="mt-0.5 block truncate text-xs">{AREA_SHORT[a.key] ? (ar ? AREA_SHORT[a.key].ar : AREA_SHORT[a.key].en) : (ar ? a.ar : a.en)}</span>
-                  </th>
-                )
-              })}
-              <th className="py-2 text-center font-medium" title={ar ? 'العملاء' : 'Clients'}><Globe2 size={15} className="mx-auto" aria-hidden /><span className="mt-0.5 block text-xs">{ar ? 'العملاء' : 'Clients'}</span></th>
-              <th className="py-2 text-center font-medium" title={ar ? 'الأعضاء' : 'Members'}><Users size={15} className="mx-auto" aria-hidden /><span className="mt-0.5 block text-xs">{ar ? 'الأعضاء' : 'Members'}</span></th>
-              {owner && <th />}
-            </tr>
-          </thead>
-          <tbody>
-            {data.categories.map((c) => (
-              <tr key={c.slug} data-testid={`category-${c.slug}`} className={`h-11 border-b border-border last:border-0 ${picked === c.slug ? 'bg-brand-primary-soft/40' : ''}`}>
-                <td className="pe-2">{name(c)}</td>
-                {data.areas.map((a) => (
-                  <td key={a.key} className="text-center"><Mark level={c.areas[a.key]?.level ?? 'none'} area={a.key} label={ar ? a.ar : a.en} ar={ar} /></td>
-                ))}
-                <td className="text-center">{clients(c)}</td>
-                <td className="text-center">{people(c)}</td>
-                {owner && <td className="text-end">{actions(c)}</td>}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      )}
+          )
+        })}
+      </ul>
       {editing && <CategoryEditor editing={editing} data={data} ar={ar} onClose={() => setEditing(null)} />}
     </section>
   )
@@ -202,44 +159,7 @@ function IconButton({ children, label, onClick, testId, danger = false, disabled
   )
 }
 
-/** One area of one role: a filled tick for manage, an eye for view, a dash for hidden. */
-function Mark({ level, area, label, ar, withIcon = false }: { level: Level; area: string; label: string; ar: boolean; withIcon?: boolean }) {
-  const words = `${label}: ${ar ? LEVEL_LABEL[level].ar : LEVEL_LABEL[level].en}`
-  const Icon = AREA_ICON[area]
-  const look = level === 'manage'
-    ? 'bg-success text-white'
-    : level === 'view' ? 'bg-brand-600/15 text-brand-600' : 'text-border-strong'
-
-  if (withIcon) {
-    return (
-      <span role="img" aria-label={words} title={words} data-level={level} data-testid={`area-mark-${area}`}
-        className={`inline-flex h-7 w-7 items-center justify-center rounded-lg ${level === 'none' ? 'bg-surface-secondary text-border-strong' : look}`}>
-        {Icon ? <Icon size={14} aria-hidden /> : level === 'manage' ? <Check size={13} aria-hidden /> : level === 'view' ? <Eye size={13} aria-hidden /> : <Minus size={13} aria-hidden />}
-      </span>
-    )
-  }
-
-  return (
-    <span role="img" aria-label={words} title={words} data-level={level} data-testid={`area-mark-${area}`}
-      className={`inline-flex h-6 w-6 items-center justify-center rounded-full ${look}`}>
-      {level === 'manage' ? <Check size={13} strokeWidth={3} aria-hidden /> : level === 'view' ? <Eye size={13} aria-hidden /> : <Minus size={13} aria-hidden />}
-    </span>
-  )
-}
-
-function Legend({ ar }: { ar: boolean }) {
-  return (
-    <span className="hidden items-center gap-2.5 text-xs text-text-muted sm:inline-flex" aria-hidden>
-      {(['manage', 'view', 'none'] as const).map((lv) => (
-        <span key={lv} className="inline-flex items-center gap-1">
-          <Mark level={lv} area={`legend-${lv}`} label="" ar={ar} />{ar ? LEVEL_LABEL[lv].ar : LEVEL_LABEL[lv].en}
-        </span>
-      ))}
-    </span>
-  )
-}
-
-function CategoryEditor({ editing, data, ar, onClose }: { editing: Editing; data: AccessData; ar: boolean; onClose: () => void }) {
+export function CategoryEditor({ editing, data, ar, onClose }: { editing: Editing; data: AccessData; ar: boolean; onClose: () => void }) {
   const { createCategory, updateCategory, resetCategory } = useAccessActions()
   const isNew = editing.mode === 'new'
   const editCat = editing.mode === 'edit' ? editing.cat : null
