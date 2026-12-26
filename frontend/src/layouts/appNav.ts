@@ -116,13 +116,14 @@ export const appNavGroups: readonly NavGroup[] = [
   },
 ]
 
-/** «الإعدادات» — from the account menu and the phone's More sheet. */
+/** «الإعدادات» — the rail's last entry, pinned above the account (RAIL-SETTINGS-001); also in the account menu and the phone's More sheet. */
 export const appSettingsGroup: NavGroup = {
   key: 'settings',
   ar: 'الإعدادات', en: 'Settings', icon: Settings,
+  flyout: true,
   leaves: [
-    { to: '/app/subscriptions', ar: 'الاشتراك', en: 'Subscription', icon: CreditCard, ent: 'subscriptions' },
     { to: '/app/settings', ar: 'الإعدادات', en: 'Settings', icon: Settings, ent: 'settings' },
+    { to: '/app/subscriptions', ar: 'الاشتراك', en: 'Subscription', icon: CreditCard, ent: 'subscriptions' },
   ],
 }
 

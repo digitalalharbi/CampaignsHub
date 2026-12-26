@@ -4,11 +4,24 @@
 - **Read 01:55 Riyadh in the Owner's browser:** integrations for all projects, team and permissions (what each member sees), identity, general, security, clients and the settings nav; 375 px frame with no sideways scroll. Eight rows VERIFIED; ALERTS-LOADING-001 and SECURITY-POLICY-ENFORCED-001 stay IMPLEMENTED_NOT_VERIFIED (not exercised).
 - **Found and built:** SETTINGS-CLIENTS-ROW-FILL-001 (an odd last client fills its row). IMPLEMENTED_NOT_VERIFIED.
 
+# CURRENT STATE — 2026-12-26 — integrations follow the top bar's scope; the bare project grid is gone, on `feat/integrations-project-logic`
+
+- **Owner 2026-12-26 09:57:** after the all-projects board, the «المشروع المحدد» tab still drew a bare grid of project names under «كل المشاريع» in the top bar.
+- **Built (INTEGRATIONS-SCOPE-001):** no project → the board; a project → its space; the switch is «كل المشاريع» and the project by name (the last one opened stays one press back), in both portals; a client chosen in the top bar narrows the board; a client with no project opens its page. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** 7 new cases fail on main; vitest integrations 238, guards 1,035, `tsc -b`, oxlint; local Chromium at 1366 and 375.
+- **Open:** #2021 (clients tab rows, ledger evidence) waits for the Owner's merge.
+
 # CURRENT STATE — 2026-12-25 — alerts wait for their ledger, task sources in words, on `fix/ops-loading-words`
 
 - **Read on Production 22:40 Riyadh (all projects):** /agency/alerts showed «0» and «لا تنبيهات مفتوحة» while 17 were loading; /agency/tasks printed `delivery_pack`.
 - **Built:** ALERTS-LOADING-001 (skeletons until the ledger answers, a failure says so), TASKS-SOURCE-WORDS-001. IMPLEMENTED_NOT_VERIFIED.
 - **Local evidence:** two new vitest cases (both fail on main); vitest alerts and tasks 100, style guards 85, `tsc -b`, oxlint.
+
+# CURRENT STATE — 2026-12-26 — «الإعدادات» back in the rail, the rail fits a laptop screen, on `feat/rail-settings`
+
+- **Owner 09:51, approved 09:55:** the settings entry could not be found; the rail was 782px on a 737px screen, so the account button that held it was cut off.
+- **Built:** RAIL-SETTINGS-001. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** vitest layouts, lib, settings, styles, app 984; `shell.spec.ts` and the navigation specs on Chrome.
 
 # CURRENT STATE — 2026-12-25 — settings, team permissions, identity and the all-projects integrations rebuilt, on `feat/settings-integrations-pro`
 
