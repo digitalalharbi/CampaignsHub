@@ -195,6 +195,9 @@ final class AccessCenter
                 'edited' => (bool) ($extra['edited'] ?? false),
                 'all_clients' => in_array('clients.view_all', $keys, true),
                 'admin' => AccessCatalogue::isAdminSet($keys),
+                // TEAM-ROLES-RAIL-001 — the role's keys, so the screen draws the side menu it opens with the rail's own rule
+                // (`pageOpenFor`), the way it already draws a member's. Read only; the same reader sees the areas built from them.
+                'permissions' => array_values(array_unique(array_map('strval', $keys))),
                 'areas' => AccessCatalogue::levelsFor($keys),
                 'members' => (int) ($members[$slug] ?? 0),
                 'pending' => (int) ($pending[$slug] ?? 0),

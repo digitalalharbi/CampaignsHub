@@ -11,15 +11,15 @@ import { clients as countedClients } from '@/lib/counted'
 import { useUi } from '@/stores/ui'
 import { usePortalBase } from '@/app/portalPath'
 import { fetchAgencyTeam } from '@/features/agency/api'
-import { useAccess, useMemberActivity, type AccessData, type AccessInvitation, type AccessMember, type Scope } from './accessApi'
+import { useAccess, useMemberActivity, type AccessData, type AccessInvitation, type AccessMember, type Category, type Scope } from './accessApi'
 import { InviteDialog } from './InviteDialog'
 import { AccessDrawer, type DrawerSubject } from './AccessDrawer'
-import { CategoriesPanel } from './CategoriesPanel'
+import { CategoriesPanel, CategoryEditor, roleView } from './CategoriesPanel'
 import { AccessAuditLog } from './AccessAuditLog'
 import { PORTAL_ROLE_LABEL, STATUS_LABEL } from './labels'
 import { Num } from '@/components/ui/Num'
 import { ActivityCell } from './MemberActivity'
-import { SeesStrip } from './MemberSees'
+import { RailPreview, SeesStrip } from './MemberSees'
 import { ClientsCoverage, type CoverageRow } from './ClientsCoverage'
 import { AvatarStack, initialOf, toneOf, type Person } from './people'
 import { RolesPanel } from '../tabs/RolesPanel'
@@ -51,6 +51,7 @@ export function AccessCenter({ fitted = false }: { fitted?: boolean }) {
   const [inviting, setInviting] = useState(false)
   const [subject, setSubject] = useState<DrawerSubject | null>(null)
   const [role, setRole] = useState<string | null>(null)
+  const [levels, setLevels] = useState<Category | null>(null)
 
   if (q.isLoading) return <div className="space-y-3"><Skeleton className="h-20" /><Skeleton className="h-64" /></div>
   if (q.isError || !q.data) {
@@ -111,12 +112,30 @@ export function AccessCenter({ fitted = false }: { fitted?: boolean }) {
       {active === 'clients' && (
         <ClientsCoverage rows={rows} ar={ar} fitted={fitted} show={show} onShow={setShow} clientLink={(id) => `/agency/clients/${id}`} />
       )}
-      {active === 'roles' && (
-        <>
-          <CategoriesPanel data={data} ar={ar} picked={role} onPick={setRole} />
-          <RolesPanel slug={role ?? undefined} onSlug={setRole} />
-        </>
-      )}
+      {active === 'roles' && (() => {
+        // TEAM-ROLES-RAIL-001 — the roles as rows, then the picked one as the side menu it opens. A ready-made role is
+        // ticked here; a role the workspace made is granted by levels, so its menu is shown and its levels are one press away.
+        const picked = data.categories.find((c) => c.slug === role)
+          ?? data.categories.find((c) => c.slug === 'project-manager') ?? data.categories.find((c) => c.kind !== 'owner') ?? data.categories[0]
+        return (
+          <>
+            <CategoriesPanel data={data} ar={ar} picked={picked?.slug ?? null} onPick={setRole} />
+            {picked && picked.kind === 'custom' ? (
+              <section data-testid="custom-role-panel" className="rounded-2xl border border-border bg-surface p-4">
+                <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                  <h2 className="text-base font-bold text-text-primary">{ar ? `صفحات ${picked.name_ar}` : `Pages of ${picked.name_en}`}</h2>
+                  {data.me.is_owner && <Button size="sm" variant="secondary" onClick={() => setLevels(picked)} data-testid="custom-role-levels">{ar ? 'عدّل مستوياته' : 'Edit its levels'}</Button>}
+                </div>
+                <RailPreview view={roleView(picked)} ar={ar} testid="role-sees" title={ar ? 'ما يظهر لهذا الدور' : 'What this role sees'} />
+              </section>
+            ) : picked && (
+              <RolesPanel slug={picked.slug} onSlug={setRole} fullKeys={picked.permissions}
+                onEditLevels={data.me.is_owner ? () => setLevels(picked) : undefined} />
+            )}
+            {levels && <CategoryEditor editing={{ mode: 'edit', cat: levels }} data={data} ar={ar} onClose={() => setLevels(null)} />}
+          </>
+        )
+      })()}
       {active === 'log' && <AccessAuditLog data={data} ar={ar} defaultOpen />}
       <InviteDialog open={inviting} onClose={() => setInviting(false)} data={data} ar={ar} />
       <AccessDrawer subject={subject} onClose={() => setSubject(null)} data={data} ar={ar} />
@@ -261,15 +280,24 @@ function CategoryChip({ row, ar }: { row: AccessMember | AccessInvitation; ar: b
 }
 
 /** The clients a person reaches, as one chip: every client, one by name, a count, or none. */
+/*
+ * The server names a client it can no longer find «—» (a client deleted after the member was scoped to it). Such a client
+ * is not reach: it is left out of the count and the name, and a member whose only clients are gone reads «عميل محذوف».
+ */
+const GONE = '—'
+
 function ReachChip({ scope, owner, ar }: { scope: Scope; owner: boolean; ar: boolean }) {
   const all = owner || scope.all
-  const one = !all && scope.clients.length === 1
+  const live = scope.clients.filter((c) => c.name && c.name !== GONE)
+  const gone = !all && live.length === 0 && scope.clients.length > 0
+  const one = !all && live.length === 1
   const label = all ? (ar ? 'كل العملاء' : 'Every client')
-    : scope.clients.length === 0 ? (ar ? 'بلا عملاء' : 'No clients')
-      : one ? scope.clients[0].name : countedClients(scope.clients.length, ar ? 'ar' : 'en')
+    : gone ? (ar ? 'عميل محذوف' : 'Deleted client')
+      : live.length === 0 ? (ar ? 'بلا عملاء' : 'No clients')
+        : one ? live[0].name : countedClients(live.length, ar ? 'ar' : 'en')
   return (
-    <span data-testid="row-reach" data-all={all ? 'true' : 'false'} title={all ? undefined : scope.clients.map((c) => c.name).join('، ')}
-      className={`inline-flex min-w-0 max-w-full items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold ${all ? 'bg-brand-primary-soft text-brand-700' : scope.clients.length === 0 ? 'bg-surface-secondary text-text-muted' : 'bg-surface-secondary text-text-primary'}`}>
+    <span data-testid="row-reach" data-all={all ? 'true' : 'false'} data-gone={gone ? 'true' : undefined} title={all ? undefined : live.map((c) => c.name).join('، ') || undefined}
+      className={`inline-flex min-w-0 max-w-full items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold ${all ? 'bg-brand-primary-soft text-brand-700' : live.length === 0 ? 'bg-surface-secondary text-text-muted' : 'bg-surface-secondary text-text-primary'}`}>
       <Building2 size={12} aria-hidden className="shrink-0" />
       {one ? <span className="truncate" dir="auto" data-untranslatable>{label}</span> : <span className="truncate">{label}</span>}
     </span>
