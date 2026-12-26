@@ -162,3 +162,8 @@ export function minutes(n: number, locale: Locale): string {
 export function reports(n: number, locale: Locale): string {
   return locale === 'ar' ? countedAr(n, { one: 'تقرير', two: 'تقريران', few: 'تقارير', many: 'تقريرًا' }) : countedEn(n, 'report', 'reports')
 }
+
+/** «36 صفحة» · «1 page» — TEAM-PAGE-ONE-001: how much of the side menu a member's role opens. */
+export function pages(n: number, locale: Locale): string {
+  return locale === 'ar' ? countedAr(n, { one: 'صفحة', two: 'صفحتان', few: 'صفحات', many: 'صفحة' }) : countedEn(n, 'page', 'pages')
+}
