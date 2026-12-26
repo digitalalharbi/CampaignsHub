@@ -2,7 +2,7 @@ import { Building2, Check, EyeOff, Lock, Wallet } from 'lucide-react'
 import { agencyNavGroups, agencySettingsGroup } from '@/layouts/agencyNav'
 import type { NavGroup, NavLeaf } from '@/layouts/SidebarNav'
 import { pageOpenFor, type AccessView } from '@/lib/accessSections'
-import { clients as countedClients } from '@/lib/counted'
+import { clients as countedClients, pages as countedPages } from '@/lib/counted'
 import type { AccessInvitation, AccessMember } from './accessApi'
 
 /**
@@ -35,30 +35,41 @@ export function seenRail(view: AccessView): SeenGroup[] {
 }
 
 /** The money a member reads: budgets and the figures beside campaigns follow `budget.view`. */
-const seesMoney = (view: AccessView) => view.isOwner || (view.permissions ?? []).includes('budget.view')
+export const seesMoney = (view: AccessView) => view.isOwner || (view.permissions ?? []).includes('budget.view')
 
-/** A row's strip: every rail category as its icon, lit when it opens at least one page for them. */
+/**
+ * A row's reading of the side menu they get (TEAM-PAGE-ONE-001, Owner 2026-12-26: «بدائية ومعقدة جدا وغير واضحة»): one
+ * slim bar, a segment per rail category lit when it opens a page for them, the count of pages in words, and whether they
+ * read money. The twenty icons it replaced said the same thing and nobody could read them.
+ */
 export function SeesStrip({ row, ar }: { row: Row; ar: boolean }) {
   if (row.audience !== 'team') {
     return <span className="text-xs text-text-muted" data-testid="sees-strip-portal">{ar ? 'بوابة العميل فقط' : 'Client portal only'}</span>
   }
-  const rail = seenRail(viewOf(row))
-  const pages = rail.reduce((a, g) => a + g.open.length, 0)
+  const view = viewOf(row)
+  const rail = seenRail(view)
+  const open = rail.reduce((a, g) => a + g.open.length, 0)
   const total = rail.reduce((a, g) => a + g.open.length + g.closed.length, 0)
+  const hidden = rail.filter((g) => g.open.length === 0).map((g) => (ar ? g.group.ar : g.group.en))
+  const money = seesMoney(view)
+  const locale = ar ? 'ar' : 'en'
 
   return (
-    <span className="flex min-w-0 items-center gap-1.5" data-testid="sees-strip" data-open={pages}>
-      {/* Wraps on a phone: a row never grows past its card (access-center.spec.ts at 375px). */}
-      <span className="flex min-w-0 flex-wrap items-center gap-0.5">
-        {rail.map(({ group, open }) => (
-          <span key={group.key} title={`${ar ? group.ar : group.en}${open.length > 0 ? '' : ar ? ' — مخفي' : ' — hidden'}`}
-            data-testid={`sees-group-${group.key}`} data-open={open.length > 0 ? 'true' : 'false'}
-            className={`flex size-6 items-center justify-center rounded-md ${open.length > 0 ? 'bg-brand-primary-soft text-brand-600' : 'text-text-muted/40'}`}>
-            <group.icon size={13} aria-hidden />
-          </span>
+    <span className="flex min-w-0 items-center gap-1.5 sm:gap-2" data-testid="sees-strip" data-open={open}
+      title={hidden.length > 0 ? `${ar ? 'مخفي' : 'Hidden'}: ${hidden.join('، ')}` : undefined}>
+      <span className="flex h-2 w-10 shrink-0 gap-px sm:w-20 overflow-hidden rounded-full" aria-hidden>
+        {rail.map(({ group, open: pagesOpen }) => (
+          <span key={group.key} data-testid={`sees-group-${group.key}`} data-open={pagesOpen.length > 0 ? 'true' : 'false'}
+            className={`h-full flex-1 ${pagesOpen.length > 0 ? 'bg-brand-500' : 'bg-surface-secondary'}`} />
         ))}
       </span>
-      <span className="tnum shrink-0 text-xs text-text-muted" dir="ltr">{pages}/{total}</span>
+      <span className="min-w-0 truncate whitespace-nowrap text-xs text-text-secondary" data-testid="sees-pages">
+        {open === total ? (ar ? 'كل الصفحات' : 'Every page') : `${open} / ${countedPages(total, locale)}`}
+      </span>
+      <span data-testid="sees-money-mark" data-on={money ? 'true' : 'false'} title={money ? (ar ? 'يرى المبالغ' : 'Sees amounts') : (ar ? 'لا يرى المبالغ' : 'No amounts')}
+        className={`flex size-6 shrink-0 items-center justify-center rounded-full ${money ? 'bg-success-soft text-success' : 'bg-surface-secondary text-text-muted'}`}>
+        {money ? <Wallet size={12} aria-hidden /> : <EyeOff size={12} aria-hidden />}
+      </span>
     </span>
   )
 }

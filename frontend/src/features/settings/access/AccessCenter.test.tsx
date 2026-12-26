@@ -20,6 +20,13 @@ const activity = {
   },
 }
 
+/** TEAM-PAGE-ONE-001 — who manages each client, from the agency's team answer. */
+const agency = vi.hoisted(() => ({ coverage: [] as Array<{ id: string; name: string; managers: string[]; followers: string[]; has_manager: boolean }> }))
+vi.mock('@/features/agency/api', async (importOriginal) => {
+  const real = await importOriginal<typeof import('@/features/agency/api')>()
+  return { ...real, fetchAgencyTeam: () => Promise.resolve({ members: [], can_manage: true, assignable_clients: [], coverage: agency.coverage }) }
+})
+
 vi.mock('./accessApi', async (importOriginal) => {
   const real = await importOriginal<typeof import('./accessApi')>()
   return {
@@ -87,7 +94,10 @@ describe('AccessCenter', () => {
     expect(screen.getByTestId('count-team')).toHaveTextContent('2')
     expect(screen.getByTestId('count-clients')).toHaveTextContent('1')
     expect(screen.getByTestId('count-expired')).toHaveTextContent('1')
-    expect(screen.getByTestId('access-spread')).toHaveTextContent('مشتري إعلانات')
+    // TEAM-PAGE-ONE-001 — one strip and one row of tabs: «الأعضاء» once, never a second board under a second tab.
+    expect(screen.getAllByTestId('access-counts')).toHaveLength(1)
+    expect(screen.getAllByRole('tab', { name: /الأعضاء/ })).toHaveLength(1)
+    expect(screen.queryByTestId('access-spread')).toBeNull()
 
     const buyer = screen.getByTestId('access-row-member-sara@a.test')
     expect(within(buyer).getByTestId('row-category')).toHaveTextContent('مشتري إعلانات')
@@ -98,11 +108,73 @@ describe('AccessCenter', () => {
     expect(screen.getByTestId('access-row-revoked')).toHaveTextContent('gone@a.test')
   })
 
-  it('filters to invitations only', () => {
+  it('TEAM-PAGE-ONE-001 — a figure is its filter: pressing «بانتظار القبول» lists the invitations, pressing it again lists everyone', () => {
     renderWithProviders(<AccessCenter />, { locale: 'ar' })
-    fireEvent.click(screen.getByTestId('access-filter-invites'))
+    fireEvent.click(screen.getByTestId('count-pending'))
+    expect(screen.getByTestId('count-pending')).toHaveAttribute('aria-pressed', 'true')
     expect(screen.queryByTestId('access-row-member-sara@a.test')).toBeNull()
     expect(screen.getByTestId('access-row-invitation-late@a.test')).toBeInTheDocument()
+    expect(screen.getByTestId('access-filter-clear')).toHaveTextContent('الدعوات')
+
+    fireEvent.click(screen.getByTestId('count-pending'))
+    expect(screen.getByTestId('access-row-member-sara@a.test')).toBeInTheDocument()
+    expect(screen.queryByTestId('access-filter-clear')).toBeNull()
+
+    fireEvent.click(screen.getByTestId('count-team'))
+    expect(screen.queryByTestId('access-row-member-client@acme.test')).toBeNull()
+    expect(screen.queryByTestId('access-row-invitation-late@a.test')).toBeNull()
+    fireEvent.click(screen.getByTestId('access-filter-clear'))
+    expect(screen.getByTestId('access-row-member-client@acme.test')).toBeInTheDocument()
+  })
+
+  it('TEAM-PAGE-ONE-001 — «متابعة العملاء» is a tab of the same board: the client nobody manages first, and who reaches each', async () => {
+    agency.coverage = [
+      { id: 'c1', name: 'Acme', managers: ['Sara'], followers: ['Sara'], has_manager: true },
+      { id: 'c2', name: 'Beta', managers: [], followers: [], has_manager: false },
+    ]
+    renderWithProviders(<AccessCenter />, { locale: 'ar', route: '/agency/team' })
+
+    expect(await screen.findByTestId('count-uncovered')).toHaveTextContent('1')
+    expect(screen.getByTestId('access-tab-clients')).toHaveTextContent('2')
+    fireEvent.click(screen.getByTestId('count-uncovered'))
+
+    const board = await screen.findByTestId('team-coverage')
+    expect(within(board).getByTestId('coverage-show-uncovered')).toHaveAttribute('aria-checked', 'true')
+    expect(within(board).queryByTestId('coverage-c1')).toBeNull()
+    expect(within(board).getByTestId('coverage-flag-c2')).toHaveTextContent('بلا مدير مشروع')
+    // Beta is named for nobody, but the owner holds every client: one person reaches it, not «لا أحد».
+    expect(within(board).getByTestId('coverage-reach-c2')).toHaveTextContent('يصل إليه 1')
+
+    fireEvent.click(within(board).getByTestId('coverage-show-all'))
+    const rows = within(board).getAllByTestId(/^coverage-c\d$/)
+    expect(rows.map((r) => r.dataset.testid)).toEqual(['coverage-c2', 'coverage-c1'])
+    expect(within(board).getByTestId('coverage-reach-c1')).toHaveTextContent('يصل إليه 2')
+    expect(within(board).getByTestId('coverage-open-c1')).toHaveAttribute('href', '/agency/clients/c1')
+    agency.coverage = []
+  })
+
+  it('TEAM-PAGE-ONE-001 — another portal asks no agency coverage and draws no such tab', async () => {
+    agency.coverage = [{ id: 'c2', name: 'Beta', managers: [], followers: [], has_manager: false }]
+    renderWithProviders(<AccessCenter />, { locale: 'ar', route: '/app/settings/permissions' })
+    await waitFor(() => expect(screen.getByTestId('access-counts')).toBeInTheDocument())
+    expect(screen.queryByTestId('access-tab-clients')).toBeNull()
+    expect(screen.queryByTestId('count-uncovered')).toBeNull()
+    agency.coverage = []
+  })
+
+  it('TEAM-PAGE-ONE-001 — a row reads its reach and its menu in words: every client or the client by name, the pages, the money', () => {
+    renderWithProviders(<AccessCenter />, { locale: 'ar' })
+    const owner = screen.getByTestId('access-row-member-owner@a.test')
+    expect(within(owner).getByTestId('row-reach')).toHaveTextContent('كل العملاء')
+    expect(within(owner).getByTestId('sees-money-mark')).toHaveAttribute('data-on', 'true')
+
+    const buyer = screen.getByTestId('access-row-member-sara@a.test')
+    expect(within(buyer).getByTestId('row-reach')).toHaveTextContent('Acme')
+    expect(within(buyer).getByTestId('row-reach')).toHaveAttribute('data-all', 'false')
+    expect(within(buyer).getByTestId('sees-pages')).toHaveTextContent('/')
+    expect(within(buyer).getByTestId('sees-money-mark')).toHaveAttribute('data-on', 'false')
+    // The icons of the rail are one bar now, a segment a category.
+    expect(within(buyer).getByTestId('sees-strip').querySelectorAll('svg').length).toBe(1)
   })
 
   it('invites a team member with a category, one area switched off and a client — and previews it first', async () => {
