@@ -15,9 +15,10 @@ use Illuminate\Support\Str;
  */
 final class Role extends Model
 {
-    protected $fillable = ['uuid', 'tenant_id', 'name', 'label', 'slug', 'based_on', 'is_system'];
+    protected $fillable = ['uuid', 'tenant_id', 'name', 'label', 'slug', 'based_on', 'is_system', 'pages'];
 
-    protected $casts = ['is_system' => 'bool'];
+    /** ROLE-CONTROL-FULL-001 — `pages`: page → shown (true) or hidden (false), over the product's own list; null keeps it. */
+    protected $casts = ['is_system' => 'bool', 'pages' => 'array'];
 
     protected static function booted(): void
     {

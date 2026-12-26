@@ -93,16 +93,34 @@ final class AccessCenterController extends Controller
             'areas' => ['sometimes', 'array'],
             'areas.*' => ['string', Rule::in(AccessCatalogue::LEVELS)],
             'all_clients' => ['sometimes', 'boolean'],
+            // ROLE-CONTROL-FULL-001 — the role editor sends the keys it set and the pages it shows or hides.
+            'keys' => ['sometimes', 'array'],
+            'keys.*' => ['string', 'max:80'],
+            'pages' => ['sometimes', 'array'],
             'reason' => ['sometimes', 'nullable', 'string', 'max:200'],
         ]);
         $tenantId = $this->tenantId();
         $from = $data['from'] ?? null;
         $allClients = array_key_exists('all_clients', $data) ? (bool) $data['all_clients'] : ($from !== null ? null : false);
+        $pages = array_key_exists('pages', $data) ? WorkspaceRolePresets::cleanPages((array) $data['pages']) : null;
 
-        $role = DB::transaction(fn (): Role => $this->access->createCategory($actor, $tenantId, trim($data['name']), $from, $data['areas'] ?? [], $allClients ?? false));
+        $role = DB::transaction(function () use ($actor, $tenantId, $data, $from, $allClients, $pages): Role {
+            $role = $this->access->createCategory($actor, $tenantId, trim($data['name']), $from, $data['areas'] ?? [], $allClients ?? false);
+            if (array_key_exists('keys', $data)) {
+                $before = $role->permissions()->pluck('key')->map(fn ($k) => (string) $k)->all();
+                $after = $this->access->withKeys($before, (array) $data['keys']);
+                $this->access->assertMayGrant($actor, $after, $after);
+                $role->permissions()->sync(Permission::query()->whereIn('key', $after)->pluck('id')->all());
+            }
+            if ($pages !== null) {
+                $role->forceFill(['pages' => $pages])->save();
+            }
+
+            return $role;
+        });
         $keys = $role->permissions()->pluck('key')->map(fn ($k) => (string) $k)->all();
 
-        $audit->log('access.category_created', 'role', (string) $role->uuid, null, ['slug' => $role->slug, 'name' => $role->name, 'from' => $from, 'keys' => $keys], $data['reason'] ?? null);
+        $audit->log('access.category_created', 'role', (string) $role->uuid, null, ['slug' => $role->slug, 'name' => $role->name, 'from' => $from, 'keys' => $keys, 'pages' => $role->pages], $data['reason'] ?? null);
 
         return ApiResponse::success(['slug' => $role->slug, 'name' => $role->name, 'areas' => AccessCatalogue::levelsFor($keys)], 'Category created.', status: 201);
     }
@@ -123,20 +141,33 @@ final class AccessCenterController extends Controller
             'areas' => ['sometimes', 'array'],
             'areas.*' => ['string', Rule::in(AccessCatalogue::LEVELS)],
             'all_clients' => ['sometimes', 'boolean'],
+            // ROLE-CONTROL-FULL-001 — the role editor sends the keys it set and the pages it shows or hides.
+            'keys' => ['sometimes', 'array'],
+            'keys.*' => ['string', 'max:80'],
+            'pages' => ['sometimes', 'array'],
             'reason' => ['sometimes', 'nullable', 'string', 'max:200'],
         ]);
         $tenantId = $this->tenantId();
         $preset = WorkspaceRolePresets::isPreset($slug);
-        abort_if($slug === WorkspaceRolePresets::OWNER && (array_key_exists('areas', $data) || array_key_exists('all_clients', $data)), 422, 'The agency manager keeps every permission; only its name can change.');
+        abort_if($slug === WorkspaceRolePresets::OWNER && (array_key_exists('areas', $data) || array_key_exists('all_clients', $data) || array_key_exists('keys', $data) || array_key_exists('pages', $data)), 422, 'The agency manager keeps every permission; only its name can change.');
+        $pages = array_key_exists('pages', $data) ? WorkspaceRolePresets::cleanPages((array) $data['pages']) : null;
 
-        return DB::transaction(function () use ($actor, $slug, $preset, $data, $tenantId, $audit): JsonResponse {
+        return DB::transaction(function () use ($actor, $slug, $preset, $data, $tenantId, $audit, $pages): JsonResponse {
             $role = $preset ? WorkspaceRolePresets::ensure($tenantId, $slug) : $this->customCategory($tenantId, $slug);
             $before = $role->permissions()->pluck('key')->map(fn ($k) => (string) $k)->all();
             $nameBefore = $role->displayName(true);
+            $pagesBefore = $role->pages;
             $after = $slug === WorkspaceRolePresets::OWNER
                 ? $before
-                : $this->access->shape($before, $data['areas'] ?? [], array_key_exists('all_clients', $data) ? (bool) $data['all_clients'] : null);
+                : $this->access->shape(
+                    array_key_exists('keys', $data) ? $this->access->withKeys($before, (array) $data['keys']) : $before,
+                    $data['areas'] ?? [],
+                    array_key_exists('all_clients', $data) ? (bool) $data['all_clients'] : null,
+                );
             $this->access->assertMayGrant($actor, array_values(array_diff($after, $before)), $after);
+            if (array_key_exists('pages', $data)) {
+                $role->forceFill(['pages' => $pages])->save();
+            }
 
             if (isset($data['name'])) {
                 if ($preset) {
@@ -148,7 +179,7 @@ final class AccessCenterController extends Controller
             }
             $role->permissions()->sync(Permission::query()->whereIn('key', $after)->pluck('id')->all());
 
-            $audit->log('access.category_updated', 'role', (string) $role->uuid, ['slug' => $role->slug, 'name' => $nameBefore, 'keys' => $before], ['slug' => $role->slug, 'name' => $role->displayName(true), 'keys' => $after], $data['reason'] ?? null);
+            $audit->log('access.category_updated', 'role', (string) $role->uuid, ['slug' => $role->slug, 'name' => $nameBefore, 'keys' => $before, 'pages' => $pagesBefore], ['slug' => $role->slug, 'name' => $role->displayName(true), 'keys' => $after, 'pages' => $role->pages], $data['reason'] ?? null);
 
             return ApiResponse::success(['slug' => $role->slug, 'name' => $role->displayName(app()->getLocale() === 'ar'), 'areas' => AccessCatalogue::levelsFor($after)], 'Category saved.');
         });
@@ -172,10 +203,12 @@ final class AccessCenterController extends Controller
             $after = WorkspaceRolePresets::defaults($slug);
             $this->access->assertMayGrant($actor, array_values(array_diff($after, $before)), $after);
 
-            $role->forceFill(['label' => null])->save();
+            $pagesBefore = $role->pages;
+            // ROLE-CONTROL-FULL-001 — the product's own page list again, with its own keys.
+            $role->forceFill(['label' => null, 'pages' => null])->save();
             $role->permissions()->sync(Permission::query()->whereIn('key', $after)->pluck('id')->all());
 
-            $audit->log('access.category_reset', 'role', (string) $role->uuid, ['slug' => $slug, 'name' => $nameBefore, 'keys' => $before], ['slug' => $slug, 'name' => $role->displayName(true), 'keys' => $after], $request->input('reason'));
+            $audit->log('access.category_reset', 'role', (string) $role->uuid, ['slug' => $slug, 'name' => $nameBefore, 'keys' => $before, 'pages' => $pagesBefore], ['slug' => $slug, 'name' => $role->displayName(true), 'keys' => $after, 'pages' => null], $request->input('reason'));
 
             return ApiResponse::success(['slug' => $slug, 'name' => $role->displayName(app()->getLocale() === 'ar'), 'areas' => AccessCatalogue::levelsFor($after)], 'Role reset.');
         });
@@ -730,6 +763,8 @@ final class AccessCenterController extends Controller
                 'category' => $slug,
                 'category_name_ar' => $audience === 'team' ? ($categories[$slug]['name_ar'] ?? ($role !== null ? (string) $role->name : null)) : null,
                 'category_name_en' => $audience === 'team' ? ($categories[$slug]['name_en'] ?? ($role !== null ? (string) $role->name : null)) : null,
+                // ROLE-CONTROL-FULL-001 — the pages the member's role shows or hides, so their row draws the menu they get.
+                'role_pages' => $categories[$slug]['pages'] ?? (object) [],
                 'is_owner' => $audience === 'team' && collect($held->get($u->id, []))->contains(fn ($r) => $roles->get($r->role_id)?->slug === WorkspaceRolePresets::OWNER),
                 'is_self' => $u->id === $actor->id,
                 'areas' => $audience === 'team' ? AccessCatalogue::levelsFor($effective) : null,
@@ -776,6 +811,7 @@ final class AccessCenterController extends Controller
                     'category' => (string) $i->role_slug,
                     'category_name_ar' => $cat['name_ar'] ?? null,
                     'category_name_en' => $cat['name_en'] ?? null,
+                    'role_pages' => $cat['pages'] ?? (object) [],
                     'areas' => $client ? null : AccessCatalogue::levelsFor($effective),
                     'sections' => $client ? null : AccessSections::statesFor($effective, AccessSections::offIn($o['deny'])),
                     'permissions' => $client ? [] : array_values(array_map('strval', $effective)),

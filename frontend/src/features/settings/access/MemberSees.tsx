@@ -1,7 +1,7 @@
 import { Building2, Check, EyeOff, Lock, Wallet } from 'lucide-react'
 import { agencyNavGroups, agencySettingsGroup } from '@/layouts/agencyNav'
 import type { NavGroup, NavLeaf } from '@/layouts/SidebarNav'
-import { pageOpenFor, type AccessView } from '@/lib/accessSections'
+import { pageOpenFor, rolePagesOf, type AccessView } from '@/lib/accessSections'
 import { clients as countedClients, pages as countedPages } from '@/lib/counted'
 import type { AccessInvitation, AccessMember } from './accessApi'
 
@@ -21,7 +21,7 @@ export function viewOf(row: Row): AccessView {
   const owner = 'is_owner' in row && row.is_owner
   const sections = row.sections ? Object.entries(row.sections).filter(([, on]) => on).map(([k]) => k) : undefined
 
-  return { roleSlug: row.category, isOwner: owner, permissions: row.permissions ?? [], sections }
+  return { roleSlug: row.category, isOwner: owner, permissions: row.permissions ?? [], sections, pages: rolePagesOf(row.role_pages) }
 }
 
 export interface SeenGroup { group: NavGroup; open: NavLeaf[]; closed: NavLeaf[] }

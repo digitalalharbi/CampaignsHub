@@ -10,7 +10,7 @@ import { levelsOf, useAccessActions, type AccessData, type Category, type Level 
 import { AreaToggles, ChipPicker } from './AreaControls'
 import { ViewStrip } from './MemberSees'
 import { AvatarStack } from './people'
-import type { AccessView } from '@/lib/accessSections'
+import { rolePagesOf, type AccessView } from '@/lib/accessSections'
 
 export type Editing = { mode: 'new'; from: string } | { mode: 'edit'; cat: Category }
 
@@ -19,7 +19,7 @@ const DEFAULT_FROM = 'viewer'
 
 /** What a role opens, as the rail would draw it for someone who holds it and nothing else (TEAM-ROLES-RAIL-001). */
 export const roleView = (c: Category): AccessView => ({
-  roleSlug: c.slug, isOwner: c.kind === 'owner', permissions: c.permissions ?? [], sections: undefined,
+  roleSlug: c.slug, isOwner: c.kind === 'owner', permissions: c.permissions ?? [], sections: undefined, pages: rolePagesOf(c.pages),
 })
 
 /*
@@ -39,13 +39,18 @@ const ROLE_ROW = 'grid w-full min-w-0 grid-cols-2 items-center gap-x-3 gap-y-1.5
  */
 /**
  * TEAM-ACCESS-TABS-001 — with `onPick`, a role's name is a button: the boxes of the picked role open under the matrix
- * (`RolesPanel`, controlled), with the menu it draws. One editor for a role, reached from the one list of roles.
+ * (`RoleEditor`), page by page. One editor for a role, reached from the one list of roles.
  */
 export function CategoriesPanel({ data, ar, picked = null, onPick }: { data: AccessData; ar: boolean; picked?: string | null; onPick?: (slug: string) => void }) {
   const { deleteCategory, resetCategory } = useAccessActions()
   const [editing, setEditing] = useState<Editing | null>(null)
   const [err, setErr] = useState('')
   const owner = data.me.is_owner
+  /* ROLE-CONTROL-FULL-001 — «تعديل» opens the role in the one editor under the list, page by page, and brings it into view. */
+  const openEditor = (slug: string) => {
+    onPick?.(slug)
+    requestAnimationFrame(() => document.querySelector('[data-testid="role-editor"]')?.scrollIntoView?.({ block: 'start', behavior: 'smooth' }))
+  }
   const nameOf = (slug: string | null | undefined) => {
     const c = data.categories.find((x) => x.slug === slug)
     return c ? (ar ? c.name_ar : c.name_en) : null
@@ -53,7 +58,7 @@ export function CategoriesPanel({ data, ar, picked = null, onPick }: { data: Acc
 
   const actions = (c: Category) => owner && (
     <span className="inline-flex shrink-0 items-center">
-      <IconButton testId={`category-edit-${c.slug}`} label={ar ? 'تعديل' : 'Edit'} onClick={() => setEditing({ mode: 'edit', cat: c })}><Pencil size={14} /></IconButton>
+      <IconButton testId={`category-edit-${c.slug}`} label={ar ? 'تعديل' : 'Edit'} onClick={() => (onPick ? openEditor(c.slug) : setEditing({ mode: 'edit', cat: c }))}><Pencil size={14} /></IconButton>
       {c.kind !== 'owner' && (
         <IconButton testId={`category-duplicate-${c.slug}`} label={ar ? 'نسخ إلى دور جديد' : 'Copy to a new role'} onClick={() => setEditing({ mode: 'new', from: c.slug })}><Copy size={14} /></IconButton>
       )}
@@ -145,7 +150,7 @@ export function CategoriesPanel({ data, ar, picked = null, onPick }: { data: Acc
           )
         })}
       </ul>
-      {editing && <CategoryEditor editing={editing} data={data} ar={ar} onClose={() => setEditing(null)} />}
+      {editing && <CategoryEditor editing={editing} data={data} ar={ar} onClose={() => setEditing(null)} onCreated={onPick ? openEditor : undefined} />}
     </section>
   )
 }
@@ -159,7 +164,7 @@ function IconButton({ children, label, onClick, testId, danger = false, disabled
   )
 }
 
-export function CategoryEditor({ editing, data, ar, onClose }: { editing: Editing; data: AccessData; ar: boolean; onClose: () => void }) {
+export function CategoryEditor({ editing, data, ar, onClose, onCreated }: { editing: Editing; data: AccessData; ar: boolean; onClose: () => void; onCreated?: (slug: string) => void }) {
   const { createCategory, updateCategory, resetCategory } = useAccessActions()
   const isNew = editing.mode === 'new'
   const editCat = editing.mode === 'edit' ? editing.cat : null
@@ -179,6 +184,8 @@ export function CategoryEditor({ editing, data, ar, onClose }: { editing: Editin
     e.preventDefault()
     setErr('')
     try {
+      // ROLE-CONTROL-FULL-001 — a new role is named and started from one; its pages are then set in the role editor.
+      if (isNew && onCreated) { const made = await createCategory.mutateAsync({ name, ...(from ? { from } : {}) }); onClose(); if (made?.slug) onCreated(made.slug); return }
       if (isNew) await createCategory.mutateAsync({ name, ...(from ? { from } : {}), areas: chosen, all_clients: allClients })
       else if (ownerRole && editCat) await updateCategory.mutateAsync({ slug: editCat.slug, name })
       else if (editCat) await updateCategory.mutateAsync({ slug: editCat.slug, name, areas: chosen, all_clients: allClients })
@@ -208,7 +215,7 @@ export function CategoryEditor({ editing, data, ar, onClose }: { editing: Editin
               options={data.categories.filter((c) => c.kind !== 'owner').map((c) => ({ value: c.slug, label: ar ? c.name_ar : c.name_en }))} />
           </div>
         )}
-        {!ownerRole && (
+        {!ownerRole && !(isNew && onCreated) && (
           <>
             <AreaToggles areas={data.areas} levels={chosen} base={base} grantable={data.me.grantable} ar={ar} onChange={(area, lv) => setLevels((l) => ({ ...l, [area]: lv }))} />
             <Switch checked={allClients} onCheckedChange={setAllClients} disabled={!data.me.all_clients} label={ar ? 'كل العملاء' : 'Every client'} testId="category-all-clients" />

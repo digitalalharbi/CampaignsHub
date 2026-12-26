@@ -1,3 +1,10 @@
+# CURRENT STATE — 2026-12-26 — a role is set page by page, on `feat/role-control-full`
+
+- **#2026 merged `908a59ce7` and #2027 merged `8e4386c9f`, both by the Owner before their CI finished (logged in `CHANGE_MANAGEMENT.md` §5).** #2026's deploy failed on an SSH dial timeout; #2027's deploy carries both and was waiting for a runner.
+- **Owner 22:29, with a picture of «تعديل الدور»:** the ten areas named no page; he wants full control of what shows and what can be changed.
+- **Built (ROLE-CONTROL-FULL-001):** `roles.pages` (a page map per role); the editor of the roles tab is the side menu as cards, a line per page at مخفي/عرض/إدارة, chips for pages that share a key and for the actions of a managed page; the map wins in the rail, the tabs, the analytics bar and the page guard. IMPLEMENTED_NOT_VERIFIED.
+- **Next:** read `/agency/files` and the roles tab on Production once the deploy lands; then this PR.
+
 # CURRENT STATE — 2026-12-26 — every page of the side menu is a role box, on `feat/role-boxes-every-page`
 
 - **#2025 merged `ea2ac3382` by the Owner before its CI finished (logged in `CHANGE_MANAGEMENT.md` §5).** Its deploy queued behind the runners.

@@ -11,18 +11,18 @@ import { clients as countedClients } from '@/lib/counted'
 import { useUi } from '@/stores/ui'
 import { usePortalBase } from '@/app/portalPath'
 import { fetchAgencyTeam } from '@/features/agency/api'
-import { useAccess, useMemberActivity, type AccessData, type AccessInvitation, type AccessMember, type Category, type Scope } from './accessApi'
+import { useAccess, useMemberActivity, type AccessData, type AccessInvitation, type AccessMember, type Scope } from './accessApi'
 import { InviteDialog } from './InviteDialog'
 import { AccessDrawer, type DrawerSubject } from './AccessDrawer'
-import { CategoriesPanel, CategoryEditor, roleView } from './CategoriesPanel'
+import { CategoriesPanel } from './CategoriesPanel'
+import { RoleEditor } from './RoleEditor'
 import { AccessAuditLog } from './AccessAuditLog'
 import { PORTAL_ROLE_LABEL, STATUS_LABEL } from './labels'
 import { Num } from '@/components/ui/Num'
 import { ActivityCell } from './MemberActivity'
-import { RailPreview, SeesStrip } from './MemberSees'
+import { SeesStrip } from './MemberSees'
 import { ClientsCoverage, type CoverageRow } from './ClientsCoverage'
 import { AvatarStack, initialOf, toneOf, type Person } from './people'
-import { RolesPanel } from '../tabs/RolesPanel'
 import { useTabParam } from '@/components/fit/useTabParam'
 
 type Filter = 'all' | 'team' | 'client' | 'invites'
@@ -51,7 +51,6 @@ export function AccessCenter({ fitted = false }: { fitted?: boolean }) {
   const [inviting, setInviting] = useState(false)
   const [subject, setSubject] = useState<DrawerSubject | null>(null)
   const [role, setRole] = useState<string | null>(null)
-  const [levels, setLevels] = useState<Category | null>(null)
 
   if (q.isLoading) return <div className="space-y-3"><Skeleton className="h-20" /><Skeleton className="h-64" /></div>
   if (q.isError || !q.data) {
@@ -113,26 +112,15 @@ export function AccessCenter({ fitted = false }: { fitted?: boolean }) {
         <ClientsCoverage rows={rows} ar={ar} fitted={fitted} show={show} onShow={setShow} clientLink={(id) => `/agency/clients/${id}`} />
       )}
       {active === 'roles' && (() => {
-        // TEAM-ROLES-RAIL-001 — the roles as rows, then the picked one as the side menu it opens. A ready-made role is
-        // ticked here; a role the workspace made is granted by levels, so its menu is shown and its levels are one press away.
+        // ROLE-CONTROL-FULL-001 — the roles as rows, then the picked one as the side menu it opens, page by page: what it shows,
+        // what it may change, and the clients it reaches. One editor for every role, the ones the workspace made included.
         const picked = data.categories.find((c) => c.slug === role)
           ?? data.categories.find((c) => c.slug === 'project-manager') ?? data.categories.find((c) => c.kind !== 'owner') ?? data.categories[0]
         return (
           <>
             <CategoriesPanel data={data} ar={ar} picked={picked?.slug ?? null} onPick={setRole} />
-            {picked && picked.kind === 'custom' ? (
-              <section data-testid="custom-role-panel" className="rounded-2xl border border-border bg-surface p-4">
-                <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                  <h2 className="text-base font-bold text-text-primary">{ar ? `صفحات ${picked.name_ar}` : `Pages of ${picked.name_en}`}</h2>
-                  {data.me.is_owner && <Button size="sm" variant="secondary" onClick={() => setLevels(picked)} data-testid="custom-role-levels">{ar ? 'عدّل مستوياته' : 'Edit its levels'}</Button>}
-                </div>
-                <RailPreview view={roleView(picked)} ar={ar} testid="role-sees" title={ar ? 'ما يظهر لهذا الدور' : 'What this role sees'} />
-              </section>
-            ) : picked && (
-              <RolesPanel slug={picked.slug} onSlug={setRole} fullKeys={picked.permissions}
-                onEditLevels={data.me.is_owner ? () => setLevels(picked) : undefined} />
-            )}
-            {levels && <CategoryEditor editing={{ mode: 'edit', cat: levels }} data={data} ar={ar} onClose={() => setLevels(null)} />}
+            {/* Keyed by what the server holds, so a reset or another person's save redraws the editor from the role as it is now. */}
+            {picked && <RoleEditor key={`${picked.slug}:${[...(picked.permissions ?? [])].sort().join(',')}:${JSON.stringify(picked.pages ?? {})}`} cat={picked} data={data} ar={ar} />}
           </>
         )
       })()}

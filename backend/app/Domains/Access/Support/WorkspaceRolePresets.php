@@ -8,6 +8,7 @@ use App\Domains\Access\Models\Permission;
 use App\Domains\Access\Models\Role;
 use App\Domains\Tenancy\Services\ClientScopeResolver;
 use App\Models\User;
+use Illuminate\Validation\ValidationException;
 
 /**
  * TEAM-ROLE-PRESETS-001 — the ready-made workspace roles, and the checkboxes that edit them
@@ -220,7 +221,9 @@ final class WorkspaceRolePresets
             ]],
             ['key' => 'finance', 'ar' => 'المالية', 'en' => 'Finance', 'page' => 'budget.view', 'actions' => [
                 $a('budget.manage', 'أضف ميزانية', 'Add a budget'),
-                $a('billing.view', 'الفواتير', 'Invoices'),
+            ]],
+            // ROLE-CONTROL-FULL-001 — the invoices are a page of their own in the side menu, so they are a box of their own.
+            ['key' => 'billing', 'ar' => 'الفواتير', 'en' => 'Invoices', 'page' => 'billing.view', 'actions' => [
                 $a('billing.manage', 'أصدر فاتورة', 'Issue an invoice'),
             ]],
             ['key' => 'requests', 'ar' => 'الطلبات', 'en' => 'Requests', 'page' => 'requests.view', 'actions' => [
@@ -263,7 +266,55 @@ final class WorkspaceRolePresets
                 $a('drive.manage', 'ارفع وعدّل', 'Upload and edit'),
             ]],
             ['key' => 'subscription', 'ar' => 'الاشتراك', 'en' => 'Subscription', 'page' => 'subscriptions.view', 'actions' => []],
+            ['key' => 'influencers', 'ar' => 'المؤثرون', 'en' => 'Influencers', 'page' => 'influencers.view', 'actions' => [
+                $a('influencers.manage', 'أدِر', 'Manage'),
+                $a('influencers.approve', 'اعتمد', 'Approve'),
+            ]],
         ];
+    }
+
+    /**
+     * ROLE-CONTROL-FULL-001 — every key the role editor may set: the boxes of this screen, every key an area switches, and the
+     * client scope. A role's other keys (the base every member needs) are kept exactly as they are on every save.
+     *
+     * @return list<string>
+     */
+    public static function roleKeys(): array
+    {
+        return array_values(array_unique([...self::editableKeys(), ...AccessCatalogue::switchableKeys(), ...AccessCatalogue::SCOPE]));
+    }
+
+    /**
+     * ROLE-CONTROL-FULL-001 — a page of the side menu as the role editor names it: the address without its portal, with the one
+     * query a page may carry (`?tab=`, the analytics views). Anything else is refused, so the stored map can only name pages.
+     */
+    public static function isPageId(string $id): bool
+    {
+        return strlen($id) <= 80 && preg_match('#^/[a-z0-9-]+(/[a-z0-9-]+)*(\?tab=[a-z_]+)?$#', $id) === 1;
+    }
+
+    /**
+     * The page map a role keeps: page → shown (true) or hidden (false), names checked; an empty map is stored as null (the
+     * product's own page list).
+     *
+     * @param  array<mixed>  $pages
+     * @return array<string, bool>|null
+     */
+    public static function cleanPages(array $pages): ?array
+    {
+        $out = [];
+        foreach ($pages as $id => $shown) {
+            if (! is_string($id) || ! self::isPageId($id) || ! is_bool($shown)) {
+                throw ValidationException::withMessages(['pages' => 'A page is named by its address and set to shown or hidden.']);
+            }
+            $out[$id] = $shown;
+        }
+        if (count($out) > 120) {
+            throw ValidationException::withMessages(['pages' => 'Too many pages.']);
+        }
+        ksort($out);
+
+        return $out === [] ? null : $out;
     }
 
     /** @return list<string> every key a checkbox on this screen can turn on or off */

@@ -77,6 +77,8 @@ final class MyAccessController extends Controller
                 'name_ar' => $role->displayName(true),
                 'name_en' => $role->displayName(false),
                 'preset' => $role->preset(),
+                // ROLE-CONTROL-FULL-001 — the pages the workspace showed or hid for this role, over the product's own list.
+                'pages' => (object) ($role->pages ?? []),
             ],
             'is_owner' => (bool) $user->is_platform_admin || $user->hasRole(WorkspaceRolePresets::OWNER),
             'sections' => $sections,
