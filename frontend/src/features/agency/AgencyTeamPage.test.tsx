@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { fireEvent, screen, waitFor } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { AgencyTeamPage } from './AgencyTeamPage'
 import type { AgencyTeam, AgencyTeamMember } from './api'
 import { renderWithProviders } from '@/test/utils'
@@ -31,9 +31,9 @@ function member(over: Partial<AgencyTeamMember> = {}): AgencyTeamMember {
   }
 }
 
-/** The member's access lives in a panel, one press from its row — the row itself stays one line (NOV-FIT-001). */
-async function openMember(name = 'Sam Rahal') {
-  fireEvent.click(await screen.findByRole('button', { name: `Access: ${name}` }))
+/** A reader who may see the team but not run its settings presses «العملاء» on a row to grant or withdraw one. */
+async function openMember(id = 'mem-1') {
+  fireEvent.click(await screen.findByTestId(`team-member-clients-${id}`))
 }
 
 function team(over: Partial<AgencyTeam> = {}): AgencyTeam {
@@ -59,56 +59,37 @@ describe('AgencyTeamPage', () => {
     renderWithProviders(<AgencyTeamPage />, { route: '/agency/team', locale: 'en' })
 
     await waitFor(() => expect(screen.getByTestId('scope-none')).toBeInTheDocument())
-    expect(screen.getByTestId('scope-none')).toHaveTextContent('Reaches no clients')
+    expect(screen.getByTestId('scope-none')).toHaveTextContent('No clients')
     expect(screen.queryByTestId('scope-unrestricted')).not.toBeInTheDocument()
-    expect(screen.getByText(/Unrestricted access is an explicit permission/)).toBeInTheDocument()
   })
 
-  it('marks unrestricted access as the explicit permission it is', async () => {
+  it('marks unrestricted access, and offers nothing to add to it', async () => {
     vi.mocked(fetchAgencyTeam).mockResolvedValue(
       team({ members: [member({ client_scope_ids: [], clients: [], is_client_scoped: false, has_unrestricted_permission: true })] }),
     )
     renderWithProviders(<AgencyTeamPage />, { route: '/agency/team', locale: 'en' })
 
-    await waitFor(() => expect(screen.getByTestId('scope-unrestricted')).toBeInTheDocument())
-    // An unrestricted member has nothing to add — the control would imply it did something.
-    expect(screen.queryByText('Add a client')).not.toBeInTheDocument()
+    await waitFor(() => expect(screen.getByTestId('scope-unrestricted')).toHaveTextContent('Every client'))
+    expect(screen.queryByTestId('team-member-clients-mem-1')).not.toBeInTheDocument()
   })
 
-  /** Granting sends ONLY the new client, so the ones already held survive the call. */
+  /** Granting sends ONLY the new client, so the ones already held survive the call — and it is a press, not a list. */
   it('grants one client without resending the ones already held', async () => {
     vi.mocked(fetchAgencyTeam).mockResolvedValue(team())
     vi.mocked(grantClientScopes).mockResolvedValue({ member: member() })
     renderWithProviders(<AgencyTeamPage />, { route: '/agency/team', locale: 'en' })
 
     await openMember()
-    await waitFor(() => expect(screen.getByText('Add a client')).toBeInTheDocument())
-    fireEvent.click(screen.getByText('Add a client'))
-
-    fireEvent.click(screen.getByRole('combobox'))
-    await waitFor(() => expect(screen.getByRole('option', { name: /Beta/ })).toBeInTheDocument())
-    fireEvent.mouseDown(screen.getByRole('option', { name: /Beta/ }))
-    fireEvent.click(screen.getByRole('button', { name: /Grant access/ }))
+    const chips = screen.getByTestId('team-member-chips-mem-1')
+    expect(chips.querySelector('select, [role="combobox"]')).toBeNull()
+    fireEvent.click(within(chips).getByRole('button', { name: /Beta/ }))
 
     await waitFor(() => expect(grantClientScopes).toHaveBeenCalledWith('mem-1', ['c2']))
+    expect(withdrawClientScope).not.toHaveBeenCalled()
   })
 
-  /** The picker never offers a client they already hold — it would imply the grant did something. */
-  it('does not offer a client the member already holds', async () => {
-    vi.mocked(fetchAgencyTeam).mockResolvedValue(team())
-    renderWithProviders(<AgencyTeamPage />, { route: '/agency/team', locale: 'en' })
-
-    await openMember()
-    await waitFor(() => expect(screen.getByText('Add a client')).toBeInTheDocument())
-    fireEvent.click(screen.getByText('Add a client'))
-    fireEvent.click(screen.getByRole('combobox'))
-
-    await waitFor(() => expect(screen.getByRole('option', { name: /Beta/ })).toBeInTheDocument())
-    // 'Alpha' is still on screen as the member's existing chip, but never as a selectable option.
-    expect(screen.queryByRole('option', { name: /Alpha/ })).not.toBeInTheDocument()
-  })
-
-  it('withdraws exactly one client', async () => {
+  /** A client they already hold reads pressed; pressing it is the withdrawal, never a second grant. */
+  it('shows a held client pressed, and pressing it withdraws exactly that one', async () => {
     vi.mocked(fetchAgencyTeam).mockResolvedValue(
       team({ members: [member({ client_scope_ids: ['c1', 'c2'], clients: [{ id: 'c1', name: 'Alpha' }, { id: 'c2', name: 'Beta' }] })] }),
     )
@@ -116,22 +97,25 @@ describe('AgencyTeamPage', () => {
     renderWithProviders(<AgencyTeamPage />, { route: '/agency/team', locale: 'en' })
 
     await openMember()
-    await waitFor(() => expect(screen.getByLabelText('Remove Alpha')).toBeInTheDocument())
-    fireEvent.click(screen.getByLabelText('Remove Alpha'))
+    const chips = screen.getByTestId('team-member-chips-mem-1')
+    expect(within(chips).getByRole('button', { name: /Alpha/ })).toHaveAttribute('aria-pressed', 'true')
+    fireEvent.click(within(chips).getByRole('button', { name: /Alpha/ }))
 
     await waitFor(() => expect(withdrawClientScope).toHaveBeenCalledWith('mem-1', 'c1'))
+    expect(grantClientScopes).not.toHaveBeenCalled()
   })
 
-  /** A client outside the reader's own access is counted, not named, and not removable by them. */
+  /** A client outside the reader's own access is counted, not named, and not something they can withdraw. */
   it('counts a client it cannot name, and does not offer to remove it', async () => {
     vi.mocked(fetchAgencyTeam).mockResolvedValue(
       team({ members: [member({ client_scope_ids: ['c9'], clients: [{ id: 'c9', name: null }] })] }),
     )
     renderWithProviders(<AgencyTeamPage />, { route: '/agency/team', locale: 'en' })
 
+    await waitFor(() => expect(screen.getByTestId('scope-named')).toHaveTextContent('A client outside your access'))
     await openMember()
-    await waitFor(() => expect(screen.getAllByText('A client outside your access').length).toBeGreaterThan(0))
-    expect(screen.queryByLabelText(/^Remove /)).not.toBeInTheDocument()
+    const chips = screen.getByTestId('team-member-chips-mem-1')
+    expect(within(chips).queryAllByRole('button', { pressed: true })).toHaveLength(0)
   })
 
   /** Widening your own ceiling is self-promotion; the server refuses it, so the UI must not offer it. */
@@ -139,19 +123,16 @@ describe('AgencyTeamPage', () => {
     vi.mocked(fetchAgencyTeam).mockResolvedValue(team({ members: [member({ is_self: true })] }))
     renderWithProviders(<AgencyTeamPage />, { route: '/agency/team', locale: 'en' })
 
-    await openMember()
-    await waitFor(() => expect(screen.getByTestId('scope-self')).toBeInTheDocument())
-    expect(screen.queryByText('Add a client')).not.toBeInTheDocument()
-    expect(screen.queryByLabelText('Remove Alpha')).not.toBeInTheDocument()
+    await waitFor(() => expect(screen.getByTestId('team-member-role-mem-1')).toBeInTheDocument())
+    expect(screen.queryByTestId('team-member-clients-mem-1')).not.toBeInTheDocument()
   })
 
   it('offers no controls at all to a view-only operator', async () => {
     vi.mocked(fetchAgencyTeam).mockResolvedValue(team({ can_manage: false }))
     renderWithProviders(<AgencyTeamPage />, { route: '/agency/team', locale: 'en' })
 
-    await waitFor(() => expect(screen.getByText('You have view-only access here.')).toBeInTheDocument())
-    expect(screen.queryByText('Add a client')).not.toBeInTheDocument()
-    expect(screen.queryByLabelText('Remove Alpha')).not.toBeInTheDocument()
+    await waitFor(() => expect(screen.getByTestId('team-member-role-mem-1')).toBeInTheDocument())
+    expect(screen.queryByTestId('team-member-clients-mem-1')).not.toBeInTheDocument()
   })
 
   /**

@@ -16,29 +16,32 @@ describe('team page client coverage', () => {
   beforeEach(() => vi.clearAllMocks())
 
   const team: AgencyTeam = {
-    members: [],
+    members: [
+      { id: 'm1', role: 'member', status: 'active', user: { id: 'u1', name: 'سارة', email: 's@a.dev' }, client_scope_ids: ['c1'], clients: [{ id: 'c1', name: 'الاتفاق' }], is_client_scoped: true, has_unrestricted_permission: false, is_self: false },
+      { id: 'm2', role: 'owner', status: 'active', user: { id: 'u2', name: 'خالد', email: 'k@a.dev' }, client_scope_ids: [], clients: [], is_client_scoped: false, has_unrestricted_permission: true, is_self: false },
+    ],
     can_manage: true,
     assignable_clients: [],
     coverage: [
-      { id: 'c1', name: 'الاتفاق', managers: ['سارة'], followers: ['سارة', 'خالد'], has_manager: true },
+      { id: 'c1', name: 'الاتفاق', managers: ['سارة'], followers: ['سارة'], has_manager: true },
       { id: 'c2', name: 'عجمان', managers: [], followers: [], has_manager: false },
     ],
   }
 
-  it('names who follows each client and flags the one without a project manager, first', async () => {
+  it('names who reaches each client and flags the one without a project manager, first', async () => {
     vi.mocked(fetchAgencyTeam).mockResolvedValue(team)
     renderWithProviders(<AgencyTeamPage />, { route: '/agency/team', locale: 'ar' })
 
-    // Coverage is its own tab (NOV-FIT-001); the tab carries the count of clients without a manager.
     const tab = await screen.findByRole('tab', { name: /متابعة العملاء/ })
-    expect(tab).toHaveTextContent('1')
+    expect(tab).toHaveTextContent('2')
     fireEvent.click(tab)
 
     const section = await screen.findByTestId('team-coverage')
-    expect(within(section).getByTestId('coverage-flag-c2')).toHaveTextContent('بدون مدير')
+    expect(within(section).getByTestId('coverage-flag-c2')).toHaveTextContent('بلا مدير مشروع')
     expect(within(section).queryByTestId('coverage-flag-c1')).not.toBeInTheDocument()
-    expect(section).toHaveTextContent('خالد')
-    // The unattended client leads the list.
+    // سارة is named for الاتفاق and خالد holds every client: two reach it; عجمان has خالد only.
+    expect(within(section).getByTestId('coverage-reach-c1')).toHaveTextContent('يصل إليه 2')
+    expect(within(section).getByTestId('coverage-reach-c2')).toHaveTextContent('يصل إليه 1')
     const rows = within(section).getAllByTestId(/^coverage-c\d+$/)
     expect(rows[0].dataset.testid).toBe('coverage-c2')
   })

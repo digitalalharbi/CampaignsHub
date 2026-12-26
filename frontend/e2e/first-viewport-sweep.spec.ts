@@ -47,7 +47,7 @@ const SURFACES: Array<{ path: string; project?: boolean; projectPath?: boolean; 
   { path: '/agency/clients', firstScreen: ['clients-intro-kpis', 'clients-filters'] },
   { path: '/agency/requests', firstScreen: ['requests-intro-kpis'] },
   { path: '/agency/tasks', firstScreen: ['tasks-intro-kpis', 'tasks-filters'] },
-  { path: '/agency/team', firstScreen: ['team-intro-kpis', 'agency-team'] },
+  { path: '/agency/team', firstScreen: ['access-counts', 'agency-team'] },
   /* `:projectId` is the seeded project's — the only detail route the sweep can address without
      an entity id of its own. */
   { path: '/agency/projects/:projectId/integrations', projectPath: true, firstScreen: ['project-integrations-intro-kpis'] },
