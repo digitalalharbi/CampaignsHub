@@ -87,7 +87,7 @@ function AgencyClients() {
               </label>
               <span className="ms-auto text-xs text-text-muted"><span className="tnum">{shown.length}</span> / <span className="tnum">{rows.length}</span></span>
             </div>
-            <ul className="grid gap-1.5 md:grid-cols-2">
+            <ul className="grid grid-cols-1 gap-1.5 md:grid-cols-2 [&>li]:min-w-0 md:[&>li:last-child:nth-child(odd)]:col-span-2" data-testid="settings-clients-list">
               {shown.map((c) => {
                 const mode = MODES.find((x) => x.value === c.mode)
                 return (
