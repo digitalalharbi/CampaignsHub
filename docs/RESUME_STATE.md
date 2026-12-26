@@ -1,9 +1,15 @@
 # CURRENT STATE — 2026-12-26 — /agency/team is one board: tiles that filter, one tab row, a member in one row, on `feat/team-page-clear`
 
-- **#2023 merged `e35102853` and deployed (run 51948057282).** Read 2026-12-26 ~15:40 Riyadh in a tab of mine: with a project chosen the page is its space; under «كل المشاريع» the board (9 rows) with the project one press back. Not read: opening by name, 375 px, «أضف مشروعًا». Ledger evidence waits for #2021 to merge.
+- **#2023 merged `e35102853` and deployed (run 51948057282).** Read 2026-12-26 ~15:40 Riyadh in a tab of mine: with a project chosen the page is its space; under «كل المشاريع» the board (9 rows) with the project one press back. Not read: opening by name, 375 px, «أضف مشروعًا». #2021 merged `f25996c42`; the evidence for both goes in one docs PR after this one.
 - **Owner 15:50:** /agency/team «بدائية ومعقدة جدا وغير واضحة» — every part.
 - **Built (TEAM-PAGE-ONE-001):** one page «الفريق»; four tiles that are the filters; one tab row (الأعضاء · متابعة العملاء · الأدوار · السجل); a member is one row (role, clients in words, side menu as one bar with a page count and money mark, activity); client coverage as a row a client, the unmanaged first. IMPLEMENTED_NOT_VERIFIED.
 - **Local evidence:** vitest 1,161, `tsc -b`, oxlint; Chromium shell / access-center / settings-ia / first-viewport / release / cross-product for the page (96 passed), screenshots at 1366 and 375.
+
+# CURRENT STATE — 2026-12-26 — settings, permissions, identity, integrations, security and ops read on Production, on `fix/settings-after-review`
+
+- **#2019 `62a71295c`, #2018 `8db5552f7`, #2020 `d1da01b10` merged by the Owner (logged in `CHANGE_MANAGEMENT.md` §5), each deploy succeeded.**
+- **Read 01:55 Riyadh in the Owner's browser:** integrations for all projects, team and permissions (what each member sees), identity, general, security, clients and the settings nav; 375 px frame with no sideways scroll. Eight rows VERIFIED; ALERTS-LOADING-001 and SECURITY-POLICY-ENFORCED-001 stay IMPLEMENTED_NOT_VERIFIED (not exercised).
+- **Found and built:** SETTINGS-CLIENTS-ROW-FILL-001 (an odd last client fills its row). IMPLEMENTED_NOT_VERIFIED.
 
 # CURRENT STATE — 2026-12-26 — integrations follow the top bar's scope; the bare project grid is gone, on `feat/integrations-project-logic`
 
