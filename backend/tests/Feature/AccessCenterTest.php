@@ -124,6 +124,9 @@ final class AccessCenterTest extends TestCase
         // FINANCE-CAMPAIGNS-READ-001 — finance reads the campaigns classification and edits nothing.
         $this->assertSame('view', $finance['areas']['campaigns']['level']);
         $this->assertTrue($res->json('data.me.is_owner'));
+        // TEAM-ROLES-RAIL-001 — each role carries its keys, so the screen draws the menu it opens with the rail's own rule.
+        $this->assertContains('budget.view', $finance['permissions']);
+        $this->assertEqualsCanonicalizing(WorkspaceRolePresets::defaults('finance'), $finance['permissions']);
     }
 
     // ── Characterisation: nothing changes for anybody who has no override ──────────────────────────────────────

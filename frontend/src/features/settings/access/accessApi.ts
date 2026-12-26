@@ -34,6 +34,8 @@ export interface Category {
   renamed?: boolean
   /** A ready-made role whose boxes differ from the product's defaults. */
   edited?: boolean
+  /** TEAM-ROLES-RAIL-001 — the role's keys, so its side menu is drawn with the rail's own rule; absent from an older server. */
+  permissions?: string[]
 }
 
 export interface Scope { all: boolean; clients: { id: string; name: string }[] }

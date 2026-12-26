@@ -66,7 +66,7 @@ export function ClientsCoverage({ rows, ar, fitted, show, onShow, clientLink }: 
               const managed = r.managers.length > 0
               return (
                 <li key={r.id} data-testid={`coverage-${r.id}`} data-managed={managed ? 'true' : 'false'}
-                  className={`flex flex-wrap items-center gap-x-4 gap-y-1.5 rounded-xl border px-3 py-2 ${managed ? 'border-border' : 'border-warning/50 bg-warning/5'}`}>
+                  className="flex flex-wrap items-center gap-x-4 gap-y-1.5 rounded-xl border border-border px-3 py-2">
                   <span className="flex min-w-0 flex-1 basis-44 items-center gap-2.5">
                     <span aria-hidden className={`flex size-9 shrink-0 items-center justify-center rounded-xl text-sm font-extrabold ${toneOf(r.id)}`}>{initialOf(r.name)}</span>
                     <span className="truncate text-sm font-bold text-text-primary" title={r.name} data-untranslatable>{r.name}</span>
@@ -88,7 +88,7 @@ export function ClientsCoverage({ rows, ar, fitted, show, onShow, clientLink }: 
                     <span className="truncate">{r.reach.length === 0 ? (ar ? 'لا أحد يصل إليه' : 'Nobody reaches it') : (ar ? `يصل إليه ${r.reach.length}` : `${r.reach.length} reach it`)}</span>
                   </span>
                   <Link to={clientLink(r.id)} data-testid={`coverage-open-${r.id}`}
-                    className={`ms-auto inline-flex h-8 shrink-0 items-center gap-1 rounded-lg px-2.5 text-xs font-semibold ${managed ? 'text-text-secondary hover:bg-surface-hover hover:text-text-primary' : 'bg-warning/15 text-warning hover:bg-warning/25'}`}>
+                    className="ms-auto inline-flex h-8 shrink-0 items-center gap-1 rounded-lg px-2.5 text-xs font-semibold text-text-secondary hover:bg-surface-hover hover:text-text-primary">
                     {ar ? 'افتح العميل' : 'Open client'}<Open size={14} aria-hidden />
                   </Link>
                 </li>

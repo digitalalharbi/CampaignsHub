@@ -1,3 +1,10 @@
+# CURRENT STATE — 2026-12-26 — the roles tab is the side menu; the team page read on Production, on `fix/team-page-after-review`
+
+- **#2024 merged `1bae01504`, deployed (run 51972799394).** Read 19:08 Riyadh at 1470 px and in a 375 px frame: TEAM-PAGE-ONE-001 VERIFIED. Found: «—» for a deleted client, eight yellow coverage rows (TEAM-PAGE-ONE-002, fixed here).
+- **Also read on Production:** INTEGRATIONS-SCOPE-001 (open by name, 375 px) and SETTINGS-CLIENTS-ROW-FILL-001 VERIFIED; their rows ride here.
+- **Owner 19:15:** the roles tab still unclear; many pages missing from the permissions. **Built (TEAM-ROLES-RAIL-001):** roles as rows like members; a role edited as the side menu, every rail page under its category, shared keys one line, locked keys «من المستويات». IMPLEMENTED_NOT_VERIFIED.
+- **Not built, its own PR:** making ai.view, messaging.view, drive.view and subscriptions.view boxes on the role screen (granted by levels today).
+
 # CURRENT STATE — 2026-12-26 — /agency/team is one board: tiles that filter, one tab row, a member in one row, on `feat/team-page-clear`
 
 - **#2023 merged `e35102853` and deployed (run 51948057282).** Read 2026-12-26 ~15:40 Riyadh in a tab of mine: with a project chosen the page is its space; under «كل المشاريع» the board (9 rows) with the project one press back. Not read: opening by name, 375 px, «أضف مشروعًا». #2021 merged `f25996c42`; the evidence for both goes in one docs PR after this one.
