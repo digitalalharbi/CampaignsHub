@@ -145,14 +145,18 @@ export const agencyNavGroups: readonly NavGroup[] = [
   },
 ]
 
-/** «الإعدادات» — opened from the account menu (and listed in the phone's More sheet), never the rail. */
+/**
+ * «الإعدادات» — the last entry of the rail, pinned above the account (RAIL-SETTINGS-001, Owner 2026-12-26: «اختفى زر الاعدادات»;
+ * it replaces NAV-HOME-PLANS-001's account-menu-only door). The account menu and the phone's More sheet still list it.
+ */
 export const agencySettingsGroup: NavGroup = {
   key: 'settings',
   ar: 'الإعدادات', en: 'Settings', icon: Settings,
+  flyout: true,
   leaves: [
+    { to: '/agency/settings', ar: 'الإعدادات', en: 'Settings', icon: Settings },
     { to: '/agency/team', ar: 'الفريق', en: 'Team', icon: Users, cap: 'team.manage' },
     { to: '/agency/subscriptions', ar: 'الاشتراك', en: 'Subscription', icon: CreditCard },
-    { to: '/agency/settings', ar: 'الإعدادات', en: 'Settings', icon: Settings },
   ],
 }
 

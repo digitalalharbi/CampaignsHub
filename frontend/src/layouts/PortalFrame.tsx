@@ -115,7 +115,7 @@ export function PortalFrame({
     <div data-testid={testId} data-text-clarity data-fit={fit ? 'true' : undefined} style={style} className="flex min-h-[100dvh] bg-background text-text-primary">
       {rail && (
         <aside
-          className={`sticky top-0 z-50 hidden h-[100dvh] shrink-0 flex-col overflow-y-auto border-e border-border bg-surface transition-[width] duration-[var(--motion-panel)] ease-[var(--motion-ease)] md:flex ${railCompact ? 'items-stretch gap-3 px-2 py-3' : 'gap-6 p-3.5'} ${railWidth}`}
+          className={`sticky top-0 z-50 hidden h-[100dvh] shrink-0 flex-col overflow-y-auto border-e border-border bg-surface transition-[width] duration-[var(--motion-panel)] ease-[var(--motion-ease)] md:flex ${railCompact ? 'items-stretch gap-3 px-2 py-3' : 'gap-6 p-3.5 [@media(max-height:820px)_and_(pointer:fine)]:gap-3'} ${railWidth}`}
         >
           {rail}
         </aside>
@@ -188,6 +188,14 @@ export function PortalFrame({
     </div>
     </FitContext.Provider>
   )
+}
+
+/**
+ * RAIL-SETTINGS-001 — the rail's middle. Only the sections scroll when the screen is short; what follows them (the settings and the
+ * account) stays on the bottom edge, always in view. The flyouts are `position: fixed`, so this scroller does not clip them.
+ */
+export function RailSections({ children }: { children: ReactNode }) {
+  return <div data-testid="rail-sections" className="-mx-1 min-h-0 flex-1 overflow-y-auto overscroll-contain px-1 [scrollbar-width:none]">{children}</div>
 }
 
 /**

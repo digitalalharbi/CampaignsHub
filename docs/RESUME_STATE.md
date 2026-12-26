@@ -4,6 +4,12 @@
 - **Built:** ALERTS-LOADING-001 (skeletons until the ledger answers, a failure says so), TASKS-SOURCE-WORDS-001. IMPLEMENTED_NOT_VERIFIED.
 - **Local evidence:** two new vitest cases (both fail on main); vitest alerts and tasks 100, style guards 85, `tsc -b`, oxlint.
 
+# CURRENT STATE — 2026-12-26 — «الإعدادات» back in the rail, the rail fits a laptop screen, on `feat/rail-settings`
+
+- **Owner 09:51, approved 09:55:** the settings entry could not be found; the rail was 782px on a 737px screen, so the account button that held it was cut off.
+- **Built:** RAIL-SETTINGS-001. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** vitest layouts, lib, settings, styles, app 984; `shell.spec.ts` and the navigation specs on Chrome.
+
 # CURRENT STATE — 2026-12-25 — settings, team permissions, identity and the all-projects integrations rebuilt, on `feat/settings-integrations-pro`
 
 - **Owner 20:52–21:30:** the internal pages (integrations «كل المشاريع», settings, permissions, identity) primitive and partly ineffective; «ما ادري وش آلي يظهر لهم»; rows like before but creative, with more information and control.
