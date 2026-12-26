@@ -279,7 +279,7 @@ function ProjectRow({ row, ar, locale, onPick, canSync }: { row: ClientIntegrati
           <span className="flex min-w-0 flex-1 flex-col lg:w-52 lg:flex-none">
             {/* The name opens the project too, as «افتح» does: the row reads as the way in, not only the button at its end. */}
             {row.project_id !== null ? (
-              <button type="button" onClick={() => onPick(row.client_id, row.project_id)} title={name} data-testid={`all-clients-name-${rowKey(row)}`}
+              <button type="button" onClick={() => onPick(row.client_id, row.project_id)} title={name} data-testid={`all-clients-name-${rowKey(row)}`} data-untranslatable
                 className="min-w-0 truncate text-start text-sm font-bold text-text-primary hover:text-brand-600 focus-visible:text-brand-600 focus-visible:outline-none">{name}</button>
             ) : <span className="truncate text-sm font-bold text-text-primary" title={name}>{name}</span>}
             <span className="truncate text-xs text-text-muted" title={row.client_name}>{row.project_id === null ? (ar ? 'لا مشروع بعد' : 'No project yet') : row.client_name !== name ? row.client_name : (ar ? 'المشروع الرئيسي' : 'Main project')}</span>

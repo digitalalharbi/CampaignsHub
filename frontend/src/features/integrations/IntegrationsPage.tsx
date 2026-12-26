@@ -189,6 +189,7 @@ export function IntegrationsPage() {
           onClick={() => open(back.id, back.client_id)}
           title={back.name}
           data-testid="integrations-view-client"
+          data-untranslatable
           className={`flex min-w-0 items-center gap-1.5 rounded-[10px] px-2.5 py-1 text-sm font-semibold transition-colors ${!board ? 'bg-surface text-text-primary shadow-sm' : 'text-text-secondary hover:text-text-primary'}`}
         >
           <ClientAvatar name={back.name} logo={back.logo} size={18} />
