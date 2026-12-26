@@ -403,6 +403,10 @@ final class ProjectScopedMemberReachTest extends TestCase
         $library = $this->as($this->member)->getJson('/api/v1/files/library')->assertOk()->json();
         $this->assertStringNotContainsString('R-P2', json_encode($library));
         $this->assertStringContainsString('R-P1', json_encode($library));
+        // FILES-PAGE-ONE-001 — an export names its report and that report's project, so the page can follow the top bar.
+        $row = collect($library['data']['files'])->firstWhere('name', 'R-P1.csv');
+        $this->assertSame((string) $this->p1->id, $row['project_id']);
+        $this->assertSame((string) Report::withoutGlobalScopes()->where('name', 'R-P1')->value('id'), $row['related']['id']);
     }
 
     public function test_the_client_centre_analytics_and_history_describe_only_the_members_projects(): void

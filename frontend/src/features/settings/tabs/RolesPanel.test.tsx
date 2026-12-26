@@ -86,6 +86,13 @@ describe('RolesPanel', () => {
     expect(screen.getByTestId('role-line-nowhere-clients.view')).toHaveTextContent('لا تظهر لهذا الدور')
   })
 
+  it('TEAM-ROLES-RAIL-002 — the cards flow in columns at their own height, never a grid row that pads a short card', () => {
+    renderWithProviders(<RolesPanel />, { locale: 'ar' })
+    const groups = screen.getByTestId('role-groups')
+    expect(groups.className).toMatch(/sm:columns-2/)
+    expect(groups.className).not.toMatch(/(^|\s)grid(\s|$)/)
+  })
+
   it('TEAM-ROLES-RAIL-001 — a key this screen cannot hand out is shown as the role holds it, and a page no key opens says who gets it', () => {
     renderWithProviders(<RolesPanel fullKeys={['campaigns.view', 'ai.view']} onEditLevels={() => {}} />, { locale: 'ar' })
     expect(screen.getByTestId('role-fixed-ai.view')).toHaveAttribute('data-on', 'true')

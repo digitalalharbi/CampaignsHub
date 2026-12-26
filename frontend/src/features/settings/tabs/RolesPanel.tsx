@@ -162,7 +162,9 @@ function RoleEditor({ role, sections, grantable, fullKeys, onEditLevels, ar }: {
         <span className="sr-only">{seesMoney(view) ? (ar ? 'يرى المبالغ' : 'Sees amounts') : (ar ? 'لا يرى المبالغ' : 'No amounts')}</span>
       </div>
 
-      <div className="grid gap-2.5 sm:grid-cols-2 2xl:grid-cols-3 [&>*]:min-w-0">
+      {/* TEAM-ROLES-RAIL-002 — the cards flow in columns, each its own height: a grid row held a one-line card at the height of its
+          three-line neighbour, a block of empty space (read on Production 2026-12-26 21:31 Riyadh). */}
+      <div className="gap-2.5 sm:columns-2 2xl:columns-3 [&>*]:mb-2.5 [&>*]:min-w-0 [&>*]:break-inside-avoid" data-testid="role-groups">
         {RAIL.map((group) => {
           const lines = linesOf(group)
           const open = group.leaves.filter((l) => pageOpenFor(view, l.to)).length
