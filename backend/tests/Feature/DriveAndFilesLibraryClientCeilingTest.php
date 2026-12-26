@@ -56,6 +56,10 @@ final class DriveAndFilesLibraryClientCeilingTest extends TestCase
         $res = $this->actingAs($op, 'sanctum')->getJson('/api/v1/files/library')->assertOk();
 
         $this->assertSame(['b-brief.pdf'], array_column($res->json('data.files'), 'name'));
+        // FILES-PAGE-ONE-001 — the row names the request it belongs to, so the page opens it.
+        $this->assertSame((string) ExternalRequest::query()->where('client_id', $this->clientB->id)->value('id'), $res->json('data.files.0.related.id'));
+        // …and its date is an ISO instant a browser reads, not the raw «…+00» column that printed «—».
+        $this->assertMatchesRegularExpression('/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}[+-]\d{2}:\d{2}$/', (string) $res->json('data.files.0.uploaded_at'));
         $this->assertSame(1, $res->json('data.files_total'));
         $this->assertSame(1, $res->json('data.drive_links'));
 

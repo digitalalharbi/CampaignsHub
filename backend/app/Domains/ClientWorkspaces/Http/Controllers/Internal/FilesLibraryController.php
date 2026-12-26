@@ -12,6 +12,7 @@ use App\Domains\Tenancy\Services\ClientScopeResolver;
 use App\Support\ApiResponse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -65,7 +66,7 @@ final class FilesLibraryController
             ->where('r.tenant_id', $tenantId)
             ->when($reach !== null, fn ($q) => $q->whereIn('r.client_id', $reach))
             ->select('f.id', 'f.original_name', 'f.mime', 'f.size', 'f.is_client_visible',
-                'f.created_at', 'u.name as uploader', 'r.reference as related', 'r.client_id')
+                'f.created_at', 'u.name as uploader', 'r.reference as related', 'r.id as request_id', 'r.client_id')
             ->orderByDesc('f.created_at')->limit(self::CAP)
             ->get()->map(fn ($f) => [
                 'source' => 'request',
@@ -74,11 +75,15 @@ final class FilesLibraryController
                 'type' => $f->mime,
                 'size' => (int) $f->size,
                 'visibility' => $f->is_client_visible ? 'client_visible' : 'internal',
-                'uploaded_at' => $f->created_at,
+                // FILES-PAGE-ONE-001 — an ISO instant: the raw column («…+00») does not parse in a browser, so every date read «—».
+                'uploaded_at' => self::instant($f->created_at),
                 'uploader' => $f->uploader,
                 'client_id' => $f->client_id !== null ? (string) $f->client_id : null,
                 'client_name' => $f->client_id !== null ? ($clientNames[$f->client_id] ?? null) : null,
-                'related' => ['type' => 'request', 'label' => $f->related],
+                // FILES-PAGE-ONE-001 — the row opens what it belongs to: the request, by its own id. Additive.
+                'related' => ['type' => 'request', 'label' => $f->related, 'id' => (string) $f->request_id],
+                'project_id' => null,
+                'project_name' => null,
                 'download_url' => $f->client_id !== null
                     ? "/api/v1/app/clients/{$f->client_id}/files/request/{$f->id}/download"
                     : null,
@@ -92,7 +97,7 @@ final class FilesLibraryController
             ->when($reach !== null, fn ($q) => $q->whereIn('p.client_workspace_id', $reach))
             ->when($projectReach !== null, fn ($q) => $q->whereIn('rp.project_id', $projectReach))
             ->select('e.id', 'e.format', 'e.size', 'e.created_at', 'rp.name as report_name', 'rp.audience',
-                'p.client_workspace_id as client_id')
+                'rp.id as report_id', 'p.id as project_id', 'p.name as project_name', 'p.client_workspace_id as client_id')
             ->orderByDesc('e.created_at')->limit(self::CAP)
             ->get()->map(fn ($e) => [
                 'source' => 'report',
@@ -101,11 +106,15 @@ final class FilesLibraryController
                 'type' => $e->format,
                 'size' => $e->size !== null ? (int) $e->size : null,
                 'visibility' => ($e->audience ?? 'client') === 'internal' ? 'internal' : 'client_visible',
-                'uploaded_at' => $e->created_at,
+                'uploaded_at' => self::instant($e->created_at),
                 'uploader' => null,
                 'client_id' => $e->client_id !== null ? (string) $e->client_id : null,
                 'client_name' => $e->client_id !== null ? ($clientNames[$e->client_id] ?? null) : null,
-                'related' => ['type' => 'report', 'label' => $e->report_name],
+                // FILES-PAGE-ONE-001 — the report it was exported from, and that report's project, so the page can follow the
+                // project chosen in the top bar. Additive; the same rows, scoped as before.
+                'related' => ['type' => 'report', 'label' => $e->report_name, 'id' => (string) $e->report_id],
+                'project_id' => (string) $e->project_id,
+                'project_name' => $e->project_name,
                 'download_url' => $e->client_id !== null
                     ? "/api/v1/app/clients/{$e->client_id}/files/report/{$e->id}/download"
                     : null,
@@ -141,5 +150,11 @@ final class FilesLibraryController
             'files_withheld' => max(0, $total - $files->count()),
             'drive_links' => $driveLinks,
         ], 'Files library.');
+    }
+
+    /** A stored timestamp as an ISO 8601 instant, or null. */
+    private static function instant(mixed $value): ?string
+    {
+        return $value === null || $value === '' ? null : Carbon::parse((string) $value)->toIso8601String();
     }
 }

@@ -1,3 +1,9 @@
+# CURRENT STATE — 2026-12-26 — /agency/files is one board of rows, on `feat/files-page-one`
+
+- **#2025 merged `ea2ac3382`** (roles tab as the side menu); its deploy was still waiting for a runner when this was written.
+- **Owner 20:40:** develop /agency/files. Read on Production: every card 0 under razzahavenu over a library of two files, two drop-down lists, icon-only tiles, a 760px table, every date «—».
+- **Built (FILES-PAGE-ONE-001):** tiles that filter, pressed choices, a row per file with kind, client, its request or report, visibility, size, date and download; follows the top bar; the library names each export's project and sends ISO dates. IMPLEMENTED_NOT_VERIFIED.
+
 # CURRENT STATE — 2026-12-26 — the roles tab is the side menu; the team page read on Production, on `fix/team-page-after-review`
 
 - **#2024 merged `1bae01504`, deployed (run 51972799394).** Read 19:08 Riyadh at 1470 px and in a 375 px frame: TEAM-PAGE-ONE-001 VERIFIED. Found: «—» for a deleted client, eight yellow coverage rows (TEAM-PAGE-ONE-002, fixed here).
