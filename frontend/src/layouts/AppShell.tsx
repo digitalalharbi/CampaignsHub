@@ -24,7 +24,7 @@ import { SidebarNav } from './SidebarNav'
 import { AgencyNavBadges } from './navBadges'
 import { CommandPalette, CommandPaletteButton } from '@/features/shell/CommandPalette'
 import { appAllGroups, appNavGroups, appSettingsGroup } from './appNav'
-import { PortalFrame } from './PortalFrame'
+import { PortalFrame, RailSections } from './PortalFrame'
 import { OpsPanel } from './OpsPanel'
 import { AiConnectPromo } from '@/features/account/AiConnectPromo'
 import { useSectionTitle } from './sectionTitle'
@@ -54,7 +54,7 @@ const APP_TABS: MobileTab[] = [
  * Navigation lives in `appNav.ts` — the same sixteen sections the flat rail had, grouped by the
  * question the advertiser is asking. See that file for why each group holds what it does.
  */
-function NavItems({ collapsed, onNavigate, categories }: { collapsed?: boolean; onNavigate?: () => void; categories?: boolean }) {
+function NavItems({ settings, collapsed, onNavigate, categories }: { settings?: boolean; collapsed?: boolean; onNavigate?: () => void; categories?: boolean }) {
   const ar = useUi((s) => s.locale) === 'ar'
   // Filter by the workspace's entitlements (personal = full menu; company = simplified). No
   // entitlements yet (older payload) → show everything, preserving the previous behaviour.
@@ -64,12 +64,12 @@ function NavItems({ collapsed, onNavigate, categories }: { collapsed?: boolean; 
 
   return (
     <SidebarNav
-      groups={appNavGroups}
+      groups={settings ? [appSettingsGroup] : appNavGroups}
       ar={ar}
       collapsed={collapsed}
       onNavigate={onNavigate}
       allow={(leaf) => (!nav || leaf.ent === undefined || nav.includes(leaf.ent)) && sectionAllowed(leaf.to)}
-      label={ar ? 'أقسام مساحة العمل' : 'Workspace sections'}
+      label={settings ? (ar ? 'إعدادات مساحة العمل' : 'Workspace settings') : (ar ? 'أقسام مساحة العمل' : 'Workspace sections')}
       storageKey="nav.collapsed.app"
       categories={categories}
     />
@@ -200,7 +200,9 @@ export function AppShell() {
           ) : (
             <ProjectSwitcher />
           )}
-          <NavItems collapsed={sidebarCollapsed} categories />
+          <RailSections><NavItems collapsed={sidebarCollapsed} categories /></RailSections>
+          {/* RAIL-SETTINGS-001 — outside the scrolling sections, so it is in view on any screen height. */}
+          <NavItems settings collapsed={sidebarCollapsed} categories />
           <AccountMenu variant="sidebar" collapsed={sidebarCollapsed} workspace={workspace} />
         </>
       }
@@ -218,6 +220,7 @@ export function AppShell() {
           </div>
           <ProjectSwitcher />
           <NavItems onNavigate={() => setSidebarOpen(false)} />
+          <NavItems settings onNavigate={() => setSidebarOpen(false)} />
           <AccountMenu variant="sidebar" workspace={workspace} />
         </>
       }

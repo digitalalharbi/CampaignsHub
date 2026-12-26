@@ -116,6 +116,75 @@ test.describe('the side rail (NOV-SIDEBAR-001)', () => {
   })
 })
 
+/** RAIL-SETTINGS-001 — «اختفى زر الاعدادات»: the settings are an entry of the rail, and nothing at its foot is cut off. */
+test.describe('the settings are in the rail and in view (RAIL-SETTINGS-001)', () => {
+  for (const [w, h] of [[1084, 737], [1366, 620], [1440, 900]] as const) {
+    test(`the whole foot of the strip is on screen at ${w}×${h}`, async ({ page }) => {
+      await page.setViewportSize({ width: w, height: h })
+      await ready(page, '/agency/clients')
+      const settings = page.getByTestId('nav-group-settings')
+      await expect(settings).toBeVisible()
+
+      const m = await page.evaluate(() => {
+        const rail = document.querySelector('aside')!
+        const sections = rail.querySelector('[data-testid="rail-sections"]')!
+        const box = (el: Element) => el.getBoundingClientRect()
+        const account = rail.lastElementChild!
+
+        return {
+          railScroll: rail.scrollHeight - rail.clientHeight,
+          sectionsScroll: sections.scrollHeight - sections.clientHeight,
+          settingsBottom: box(rail.querySelector('[data-testid="nav-group-settings"]')!).bottom,
+          spare: sections.clientHeight - sections.firstElementChild!.getBoundingClientRect().height,
+          row: box(rail.querySelector('[data-testid="nav-group-finance"]')!).height,
+          accountTop: box(account).top,
+          accountBottom: box(account).bottom,
+        }
+      })
+      expect(m.railScroll).toBeLessThanOrEqual(1)
+      expect(m.settingsBottom).toBeLessThanOrEqual(m.accountTop + 1)
+      expect(m.accountBottom).toBeLessThanOrEqual(h)
+      // From a 13-inch laptop's height up, every section fits too; only a shorter window scrolls them.
+      // A workspace with «المؤثرون» has one entry more than the seed, so a row's room must be left.
+      if (h >= 737) {
+        expect(m.sectionsScroll).toBeLessThanOrEqual(1)
+        expect(m.spare).toBeGreaterThanOrEqual(m.row + 2)
+      }
+
+      // The open rail holds the same promise.
+      await page.getByTestId('rail-toggle').click()
+      await expect.poll(async () => Math.round((await page.locator('aside').first().boundingBox())?.width ?? 0)).toBe(264)
+      const open = await page.evaluate(() => {
+        const rail = document.querySelector('aside')!
+        const sections = rail.querySelector('[data-testid="rail-sections"]')!
+        return {
+          railScroll: rail.scrollHeight - rail.clientHeight,
+          spare: sections.clientHeight - sections.firstElementChild!.getBoundingClientRect().height,
+          row: rail.querySelector('[data-testid="nav-group-finance"]')!.getBoundingClientRect().height,
+          accountBottom: rail.lastElementChild!.getBoundingClientRect().bottom,
+        }
+      })
+      expect(open.railScroll).toBeLessThanOrEqual(1)
+      expect(open.accountBottom).toBeLessThanOrEqual(h)
+      if (h >= 737) expect(open.spare).toBeGreaterThanOrEqual(open.row + 2)
+    })
+  }
+
+  test('its pages open beside the icon, and the settings page lights it', async ({ page }) => {
+    await page.setViewportSize({ width: 1084, height: 737 })
+    await ready(page, '/agency/clients')
+    await page.getByTestId('nav-group-settings').hover()
+    const flyout = page.getByRole('group', { name: 'الإعدادات' })
+    await expect(flyout).toBeVisible()
+    await expect(flyout.getByRole('link')).toHaveText(['الإعدادات', 'الفريق', 'الاشتراك'])
+    const box = (await flyout.boundingBox())!
+    expect(box.y + box.height).toBeLessThanOrEqual(737)
+
+    await flyout.getByRole('link', { name: 'الإعدادات' }).click()
+    await expect(page).toHaveURL(/\/agency\/settings/)
+  })
+})
+
 test.describe('the phone navigation layer (NOV-SIDEBAR-001)', () => {
   test.beforeEach(async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 })

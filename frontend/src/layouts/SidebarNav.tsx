@@ -76,9 +76,17 @@ export function navLeaves(groups: readonly NavGroup[]): NavLeaf[] {
   return groups.flatMap((g) => g.leaves)
 }
 
+/** The open rail's row: shorter on the same short screens, so every category is in view there too. */
+const ROW = 'gap-3 px-3 py-2.5 [@media(max-height:820px)_and_(pointer:fine)]:py-1.5'
+/**
+ * RAIL-SETTINGS-001 — a strip icon is 44px, and 36px on a short screen read with a mouse: the strip grew past a 13-inch laptop's
+ * height and cut off its last entries. A finger always keeps the 44px target.
+ */
+const STRIP_ICON = 'h-11 w-11 [@media(max-height:820px)_and_(pointer:fine)]:h-9'
+
 function leafClass(collapsed: boolean | undefined, isActive: boolean, nested: boolean): string {
   const base = 'group relative flex items-center rounded-xl text-sm font-semibold transition'
-  const spacing = collapsed ? 'h-11 w-11 justify-center' : `gap-3 px-3 py-2.5 ${nested ? 'ms-3' : ''}`
+  const spacing = collapsed ? `${STRIP_ICON} justify-center` : `${ROW} ${nested ? 'ms-3' : ''}`
   const tone = isActive
     ? 'bg-[var(--brand-background)] text-brand-600'
     : 'text-text-secondary hover:bg-surface-hover hover:text-text-primary'
@@ -117,7 +125,7 @@ export function SidebarNav({
   const allLeaves = visible.flatMap((g) => g.leaves)
 
   return (
-    <nav aria-label={label} className="flex flex-col gap-1">
+    <nav aria-label={label} className="flex flex-col gap-1 [@media(max-height:820px)_and_(pointer:fine)]:gap-0.5">
       {visible.map((group) =>
         group.leaves.length === 1 ? (
           <Leaf key={group.key} leaf={group.leaves[0]} ar={ar} collapsed={collapsed} onNavigate={onNavigate} nested={false} all={allLeaves} />
@@ -537,7 +545,7 @@ function RailGroup({
         aria-expanded={pop.open}
         aria-controls={panelId}
         onClick={pop.toggleFromClick}
-        className={`group relative flex h-11 w-11 items-center justify-center rounded-xl transition ${
+        className={`group relative flex ${STRIP_ICON} items-center justify-center rounded-xl transition ${
           holdsCurrent ? 'bg-[var(--brand-background)] text-brand-600' : 'text-text-secondary hover:bg-surface-hover hover:text-text-primary'
         }`}
         {...pop.focus}
