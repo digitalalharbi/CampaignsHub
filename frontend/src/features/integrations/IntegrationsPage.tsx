@@ -192,7 +192,7 @@ export function IntegrationsPage() {
           className={`flex min-w-0 items-center gap-1.5 rounded-[10px] px-2.5 py-1 text-sm font-semibold transition-colors ${!board ? 'bg-surface text-text-primary shadow-sm' : 'text-text-secondary hover:text-text-primary'}`}
         >
           <ClientAvatar name={back.name} logo={back.logo} size={18} />
-          <span className="min-w-0 max-w-[11rem] truncate" data-testid="integrations-view-client-name">{back.name}</span>
+          <span className="min-w-0 max-w-[6rem] truncate sm:max-w-[11rem]" data-testid="integrations-view-client-name">{back.name}</span>
         </button>
       )}
     </div>
