@@ -1,3 +1,9 @@
+# CURRENT STATE — 2026-12-26 — every page of the side menu is a role box, on `feat/role-boxes-every-page`
+
+- **#2025 merged `ea2ac3382` by the Owner before its CI finished (logged in `CHANGE_MANAGEMENT.md` §5).** Its deploy queued behind the runners.
+- **Built (TEAM-ROLES-EVERY-PAGE-001, its own PR: it widens what the role screen hands out):** الوكلاء, المحادثات, الملفات and الاشتراك as boxes, each with its everyday action; mandates and paying for the plan stay with the levels. IMPLEMENTED_NOT_VERIFIED.
+- **Next (Owner 20:40):** /agency/files.
+
 # CURRENT STATE — 2026-12-26 — the roles tab is the side menu; the team page read on Production, on `fix/team-page-after-review`
 
 - **#2024 merged `1bae01504`, deployed (run 51972799394).** Read 19:08 Riyadh at 1470 px and in a 375 px frame: TEAM-PAGE-ONE-001 VERIFIED. Found: «—» for a deleted client, eight yellow coverage rows (TEAM-PAGE-ONE-002, fixed here).

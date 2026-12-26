@@ -245,6 +245,24 @@ final class WorkspaceRolePresets
                 $a('users.view', 'اعرض الفريق', 'See the team'),
                 $a('users.update', 'وزّع العملاء', 'Assign clients'),
             ]],
+            /*
+             * TEAM-ROLES-EVERY-PAGE-001 (Owner 2026-12-26: «يوجد اجزاء كثيرة تم تطويرها بالتصنيفات غير ظاهرة بالصلاحيات»)
+             * — the pages of the side menu that no box opened: the agents, the conversations, the files and the
+             * subscription. Their keys were reachable only through a role's levels; they are boxes now, under the same
+             * rule as every other one (only a key the reader holds can be ticked on, `RolesController::update`). Only the
+             * reading key and the everyday action are offered: `ai.manage` (standing mandates) and `subscriptions.manage`
+             * (paying for the plan) stay with the levels, where they were.
+             */
+            ['key' => 'agents', 'ar' => 'الوكلاء', 'en' => 'Agents', 'page' => 'ai.view', 'actions' => [
+                $a('ai.use', 'استخدم المساعد', 'Use the assistant'),
+            ]],
+            ['key' => 'messages', 'ar' => 'المحادثات', 'en' => 'Conversations', 'page' => 'messaging.view', 'actions' => [
+                $a('messaging.manage', 'ردّ وأدِر', 'Reply and manage'),
+            ]],
+            ['key' => 'files', 'ar' => 'الملفات', 'en' => 'Files', 'page' => 'drive.view', 'actions' => [
+                $a('drive.manage', 'ارفع وعدّل', 'Upload and edit'),
+            ]],
+            ['key' => 'subscription', 'ar' => 'الاشتراك', 'en' => 'Subscription', 'page' => 'subscriptions.view', 'actions' => []],
         ];
     }
 
