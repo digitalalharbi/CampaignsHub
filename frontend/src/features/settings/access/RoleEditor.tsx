@@ -140,7 +140,7 @@ function Line({ line, level, st, slug, ar, editable, can, onLevel, onPage, onAct
     <li data-testid={`role-line-${line.id}`} data-level={level} className={`rounded-lg px-1.5 py-1 ${level === 'none' ? 'opacity-70' : ''}`}>
       <div className="flex min-w-0 items-center gap-2">
         <span className="flex min-w-0 flex-1 flex-wrap items-center gap-1 text-xs font-semibold">
-          {line.pages.map((p) => {
+          {line.pages.map((p, i) => {
             const shown = level !== 'none' && shownFor(slug, st, p)
             return many && level !== 'none' && editable ? (
               <button key={p.to} type="button" aria-pressed={shown} data-testid={`role-page-${pageId(p.to)}`} onClick={() => onPage(p, !shown)}
@@ -149,7 +149,11 @@ function Line({ line, level, st, slug, ar, editable, can, onLevel, onPage, onAct
                 {shown ? <Eye size={11} aria-hidden /> : <EyeOff size={11} aria-hidden />}{ar ? p.ar : p.en}
               </button>
             ) : (
-              <span key={p.to} className={`truncate ${level === 'none' ? 'text-text-muted line-through decoration-text-muted/40' : 'text-text-primary'}`}>{ar ? p.ar : p.en}</span>
+              // Several pages of one line read as a list, never as one run-on name.
+              <span key={p.to} className="inline-flex min-w-0 items-center gap-1">
+                {many && i > 0 && <span aria-hidden className="text-text-muted">·</span>}
+                <span className={`truncate ${level === 'none' ? 'text-text-muted line-through decoration-text-muted/40' : 'text-text-primary'}`}>{ar ? p.ar : p.en}</span>
+              </span>
             )
           })}
           {isMemberLine(line) && <span className="rounded-full bg-surface-secondary px-1.5 text-2xs text-text-muted" title={ar ? 'ويُطفأ لعضو بعينه من صفحته' : 'Also switched off per member'}>{ar ? 'لكل عضو' : 'Per member'}</span>}

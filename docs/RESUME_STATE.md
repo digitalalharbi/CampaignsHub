@@ -1,3 +1,9 @@
+# CURRENT STATE — 2026-12-27 — files, role boxes and the page-by-page role editor read on Production, on `fix/role-editor-files-names`
+
+- **#2028 merged `698153edd` by the Owner before any CI ran (logged in `CHANGE_MANAGEMENT.md` §5).** One deploy (run 52003204894) carried #2026, #2027 and #2028 at 21:25 UTC; runners had been held by another repository of the account for over an hour.
+- **Read on Production 00:27–00:33 Riyadh at 1470 px and 375 px:** FILES-PAGE-ONE-001, TEAM-ROLES-RAIL-002 and TEAM-ROLES-EVERY-PAGE-001 VERIFIED; ROLE-CONTROL-FULL-001 opens and fits, saving a role and reading a member of it still to do.
+- **Built (FILES-NAME-ONCE-001):** a file row names a project once beside a same-named client; a hidden role line lists its pages with «·». IMPLEMENTED_NOT_VERIFIED.
+
 # CURRENT STATE — 2026-12-26 — a role is set page by page, on `feat/role-control-full`
 
 - **#2026 merged `908a59ce7` and #2027 merged `8e4386c9f`, both by the Owner before their CI finished (logged in `CHANGE_MANAGEMENT.md` §5).** #2026's deploy failed on an SSH dial timeout; #2027's deploy carries both and was waiting for a runner.

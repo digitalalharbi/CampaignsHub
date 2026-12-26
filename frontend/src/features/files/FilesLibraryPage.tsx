@@ -2,6 +2,7 @@ import { useMemo, useState, type ReactNode } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { ArrowUpLeft, ArrowUpRight, BarChart3, Download, Eye, FileText, FolderGit2, Layers3, Lock, Paperclip } from 'lucide-react'
+import { sameName } from '@/lib/nameKey'
 import { useAgencyListScope } from '@/features/agency/scopeAddress'
 import { FilterBar, FilterSearch } from '@/components/ui/FilterBar'
 import { PageIntro } from '@/components/ui/PageIntro'
@@ -255,7 +256,8 @@ function FileRow({ f, c, inAgency, portalTo, logo, srcLabel }: {
               ? <Link to={relatedTo} data-testid={`file-related-${f.id}`} className="min-w-0 truncate font-semibold text-text-secondary hover:text-brand-600" data-untranslatable>{related}</Link>
               : <span className="min-w-0 truncate" data-untranslatable>{related}</span>}
           </span>
-          {f.project_name && <span className="hidden min-w-0 max-w-[10rem] truncate rounded-full bg-surface-secondary px-1.5 md:inline" title={f.project_name} data-untranslatable>{f.project_name}</span>}
+          {/* A project named like its client is said once (the client's face already carries it). */}
+          {f.project_name && !sameName(f.project_name, client) && <span data-testid={`file-project-${f.id}`} className="hidden min-w-0 max-w-[10rem] truncate rounded-full bg-surface-secondary px-1.5 md:inline" title={f.project_name} data-untranslatable>{f.project_name}</span>}
         </span>
       </span>
 
