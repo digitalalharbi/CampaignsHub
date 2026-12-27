@@ -60,7 +60,7 @@ export function CreateWorkspaceDialog({ open, onClose, ar }: { open: boolean; on
           {create.data.owner_has_access && <p className="text-text-secondary">{ar ? 'المالك لديه وصول بالفعل.' : 'The owner already has access.'}</p>}
           {create.data.invitation && <InvitationLink invitation={create.data.invitation} ar={ar} />}
           {!create.data.invitation && !create.data.owner_has_access && (
-            <p className="text-text-secondary">{ar ? 'دعوة سابقة للمالك ما زالت سارية. أعد إصدارها من صفحة المستأجر إن لزم.' : 'An earlier owner invitation is still live. Reissue it from the tenant if needed.'}</p>
+            <p className="text-text-secondary">{ar ? 'دعوة سابقة للمالك ما زالت سارية. أعد إصدارها من صفحة المساحة إن لزم.' : 'An earlier owner invitation is still live. Reissue it from the workspace if needed.'}</p>
           )}
           <div className="flex justify-end"><Button size="sm" onClick={close}>{ar ? 'تم' : 'Done'}</Button></div>
         </div>

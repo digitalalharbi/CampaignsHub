@@ -107,7 +107,7 @@ describe('PlatformOverviewPage', () => {
     )
     renderWithProviders(<PlatformOverviewPage />, { route: '/admin', locale: 'en' })
 
-    await waitFor(() => expect(screen.getByText('No tenants yet.')).toBeInTheDocument())
+    await waitFor(() => expect(screen.getByText('No workspaces yet.')).toBeInTheDocument())
     expect(screen.getByText('No subscriptions yet.')).toBeInTheDocument()
     // No committed value to show, and it says so rather than printing 0 SAR — which would read as
     // "seven subscribers worth nothing" instead of "there are no subscribers".

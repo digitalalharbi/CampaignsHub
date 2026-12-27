@@ -1,7 +1,7 @@
-# CURRENT STATE — 2026-12-27 — the admin overview is a daily board, on `feat/admin-overview`
+# CURRENT STATE — 2026-12-27 — the admin console in words, after #2038, on `feat/admin-overview`
 
-- **Built (ADMIN-OVERVIEW-002), stacked on #2038:** attention as cards, three even operation cards (connections with marks, alerts as a ring, the console's actions in words, repeats folded), subscription states as shares, one type/plan card. IMPLEMENTED_NOT_VERIFIED.
-- **Next batch:** the rest of the console's pages in the same style, «المستأجر» → «المساحة» in their words.
+- **#2038 merged `7d1f27f83` (Owner, two unrelated browser shards red; logged in `CHANGE_MANAGEMENT.md` §5), deployed (run 52167949722).** Read 23:45 Riyadh: ADMIN-WORKSPACES-002 VERIFIED. Found: every row «لم تُستخدم», roles as slugs.
+- **Built:** ADMIN-OVERVIEW-002 (overview as a daily board), ADMIN-WORKSPACES-003 (a sign-in is use; roles and portals in words), ADMIN-AUDIT-002 (trail in words, folded runs, three filters, pager), ADMIN-FEATURES-002 (feature names), ADMIN-CONSOLE-WORDS-001 («المساحة» throughout, registrations on one line). IMPLEMENTED_NOT_VERIFIED.
 
 # CURRENT STATE — 2026-12-27 — the admin console's workspaces page is one control board, on `feat/admin-workspaces`
 

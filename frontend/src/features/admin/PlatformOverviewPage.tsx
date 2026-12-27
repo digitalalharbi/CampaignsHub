@@ -304,7 +304,7 @@ function Breakdown({ ar, byType, byPlan }: { ar: boolean; byType: Array<{ label:
       }
     >
       {rows.length === 0
-        ? <Empty ar={ar} text={by === 'type' ? (ar ? 'لا مساحات بعد.' : 'No tenants yet.') : (ar ? 'لا خطط بعد.' : 'No plans yet.')} />
+        ? <Empty ar={ar} text={by === 'type' ? (ar ? 'لا مساحات بعد.' : 'No workspaces yet.') : (ar ? 'لا خطط بعد.' : 'No plans yet.')} />
         : (
           <div data-testid={by === 'type' ? 'tenants-by-type' : 'tenants-by-plan'}>
             <RankingBarChart

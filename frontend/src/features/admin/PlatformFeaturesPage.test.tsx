@@ -12,7 +12,7 @@ vi.mock('./api', async (orig) => {
 import { fetchPlanCapabilities, fetchPlatformCapabilities, setPlanCapability, setPlatformCapability } from './api'
 
 const planData = {
-  modules: [{ module: 'smart_links', default_entitled: true }, { module: 'influencer_intelligence', default_entitled: false }],
+  modules: [{ module: 'smart_links', default_entitled: true }, { module: 'influencer_intelligence', label: { ar: 'ذكاء المؤثرين', en: 'Influencer intelligence' }, default_entitled: false }],
   plans: [{ id: 'p1', code: 'growth', name: 'Growth', name_ar: null, is_active: true, workspaces: 3, modules: { influencer_intelligence: false } }],
 }
 
@@ -21,7 +21,7 @@ describe('PlatformFeaturesPage', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     vi.mocked(fetchPlatformCapabilities).mockResolvedValue({ capabilities: [
-      { module: 'smart_links', activation: 'default_on', platform_disabled: false, disabled_by_environment: false },
+      { module: 'smart_links', label: { ar: 'الروابط الذكية', en: 'Smart links' }, activation: 'default_on', platform_disabled: false, disabled_by_environment: false },
       { module: 'link_in_bio', activation: 'opt_in', platform_disabled: true, disabled_by_environment: true },
     ] })
     vi.mocked(setPlatformCapability).mockResolvedValue({ capabilities: [] })
@@ -38,6 +38,17 @@ describe('PlatformFeaturesPage', () => {
     fireEvent.click(screen.getByTestId('dialog-confirm'))
 
     await waitFor(() => expect(setPlatformCapability).toHaveBeenCalledWith('smart_links', true, 'Incident on the redirect service'))
+  })
+
+  it('names each feature in words, keeps its code beside the name, and counts what is on and off (ADMIN-FEATURES-002)', async () => {
+    renderWithProviders(<PlatformFeaturesPage />, { locale: 'ar' })
+
+    const row = await screen.findByTestId('feature-smart_links')
+    expect(row).toHaveTextContent('الروابط الذكية')
+    expect(row).toHaveTextContent('smart_links')
+    expect(screen.getByTestId('features-on')).toHaveTextContent('1')
+    expect(screen.getByTestId('features-off')).toHaveTextContent('1')
+    expect(await screen.findByTestId('plan-modules')).toHaveTextContent('ذكاء المؤثرين')
   })
 
   it('does not offer to undo an environment kill switch', async () => {

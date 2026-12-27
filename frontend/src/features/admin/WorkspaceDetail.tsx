@@ -15,6 +15,7 @@ import { TenantCreditsPanel } from './TenantCreditsPanel'
 import { InvitationLink } from './CreateWorkspaceDialog'
 import { DetailPanel } from '@/components/fit/DetailPanel'
 import { PillTabs } from '@/features/notifications/workspace/ui'
+import { SYSTEM_ROLE_LABELS } from '@/features/settings/roleLabels'
 import { initialOf, toneOf } from '@/features/settings/access/people'
 import { Button } from '@/components/ui/Button'
 import { ErrorState, Skeleton } from '@/components/ui/States'
@@ -87,7 +88,7 @@ export function WorkspaceDetail({ id, onClose, ar }: { id: string; onClose: () =
                   <p className="text-sm text-text-muted">{ar ? 'لا أحد. هذه المساحة لا يمكن الوصول إليها.' : 'Nobody. This workspace is unreachable.'}</p>
                 ) : (
                   <ul data-testid="workspace-people" className="divide-y divide-border overflow-hidden rounded-xl border border-border">
-                    {people.map((p) => <PersonRow key={`${p.user_id}-${p.portal}`} p={p} ar={ar} onMember={() => setMember(p)} onAccess={() => setManaging(p)} />)}
+                    {people.map((p) => <PersonRow key={`${p.user_id}-${p.portal}`} p={p} ar={ar} roles={detail.data?.available_roles ?? []} onMember={() => setMember(p)} onAccess={() => setManaging(p)} />)}
                   </ul>
                 )}
                 {/* ADMIN-FULL-CONTROL-001 — a person in with a role, and who has been asked and has not answered. */}
@@ -130,8 +131,32 @@ function Fact({ label, value }: { label: string; value: string }) {
 }
 
 /** One person who can get in: who, which portal and roles, their state, and the two things that can be done about them. */
-function PersonRow({ p, ar, onMember, onAccess }: { p: TenantPerson; ar: boolean; onMember: () => void; onAccess: () => void }) {
+/** ADMIN-WORKSPACES-003 — the portal a person enters, in words; the panel printed «agency». */
+const PORTALS: Record<string, { ar: string; en: string }> = {
+  agency: { ar: 'الوكالة', en: 'Agency' },
+  app: { ar: 'المعلن', en: 'Advertiser' },
+  portal: { ar: 'بوابة العميل', en: 'Client portal' },
+  client_portal: { ar: 'بوابة العميل', en: 'Client portal' },
+  influencers: { ar: 'المؤثرون', en: 'Influencers' },
+  admin: { ar: 'إدارة المنصة', en: 'Platform console' },
+}
+
+type RoleName = { slug: string; name: string; label?: { ar: string; en: string } }
+
+/** The workspace's own name for a role (its label, or the product's name for a ready-made one); the slug only when nothing else is known. */
+function roleWord(slug: string, roles: RoleName[], ar: boolean): string {
+  const role = roles.find((r) => r.slug === slug)
+  if (role?.label) return ar ? role.label.ar : role.label.en
+  const preset = SYSTEM_ROLE_LABELS[slug]
+  if (preset) return ar ? preset.ar : preset.en
+
+  return role?.name ?? slug
+}
+
+function PersonRow({ p, ar, roles, onMember, onAccess }: { p: TenantPerson; ar: boolean; roles: RoleName[]; onMember: () => void; onAccess: () => void }) {
   const name = p.name ?? p.email ?? '—'
+  const portal = PORTALS[p.portal] ? (ar ? PORTALS[p.portal].ar : PORTALS[p.portal].en) : p.portal
+  const held = (p.roles && p.roles.length > 0 ? p.roles : [p.role]).filter(Boolean).map((slug) => roleWord(String(slug), roles, ar))
 
   return (
     <li className="flex flex-wrap items-center gap-x-3 gap-y-1.5 px-3 py-2 text-xs">
@@ -141,8 +166,8 @@ function PersonRow({ p, ar, onMember, onAccess }: { p: TenantPerson; ar: boolean
         {p.email && <Num className="block truncate text-text-muted">{p.email}</Num>}
       </span>
       <span className="flex flex-wrap items-center gap-1.5">
-        <span className="rounded-full bg-surface-secondary px-2 py-0.5 font-semibold text-text-secondary">{p.portal}</span>
-        <span className="text-text-secondary">{(p.roles ?? []).join(', ') || p.role}</span>
+        <span className="rounded-full bg-surface-secondary px-2 py-0.5 font-semibold text-text-secondary" title={p.portal}>{portal}</span>
+        <span className="text-text-secondary">{held.join('، ')}</span>
         {p.mfa_enabled && <span title={ar ? 'التحقق بخطوتين مفعّل' : 'Two-step on'} className="inline-flex text-success"><ShieldCheck size={14} aria-label={ar ? 'التحقق بخطوتين مفعّل' : 'Two-step on'} /></span>}
         {p.status !== 'active' && <span className="rounded-full bg-warning/15 px-2 py-0.5 font-semibold text-warning">{p.status}</span>}
         {p.disabled && <span data-testid={`person-disabled-${p.user_uuid}`} className="rounded-full bg-warning/15 px-2 py-0.5 font-semibold text-warning">{ar ? 'حساب موقوف' : 'Account deactivated'}</span>}

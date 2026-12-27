@@ -67,6 +67,25 @@ final class PlatformCapabilityTest extends TestCase
         return $this->actingAs($member, 'sanctum')->withHeaders(self::SPA)->getJson('/api/v1/short-links')->status();
     }
 
+    /** ADMIN-FEATURES-002 — every list the console draws names each feature in both languages, beside its code. */
+    public function test_the_console_names_each_feature_in_words(): void
+    {
+        [$tenant] = $this->workspace();
+        $admin = $this->admin();
+
+        $platform = collect($this->actingAs($admin, 'sanctum')->getJson('/api/v1/admin/capabilities')->assertOk()->json('data.capabilities'))
+            ->firstWhere('module', 'smart_links');
+        $this->assertSame(['ar' => 'الروابط الذكية', 'en' => 'Smart links'], $platform['label']);
+
+        $plans = collect($this->actingAs($admin, 'sanctum')->getJson('/api/v1/admin/plans/capabilities')->assertOk()->json('data.modules'))
+            ->firstWhere('module', 'smart_links');
+        $this->assertSame('الروابط الذكية', $plans['label']['ar']);
+
+        $one = collect($this->actingAs($admin, 'sanctum')->getJson("/api/v1/admin/tenants/{$tenant->id}/capabilities")->assertOk()->json('data.capabilities'))
+            ->firstWhere('module', 'smart_links');
+        $this->assertSame('Smart links', $one['label']['en']);
+    }
+
     public function test_only_a_platform_admin_switches_capabilities(): void
     {
         [$tenant, $member] = $this->workspace();

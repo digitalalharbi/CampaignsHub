@@ -81,8 +81,8 @@ export function IntegrationsTab() {
       <p className="mb-4 flex items-start gap-2.5 rounded-xl border border-border bg-surface-secondary px-4 py-3 text-sm text-text-secondary">
         <Info size={16} className="mt-0.5 shrink-0 text-info" aria-hidden />
         {ar
-          ? 'أعداد فقط. حالات المزوّدين معروضة كما تعرضها شاشات المستأجرين تمامًا — «بانتظار بيانات الاعتماد» تختلف عن «فشل»، ودمجهما يمحو الإجابة.'
-          : 'Counts only. Provider states appear exactly as the tenant screens report them — "awaiting credentials" is not "failed", and merging them erases the answer.'}
+          ? 'أعداد فقط. حالات المزوّدين معروضة كما تعرضها شاشات المساحات تمامًا — «بانتظار بيانات الاعتماد» تختلف عن «فشل»، ودمجهما يمحو الإجابة.'
+          : 'Counts only. Provider states appear exactly as the workspace screens report them — "awaiting credentials" is not "failed", and merging them erases the answer.'}
       </p>
 
       {query.data.providers.length === 0 ? (
@@ -95,7 +95,7 @@ export function IntegrationsTab() {
             <li key={p.provider} data-testid={`provider-${p.provider}`} className="rounded-2xl border border-border bg-surface p-5">
               <p className="font-heading text-sm font-bold text-text-primary" dir="ltr">{p.provider}</p>
               <p className="tnum mt-0.5 text-xs text-text-muted">
-                <Num>{p.tenants} {ar ? 'مستأجرًا' : 'tenants'}</Num>
+                <Num>{p.tenants} {ar ? 'مساحة' : 'workspaces'}</Num>
               </p>
               <ul className="mt-3 flex flex-wrap gap-1.5">
                 {Object.entries(p.by_status).map(([status, count]) => (

@@ -342,7 +342,7 @@ final class PlatformConsoleTest extends TestCase
         $categories = $this->actingAs($owner, 'sanctum')->getJson('/api/v1/admin/audit')
             ->assertOk()->json('data.categories');
 
-        $this->assertSame(['subscriptions', 'payments', 'approvals', 'permissions'], $categories);
+        $this->assertSame(['subscriptions', 'payments', 'approvals', 'permissions', 'sign_in', 'connector', 'visits'], $categories);
 
         // A category returns only its own actions — never the whole log with a filter that did nothing.
         $tenant = $this->tenant('Filter Co');
@@ -358,6 +358,31 @@ final class PlatformConsoleTest extends TestCase
             foreach ($entries as $entry) {
                 $this->assertSame($category, $entry['category'], 'a filter must not let other categories through');
             }
+        }
+    }
+
+    /**
+     * ADMIN-AUDIT-002 — sign-ins, connector calls and workspace visits make up most of the trail; each can be read apart, and
+     * each filter returns only its own kind.
+     */
+    public function test_sign_ins_connector_calls_and_visits_can_each_be_asked_for(): void
+    {
+        $owner = $this->owner();
+        foreach (['user.login', 'security.password_changed', 'mcp.tool.called', 'support.session.started', 'subscription.renewed'] as $action) {
+            AuditLog::query()->create(['action' => $action, 'user_id' => $owner->id, 'after' => ['x' => 1]]);
+        }
+
+        $expect = [
+            'sign_in' => ['user.login', 'security.password_changed'],
+            'connector' => ['mcp.tool.called'],
+            'visits' => ['support.session.started'],
+        ];
+        foreach ($expect as $category => $actions) {
+            $entries = collect($this->actingAs($owner, 'sanctum')->getJson("/api/v1/admin/audit?category={$category}")
+                ->assertOk()->json('data.entries'));
+
+            $this->assertEqualsCanonicalizing($actions, $entries->pluck('action')->unique()->values()->all(), $category);
+            $entries->each(fn (array $e) => $this->assertSame($category, $e['category']));
         }
     }
 

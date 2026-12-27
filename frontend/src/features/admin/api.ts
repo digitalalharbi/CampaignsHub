@@ -99,7 +99,7 @@ export interface TenantPerson {
 }
 
 /** The four OPS-002 names, or null for everything else the platform records. */
-export type AuditCategory = 'subscriptions' | 'payments' | 'approvals' | 'permissions'
+export type AuditCategory = 'subscriptions' | 'payments' | 'approvals' | 'permissions' | 'sign_in' | 'connector' | 'visits'
 
 export interface AuditEntry {
   id: string
@@ -154,7 +154,7 @@ export function fetchTenant(id: string): Promise<{
   people: TenantPerson[]
   client_workspaces: number
   /** SUPERADMIN-MEMBERS-001 — the workspace's own roles. */
-  available_roles?: Array<{ slug: string; name: string }>
+  available_roles?: Array<{ slug: string; name: string; label?: { ar: string; en: string } }>
   /** ADMIN-FULL-CONTROL-001 — asked and not answered yet. Never the token. */
   pending_invitations?: PendingInvitation[]
 }> {
@@ -172,12 +172,17 @@ export function setTenantStatus(id: string, status: 'active' | 'suspended', reas
   return patchData(`/admin/tenants/${id}/status`, { status, reason })
 }
 
-export function fetchAudit(category?: AuditCategory | ''): Promise<{
+export function fetchAudit(category?: AuditCategory | '', page = 1): Promise<{
   entries: AuditEntry[]
   categories: AuditCategory[]
-  meta: { total: number }
+  meta: { total: number; page?: number; per_page?: number }
 }> {
-  return getData(`/admin/audit${category ? `?category=${encodeURIComponent(category)}` : ''}`)
+  const params = new URLSearchParams()
+  if (category) params.set('category', category)
+  if (page > 1) params.set('page', String(page))
+  const qs = params.toString()
+
+  return getData(`/admin/audit${qs ? `?${qs}` : ''}`)
 }
 
 /* ------------------------------------------------------------------ ADMIN-002: plans & billing */
@@ -1623,8 +1628,12 @@ export function reissueOwnerInvitation(tenantId: string, ownerEmail: string): Pr
  * SUPERADMIN-FEATURES-001 — capabilities on or off for every workspace, and one workspace's own switch. Enforced by the server's
  * `module:` checks, not by hiding: every change needs a reason and is audited.
  */
+/** ADMIN-FEATURES-002 — a feature's name in both languages; the code stays beside it. */
+export interface FeatureLabel { ar: string; en: string }
+
 export interface PlatformCapability {
   module: string
+  label?: FeatureLabel
   activation: string
   platform_disabled: boolean
   disabled_by_environment: boolean
@@ -1632,6 +1641,7 @@ export interface PlatformCapability {
 
 export interface TenantCapability {
   module: string
+  label?: FeatureLabel
   entitled: boolean
   enabled: boolean
   reason: string | null
@@ -1649,7 +1659,7 @@ export function setPlatformCapability(module: string, disabled: boolean, reason:
 
 /** SUPERADMIN-FEATURES-001 — plan level: which modules each plan carries, and how many workspaces it reaches. */
 export interface PlanCapabilities {
-  modules: Array<{ module: string; default_entitled: boolean }>
+  modules: Array<{ module: string; label?: FeatureLabel; default_entitled: boolean }>
   plans: Array<{ id: string; code: string; name: string; name_ar: string | null; is_active: boolean; workspaces: number; modules: Record<string, boolean> }>
 }
 

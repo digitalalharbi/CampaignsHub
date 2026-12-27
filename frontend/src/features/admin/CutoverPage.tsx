@@ -31,7 +31,7 @@ const num = (n: number) => n.toLocaleString('en-US')
 const REASON_LABELS: Record<string, { ar: string; en: string }> = {
   email_belongs_to_staff: { ar: 'البريد يخص حسابًا داخليًا', en: 'Address belongs to a staff account' },
   phone_only_no_email: { ar: 'جوال بلا بريد', en: 'Phone with no email address' },
-  tenant_missing: { ar: 'المستأجر غير موجود', en: 'Tenant no longer exists' },
+  tenant_missing: { ar: 'المساحة غير موجودة', en: 'Workspace no longer exists' },
   no_client_space: { ar: 'بلا مساحة عميل', en: 'No client space' },
 }
 
