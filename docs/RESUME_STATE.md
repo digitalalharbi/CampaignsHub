@@ -1,3 +1,8 @@
+# CURRENT STATE — 2026-12-27 — a role saved page by page on Production, on `docs/role-control-save-verified`
+
+- **#2030 merged `fff280f96` with every check green, deployed (run 52065736522).** Read 09:00 Riyadh: the access centre answers its 11 roles with their page maps, and each member with the role's pages.
+- **ROLE-CONTROL-FULL-001, read 10:05 Riyadh:** a temporary role saved page by page, read back from the API and after a reload, then deleted. Left: a member of such a role seeing exactly those pages (needs a test member).
+
 # CURRENT STATE — 2026-12-27 — #2029 on Production; the first full CI on the role editor finds two static errors, on `fix/access-center-nullsafe`
 
 - **#2029 merged `4c1ea57c9` by the Owner before its CI ran (logged in `CHANGE_MANAGEMENT.md` §5), deployed (run 52014763864).** Read 01:23 Riyadh: FILES-NAME-ONCE-001 VERIFIED.
