@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { screen, waitFor } from '@testing-library/react'
+import { fireEvent, screen, waitFor } from '@testing-library/react'
 import { PlatformOverviewPage } from './PlatformOverviewPage'
 import type { PlatformOverview } from './api'
 import { renderWithProviders } from '@/test/utils'
@@ -49,8 +49,9 @@ describe('PlatformOverviewPage', () => {
     renderWithProviders(<PlatformOverviewPage />, { route: '/admin', locale: 'en' })
 
     await waitFor(() => expect(screen.getByText('Workspaces')).toBeInTheDocument())
-    expect(screen.getByText('12')).toBeInTheDocument()
-    expect(screen.getByText('11 active · 1 suspended')).toBeInTheDocument()
+    const card = screen.getByText('11 active · 1 suspended').closest('a')
+    expect(card).toHaveAttribute('href', '/admin/workspaces')
+    expect(card).toHaveTextContent('12')
   })
 
   /**
@@ -106,7 +107,7 @@ describe('PlatformOverviewPage', () => {
     )
     renderWithProviders(<PlatformOverviewPage />, { route: '/admin', locale: 'en' })
 
-    await waitFor(() => expect(screen.getByText('No tenants yet.')).toBeInTheDocument())
+    await waitFor(() => expect(screen.getByText('No workspaces yet.')).toBeInTheDocument())
     expect(screen.getByText('No subscriptions yet.')).toBeInTheDocument()
     // No committed value to show, and it says so rather than printing 0 SAR — which would read as
     // "seven subscribers worth nothing" instead of "there are no subscribers".
@@ -193,11 +194,15 @@ describe('PlatformOverviewPage', () => {
     expect(c1).toHaveTextContent('Refused')
     expect(c1).toHaveTextContent('Meta · Acme')
     expect(screen.getByTestId('console-connection-c2')).toHaveTextContent('Expired')
-    expect(screen.getByTestId('console-connections')).toHaveTextContent(/workspace owner reconnects/i)
-    expect(screen.queryByRole('button', { name: /reconnect/i })).not.toBeInTheDocument()
+    // The rule is said once, behind the card's info mark, not as a line under the rows.
+    expect(screen.getByRole('button', { name: /workspace owner reconnects/i })).toBeInTheDocument()
+    // No reconnect ACTION: the only control naming it is the info mark that says who reconnects.
+    expect(screen.queryByRole('button', { name: /^reconnect/i })).not.toBeInTheDocument()
     expect(screen.getByTestId('console-alerts-critical')).toHaveTextContent('1')
     expect(screen.getByTestId('console-alerts-warning')).toHaveTextContent('2')
-    expect(screen.getByTestId('console-recent')).toHaveTextContent('support.session.started')
+    // ADMIN-OVERVIEW-002 — the action in words; the code stays in the row's title, never as its text.
+    expect(screen.getByTestId('console-recent')).toHaveTextContent('Workspace visit started')
+    expect(screen.getByTestId('console-recent')).not.toHaveTextContent('support.session.started')
     expect(screen.getByTestId('console-recent')).toHaveTextContent('Sara Ops')
   })
 
@@ -211,5 +216,40 @@ describe('PlatformOverviewPage', () => {
     expect(screen.getByTestId('quick-payments')).toHaveAttribute('href', '/admin/settings/integrations/payments')
     expect(screen.getByTestId('quick-features')).toHaveAttribute('href', '/admin/features')
   })
-})
+  it('ADMIN-OVERVIEW-002: folds repeated actions into one row with a count, and shows the alerts as a ring', async () => {
+    const at = '2026-10-31T09:00:00Z'
+    vi.mocked(fetchOverview).mockResolvedValue(overview({
+      operations: {
+        connections: { total: 0, items: [] },
+        alerts: { open: 5, by_severity: { critical: 1, warning: 3, info: 1 }, tenants: 2 },
+        recent: [
+          { id: 'a1', action: 'support.request', tenant_name: 'Acme', user_name: 'Sara Ops', created_at: at },
+          { id: 'a2', action: 'support.request', tenant_name: 'Acme', user_name: 'Sara Ops', created_at: at },
+          { id: 'a3', action: 'support.request', tenant_name: 'Acme', user_name: 'Sara Ops', created_at: at },
+          { id: 'a4', action: 'platform.tenant.status_changed', tenant_name: 'Beta', user_name: 'Sara Ops', created_at: at },
+        ],
+      },
+    }))
+    renderWithProviders(<PlatformOverviewPage />, { route: '/admin', locale: 'ar' })
 
+    const recent = await screen.findByTestId('console-recent')
+    expect(recent.querySelectorAll('li')).toHaveLength(2)
+    expect(recent).toHaveTextContent('طلب دخول لمساحة')
+    expect(recent).toHaveTextContent('×3')
+    expect(recent).toHaveTextContent('تغيير حالة مساحة')
+    expect(screen.getByTestId('console-alerts-ring')).toHaveTextContent('5')
+    expect(screen.getByTestId('console-alerts-warning')).toHaveTextContent('3')
+  })
+
+  it('ADMIN-OVERVIEW-002: one card splits the workspaces by type or by plan', async () => {
+    vi.mocked(fetchOverview).mockResolvedValue(overview({
+      tenants: { total: 3, active: 3, suspended: 0, by_account_type: { agency: 2, brand: 1 }, by_plan: { growth: 3 } },
+    }))
+    renderWithProviders(<PlatformOverviewPage />, { route: '/admin', locale: 'en' })
+
+    expect(await screen.findByTestId('tenants-by-type')).toBeInTheDocument()
+    expect(screen.queryByTestId('tenants-by-plan')).toBeNull()
+    fireEvent.click(screen.getByTestId('breakdown-by-plan'))
+    expect(screen.getByTestId('tenants-by-plan')).toBeInTheDocument()
+  })
+})

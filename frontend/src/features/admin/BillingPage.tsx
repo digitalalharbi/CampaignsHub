@@ -48,8 +48,8 @@ export function BillingPage() {
         </h1>
         <p className="mt-1 text-sm text-text-secondary">
           {ar
-            ? 'ما تبيعه المنصة، ومن اشترك فيه — عبر جميع المستأجرين.'
-            : 'What the platform sells, and who is on it — across every tenant.'}
+            ? 'ما تبيعه المنصة، ومن اشترك فيه — في كل المساحات.'
+            : 'What the platform sells, and who is on it — across every workspace.'}
         </p>
       </header>
 
@@ -482,8 +482,8 @@ function RevenueTab({ ar }: { ar: boolean }) {
         <Info size={17} className="mt-0.5 shrink-0 text-info" aria-hidden />
         <span className="text-text-primary">
           {ar
-            ? 'هذه قيمة اشتراكات ملتزَم بها شهريًا — وليست مبالغ محصَّلة. لا توجد بعد آلية تحصيل من المستأجرين، وسجل الفواتير والمدفوعات يخص فوترة الوكالات لعملائها ولا يُحتسب هنا.'
-            : 'This is committed monthly subscription value — not money collected. There is no charging path for tenants yet, and the invoices/payments ledger belongs to agencies billing their own clients, so it is not counted here.'}
+            ? 'هذه قيمة اشتراكات ملتزَم بها شهريًا — وليست مبالغ محصَّلة. لا توجد بعد آلية تحصيل من المساحات، وسجل الفواتير والمدفوعات يخص فوترة الوكالات لعملائها ولا يُحتسب هنا.'
+            : 'This is committed monthly subscription value — not money collected. There is no charging path for workspaces yet, and the invoices/payments ledger belongs to agencies billing their own clients, so it is not counted here.'}
         </span>
       </div>
 
@@ -543,7 +543,7 @@ function StreamsTab({ ar }: { ar: boolean }) {
   const COPY: Record<RevenueStream['key'], { name: { ar: string; en: string }; direction: { ar: string; en: string }; note: { ar: string; en: string } }> = {
     platform_subscriptions: {
       name: { ar: 'اشتراكات المنصة', en: 'Platform subscriptions' },
-      direction: { ar: 'المستأجرون ← CampaignsHub', en: 'tenants → CampaignsHub' },
+      direction: { ar: 'المساحات ← CampaignsHub', en: 'workspaces → CampaignsHub' },
       note: {
         ar: 'القيمة الشهرية الملتزَم بها للاشتراكات النشطة والتجريبية، محسوبة من المبلغ المتفق عليه في كل اشتراك لا من سعر الخطة الحالي. لم يُحصَّل أي مبلغ: لا يوجد مسار تحصيل فعّال بعد.',
         en: 'Committed monthly value of active and trialing subscriptions, priced from the amount agreed on each subscription rather than the plan’s current price. Nothing has been collected: there is no live charging path yet.',
@@ -553,8 +553,8 @@ function StreamsTab({ ar }: { ar: boolean }) {
       name: { ar: 'فواتير الوكالة لعملائها', en: 'Agency → client invoices' },
       direction: { ar: 'العملاء ← الوكالة', en: 'clients → agency' },
       note: {
-        ar: 'وكالة تُصدر فواتير لعملائها. هذا المال مِلك المستأجر ولا يُحتسب إيرادًا للمنصة أبدًا؛ وعمود client_workspace_id في الفواتير غير قابل للفراغ، وهو ما يجعل هذا الفصل قابلًا للتحقق لا مجرد وعد.',
-        en: 'An agency invoicing its own clients. This money is the tenant’s and is never counted as platform revenue; `invoices.client_workspace_id` is NOT NULL, which makes that checkable rather than a promise.',
+        ar: 'وكالة تُصدر فواتير لعملائها. هذا المال مِلك المساحة ولا يُحتسب إيرادًا للمنصة أبدًا؛ وعمود client_workspace_id في الفواتير غير قابل للفراغ، وهو ما يجعل هذا الفصل قابلًا للتحقق لا مجرد وعد.',
+        en: 'An agency invoicing its own clients. This money is the workspace’s and is never counted as platform revenue; `invoices.client_workspace_id` is NOT NULL, which makes that checkable rather than a promise.',
       },
     },
     request_service_payments: {

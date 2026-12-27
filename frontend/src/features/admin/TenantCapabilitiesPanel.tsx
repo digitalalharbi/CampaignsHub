@@ -3,7 +3,6 @@ import { fetchTenantCapabilities, setTenantCapability } from './api'
 import { toApiError } from '@/lib/api/client'
 import { promptDialog } from '@/stores/dialogs'
 import { ChoiceSelect } from '@/components/ui/Select'
-import { Num } from '@/components/ui/Num'
 
 /**
  * SUPERADMIN-FEATURES-001 — one workspace's own switch for each capability: inherit its plan, force on, or force off.
@@ -32,12 +31,12 @@ export function TenantCapabilitiesPanel({ tenantId, ar }: { tenantId: string; ar
           <li key={c.module} data-testid={`tenant-feature-${c.module}`} data-enabled={c.enabled}
             className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-surface-secondary px-3 py-1.5 text-xs">
             <span className="min-w-0">
-              <Num className="font-mono text-text-primary">{c.module}</Num>
+              <span className="font-semibold text-text-primary" title={c.module}>{c.label ? (ar ? c.label.ar : c.label.en) : c.module}</span>
               <span className={`ms-2 text-[11px] ${c.enabled ? 'text-[var(--positive-foreground)]' : 'text-text-muted'}`}>
                 {c.enabled ? (ar ? 'مفعّلة' : 'on') : (ar ? 'غير مفعّلة' : 'off')}{c.reason ? ` · ${c.reason}` : ''}
               </span>
             </span>
-            <ChoiceSelect aria-label={c.module} data-testid={`tenant-feature-switch-${c.module}`} disabled={change.isPending}
+            <ChoiceSelect aria-label={c.label ? (ar ? c.label.ar : c.label.en) : c.module} data-testid={`tenant-feature-switch-${c.module}`} disabled={change.isPending}
               value={c.tenant_switch === null ? 'inherit' : c.tenant_switch ? 'on' : 'off'}
               onChange={(e) => set(c.module, e.target.value)}
               className="h-8 rounded-lg border border-border bg-surface px-2 text-xs text-text-primary">

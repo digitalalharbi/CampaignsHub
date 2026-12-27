@@ -1,6 +1,7 @@
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
-import { AlertTriangle, ArrowLeft, ArrowRight, Bell, Building2, CheckCircle2, CreditCard, History, Info, Link2Off, Plus, Receipt, ShieldCheck, ToggleRight, Users, Wallet } from 'lucide-react'
+import { AlertTriangle, ArrowLeft, ArrowRight, Bell, Building2, CheckCircle2, CreditCard, History, Info, Link2Off, LogIn, Plus, Receipt, Settings2, ShieldCheck, ToggleRight, Users, Wallet } from 'lucide-react'
 import { fetchOverview, type PlatformOverview } from './api'
 import { ATTENTION_LABELS, accountTypeLabel, planLabel, subscriptionStateLabel } from './labels'
 import { ChartCard, MetricLineChart, RankingBarChart } from '@/features/analytics/charts'
@@ -9,6 +10,11 @@ import { ErrorState, Skeleton } from '@/components/ui/States'
 import { useUi } from '@/stores/ui'
 import { fmtDateTime } from '@/lib/datetime'
 import { Num } from '@/components/ui/Num'
+import { InfoTip } from '@/components/fit/InfoTip'
+import { PillTabs } from '@/features/notifications/workspace/ui'
+import { relativeTime } from '@/features/projects/integrationsControl'
+import { ProviderMark } from '@/components/ProviderMark'
+import { consoleActionLabel, isVisit } from './consoleWords'
 
 /**
  * `/admin` — the platform at a glance (ADMIN-001, rebuilt for ADMIN-100).
@@ -91,21 +97,17 @@ export function PlatformOverviewPage() {
   const open = d.attention.filter((a) => a.count > 0)
 
   return (
-    <div data-testid="platform-overview" className="w-full">
-      <header className="mb-5">
-        <h1 className="font-heading text-3xl font-extrabold tracking-tight text-text-primary">
+    <div data-testid="platform-overview" className="flex w-full flex-col gap-3">
+      <header className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="flex items-center gap-1.5 font-heading text-2xl font-extrabold tracking-tight text-text-primary">
           {ar ? 'نظرة عامة على المنصة' : 'Platform overview'}
+          <InfoTip text={ar ? 'حالة المنصة: المساحات والوصول والاشتراكات — لا بيانات عمل أي عميل.' : 'The state of the platform: workspaces, access and subscriptions — never any customer’s work.'} />
         </h1>
-        <p className="mt-1 text-sm text-text-secondary">
-          {ar
-            ? 'حالة المنصة: المستأجرون والوصول والاشتراكات — لا بيانات عمل أي عميل.'
-            : 'The state of the platform: tenants, access and subscriptions — never any customer’s work.'}
-        </p>
         <QuickActions ar={ar} />
       </header>
 
-      <div className="mb-4">
-        <StatGrid>
+      {/* Two across on a phone instead of four tall cards stacked. */}
+      <StatGrid min="9.5rem">
         {/*
           The money card, said honestly.
           `monthly` is what active and trialing subscriptions are worth per month. It is a COMMITMENT,
@@ -136,23 +138,22 @@ export function PlatformOverviewPage() {
           label={ar ? 'مساحات العملاء' : 'Client workspaces'} display={num(d.workload.client_workspaces)}
           hint={ar ? `${num(d.workload.open_requests)} طلب مفتوح` : `${num(d.workload.open_requests)} open requests`}
         />
-        </StatGrid>
-      </div>
+      </StatGrid>
 
       {/* The one honesty note that has to sit beside the figure it qualifies, not in a tooltip. */}
       {d.subscriptions.collection_status === 'not_implemented' && (
-        <p data-testid="collection-note" className="mb-4 flex items-start gap-2 rounded-xl border border-border bg-surface-secondary px-4 py-2.5 text-xs leading-relaxed text-text-secondary">
-          <Info size={15} className="mt-0.5 shrink-0 text-text-muted" aria-hidden />
+        <p data-testid="collection-note" className="flex items-start gap-2 rounded-xl border border-border bg-surface-secondary/60 px-3 py-2 text-xs leading-relaxed text-text-secondary">
+          <Info size={14} className="mt-0.5 shrink-0 text-text-muted" aria-hidden />
           {ar
-            ? 'القيمة أعلاه هي ما التزم به المشتركون شهريًا، وليست مبالغ محصّلة: تحصيل اشتراكات المنصة غير مفعّل بعد. الفواتير في النظام هي فوترة الوكالة لعملائها وتخص الوكالة وحدها.'
-            : 'The figure above is what subscribers have committed per month, not money collected: platform subscription collection is not live yet. The invoices in this system are agency-to-client billing and belong to the agency.'}
+            ? 'القيمة أعلاه ملتزم بها شهريًا وليست محصّلة: تحصيل اشتراكات المنصة غير مفعّل بعد. فواتير النظام هي فوترة الوكالة لعملائها وتخص الوكالة وحدها.'
+            : 'The figure above is committed per month, not collected: platform subscription collection is not live yet. The invoices in this system are agency-to-client billing and belong to the agency.'}
         </p>
       )}
 
       {/* Above zero this is a defect, not a statistic — say which. */}
       {stranded > 0 && (
         <div data-testid="stranded-users" role="alert"
-          className="mb-4 flex items-start gap-2.5 rounded-xl border border-warning/40 bg-warning/10 px-4 py-3 text-sm">
+          className="flex items-start gap-2.5 rounded-xl border border-warning/40 bg-warning/10 px-4 py-3 text-sm">
           <AlertTriangle size={17} className="mt-0.5 shrink-0 text-warning" aria-hidden />
           <span className="text-text-primary">
             {ar
@@ -163,55 +164,55 @@ export function PlatformOverviewPage() {
       )}
 
       {/*
-        What to look at, and where it lives.
+        What to look at, and where it lives: one card each, side by side, the count leading.
         Only non-zero rows are listed; "nothing needs attention" is stated in words rather than left
         as an empty strip somebody has to interpret.
       */}
-      <section data-testid="attention" className="mb-4 rounded-2xl border border-border bg-surface p-5">
-        <h2 className="font-heading text-base font-bold text-text-primary">
-          {ar ? 'تنبيهات' : 'Needs your attention'}
+      <section data-testid="attention" className="rounded-2xl border border-border bg-surface p-3">
+        <h2 className="mb-2 flex items-center gap-2 px-1 font-heading text-sm font-bold text-text-primary">
+          <AlertTriangle size={15} className="text-warning" aria-hidden />
+          {ar ? 'يحتاج إجراء' : 'Needs action'}
+          {open.length > 0 && <Num className="tnum rounded-full bg-surface-secondary px-2 text-xs text-text-secondary">{num(open.length)}</Num>}
         </h2>
         {open.length === 0 ? (
-          <p className="mt-3 flex items-center gap-2 text-sm text-text-secondary">
+          <p className="flex items-center gap-2 px-1 text-sm text-text-secondary">
             <CheckCircle2 size={16} className="text-success" aria-hidden />
             {ar ? 'لا شيء معلّق: لا طلبات بانتظار المراجعة، ولا اشتراكات متأخرة، ولا حسابات موقوفة.'
               : 'Nothing pending: no registrations awaiting review, no subscriptions past due, no suspended accounts.'}
           </p>
         ) : (
-          <ul className="mt-3 grid gap-2">
-            {open.map((row) => (
-              <li key={row.key}>
-                <Link
-                  to={row.to}
-                  data-testid={`attention-${row.key}`}
-                  className="flex items-center gap-3 rounded-xl border border-border px-4 py-3 transition-colors hover:border-brand-400 hover:bg-surface-hover"
-                >
-                  <Num className={`tnum inline-flex h-8 min-w-8 items-center justify-center rounded-lg px-2 text-sm font-extrabold ${
-                    row.tone === 'danger' ? 'bg-danger/15 text-danger'
-                      : row.tone === 'warning' ? 'bg-warning/15 text-warning' : 'bg-info/15 text-info'
-                  }`}>
-                    {num(row.count)}
-                  </Num>
-                  <span className="flex-1 text-sm font-semibold text-text-primary">
-                    {ar ? ATTENTION_LABELS[row.key]?.ar ?? row.key : ATTENTION_LABELS[row.key]?.en ?? row.key}
-                  </span>
-                  <Arrow size={16} className="shrink-0 text-text-muted" aria-hidden />
-                </Link>
-              </li>
-            ))}
+          <ul className={`grid grid-cols-1 gap-2 sm:grid-cols-2 ${open.length >= 4 ? 'xl:grid-cols-4' : open.length === 3 ? 'xl:grid-cols-3' : ''} [&>li]:min-w-0 sm:[&>li:last-child:nth-child(odd)]:col-span-2 xl:[&>li:last-child:nth-child(odd)]:col-span-1`}>
+            {open.map((row) => {
+              const tone = row.tone === 'danger' ? 'bg-danger-soft text-danger' : row.tone === 'warning' ? 'bg-warning-soft text-warning' : 'bg-[var(--info-background)] text-info'
+              return (
+                <li key={row.key}>
+                  <Link
+                    to={row.to}
+                    data-testid={`attention-${row.key}`}
+                    className="group flex h-full items-center gap-3 rounded-xl border border-border px-3 py-2.5 transition-colors hover:border-brand-400 hover:bg-surface-hover"
+                  >
+                    <Num className={`tnum flex size-10 shrink-0 items-center justify-center rounded-xl text-base font-extrabold ${tone}`}>{num(row.count)}</Num>
+                    <span className="min-w-0 flex-1 text-sm font-semibold leading-snug text-text-primary">
+                      {ar ? ATTENTION_LABELS[row.key]?.ar ?? row.key : ATTENTION_LABELS[row.key]?.en ?? row.key}
+                    </span>
+                    <Arrow size={15} className="shrink-0 text-text-muted transition-transform group-hover:-translate-x-0.5 rtl:group-hover:translate-x-0.5" aria-hidden />
+                  </Link>
+                </li>
+              )
+            })}
           </ul>
         )}
       </section>
 
       <Operations ops={d.operations} ar={ar} />
 
-      <div className="mb-4 grid gap-4 lg:grid-cols-[1.4fr_1fr]">
+      <div className="grid gap-3 lg:grid-cols-[1.5fr_1fr]">
         {/* Latin digits in the Arabic copy too — the product's standing rule, and why every figure
             on this page reads the same way whichever language it is in. */}
         <ChartCard
           title={ar ? 'نمو المنصة' : 'Platform growth'}
-          subtitle={ar ? 'المستأجرون المفتوحون شهريًا، وإجماليهم التراكمي — آخر 12 شهرًا.'
-            : 'Tenants opened each month, and the running total — the last 12 months.'}
+          subtitle={ar ? 'المساحات المفتوحة شهريًا، وإجماليها التراكمي — آخر 12 شهرًا.'
+            : 'Workspaces opened each month, and the running total — the last 12 months.'}
         >
           <div data-testid="growth-chart">
             <MetricLineChart
@@ -220,7 +221,7 @@ export function PlatformOverviewPage() {
                 { key: 'total', name: ar ? 'الإجمالي' : 'Total', kind: 'num' },
                 { key: 'opened', name: ar ? 'مفتوح هذا الشهر' : 'Opened', color: 'var(--info)', kind: 'num' },
               ]}
-              height={260}
+              height={220}
             />
           </div>
         </ChartCard>
@@ -232,61 +233,15 @@ export function PlatformOverviewPage() {
           {byState.length === 0 ? (
             <Empty ar={ar} text={ar ? 'لا اشتراكات بعد.' : 'No subscriptions yet.'} />
           ) : (
-            <div data-testid="subscription-status">
-              <RankingBarChart
-                data={byState}
-                bars={[{ key: 'count', name: ar ? 'اشتراكات' : 'Subscriptions', kind: 'num' }]}
-                horizontal
-                height={260}
-              />
-            </div>
+            <ShareBoard testid="subscription-status" rows={byState} ar={ar} />
           )}
         </ChartCard>
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-2">
-        <ChartCard
-          title={ar ? 'المستأجرون حسب النوع' : 'Tenants by account type'}
-          subtitle={ar ? 'من يستخدم المنصة، ولأي غرض.' : 'Who is on the platform, and for what.'}
-        >
-          {byType.length === 0
-            ? <Empty ar={ar} text={ar ? 'لا مستأجرين بعد.' : 'No tenants yet.'} />
-            : (
-              <div data-testid="tenants-by-type">
-                <RankingBarChart
-                  data={byType}
-                  bars={[{ key: 'count', name: ar ? 'مستأجرون' : 'Tenants', kind: 'num' }]}
-                  horizontal height={240}
-                />
-              </div>
-            )}
-        </ChartCard>
-
-        <ChartCard
-          title={ar ? 'المستأجرون حسب الخطة' : 'Tenants by plan'}
-          subtitle={ar ? 'الخطة المسجّلة على كل مساحة عمل.' : 'The plan recorded against each workspace.'}
-          action={
-            <Link to="/admin/billing" className="text-sm font-semibold text-brand-600 hover:underline">
-              {ar ? 'الخطط' : 'Plans'}
-            </Link>
-          }
-        >
-          {byPlan.length === 0
-            ? <Empty ar={ar} text={ar ? 'لا خطط بعد.' : 'No plans yet.'} />
-            : (
-              <div data-testid="tenants-by-plan">
-                <RankingBarChart
-                  data={byPlan}
-                  bars={[{ key: 'count', name: ar ? 'مستأجرون' : 'Tenants', kind: 'num' }]}
-                  horizontal height={240}
-                />
-              </div>
-            )}
-        </ChartCard>
-      </div>
+      <Breakdown ar={ar} byType={byType} byPlan={byPlan} />
 
       {d.workload.unpaid_invoices > 0 && (
-        <p className="mt-4 flex items-center gap-2 text-xs text-text-muted">
+        <p className="flex items-center gap-2 text-xs text-text-muted">
           <Receipt size={14} aria-hidden />
           {ar
             ? `${num(d.workload.unpaid_invoices)} فاتورة غير مسددة عبر المنصة — وهي فوترة الوكالات لعملائها، لا فواتير المنصة.`
@@ -294,6 +249,72 @@ export function PlatformOverviewPage() {
         </p>
       )}
     </div>
+  )
+}
+
+const SHARE_TONES = ['bg-brand-500', 'bg-info', 'bg-warning', 'bg-danger', 'bg-success', 'bg-text-muted']
+
+/**
+ * ADMIN-OVERVIEW-002 — a share of a whole as one bar and a legend, instead of a bar chart with one bar on it: the
+ * subscriptions' states read as parts of all subscriptions, each with its count and its share.
+ */
+function ShareBoard({ rows, ar, testid }: { rows: Array<{ label: string; count: number }>; ar: boolean; testid: string }) {
+  const total = rows.reduce((a, r) => a + r.count, 0)
+
+  return (
+    <div data-testid={testid} className="flex flex-col gap-3">
+      <div className="flex items-baseline gap-2">
+        <Num className="tnum font-heading text-3xl font-extrabold text-text-primary">{num(total)}</Num>
+        <span className="text-xs text-text-muted">{ar ? 'اشتراكًا' : 'subscriptions'}</span>
+      </div>
+      <div className="flex h-3 w-full overflow-hidden rounded-full bg-surface-secondary" aria-hidden>
+        {rows.map((r, i) => <span key={r.label} className={SHARE_TONES[i % SHARE_TONES.length]} style={{ width: `${total ? (r.count / total) * 100 : 0}%` }} />)}
+      </div>
+      <ul className="grid grid-cols-1 gap-1.5">
+        {rows.map((r, i) => (
+          <li key={r.label} className="flex min-w-0 items-center gap-2 rounded-lg bg-surface-secondary/60 px-2.5 py-2 text-xs">
+            <span aria-hidden className={`size-2.5 shrink-0 rounded-full ${SHARE_TONES[i % SHARE_TONES.length]}`} />
+            <span className="min-w-0 flex-1 truncate font-semibold text-text-primary">{r.label}</span>
+            <Num className="tnum font-bold text-text-primary">{num(r.count)}</Num>
+            <Num className="tnum text-text-muted">{total ? Math.round((r.count / total) * 100) : 0}%</Num>
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
+/** ADMIN-OVERVIEW-002 — who is on the platform, by account type or by plan, in one card switched by two pills. */
+function Breakdown({ ar, byType, byPlan }: { ar: boolean; byType: Array<{ label: string; count: number }>; byPlan: Array<{ label: string; count: number }> }) {
+  const [by, setBy] = useState<'type' | 'plan'>('type')
+  const rows = by === 'type' ? byType : byPlan
+
+  return (
+    <ChartCard
+      title={ar ? 'المساحات حسب النوع والخطة' : 'Workspaces by type and plan'}
+      subtitle={ar ? 'من يستخدم المنصة، وعلى أي خطة.' : 'Who is on the platform, and on what plan.'}
+      action={
+        <span className="flex items-center gap-1.5">
+          <PillTabs<'type' | 'plan'> size="sm" testid="breakdown-by" label={ar ? 'التقسيم' : 'Split by'} active={by} onChange={setBy} items={[
+            { key: 'type', label: ar ? 'النوع' : 'Type', icon: Building2 },
+            { key: 'plan', label: ar ? 'الخطة' : 'Plan', icon: CreditCard },
+          ]} />
+          <Link to="/admin/billing" className="text-xs font-semibold text-brand-600 hover:underline">{ar ? 'الخطط' : 'Plans'}</Link>
+        </span>
+      }
+    >
+      {rows.length === 0
+        ? <Empty ar={ar} text={by === 'type' ? (ar ? 'لا مساحات بعد.' : 'No workspaces yet.') : (ar ? 'لا خطط بعد.' : 'No plans yet.')} />
+        : (
+          <div data-testid={by === 'type' ? 'tenants-by-type' : 'tenants-by-plan'}>
+            <RankingBarChart
+              data={rows}
+              bars={[{ key: 'count', name: ar ? 'مساحات' : 'Workspaces', kind: 'num' }]}
+              horizontal height={Math.max(160, rows.length * 34)}
+            />
+          </div>
+        )}
+    </ChartCard>
   )
 }
 
@@ -380,103 +401,155 @@ function QuickActions({ ar }: { ar: boolean }) {
 /**
  * SUPERADMIN-CONSOLE-HOME-001 — connections that stopped working, open alerts, and what was last done from
  * the console. The console names a broken connection; only the workspace's owner can sign it in again.
+ *
+ * ADMIN-OVERVIEW-002 — three even cards: the broken connections as rows, the open alerts as one ring by severity, and
+ * the console's last actions in words, repeats folded into one row with their count, each with how long ago.
  */
 function Operations({ ops, ar }: { ops: PlatformOverview['operations']; ar: boolean }) {
   const { connections, alerts, recent } = ops
+  const now = new Date()
+  const card = 'flex min-w-0 flex-col rounded-2xl border border-border bg-surface p-3'
+  const head = 'mb-2 flex items-center gap-2 px-1 font-heading text-sm font-bold text-text-primary'
 
   return (
-    <div className="mb-4 grid grid-cols-1 gap-4 lg:grid-cols-3">
-      <section data-testid="console-connections" className="min-w-0 rounded-2xl border border-border bg-surface p-5">
-        <h2 className="flex items-center gap-2 font-heading text-base font-bold text-text-primary">
-          <Link2Off size={16} className="text-warning" aria-hidden />
+    <div className="grid grid-cols-1 gap-3 lg:grid-cols-3">
+      <section data-testid="console-connections" className={card}>
+        <h2 className={head}>
+          <Link2Off size={15} className="text-warning" aria-hidden />
           {ar ? 'حسابات تحتاج إعادة ربط' : 'Accounts needing reconnection'}
-          <Num className="tnum ms-auto text-sm text-text-muted">{num(connections.total)}</Num>
+          <InfoTip label={ar ? 'إعادة الربط يقوم بها مالك مساحة العمل من صفحة التكاملات؛ لا تتم من لوحة المنصة.' : 'The workspace owner reconnects from their integrations page; it is not done from the console.'}
+            text={ar ? 'إعادة الربط يقوم بها مالك مساحة العمل من صفحة التكاملات؛ لا تتم من لوحة المنصة.' : 'The workspace owner reconnects from their integrations page; it is not done from the console.'} />
+          <Num className="tnum ms-auto rounded-full bg-surface-secondary px-2 text-xs text-text-secondary">{num(connections.total)}</Num>
         </h2>
         {connections.items.length === 0 ? (
-          <p className="mt-3 flex items-center gap-2 text-sm text-text-secondary">
+          <p className="flex items-center gap-2 px-1 text-sm text-text-secondary">
             <CheckCircle2 size={16} className="text-success" aria-hidden />
             {ar ? 'كل الحسابات المربوطة تعمل.' : 'Every connected account is working.'}
           </p>
         ) : (
-          <>
-            <ul className="mt-3 grid gap-2">
-              {connections.items.map((c) => (
-                <li key={c.id} data-testid={`console-connection-${c.id}`} className="min-w-0 rounded-xl border border-border px-3 py-2">
-                  <div className="flex items-center gap-2">
-                    <span className="truncate text-sm font-semibold text-text-primary">{c.connection_name ?? '—'}</span>
-                    <span className={`ms-auto shrink-0 rounded-full px-2 py-0.5 text-[11px] font-bold ${c.reason === 'refused' ? 'bg-danger/15 text-danger' : 'bg-warning/15 text-warning'}`}>
-                      {c.reason === 'refused' ? (ar ? 'رفضته المنصة' : 'Refused') : (ar ? 'انتهت صلاحيته' : 'Expired')}
-                    </span>
-                  </div>
-                  <p className="mt-0.5 truncate text-xs text-text-muted">
-                    {(ar ? PROVIDERS[c.provider]?.ar : PROVIDERS[c.provider]?.en) ?? c.provider} · {c.tenant_name ?? (ar ? 'مساحة محذوفة' : 'Deleted workspace')} · {fmtDateTime(c.since)}
-                  </p>
-                </li>
-              ))}
-            </ul>
-            <p className="mt-3 text-xs text-text-muted">
-              {ar ? 'إعادة الربط يقوم بها مالك مساحة العمل من صفحة التكاملات؛ لا تتم من لوحة المنصة.'
-                : 'The workspace owner reconnects from their integrations page; it is not done from the console.'}
-            </p>
-          </>
-        )}
-      </section>
-
-      <section data-testid="console-alerts" className="min-w-0 rounded-2xl border border-border bg-surface p-5">
-        <h2 className="flex items-center gap-2 font-heading text-base font-bold text-text-primary">
-          <Bell size={16} className="text-info" aria-hidden />
-          {ar ? 'التنبيهات المفتوحة' : 'Open alerts'}
-          <Num className="tnum ms-auto text-sm text-text-muted">{num(alerts.open)}</Num>
-        </h2>
-        {alerts.open === 0 ? (
-          <p className="mt-3 flex items-center gap-2 text-sm text-text-secondary">
-            <CheckCircle2 size={16} className="text-success" aria-hidden />
-            {ar ? 'لا تنبيهات مفتوحة في أي مساحة عمل.' : 'No open alerts in any workspace.'}
-          </p>
-        ) : (
-          <>
-            <dl className="mt-3 grid grid-cols-3 gap-2">
-              {([
-                ['critical', ar ? 'حرجة' : 'Critical', 'text-danger'],
-                ['warning', ar ? 'تحذير' : 'Warning', 'text-warning'],
-                ['info', ar ? 'معلومة' : 'Info', 'text-info'],
-              ] as const).map(([key, label, tone]) => (
-                <div key={key} data-testid={`console-alerts-${key}`} className="rounded-xl border border-border px-3 py-2 text-center">
-                  <dt className="text-xs text-text-muted">{label}</dt>
-                  <dd className={`tnum text-xl font-extrabold ${tone}`}><Num>{num(alerts.by_severity[key])}</Num></dd>
-                </div>
-              ))}
-            </dl>
-            <p className="mt-3 text-xs text-text-muted">
-              {ar ? `في ${num(alerts.tenants)} مساحة عمل. كل تنبيه يُعالَج داخل مساحته.` : `Across ${num(alerts.tenants)} workspaces. Each alert is handled inside its workspace.`}
-            </p>
-          </>
-        )}
-      </section>
-
-      <section data-testid="console-recent" className="min-w-0 rounded-2xl border border-border bg-surface p-5">
-        <h2 className="flex items-center gap-2 font-heading text-base font-bold text-text-primary">
-          <History size={16} className="text-brand-600" aria-hidden />
-          {ar ? 'آخر ما تم من اللوحة' : 'Recent console activity'}
-          <Link to="/admin/audit" className="ms-auto text-sm font-semibold text-brand-600 hover:underline">
-            {ar ? 'السجل' : 'Audit log'}
-          </Link>
-        </h2>
-        {recent.length === 0 ? (
-          <p className="mt-3 text-sm text-text-secondary">{ar ? 'لا نشاط مسجّل بعد.' : 'Nothing recorded yet.'}</p>
-        ) : (
-          <ul className="mt-3 grid gap-1.5">
-            {recent.map((r) => (
-              <li key={r.id} className="min-w-0 text-xs">
-                <code className="block truncate text-text-primary" dir="ltr">{r.action}</code>
-                <span className="block truncate text-xs text-text-muted">
-                  {r.user_name ?? '—'} · {r.tenant_name ?? (ar ? 'المنصة' : 'Platform')} · {fmtDateTime(r.created_at)}
+          <ul className="grid gap-1.5">
+            {connections.items.map((c) => (
+              <li key={c.id} data-testid={`console-connection-${c.id}`} className="flex min-w-0 items-center gap-2.5 rounded-xl border border-border px-2.5 py-2">
+                <ProviderMark provider={c.provider} size={22} />
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-sm font-semibold text-text-primary" dir="auto">{c.connection_name ?? '—'}</span>
+                  <span className="block truncate text-2xs text-text-muted">
+                    {(ar ? PROVIDERS[c.provider]?.ar : PROVIDERS[c.provider]?.en) ?? c.provider} · {c.tenant_name ?? (ar ? 'مساحة محذوفة' : 'Deleted workspace')}
+                    {c.since && <span title={fmtDateTime(c.since)}> · {relativeTime(c.since, now, ar) ?? fmtDateTime(c.since)}</span>}
+                  </span>
+                </span>
+                <span className={`shrink-0 rounded-full px-2 py-0.5 text-2xs font-bold ${c.reason === 'refused' ? 'bg-danger/15 text-danger' : 'bg-warning/15 text-warning'}`}>
+                  {c.reason === 'refused' ? (ar ? 'رفضته المنصة' : 'Refused') : (ar ? 'انتهت صلاحيته' : 'Expired')}
                 </span>
               </li>
             ))}
           </ul>
         )}
       </section>
+
+      <section data-testid="console-alerts" className={card}>
+        <h2 className={head}>
+          <Bell size={15} className="text-info" aria-hidden />
+          {ar ? 'التنبيهات المفتوحة' : 'Open alerts'}
+          <Num className="tnum ms-auto rounded-full bg-surface-secondary px-2 text-xs text-text-secondary">{num(alerts.open)}</Num>
+        </h2>
+        {alerts.open === 0 ? (
+          <p className="flex items-center gap-2 px-1 text-sm text-text-secondary">
+            <CheckCircle2 size={16} className="text-success" aria-hidden />
+            {ar ? 'لا تنبيهات مفتوحة في أي مساحة عمل.' : 'No open alerts in any workspace.'}
+          </p>
+        ) : (
+          <div className="flex flex-1 items-center gap-4 px-1">
+            <SeverityRing by={alerts.by_severity} total={alerts.open} label={ar ? `في ${num(alerts.tenants)} مساحة` : `in ${num(alerts.tenants)} workspaces`} />
+            <dl className="grid min-w-0 flex-1 gap-1.5">
+              {SEVERITIES.map(({ key, ar: la, en, dot, text }) => (
+                <div key={key} data-testid={`console-alerts-${key}`} className="flex items-center gap-2 rounded-lg bg-surface-secondary/60 px-2.5 py-1.5 text-xs">
+                  <span aria-hidden className={`size-2.5 shrink-0 rounded-full ${dot}`} />
+                  <dt className="min-w-0 flex-1 truncate font-semibold text-text-primary">{ar ? la : en}</dt>
+                  <dd className={`tnum font-extrabold ${text}`}><Num>{num(alerts.by_severity[key])}</Num></dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+        )}
+      </section>
+
+      <section data-testid="console-recent" className={card}>
+        <h2 className={head}>
+          <History size={15} className="text-brand-600" aria-hidden />
+          {ar ? 'آخر ما تم من اللوحة' : 'Recent console activity'}
+          <Link to="/admin/audit" className="ms-auto text-xs font-semibold text-brand-600 hover:underline">
+            {ar ? 'السجل' : 'Audit log'}
+          </Link>
+        </h2>
+        {recent.length === 0 ? (
+          <p className="px-1 text-sm text-text-secondary">{ar ? 'لا نشاط مسجّل بعد.' : 'Nothing recorded yet.'}</p>
+        ) : (
+          <ul className="grid gap-1">
+            {folded(recent).map((r) => {
+              const Icon = isVisit(r.action) ? LogIn : Settings2
+              return (
+                <li key={r.id} title={r.action} className="flex min-w-0 items-center gap-2.5 rounded-lg px-1.5 py-1 hover:bg-surface-hover">
+                  <span aria-hidden className={`flex size-7 shrink-0 items-center justify-center rounded-lg ${isVisit(r.action) ? 'bg-[var(--info-background)] text-info' : 'bg-brand-primary-soft text-brand-600'}`}><Icon size={14} /></span>
+                  <span className="min-w-0 flex-1">
+                    <span className="flex min-w-0 items-center gap-1.5 text-xs font-semibold text-text-primary">
+                      <span className="truncate">{consoleActionLabel(r.action, ar)}</span>
+                      {r.times > 1 && <Num className="tnum shrink-0 rounded-full bg-surface-secondary px-1.5 text-2xs text-text-secondary">×{r.times}</Num>}
+                    </span>
+                    <span className="block truncate text-2xs text-text-muted" dir="auto">{r.user_name ?? '—'} · {r.tenant_name ?? (ar ? 'المنصة' : 'Platform')}</span>
+                  </span>
+                  <span className="shrink-0 text-2xs text-text-muted" title={r.created_at ? fmtDateTime(r.created_at) : undefined}>
+                    {relativeTime(r.created_at, now, ar) ?? '—'}
+                  </span>
+                </li>
+              )
+            })}
+          </ul>
+        )}
+      </section>
     </div>
   )
+}
+
+const SEVERITIES = [
+  { key: 'critical', ar: 'حرجة', en: 'Critical', dot: 'bg-danger', text: 'text-danger', stroke: 'var(--danger)' },
+  { key: 'warning', ar: 'تحذير', en: 'Warning', dot: 'bg-warning', text: 'text-warning', stroke: 'var(--warning)' },
+  { key: 'info', ar: 'معلومة', en: 'Info', dot: 'bg-info', text: 'text-info', stroke: 'var(--info)' },
+] as const
+
+/** The open alerts as one ring, each severity its share of it, the total in the middle. */
+function SeverityRing({ by, total, label }: { by: PlatformOverview['operations']['alerts']['by_severity']; total: number; label: string }) {
+  const r = 34
+  const c = 2 * Math.PI * r
+  let offset = 0
+
+  return (
+    <span className="relative flex size-24 shrink-0 items-center justify-center" data-testid="console-alerts-ring">
+      <svg viewBox="0 0 84 84" className="absolute inset-0 -rotate-90" aria-hidden>
+        <circle cx="42" cy="42" r={r} fill="none" stroke="var(--surface-secondary)" strokeWidth="10" />
+        {SEVERITIES.map(({ key, stroke }) => {
+          const part = total ? (by[key] / total) * c : 0
+          const arc = <circle key={key} cx="42" cy="42" r={r} fill="none" stroke={stroke} strokeWidth="10" strokeDasharray={`${part} ${c - part}`} strokeDashoffset={-offset} />
+          offset += part
+          return part > 0 ? arc : null
+        })}
+      </svg>
+      <span className="relative flex flex-col items-center leading-tight">
+        <Num className="tnum font-heading text-xl font-extrabold text-text-primary">{num(total)}</Num>
+        <span className="text-2xs text-text-muted">{label}</span>
+      </span>
+    </span>
+  )
+}
+
+/** Consecutive rows of the same action by the same person in the same workspace read as one row and a count. */
+function folded(rows: PlatformOverview['operations']['recent']) {
+  const out: Array<PlatformOverview['operations']['recent'][number] & { times: number }> = []
+  for (const r of rows) {
+    const last = out[out.length - 1]
+    if (last && last.action === r.action && last.user_name === r.user_name && last.tenant_name === r.tenant_name) last.times += 1
+    else out.push({ ...r, times: 1 })
+  }
+
+  return out
 }

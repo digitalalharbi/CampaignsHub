@@ -1,11 +1,16 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { fetchPlanCapabilities, fetchPlatformCapabilities, setPlanCapability, setPlatformCapability } from './api'
+import { Power, PowerOff, ToggleRight } from 'lucide-react'
+import { fetchPlanCapabilities, fetchPlatformCapabilities, setPlanCapability, setPlatformCapability, type FeatureLabel } from './api'
 import { Button } from '@/components/ui/Button'
 import { ErrorState, Skeleton } from '@/components/ui/States'
 import { toApiError } from '@/lib/api/client'
 import { useUi } from '@/stores/ui'
 import { promptDialog } from '@/stores/dialogs'
 import { Num } from '@/components/ui/Num'
+import { InfoTip } from '@/components/fit/InfoTip'
+
+/** ADMIN-FEATURES-002 — the feature's name, never its code alone; the code stays in the tooltip and under the name. */
+const nameOf = (module: string, label: FeatureLabel | undefined, ar: boolean) => (label ? (ar ? label.ar : label.en) : module)
 
 /**
  * `/admin/features` — SUPERADMIN-FEATURES-001: a capability on or off for EVERY workspace.
@@ -31,30 +36,51 @@ export function PlatformFeaturesPage() {
 
   return (
     <div data-testid="admin-features" className="w-full">
-      <header className="mb-5">
-        <h1 className="font-heading text-3xl font-extrabold tracking-tight text-text-primary">{ar ? 'الخصائص' : 'Features'}</h1>
-        <p className="mt-1 max-w-2xl text-sm text-text-secondary">
-          {ar
-            ? 'تشغيل أو إيقاف كل خاصية لكل مساحات العمل. الإيقاف يُفرض في الخادم وليس إخفاءً في الواجهة. وفي الأسفل: ما تشمله كل خطة. وخاصية مساحة واحدة من صفحة المستأجر.'
-            : 'Turn a capability on or off for every workspace. Off is enforced by the server, not hidden in the interface. Below: which modules each plan carries. One workspace’s switch is in its tenant drawer.'}
-        </p>
+      <header className="mb-4 flex flex-wrap items-center gap-2">
+        <h1 className="font-heading text-2xl font-extrabold tracking-tight text-text-primary sm:text-3xl">{ar ? 'الخصائص' : 'Features'}</h1>
+        <InfoTip
+          label={ar ? 'عن الخصائص' : 'About features'}
+          text={ar
+            ? 'تشغيل أو إيقاف كل خاصية لكل المساحات. الإيقاف يُفرض في الخادم وليس إخفاءً في الواجهة. وفي الأسفل ما تشمله كل خطة، وخاصية مساحة واحدة من صفحة المساحة.'
+            : 'Turn a feature on or off for every workspace. Off is enforced by the server, not hidden in the interface. Below: what each plan includes. One workspace’s switch is on its workspace page.'}
+        />
       </header>
+      {list.data && (
+        <div data-testid="features-summary" className="mb-4 grid grid-cols-3 gap-2 sm:max-w-xl">
+          {[
+            { key: 'all', icon: ToggleRight, n: list.data.capabilities.length, ar: 'كل الخصائص', en: 'All features', tone: 'text-text-primary' },
+            { key: 'on', icon: Power, n: list.data.capabilities.filter((c) => !c.platform_disabled).length, ar: 'متاحة', en: 'Available', tone: 'text-[var(--positive-foreground)]' },
+            { key: 'off', icon: PowerOff, n: list.data.capabilities.filter((c) => c.platform_disabled).length, ar: 'موقوفة للجميع', en: 'Off for everyone', tone: 'text-danger' },
+          ].map((t) => (
+            <div key={t.key} data-testid={`features-${t.key}`} className="rounded-xl border border-border bg-surface px-3 py-2">
+              <p className="flex items-center gap-1.5 text-[11px] font-semibold text-text-muted"><t.icon size={13} aria-hidden />{ar ? t.ar : t.en}</p>
+              <Num className={`tnum text-xl font-extrabold ${t.tone}`}>{t.n}</Num>
+            </div>
+          ))}
+        </div>
+      )}
       {list.isPending && <Skeleton className="h-40" />}
       {list.isError && <ErrorState error={list.error} ar={ar} title={ar ? 'تعذّر تحميل الخصائص.' : 'Features could not be loaded.'} onRetry={() => void list.refetch()} />}
       {change.isError && <p className="mb-3 text-xs font-semibold text-danger">{toApiError(change.error).message}</p>}
       {list.data && (
-        <ul className="grid gap-2">
+        <ul className="grid gap-2 lg:grid-cols-2">
           {list.data.capabilities.map((c) => (
             <li key={c.module} data-testid={`feature-${c.module}`} data-disabled={c.platform_disabled}
-              className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-surface px-4 py-3">
-              <span className="min-w-0">
-                <Num className="font-mono text-sm text-text-primary">{c.module}</Num>
-                <span className={`ms-2 rounded-full px-2 py-0.5 text-[11px] font-semibold ${c.platform_disabled ? 'bg-danger/10 text-danger' : 'bg-[var(--positive-background)] text-[var(--positive-foreground)]'}`}>
-                  {c.platform_disabled ? (ar ? 'موقوفة للجميع' : 'Off for everyone') : (ar ? 'متاحة حسب الخطة' : 'Available by plan')}
-                </span>
-                {c.disabled_by_environment && <span className="ms-2 text-[11px] text-text-muted">{ar ? 'موقوفة من بيئة التشغيل' : 'Switched off by the environment'}</span>}
+              className="flex items-center gap-3 rounded-xl border border-border bg-surface px-3 py-2.5">
+              <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${c.platform_disabled ? 'bg-danger/10 text-danger' : 'bg-[var(--positive-background)] text-[var(--positive-foreground)]'}`} aria-hidden>
+                {c.platform_disabled ? <PowerOff size={16} /> : <Power size={16} />}
               </span>
-              <Button data-testid={`feature-toggle-${c.module}`} size="sm" variant="secondary" disabled={change.isPending || c.disabled_by_environment}
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-sm font-bold text-text-primary" title={c.module}>{nameOf(c.module, c.label, ar)}</span>
+                <span className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[11px]">
+                  <span className={`rounded-full px-2 py-0.5 font-semibold ${c.platform_disabled ? 'bg-danger/10 text-danger' : 'bg-[var(--positive-background)] text-[var(--positive-foreground)]'}`}>
+                    {c.platform_disabled ? (ar ? 'موقوفة للجميع' : 'Off for everyone') : (ar ? 'متاحة حسب الخطة' : 'Available by plan')}
+                  </span>
+                  {c.disabled_by_environment && <span className="text-text-muted">{ar ? 'موقوفة من بيئة التشغيل' : 'Switched off by the environment'}</span>}
+                  <bdi className="font-mono text-text-muted">{c.module}</bdi>
+                </span>
+              </span>
+              <Button data-testid={`feature-toggle-${c.module}`} size="sm" variant={c.platform_disabled ? 'primary' : 'secondary'} disabled={change.isPending || c.disabled_by_environment}
                 onClick={() => toggle(c.module, !c.platform_disabled)}>
                 {c.platform_disabled ? (ar ? 'تشغيل' : 'Turn on') : (ar ? 'إيقاف للجميع' : 'Turn off for everyone')}
               </Button>
@@ -119,7 +145,10 @@ function PlanModules({ ar }: { ar: boolean }) {
                 <tbody>
                   {data.data.modules.map((m) => (
                     <tr key={m.module} className="border-t border-border">
-                      <td className="px-3 py-2 font-mono text-xs text-text-primary"><Num>{m.module}</Num></td>
+                      <td className="px-3 py-2">
+                        <span className="block text-xs font-semibold text-text-primary" title={m.module}>{nameOf(m.module, m.label, ar)}</span>
+                        <bdi className="font-mono text-[10px] text-text-muted">{m.module}</bdi>
+                      </td>
                       {data.data!.plans.map((p) => {
                         const carried = p.modules[m.module] === true
                         return (

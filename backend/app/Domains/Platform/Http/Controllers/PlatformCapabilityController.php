@@ -44,6 +44,7 @@ final class PlatformCapabilityController extends Controller
 
         return ApiResponse::success(['capabilities' => array_map(fn (string $module) => [
             'module' => $module,
+            'label' => self::label($module),
             'activation' => (string) (Capabilities::catalogue()[$module]['activation'] ?? 'default_on'),
             'platform_disabled' => in_array($module, $console, true) || in_array($module, $env, true),
             // An environment kill switch cannot be undone from here; it is shown so the console does not pretend otherwise.
@@ -91,6 +92,7 @@ final class PlatformCapabilityController extends Controller
         return ApiResponse::success([
             'modules' => array_map(fn (string $m) => [
                 'module' => $m,
+                'label' => self::label($m),
                 // A module every workspace already has does not depend on its plan; the switch would change nothing.
                 'default_entitled' => ($catalogue[$m]['default_entitled'] ?? false) === true,
             ], array_keys($catalogue)),
@@ -138,6 +140,19 @@ final class PlatformCapabilityController extends Controller
         );
 
         return $this->plans();
+    }
+
+    /**
+     * ADMIN-FEATURES-002 — the feature's name in both languages, from the one catalogue the workspace's own modules page reads.
+     * The console printed `advertising_management`; the code is still sent beside the name for whoever needs it.
+     *
+     * @return array{ar: string, en: string}
+     */
+    private static function label(string $module): array
+    {
+        $label = (array) (Capabilities::catalogue()[$module]['label'] ?? []);
+
+        return ['ar' => (string) ($label['ar'] ?? $module), 'en' => (string) ($label['en'] ?? $module)];
     }
 
     /** @return array<string, bool> */
@@ -198,6 +213,7 @@ final class PlatformCapabilityController extends Controller
 
         return array_values(array_map(fn ($state) => [
             ...$state->toArray(),
+            'label' => self::label($state->module),
             'tenant_switch' => $switches->has($state->module) ? (bool) $switches[$state->module] : null,
         ], $this->capabilities->resolve($tenant)));
     }

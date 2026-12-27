@@ -18,7 +18,7 @@ const NEVER_OFFERED = ['tenant-owner', 'platform-admin', 'super-admin']
 
 const inputClass = 'h-9 min-w-0 rounded-lg border border-border bg-surface px-3 text-sm text-text-primary outline-none focus-visible:ring-2 focus-visible:ring-brand-600'
 
-export function AddTenantMember({ tenantId, roles, ar }: { tenantId: string; roles: Array<{ slug: string; name: string }>; ar: boolean }) {
+export function AddTenantMember({ tenantId, roles, ar }: { tenantId: string; roles: Array<{ slug: string; name: string; label?: { ar: string; en: string } }>; ar: boolean }) {
   const client = useQueryClient()
   const offered = roles.filter((r) => !NEVER_OFFERED.includes(r.slug))
   const [email, setEmail] = useState('')
@@ -41,7 +41,7 @@ export function AddTenantMember({ tenantId, roles, ar }: { tenantId: string; rol
           placeholder={ar ? 'البريد الإلكتروني' : 'Email'} aria-label={ar ? 'البريد الإلكتروني' : 'Email'} className={inputClass} />
         <ChoiceSelect data-testid="add-member-role" required value={role} onChange={(e) => setRole(e.target.value)} aria-label={ar ? 'الدور' : 'Role'} className={inputClass}>
           <option value="">{ar ? 'اختر الدور' : 'Choose a role'}</option>
-          {offered.map((r) => <option key={r.slug} value={r.slug}>{r.name}</option>)}
+          {offered.map((r) => <option key={r.slug} value={r.slug}>{r.label ? (ar ? r.label.ar : r.label.en) : r.name}</option>)}
         </ChoiceSelect>
         <input data-testid="add-member-reason" required minLength={5} value={reason} onChange={(e) => setReason(e.target.value)}
           placeholder={ar ? 'السبب (يُسجَّل في السجل)' : 'Reason (kept in the record)'} aria-label={ar ? 'السبب' : 'Reason'} className={`${inputClass} sm:col-span-2`} />

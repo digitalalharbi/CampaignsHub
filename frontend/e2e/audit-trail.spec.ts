@@ -25,7 +25,8 @@ test.describe('the platform audit trail', () => {
   test('the four categories OPS-002 names are offered', async ({ page }) => {
     await openAudit(page)
 
-    for (const key of ['subscriptions', 'payments', 'approvals', 'permissions']) {
+    // ADMIN-AUDIT-002 adds the three kinds most of the trail is made of.
+    for (const key of ['subscriptions', 'payments', 'approvals', 'permissions', 'sign_in', 'connector', 'visits']) {
       await expect(page.getByTestId(`audit-category-${key}`)).toBeVisible()
     }
   })
@@ -38,13 +39,20 @@ test.describe('the platform audit trail', () => {
     await openAudit(page)
     await expect(page.getByTestId('audit-entries')).toBeVisible({ timeout: 20000 })
 
-    const all = await page.getByTestId('audit-entries').locator('li').count()
+    /*
+     * Counted on the trail's own total, not on the rows: ADMIN-AUDIT-002 folds a run of one action into one row, so a narrower
+     * category can draw more rows than the whole trail while holding fewer entries.
+     */
+    const total = async () => Number((await page.getByTestId('audit-total').innerText()).replace(/[^0-9]/g, ''))
+    await expect(page.getByTestId('audit-total')).toBeVisible({ timeout: 20000 })
+    const all = await total()
     expect(all).toBeGreaterThan(0)
 
     await page.getByTestId('audit-category-subscriptions').click()
+    await expect(page.getByTestId('audit-category-subscriptions')).toHaveAttribute('aria-pressed', 'true')
     await expect.poll(async () => {
-      const list = page.getByTestId('audit-entries')
-      return (await list.count()) === 0 ? 0 : await list.locator('li').count()
+      if ((await page.getByTestId('audit-entries').count()) === 0) return 0
+      return total()
     }, { timeout: 20000 }).toBeLessThan(all)
   })
 

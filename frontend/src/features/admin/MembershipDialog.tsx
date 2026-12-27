@@ -15,7 +15,7 @@ import { ChoiceSelect } from '@/components/ui/Select'
 export function MembershipDialog({ tenantId, person, roles, ar, onClose }: {
   tenantId: string
   person: TenantPerson
-  roles: Array<{ slug: string; name: string }>
+  roles: Array<{ slug: string; name: string; label?: { ar: string; en: string } }>
   ar: boolean
   onClose: () => void
 }) {
@@ -66,7 +66,7 @@ export function MembershipDialog({ tenantId, person, roles, ar, onClose }: {
             {ar ? 'الدور في هذه المساحة' : 'Role in this workspace'}
             <ChoiceSelect data-testid="membership-role" value={role} onChange={(e) => setRole(e.target.value)}
               className="h-10 min-w-0 rounded-lg border border-border bg-surface px-3 text-sm font-normal text-text-primary">
-              {roles.filter((r) => !['platform-admin', 'super-admin'].includes(r.slug)).map((r) => <option key={r.slug} value={r.slug}>{r.name}</option>)}
+              {roles.filter((r) => !['platform-admin', 'super-admin'].includes(r.slug)).map((r) => <option key={r.slug} value={r.slug}>{r.label ? (ar ? r.label.ar : r.label.en) : r.name}</option>)}
             </ChoiceSelect>
           </label>
         )}

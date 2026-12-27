@@ -8,7 +8,7 @@ import {
   type AdminRegistration,
 } from './api'
 import { RegistrationDecisionForm } from './RegistrationDecisionForm'
-import { accountStateLabel } from './labels'
+import { accountStateLabel, planLabel } from './labels'
 import { Button } from '@/components/ui/Button'
 import { TextInput } from '@/components/ui/form'
 import { toApiError } from '@/lib/api/client'
@@ -193,14 +193,15 @@ export function RegistrationsPage() {
                     </td>
                     <td className="p-3 text-text-secondary">{r.tenant_name}</td>
                     <td className="p-3">
-                      <span className="inline-flex items-center gap-1.5 text-text-secondary">
-                        <Icon size={14} className="shrink-0" /> {r.label}
+                      {/* ADMIN-CONSOLE-WORDS-001 — one chip on one line; the column read «بانتظار / تأكيد / البريد» stacked at 1470 px. */}
+                      <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-surface-secondary px-2.5 py-0.5 text-xs font-semibold text-text-secondary">
+                        <Icon size={13} className="shrink-0" /> {r.label}
                       </span>
                       {r.info_requested && (
                         <span data-testid="registration-info-requested" className="mt-1 block text-xs font-semibold text-brand-600">{c.infoRequested}</span>
                       )}
                     </td>
-                    <td className="p-3 text-text-secondary">{r.plan_code ?? '—'}</td>
+                    <td className="p-3 whitespace-nowrap text-text-secondary">{r.plan_code ? planLabel(r.plan_code, ar) : '—'}</td>
                   </tr>
                 )
               })}

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use App\Domains\Access\Models\Role;
+use App\Domains\Audit\Models\AuditLog;
 use App\Domains\ClientWorkspaces\Models\ClientWorkspace;
 use App\Domains\Integrations\Models\ExternalAccount;
 use App\Domains\Integrations\Models\ProjectIntegrationBinding;
@@ -182,6 +183,47 @@ final class AdminWorkspacesBoardTest extends TestCase
         $this->assertSame(['Charlie', 'Alpha', 'Bravo'], $names('newest'));
         $this->assertSame(['Bravo', 'Alpha', 'Charlie'], $names('active'), 'A workspace nobody has opened comes last.');
         $this->assertSame(['Alpha', 'Bravo', 'Charlie'], $names('anything-else'));
+    }
+
+    /**
+     * ADMIN-WORKSPACES-003 — Production read every row «لم تُستخدم»: a person with one workspace never switches into it, so the
+     * switch time stayed empty. A member's sign-in recorded in the workspace is use too, and the later of the two is shown.
+     */
+    public function test_a_members_sign_in_in_the_workspace_counts_as_its_last_use(): void
+    {
+        $signedIn = $this->tenant('Signed In');
+        $switched = $this->tenant('Switched');
+        $quiet = $this->tenant('Quiet');
+        $person = $this->member($signedIn, 'one@signed.test');
+        $this->member($switched, 'two@switched.test', null, now()->subDays(5));
+        $this->member($quiet, 'three@quiet.test');
+
+        AuditLog::query()->create(['tenant_id' => $signedIn->id, 'user_id' => $person->id, 'action' => 'user.login', 'created_at' => now()->subHour()]);
+        // A platform-only row in another workspace is not a sign-in there.
+        AuditLog::query()->create(['tenant_id' => $quiet->id, 'user_id' => $person->id, 'action' => 'mcp.tool.called', 'platform_only' => true]);
+
+        $admin = $this->admin();
+        $rows = $this->actingAs($admin, 'sanctum')->getJson('/api/v1/admin/tenants?sort=active')->assertOk()->json('data.tenants');
+
+        $this->assertSame(['Signed In', 'Switched', 'Quiet'], array_column($rows, 'name'));
+        $this->assertNotNull($this->rowOf($rows, $signedIn)['last_active_at']);
+        $this->assertNull($this->rowOf($rows, $quiet)['last_active_at'], 'Nobody signed in or switched there.');
+    }
+
+    /** ADMIN-WORKSPACES-003 — the workspace panel names each role as the workspace reads it: its own label, else the product's. */
+    public function test_the_workspace_detail_names_its_roles_in_both_languages(): void
+    {
+        $acme = $this->tenant('Acme');
+        $this->member($acme, 'owner@acme.test', 'tenant-owner');
+        $this->member($acme, 'money@acme.test', 'finance');
+        Role::query()->where('tenant_id', $acme->id)->where('slug', 'finance')->update(['label' => 'الحسابات']);
+
+        $roles = collect($this->actingAs($this->admin(), 'sanctum')->getJson("/api/v1/admin/tenants/{$acme->id}")
+            ->assertOk()->json('data.available_roles'))->keyBy('slug');
+
+        $this->assertSame('مدير الوكالة', $roles['tenant-owner']['label']['ar']);
+        $this->assertSame('Agency manager', $roles['tenant-owner']['label']['en']);
+        $this->assertSame('الحسابات', $roles['finance']['label']['ar'], 'A label the workspace chose is its name in either language.');
     }
 
     public function test_nobody_but_the_platform_owner_reads_it(): void

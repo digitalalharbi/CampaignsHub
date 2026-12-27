@@ -24,8 +24,8 @@ export function UsageMetersPage() {
       <header className="mb-5">
         <h1 className="font-heading text-3xl font-extrabold tracking-tight text-text-primary">{ar ? 'الاستخدام والرصيد' : 'Usage and credits'}</h1>
         <p className="mt-1 max-w-2xl text-sm text-text-secondary">
-          {ar ? 'ما يُقاس، ومن يدفع تكلفته، وتكلفته الفعلية، والحصة الشهرية لكل باقة. لا يُخصم شيء قبل إدخال التكلفة الفعلية وتفعيل الخصم، واستخدام مفتاح العميل لا يُخصم أبدًا. أرصدة المستأجرين تُعدَّل من درج كل مستأجر.'
-            : 'What is metered, who pays for it, its actual cost and the monthly allowance per plan. Nothing is charged before the actual cost is entered and charging is on, and usage on a customer’s own key is never charged. Workspace balances are adjusted in each tenant’s drawer.'}
+          {ar ? 'ما يُقاس، ومن يدفع تكلفته، وتكلفته الفعلية، والحصة الشهرية لكل باقة. لا يُخصم شيء قبل إدخال التكلفة الفعلية وتفعيل الخصم، واستخدام مفتاح العميل لا يُخصم أبدًا. أرصدة المساحات تُعدَّل من صفحة كل مساحة.'
+            : 'What is metered, who pays for it, its actual cost and the monthly allowance per plan. Nothing is charged before the actual cost is entered and charging is on, and usage on a customer’s own key is never charged. Workspace balances are adjusted on each workspace’s page.'}
         </p>
       </header>
       {list.isPending && <Skeleton className="h-40" />}

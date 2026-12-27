@@ -161,9 +161,12 @@ describe('PlatformWorkspacesPage', () => {
   it('opens a workspace in parts, the plan first, from its name', async () => {
     vi.mocked(fetchTenant).mockResolvedValue({
       tenant: { ...tenant(), is_default_portal: false },
-      people: [{ user_id: '1', user_uuid: 'u1', mfa_enabled: true, name: 'Sara', email: 'sara@acme.test', portal: 'agency', role: 'member', roles: ['tenant-owner'], status: 'active' }],
+      people: [
+        { user_id: '1', user_uuid: 'u1', mfa_enabled: true, name: 'Sara', email: 'sara@acme.test', portal: 'agency', role: 'member', roles: ['tenant-owner'], status: 'active' },
+        { user_id: '2', user_uuid: 'u2', mfa_enabled: false, name: 'Omar', email: 'omar@acme.test', portal: 'agency', role: 'member', roles: ['finance'], status: 'active' },
+      ],
       client_workspaces: 2,
-      available_roles: [],
+      available_roles: [{ slug: 'finance', name: 'Finance', label: { ar: 'الحسابات', en: 'Accounts team' } }],
       pending_invitations: [],
     })
     renderWithProviders(<PlatformWorkspacesPage />, { locale: 'en' })
@@ -174,7 +177,13 @@ describe('PlatformWorkspacesPage', () => {
     expect(screen.getByTestId('workspace-facts')).toHaveTextContent('Active')
 
     fireEvent.click(screen.getByTestId('workspace-parts-people'))
-    expect(await screen.findByTestId('workspace-people')).toHaveTextContent('sara@acme.test')
+    const people = await screen.findByTestId('workspace-people')
+    expect(people).toHaveTextContent('sara@acme.test')
+    // ADMIN-WORKSPACES-003 — the portal and roles in words: the workspace's own name for a role, else the product's, never the slug.
+    expect(people).toHaveTextContent('Agency manager')
+    expect(people).toHaveTextContent('Accounts team')
+    expect(people).not.toHaveTextContent('tenant-owner')
+    expect(people).toHaveTextContent('Agency')
     fireEvent.click(screen.getByTestId('workspace-parts-limits'))
     expect(screen.getByTestId('tenant-limits')).toBeInTheDocument()
     expect(screen.getByTestId('tenant-capabilities')).toBeInTheDocument()

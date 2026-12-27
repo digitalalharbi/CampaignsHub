@@ -1,3 +1,8 @@
+# CURRENT STATE — 2026-12-27 — the admin console in words, after #2038, on `feat/admin-overview`
+
+- **#2038 merged `7d1f27f83` (Owner, two unrelated browser shards red; logged in `CHANGE_MANAGEMENT.md` §5), deployed (run 52167949722).** Read 23:45 Riyadh: ADMIN-WORKSPACES-002 VERIFIED. Found: every row «لم تُستخدم», roles as slugs.
+- **Built:** ADMIN-OVERVIEW-002 (overview as a daily board), ADMIN-WORKSPACES-003 (a sign-in is use; roles and portals in words), ADMIN-AUDIT-002 (trail in words, folded runs, three filters, pager), ADMIN-FEATURES-002 (feature names), ADMIN-CONSOLE-WORDS-001 («المساحة» throughout, registrations on one line). IMPLEMENTED_NOT_VERIFIED.
+
 # CURRENT STATE — 2026-12-27 — the admin console's workspaces page is one control board, on `feat/admin-workspaces`
 
 - **Owner 22:20 and 22:24:** develop the admin console from /admin/workspaces, full control of the system from it, a better control experience. Batches named to him: workspaces now, then the overview and the rail, then the rest of the console.

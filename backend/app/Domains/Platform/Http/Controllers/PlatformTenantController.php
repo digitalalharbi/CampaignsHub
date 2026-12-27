@@ -52,7 +52,10 @@ final class PlatformTenantController extends Controller
         if ($sort === 'newest') {
             $query->orderByDesc('created_at');
         } elseif ($sort === 'active') {
-            $query->orderByRaw('(select max(m.last_used_at) from memberships m where m.tenant_id = tenants.id) desc nulls last');
+            $query->orderByRaw(
+                'greatest((select max(m.last_used_at) from memberships m where m.tenant_id = tenants.id), '
+                ."(select max(a.created_at) from audit_logs a where a.tenant_id = tenants.id and a.action = 'user.login')) desc nulls last"
+            );
         }
         $query->orderBy('name');
 
@@ -86,8 +89,15 @@ final class PlatformTenantController extends Controller
         $accounts = ProjectIntegrationBinding::query()->whereIn('tenant_id', $ids)
             ->where('is_active', true)->where('purpose', 'advertising')
             ->selectRaw('tenant_id, count(distinct external_account_id) as c')->groupBy('tenant_id')->pluck('c', 'tenant_id');
+        /*
+         * ADMIN-WORKSPACES-003 — when the workspace was last used: the later of a member's last switch into it and a member's
+         * last sign-in recorded in it. A switch alone left almost every row «لم تُستخدم» on Production, because a person with one
+         * workspace never switches. A platform owner's visit is never a sign-in, so it never counts as use.
+         */
         $lastUsed = Membership::query()->whereIn('tenant_id', $ids)
             ->selectRaw('tenant_id, max(last_used_at) as at')->groupBy('tenant_id')->pluck('at', 'tenant_id');
+        $lastSignIn = DB::table('audit_logs')->whereIn('tenant_id', $ids)->where('action', 'user.login')
+            ->selectRaw('tenant_id, max(created_at) as at')->groupBy('tenant_id')->pluck('at', 'tenant_id');
         $owners = DB::table('role_user')
             ->join('roles', 'roles.id', '=', 'role_user.role_id')
             ->join('users', 'users.id', '=', 'role_user.user_id')
@@ -109,7 +119,7 @@ final class PlatformTenantController extends Controller
                 'client_workspaces' => (int) ($clients[$t->getKey()] ?? 0),
                 'projects' => (int) ($projects[$t->getKey()] ?? 0),
                 'ad_accounts' => (int) ($accounts[$t->getKey()] ?? 0),
-                'last_active_at' => isset($lastUsed[$t->getKey()]) ? Carbon::parse($lastUsed[$t->getKey()])->toIso8601String() : null,
+                'last_active_at' => self::latest($lastUsed[$t->getKey()] ?? null, $lastSignIn[$t->getKey()] ?? null),
                 'owner' => isset($owners[$t->getKey()]) ? ['name' => $owners[$t->getKey()]->name, 'email' => $owners[$t->getKey()]->email] : null,
                 'created_at' => $t->created_at?->toIso8601String(),
             ])->all(),
@@ -207,7 +217,7 @@ final class PlatformTenantController extends Controller
 
         $memberships = Membership::query()->where('tenant_id', $model->getKey())->with('user')->get();
         // SUPERADMIN-MEMBERS-001 — the workspace's own roles, and which of them each person holds here.
-        $roles = Role::query()->where('tenant_id', $model->getKey())->orderBy('name')->get(['id', 'slug', 'name']);
+        $roles = Role::query()->where('tenant_id', $model->getKey())->orderBy('name')->get(['id', 'slug', 'name', 'label']);
         $held = DB::table('role_user')->whereIn('role_id', $roles->pluck('id'))->get(['user_id', 'role_id'])
             ->groupBy('user_id')->map(fn ($rows) => $roles->whereIn('id', $rows->pluck('role_id'))->pluck('slug')->sort()->values()->all());
 
@@ -239,7 +249,10 @@ final class PlatformTenantController extends Controller
                 'disabled' => $m->user instanceof User && $m->user->disabled_at !== null,
                 'status' => $m->status,
             ])->values()->all(),
-            'available_roles' => $roles->map(fn (Role $r) => ['slug' => $r->slug, 'name' => $r->name])->values()->all(),
+            // ADMIN-WORKSPACES-003 — the name the workspace itself reads for each role, in both languages; the panel printed slugs.
+            'available_roles' => $roles->map(fn (Role $r) => [
+                'slug' => $r->slug, 'name' => $r->name, 'label' => ['ar' => $r->displayName(true), 'en' => $r->displayName(false)],
+            ])->values()->all(),
             // Who has been asked and has not answered. Never the token or its hash.
             'pending_invitations' => DB::table('workspace_invitations')->where('tenant_id', $model->getKey())->whereNull('accepted_at')
                 ->orderBy('created_at')->get(['id', 'email', 'role_slug', 'delivery_status', 'expires_at'])
@@ -271,6 +284,10 @@ final class PlatformTenantController extends Controller
         'payments' => ['payment.'],
         'approvals' => ['registration.', 'account.state.', 'request.status_changed', 'request.converted'],
         'permissions' => ['settings.team.', 'project.member.', 'client.team_access', 'access.', 'platform.member.', 'platform.user.'],
+        // ADMIN-AUDIT-002 — the three kinds that fill most of the trail, so each can be read apart from the rest.
+        'sign_in' => ['user.login', 'user.logout', 'security.', 'auth.'],
+        'connector' => ['mcp.'],
+        'visits' => ['support.'],
     ];
 
     /**
@@ -322,6 +339,17 @@ final class PlatformTenantController extends Controller
             'categories' => array_keys(self::CATEGORIES),
             'meta' => ['total' => $page->total(), 'page' => $page->currentPage(), 'per_page' => $page->perPage()],
         ], 'Audit trail.');
+    }
+
+    /** The later of two moments, either of which may be missing; null only when both are. */
+    private static function latest(mixed $a, mixed $b): ?string
+    {
+        $times = array_values(array_filter([$a, $b], static fn ($v) => $v !== null && $v !== ''));
+        if ($times === []) {
+            return null;
+        }
+
+        return collect($times)->map(fn ($v) => Carbon::parse((string) $v))->max()?->toIso8601String();
     }
 
     /** Which of the four an action belongs to, or null for everything else. */
