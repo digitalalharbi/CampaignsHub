@@ -196,4 +196,15 @@ describe('the delivery log', () => {
     expect(screen.queryByText('alert_event')).not.toBeInTheDocument()
     expect(screen.getByText('تنبيه').getAttribute('title')).toBe('alert_event')
   })
+  // DELIVERY-LOG-FIT-001 — no line of its own for the counts, no title repeating the pressed part, the long chip in its tooltip.
+  it('puts the counts on the pager line and keeps the hide chip short', () => {
+    log(Array.from({ length: 30 }, (_, i) => row({ recipient: `member${i}@agency.test` })))
+    renderWithProviders(<DeliveryLog />, { locale: 'ar' })
+    expect(screen.getByTestId('delivery-summary').parentElement).toContainElement(screen.getByTestId('delivery-pager'))
+    expect(screen.getByTestId('delivery-filters')).not.toContainElement(screen.getByTestId('delivery-summary'))
+    expect(screen.queryByRole('heading', { name: 'سجل الإرسال' })).not.toBeInTheDocument()
+    const chip = screen.getByTestId('delivery-hide-quiet')
+    expect(chip).toHaveTextContent('إخفاء غير المُرسَل')
+    expect(chip.getAttribute('title')).toBe('إخفاء ما لم يُرسل لعدم وجود بيانات')
+  })
 })

@@ -92,18 +92,20 @@ export function InternalSection({ data }: { data: WorkspaceSettingsData }) {
     <div data-testid="internal-section" className="flex min-h-0 flex-1 flex-col gap-3 rounded-2xl border border-border bg-surface p-3 sm:p-4">
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
         <PillTabs label={t('internal')} testid="internal-tabs" items={tabs} active={tab} onChange={setTab} />
-        <span data-testid="notif-routing-save-state" aria-live="polite" className={`inline-flex shrink-0 items-center gap-1 text-xs ${auto.state === 'failed' ? 'text-danger' : 'text-text-muted'}`}>
-          {auto.state === 'saving' && t('saving')}
-          {auto.state === 'saved' && <><Check size={13} className="text-success" aria-hidden /> {t('saved')}</>}
-          {auto.state === 'failed' && <button type="button" onClick={auto.retry} className="underline">{t('notSaved')}</button>}
-        </span>
+        {tab === 'team' ? <TeamParts data={data} /> : (
+          <span data-testid="notif-routing-save-state" aria-live="polite" className={`inline-flex shrink-0 items-center gap-1 text-xs ${auto.state === 'failed' ? 'text-danger' : 'text-text-muted'}`}>
+            {auto.state === 'saving' && t('saving')}
+            {auto.state === 'saved' && <><Check size={13} className="text-success" aria-hidden /> {t('saved')}</>}
+            {auto.state === 'failed' && <button type="button" onClick={auto.retry} className="underline">{t('notSaved')}</button>}
+          </span>
+        )}
       </div>
 
       <div role="tabpanel" className="flex min-h-0 flex-1 flex-col">
         {tab === 'routing' && <RoutingMatrix data={data} queue={auto.queue} />}
         {tab === 'delivery' && <DeliveryPanel data={data} queue={auto.queue} />}
         {tab === 'followup' && <FollowupPanel data={data} queue={auto.queue} />}
-        {tab === 'team' && <TeamPanels data={data} />}
+        {tab === 'team' && <TeamPanels />}
       </div>
     </div>
   )
@@ -351,26 +353,39 @@ function FollowupPanel({ data, queue }: { data: WorkspaceSettingsData; queue: (p
  * Each is now a part of its own, one press away and an address of its own (`team=`): who receives what, who is told
  * per project, what was sent, and how each message looks.
  */
-function TeamPanels({ data }: { data: WorkspaceSettingsData }) {
-  const { t } = useTypeWords(data.workspace.type)
+/** The team tab's part, read from and written to the address (`team=`), so a link opens the part it names. */
+function useTeamPart(): [TeamPart, (k: TeamPart) => void] {
   const [params, setParams] = useSearchParams()
   const part: TeamPart = (['reach', 'projects', 'log', 'templates'] as const).find((k) => k === params.get('team')) ?? 'reach'
   const setPart = (k: TeamPart) => { const p = new URLSearchParams(params); p.set('team', k); setParams(p, { replace: true }) }
+  return [part, setPart]
+}
 
+/**
+ * DELIVERY-LOG-FIT-001 — the team tab's parts sit on the tab bar's own line, at its end, instead of a line of their
+ * own: one line less above the send log.
+ */
+function TeamParts({ data }: { data: WorkspaceSettingsData }) {
+  const { t } = useTypeWords(data.workspace.type)
+  const [part, setPart] = useTeamPart()
+  return (
+    <PillTabs size="sm" label={t('tTeam')} testid="team-parts" active={part} onChange={setPart} items={[
+      { key: 'reach', label: t('teamReach'), icon: Users },
+      { key: 'projects', label: t('teamProjects'), icon: FolderKanban },
+      { key: 'log', label: t('teamLog'), icon: ScrollText },
+      { key: 'templates', label: t('teamTemplates'), icon: LayoutTemplate },
+    ]} />
+  )
+}
+
+function TeamPanels() {
+  const [part] = useTeamPart()
   return (
     <TabBody testid="internal-team">
-      <PillTabs size="sm" label={t('tTeam')} testid="team-parts" active={part} onChange={setPart} items={[
-        { key: 'reach', label: t('teamReach'), icon: Users },
-        { key: 'projects', label: t('teamProjects'), icon: FolderKanban },
-        { key: 'log', label: t('teamLog'), icon: ScrollText },
-        { key: 'templates', label: t('teamTemplates'), icon: LayoutTemplate },
-      ]} />
-      <div className="mt-3">
-        {part === 'reach' && <TeamNotifications />}
-        {part === 'projects' && <NotificationRecipients />}
-        {part === 'log' && <DeliveryLog />}
-        {part === 'templates' && <NotificationTemplates />}
-      </div>
+      {part === 'reach' && <TeamNotifications />}
+      {part === 'projects' && <NotificationRecipients />}
+      {part === 'log' && <DeliveryLog />}
+      {part === 'templates' && <NotificationTemplates />}
     </TabBody>
   )
 }

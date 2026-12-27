@@ -13,7 +13,7 @@ import { Pager } from '@/components/fit/Pager'
 const PER_PAGE = 10
 /** DELIVERY-LOG-FIT-001 — one line of the log and the pager under it, so a desktop page holds as many rows as fit the screen. */
 const ROW_PX = 41
-const PAGER_PX = 56
+const MIN_ROWS = 4
 
 
 /**
@@ -84,12 +84,17 @@ export function DeliveryLog() {
   const [list, setList] = useState<HTMLUListElement | null>(null)
   const fit = useCallback(() => {
     if (!list || typeof window === 'undefined' || window.innerWidth < 768) { setPerPage(PER_PAGE); return }
-    const room = window.innerHeight - (list.getBoundingClientRect().top + window.scrollY) - PAGER_PX
-    setPerPage(Math.max(4, Math.min(PER_PAGE, Math.floor(room / ROW_PX))))
+    // How far the page runs past the screen (or falls short of it), in whole rows: every line under the list counts.
+    const over = document.documentElement.scrollHeight - window.innerHeight
+    setPerPage((n) => {
+      const shown = list.children.length
+      if (over > 0) return Math.max(MIN_ROWS, n - Math.ceil(over / ROW_PX))
+      if (shown < n) return n
+      return Math.min(PER_PAGE, n + Math.floor(-over / ROW_PX))
+    })
   }, [list])
-  useLayoutEffect(() => { fit() }, [fit])
+  useLayoutEffect(() => { fit() }, [fit, perPage])
   useEffect(() => { window.addEventListener('resize', fit); return () => window.removeEventListener('resize', fit) }, [fit])
-  // A new filter or search starts from the first page, never from a page the narrower list does not have.
   useEffect(() => { setPage(1) }, [audience, hideQuiet, query, perPage])
 
   if (isLoading) return <div className="space-y-3"><Skeleton className="h-10" /><Skeleton className="h-40" /></div>
@@ -122,29 +127,10 @@ export function DeliveryLog() {
 
   return (
     /* The handle an acceptance test needs to ask whether this surface reaches a reader at all. */
-    <div data-testid="delivery-log" className="rounded-2xl border border-border bg-surface p-4 sm:p-5">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-lg font-bold text-text-primary">{ar ? 'سجل الإرسال' : 'Delivery log'}</h2>
-        {!isError && summary.everSent && (
-          /* The three counts beside the title — the same figures, without a row of their own. */
-          <ul data-testid="delivery-summary" className="flex flex-wrap items-center gap-1.5">
-            {([
-              // «Accepted», not «sent»: the mail server took these, and that is all anybody knows yet.
-              ['sent', ar ? 'قبلها خادم البريد' : 'Accepted by the mail server', summary.sent, 'text-text-primary'],
-              ['failed', ar ? 'فشلت' : 'Failed', summary.failed, summary.failed > 0 ? 'text-danger' : 'text-text-muted'],
-              ['blocked', ar ? 'بانتظار المزوّد' : 'Awaiting provider', summary.blocked, summary.blocked > 0 ? 'text-warning' : 'text-text-muted'],
-            ] as const).map(([key, label, value, tone]) => (
-              <li key={key} data-testid={`delivery-count-${key}`} className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface-secondary px-2.5 py-1 text-xs text-text-secondary">
-                {label}
-                <span className={`tnum font-extrabold ${tone}`}><Num>{value}</Num></span>
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
+    <div data-testid="delivery-log" role="region" aria-label={ar ? 'سجل الإرسال' : 'Delivery log'} className="rounded-2xl border border-border bg-surface p-3">
 
       {isError && (
-        <div className="mt-4">
+        <div>
           <Alert severity="danger" title={ar ? 'تعذّر تحميل سجل الإرسال' : 'The delivery log could not be loaded'}>
             <button type="button" className="font-semibold underline" onClick={() => void refetch()}>
               {ar ? 'أعد المحاولة' : 'Try again'}
@@ -160,7 +146,7 @@ export function DeliveryLog() {
         express — every number on the page would be zero, and zero failures reads as health.
       */}
       {!isError && !summary.everSent && (
-        <div className="mt-4">
+        <div>
           <Alert severity="warning" title={ar ? 'لم يُسجَّل أي إرسال بعد' : 'Nothing has been sent yet'}>
             {ar
               ? 'لا يعني هذا أن كل شيء يعمل — يعني أنه لم تُسجَّل أي محاولة. إن كنت تتوقع ملخصًا يوميًا، فهذه هي الإشارة.'
@@ -171,8 +157,8 @@ export function DeliveryLog() {
 
       {!isError && summary.everSent && (
         <>
-          <div data-testid="delivery-filters" className="mt-3 flex flex-wrap items-center gap-2">
-            <label className="relative flex basis-full items-center sm:basis-auto sm:min-w-[12rem] sm:max-w-xs sm:flex-1">
+          <div data-testid="delivery-filters" className="flex flex-wrap items-center gap-2">
+            <label className="relative flex basis-full items-center sm:basis-auto sm:min-w-[10rem] sm:max-w-[16rem] sm:flex-1">
               <Search size={14} className="pointer-events-none absolute start-2.5 text-text-muted" aria-hidden />
               <input
                 type="search"
@@ -206,8 +192,9 @@ export function DeliveryLog() {
               </button>
             ))}
             <button type="button" data-testid="delivery-hide-quiet" aria-pressed={hideQuiet} onClick={() => setHideQuiet((v) => !v)}
-              className={`ms-auto rounded-full border px-3 py-1 text-xs font-semibold ${hideQuiet ? 'border-brand-600 bg-brand-50 text-brand-700' : 'border-border text-text-secondary'}`}>
-              {ar ? 'إخفاء ما لم يُرسل لعدم وجود بيانات' : 'Hide what was not sent for lack of data'}
+              title={ar ? 'إخفاء ما لم يُرسل لعدم وجود بيانات' : 'Hide what was not sent for lack of data'}
+              className={`rounded-full border px-3 py-1 text-xs font-semibold ${hideQuiet ? 'border-brand-600 bg-brand-50 text-brand-700' : 'border-border text-text-secondary'}`}>
+              {ar ? 'إخفاء غير المُرسَل' : 'Hide unsent'}
             </button>
           </div>
 
@@ -259,11 +246,27 @@ export function DeliveryLog() {
               )
             })}
           </ul>
-          {rows.length > perPage && (
-            <div className="mt-2">
-              <Pager testid="delivery-pager" ar={ar} page={page} pages={Math.ceil(rows.length / perPage)} onPage={setPage} total={rows.length} compact />
-            </div>
-          )}
+          <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2">
+            {/* The three counts on the pager's line — the same figures, with no line of their own. */}
+            <ul data-testid="delivery-summary" className="flex flex-wrap items-center gap-1.5">
+              {([
+                // «Accepted», not «sent»: the mail server took these, and that is all anybody knows yet.
+                ['sent', ar ? 'قبلها خادم البريد' : 'Accepted by the mail server', summary.sent, 'text-text-primary'],
+                ['failed', ar ? 'فشلت' : 'Failed', summary.failed, summary.failed > 0 ? 'text-danger' : 'text-text-muted'],
+                ['blocked', ar ? 'بانتظار المزوّد' : 'Awaiting provider', summary.blocked, summary.blocked > 0 ? 'text-warning' : 'text-text-muted'],
+              ] as const).map(([key, label, value, tone]) => (
+                <li key={key} data-testid={`delivery-count-${key}`} className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface-secondary px-2.5 py-1 text-xs text-text-secondary">
+                  {label}
+                  <span className={`tnum font-extrabold ${tone}`}><Num>{value}</Num></span>
+                </li>
+              ))}
+            </ul>
+            {rows.length > perPage && (
+              <div className="min-w-[12rem] flex-1">
+                <Pager testid="delivery-pager" ar={ar} page={page} pages={Math.ceil(rows.length / perPage)} onPage={setPage} total={rows.length} compact />
+              </div>
+            )}
+          </div>
         </>
       )}
     </div>

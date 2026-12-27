@@ -191,6 +191,9 @@ describe('WorkspaceNotificationsPage — one page for every workspace type', () 
       expect(screen.getByTestId(id)).toBeTruthy()
       expect(screen.queryByTestId('legacy-team')).toBeNull()
     }
+    // DELIVERY-LOG-FIT-001 — the parts share the tab bar's line, so they add no line of their own above the panel.
+    expect(screen.getByTestId('internal-tabs').parentElement).toContainElement(screen.getByTestId('team-parts'))
+    expect(screen.getByTestId('internal-team')).not.toContainElement(screen.getByTestId('team-parts'))
   })
 
   it('first run opens the wizard for the responsible role only for someone who may manage settings', async () => {

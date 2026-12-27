@@ -1,3 +1,8 @@
+# CURRENT STATE — 2026-12-27 — the send log fits the screen, on `fix/delivery-log-fit-2`
+
+- **#2035 merged `4da10060e` by the Owner while CI was running (logged in `CHANGE_MANAGEMENT.md` §5), deployed (run 52120073738).** Read 17:05 Riyadh at 1470×745: no message code printed, counts beside the title, four rows a page; the page still 93px taller than the screen.
+- **Built:** DELIVERY-LOG-FIT-001 follow-up — the team parts on the tab bar's line, no repeated title, the counts on the pager's line, a short «hide» chip, the fit read from the page's own overflow; small pills wrap on a phone. Local Chromium: no page scroll at 1470×745 and 1366×768. IMPLEMENTED_NOT_VERIFIED.
+
 # CURRENT STATE — 2026-12-27 — the send log fits the screen and never prints a code, on `fix/delivery-log-fit`
 
 - **#2034 merged `b98e6e3e1` by the Owner while CI was starting (logged in `CHANGE_MANAGEMENT.md` §5), deployed (run 52113356044).** Read 16:33 Riyadh at 1470 and 375 px: SETTINGS-NOTIF-TEAM-001 VERIFIED (the log ten a page, 75 sends over 8 pages; the parts, the external bar and its KPI cards as built).
