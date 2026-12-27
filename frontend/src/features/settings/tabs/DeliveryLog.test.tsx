@@ -186,7 +186,7 @@ describe('the delivery log', () => {
   it('never prints a message code as its name', () => {
     log([
       row({ kind: 'alert_event', label: 'alert_event' }),
-      row({ kind: 'scheduled_report', label: null }),
+      row({ kind: 'scheduled_report', label: undefined }),
       row({ kind: 'something_new', label: 'something_new' }),
       row({ kind: 'daily', label: 'ملخص المشروع : أمس' }),
     ])
