@@ -65,15 +65,15 @@ describe('ProjectsTab', () => {
     renderWithProviders(<ProjectsTab />, { locale: 'ar' })
     expect(await screen.findByText('Spring')).toBeInTheDocument()
     expect(screen.getByTestId('settings-project-setup-p1')).toHaveTextContent('100%')
-    expect(screen.queryByText('10000%')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: '10000%' })).not.toBeInTheDocument()
     expect(screen.getByTestId('settings-project-status-p1')).toHaveTextContent('نشط')
-    expect(screen.queryByText('active')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'active' })).not.toBeInTheDocument()
     expect(screen.getAllByText('Acme').length).toBeGreaterThan(0)
     const row = screen.getByTestId('settings-project-actions-p1')
-    expect(within(row).getByText('فتح')).toBeInTheDocument()
-    expect(within(row).getByText('أرشفة')).toBeInTheDocument()
-    expect(within(row).getByText('حذف')).toBeInTheDocument()
-    expect(within(row).getByText('نقل لعميل آخر')).toBeInTheDocument()
+    expect(within(row).getByRole('link', { name: 'فتح' })).toBeInTheDocument()
+    expect(within(row).getByRole('button', { name: 'أرشفة' })).toBeInTheDocument()
+    expect(within(row).getByRole('button', { name: 'حذف' })).toBeInTheDocument()
+    expect(within(row).getByRole('button', { name: 'نقل لعميل آخر' })).toBeInTheDocument()
   })
 
   it('filters archived and trash, each with its own buttons', async () => {
@@ -86,17 +86,17 @@ describe('ProjectsTab', () => {
     expect(screen.getByTestId('settings-project-status-p2')).toHaveTextContent('مؤرشف')
     const archivedRow = screen.getByTestId('settings-project-actions-p2')
     expect(within(archivedRow).getAllByRole('link', { name: /فتح/ })[0]).toHaveAttribute('href', '/app/projects/p2')
-    expect(within(archivedRow).getByText('استعادة')).toBeInTheDocument()
-    expect(within(archivedRow).getByText('حذف')).toBeInTheDocument()
-    expect(within(archivedRow).queryByText('أرشفة')).not.toBeInTheDocument()
+    expect(within(archivedRow).getByRole('button', { name: 'استعادة' })).toBeInTheDocument()
+    expect(within(archivedRow).getByRole('button', { name: 'حذف' })).toBeInTheDocument()
+    expect(within(archivedRow).queryByRole('button', { name: 'أرشفة' })).not.toBeInTheDocument()
 
     fireEvent.click(screen.getByTestId('settings-projects-filter-trash'))
     expect(await screen.findByText('Binned')).toBeInTheDocument()
     expect(screen.getByTestId('settings-project-status-p3')).toHaveTextContent('محذوف')
     const trashRow = screen.getByTestId('settings-project-actions-p3')
-    expect(within(trashRow).getByText('استعادة')).toBeInTheDocument()
-    expect(within(trashRow).getByText('حذف نهائي')).toBeInTheDocument()
-    expect(within(trashRow).queryByText('فتح')).not.toBeInTheDocument()
+    expect(within(trashRow).getByRole('button', { name: 'استعادة' })).toBeInTheDocument()
+    expect(within(trashRow).getByRole('button', { name: 'حذف نهائي' })).toBeInTheDocument()
+    expect(within(trashRow).queryByRole('link', { name: 'فتح' })).not.toBeInTheDocument()
   })
 
   it('a member without lifecycle permissions sees no destructive button and no trash filter', async () => {
@@ -104,9 +104,31 @@ describe('ProjectsTab', () => {
     renderWithProviders(<ProjectsTab />, { locale: 'ar' })
     await screen.findByText('Spring')
     const row = screen.getByTestId('settings-project-actions-p1')
-    expect(within(row).queryByText('حذف')).not.toBeInTheDocument()
-    expect(within(row).queryByText('أرشفة')).not.toBeInTheDocument()
+    expect(within(row).queryByRole('button', { name: 'حذف' })).not.toBeInTheDocument()
+    expect(within(row).queryByRole('button', { name: 'أرشفة' })).not.toBeInTheDocument()
     expect(screen.queryByTestId('settings-projects-filter-trash')).not.toBeInTheDocument()
+  })
+
+  it('SETTINGS-PROJECTS-003 — the tiles filter, a project named like its client says the name once, its steps are named icons', async () => {
+    vi.mocked(listProjects).mockResolvedValue([
+      ACTIVE as never,
+      { ...ACTIVE, id: 'p9', name: 'Acme', setup_completion: 40 } as never,
+    ])
+    signInWith(OWNER)
+    renderWithProviders(<ProjectsTab />, { locale: 'ar' })
+    await screen.findByText('Spring')
+
+    expect(screen.getByTestId('settings-projects-filter-active')).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByTestId('settings-projects-filter-unfinished')).toHaveTextContent('1')
+    expect(screen.getByTestId('settings-project-client-p1')).toHaveTextContent('Acme')
+    expect(screen.queryByTestId('settings-project-client-p9')).toBeNull()
+    expect(screen.getByTestId('settings-project-archive-p9')).toHaveAttribute('aria-label', 'أرشفة')
+
+    fireEvent.click(screen.getByTestId('settings-projects-filter-unfinished'))
+    expect(screen.getByTestId('settings-projects-filter-unfinished')).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.queryByText('Spring')).toBeNull()
+    expect(screen.getByTestId('settings-project-setup-p9')).toHaveTextContent('40%')
+    expect(screen.getByTestId('settings-projects-count')).toHaveTextContent('1 / 1')
   })
 
   it('the delete window states the impact, asks about the client and needs the typed name', async () => {

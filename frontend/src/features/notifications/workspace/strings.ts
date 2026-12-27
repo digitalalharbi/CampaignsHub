@@ -232,6 +232,21 @@ const AR = {
   aPerWorkspace: 'الاستخدام لكل مساحة',
   aWorkspace: 'المساحة',
   aNoData: 'لا بيانات',
+  // SETTINGS-NOTIF-ROUTING-002 — the event families of the routing matrix, the autosave state and the first-run prompt.
+  gBudget: 'الميزانية',
+  gPerformance: 'الأداء',
+  gIntegrations: 'التكاملات',
+  gAgents: 'الوكلاء والموافقات',
+  gContent: 'الإعلانات',
+  gProjects: 'المشاريع والباقة',
+  gFollowup: 'المتابعة',
+  gExternal: 'الرسائل الخارجية',
+  gOther: 'أخرى',
+  colReceive: 'يستلمه',
+  saving: 'جارٍ الحفظ…',
+  notSaved: 'تعذّر الحفظ — أعد المحاولة',
+  firstRunPrompt: 'الإشعارات تعمل على الإعدادات الافتراضية.',
+  firstRunOpen: 'أكمل الإعداد',
 } as const
 
 const EN: Record<WordKey, string> = {
@@ -449,6 +464,20 @@ const EN: Record<WordKey, string> = {
   aPerWorkspace: 'Usage per workspace',
   aWorkspace: 'Workspace',
   aNoData: 'No data',
+  gBudget: 'Budget',
+  gPerformance: 'Performance',
+  gIntegrations: 'Integrations',
+  gAgents: 'Agents and approvals',
+  gContent: 'Ads',
+  gProjects: 'Projects and plan',
+  gFollowup: 'Follow-up',
+  gExternal: 'External messages',
+  gOther: 'Other',
+  colReceive: 'Receives it',
+  saving: 'Saving…',
+  notSaved: 'Not saved — retry',
+  firstRunPrompt: 'Notifications run on the defaults.',
+  firstRunOpen: 'Finish setting up',
 }
 
 export const WORDS = { ar: AR as Record<WordKey, string>, en: EN }

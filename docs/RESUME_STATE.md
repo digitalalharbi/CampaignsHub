@@ -1,3 +1,9 @@
+# CURRENT STATE — 2026-12-27 — settings projects and notifications rebuilt, on `feat/settings-projects-notifications`
+
+- **Owner 11:54 «هل تم تطوير الاعدادات ؟», 11:58 his personal notifications page as the model.** Projects and the workspace notifications were the two sections still on the earlier build.
+- **Built:** SETTINGS-PROJECTS-003 (tiles that filter, a card per project, named icon steps, the client said once) and SETTINGS-NOTIF-ROUTING-002 (pill bar, event families with counts, a checkbox matrix of roles and channels, autosave, the first-run window opened only when pressed). IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** vitest settings + notifications 243 and the guards 690, tsc, oxlint; local Chromium: the lifecycle and notifications specs 41 pass, no sideways scroll at 1366 or 375 px.
+
 # CURRENT STATE — 2026-12-27 — a role saved page by page on Production, on `docs/role-control-save-verified`
 
 - **#2030 merged `fff280f96` with every check green, deployed (run 52065736522).** Read 09:00 Riyadh: the access centre answers its 11 roles with their page maps, and each member with the role's pages.
