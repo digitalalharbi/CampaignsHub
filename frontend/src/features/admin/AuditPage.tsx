@@ -34,7 +34,7 @@ const CATEGORIES: { key: AuditCategory | ''; ar: string; en: string }[] = [
 ]
 
 const KIND: Record<ConsoleKind, { icon: LucideIcon; tone: string }> = {
-  visit: { icon: DoorOpen, tone: 'bg-info/10 text-info' },
+  visit: { icon: DoorOpen, tone: 'bg-brand-gold/15 text-brand-gold' },
   connector: { icon: Bot, tone: 'bg-brand-primary-soft text-brand-700' },
   signin: { icon: LogIn, tone: 'bg-surface-secondary text-text-secondary' },
   money: { icon: CreditCard, tone: 'bg-[var(--positive-background)] text-[var(--positive-foreground)]' },
@@ -194,6 +194,6 @@ function merge(run: Run, ar: boolean) {
   return [...byKey.values()].slice(0, 6).map((s) => ({
     key: s.key,
     label: s.label,
-    text: s.texts.length > 3 ? `${s.texts.slice(0, 3).join('، ')} +${s.texts.length - 3}` : s.texts.join('، '),
+    text: s.texts.length > 3 ? `${s.texts.slice(0, 3).join(ar ? '، ' : ', ')} +${s.texts.length - 3}` : s.texts.join(ar ? '، ' : ', '),
   }))
 }

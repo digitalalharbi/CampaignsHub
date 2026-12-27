@@ -47,7 +47,7 @@ describe('AuditPage (ADMIN-AUDIT-002)', () => {
     expect(list).toHaveTextContent('Connector tool called')
     expect(list).not.toHaveTextContent('mcp.tool.called')
     expect(list).toHaveTextContent('×3')
-    expect(list).toHaveTextContent('analytics_platforms، analytics_store، analytics_site')
+    expect(list).toHaveTextContent('analytics_platforms, analytics_store, analytics_site')
     expect(list).not.toHaveTextContent('token_id')
     expect(list).not.toHaveTextContent('— →')
     expect(list).toHaveTextContent('Workspace status changed')

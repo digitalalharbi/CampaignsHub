@@ -125,7 +125,7 @@ export function PlatformWorkspacesPage() {
           visual={counts && counts.all > 0 ? <ShareBar part={counts.active} whole={counts.all} title={ar ? `نشطة ${counts.active} من ${counts.all}` : `${counts.active} of ${counts.all} active`} /> : undefined} />
         <Tile id="active" icon={ShieldCheck} tone="success" label={ar ? 'نشطة' : 'Active'} n={counts?.active} pressed={filter === 'active'} onClick={() => set({ show: 'active' })} />
         <Tile id="suspended" icon={ShieldOff} tone="danger" label={ar ? 'موقوفة' : 'Suspended'} n={counts?.suspended} pressed={filter === 'suspended'} onClick={() => set({ show: 'suspended' })} />
-        <Tile id="trial" icon={Sparkles} tone="info" label={ar ? 'على التجربة' : 'On trial'} n={counts?.trial} pressed={filter === 'trial'} onClick={() => set({ show: 'trial' })} />
+        <Tile id="trial" icon={Sparkles} tone="gold" label={ar ? 'على التجربة' : 'On trial'} n={counts?.trial} pressed={filter === 'trial'} onClick={() => set({ show: 'trial' })} />
         <Tile id="onboarding" icon={CircleDashed} tone="warning" label={ar ? 'إعداد غير مكتمل' : 'Setup not finished'} n={counts?.onboarding} pressed={filter === 'onboarding'} onClick={() => set({ show: 'onboarding' })} />
       </ul>
 
@@ -201,6 +201,8 @@ const TONE = {
   danger: 'bg-danger-soft text-danger',
   warning: 'bg-warning-soft text-warning',
   info: 'bg-[var(--info-background)] text-info',
+  // ADMIN-CONTROL-SAVE-001 (Owner 2026-12-28) — the brand's orange, from the logo, as the console's second accent.
+  gold: 'bg-brand-gold/15 text-brand-gold',
 } as const
 
 function Tile({ id, icon: Icon, label, n, pressed, onClick, tone = 'brand', visual }: {

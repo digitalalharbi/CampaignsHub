@@ -174,7 +174,7 @@ function value(v: unknown, ar: boolean): string {
   if (v === true) return ar ? 'نعم' : 'yes'
   if (v === false) return ar ? 'لا' : 'no'
   if (v === null || v === undefined || v === '') return '—'
-  if (typeof v === 'object') return Array.isArray(v) ? v.map((x) => value(x, ar)).join('، ') : '…'
+  if (typeof v === 'object') return Array.isArray(v) ? v.map((x) => value(x, ar)).join(ar ? '، ' : ', ') : '…'
 
   return String(v)
 }

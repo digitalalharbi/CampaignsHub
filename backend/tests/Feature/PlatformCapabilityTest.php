@@ -137,6 +137,34 @@ final class PlatformCapabilityTest extends TestCase
         $this->assertSame(200, $this->shortLinks($member));
     }
 
+    /**
+     * ADMIN-CONTROL-SAVE-001 — switching ON from the console a feature the workspace's plan does not carry gives it (a console grant
+     * with the same reason) and turns it on; the grant is what takes it back, and the plan is not touched.
+     */
+    public function test_switching_on_a_feature_outside_the_plan_gives_it_to_that_workspace(): void
+    {
+        [$tenant] = $this->workspace();
+        [$other] = $this->workspace();
+        $admin = $this->admin();
+        $state = fn (Tenant $t) => collect($this->actingAs($admin, 'sanctum')->getJson("/api/v1/admin/tenants/{$t->id}/capabilities")->assertOk()->json('data.capabilities'))
+            ->firstWhere('module', 'attribution_intelligence');
+
+        $this->assertFalse($state($tenant)['entitled'], 'Not carried by the plan to begin with.');
+
+        $after = collect($this->actingAs($admin, 'sanctum')->putJson("/api/v1/admin/tenants/{$tenant->id}/capabilities/attribution_intelligence", [
+            'enabled' => true, 'reason' => 'Upgrade agreed with the customer',
+        ])->assertOk()->json('data.capabilities'))->firstWhere('module', 'attribution_intelligence');
+
+        $this->assertTrue($after['entitled']);
+        $this->assertTrue($after['enabled']);
+        $this->assertFalse($state($other)['entitled'], 'Another workspace is untouched.');
+
+        $grants = $this->actingAs($admin, 'sanctum')->getJson("/api/v1/admin/tenants/{$tenant->id}/grants")->assertOk()->json('data');
+        $grant = collect($grants['grants'])->firstWhere('value', 'attribution_intelligence');
+        $this->assertSame('Upgrade agreed with the customer', $grant['reason']);
+        $this->assertContains('attribution_intelligence', $grants['catalogue']['modules'], 'Every feature can be granted from the grants panel too.');
+    }
+
     public function test_every_switch_needs_a_reason_and_an_unknown_module_is_not_found(): void
     {
         [$tenant] = $this->workspace();
