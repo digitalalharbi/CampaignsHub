@@ -181,4 +181,19 @@ describe('the delivery log', () => {
     expect(screen.getAllByTestId(/^delivery-row-/)).toHaveLength(10)
     expect(screen.getByText('member2@agency.test')).toBeInTheDocument()
   })
+
+  // DELIVERY-LOG-FIT-001 — a message whose ledger names it by its code reads in words; the code stays in its tooltip.
+  it('never prints a message code as its name', () => {
+    log([
+      row({ kind: 'alert_event', label: 'alert_event' }),
+      row({ kind: 'scheduled_report', label: null }),
+      row({ kind: 'something_new', label: 'something_new' }),
+      row({ kind: 'daily', label: 'ملخص المشروع : أمس' }),
+    ])
+    renderWithProviders(<DeliveryLog />, { locale: 'ar' })
+    const names = screen.getAllByTestId(/^delivery-row-/).map((r) => r.querySelector('span span')?.textContent)
+    expect(names).toEqual(['تنبيه', 'تقرير مجدول', 'رسالة', 'ملخص المشروع : أمس'])
+    expect(screen.queryByText('alert_event')).not.toBeInTheDocument()
+    expect(screen.getByText('تنبيه').getAttribute('title')).toBe('alert_event')
+  })
 })
