@@ -1,3 +1,9 @@
+# CURRENT STATE — 2026-12-27 — #2029 on Production; the first full CI on the role editor finds two static errors, on `fix/access-center-nullsafe`
+
+- **#2029 merged `4c1ea57c9` by the Owner before its CI ran (logged in `CHANGE_MANAGEMENT.md` §5), deployed (run 52014763864).** Read 01:23 Riyadh: FILES-NAME-ONCE-001 VERIFIED.
+- **CI re-run on #2029's head (run 52011736644, attempt 2):** PHPStan flagged two `?->pages ??` reads in `AccessCenter.php` (from #2028), fixed here. The WebKit reds (engine fault on asset loading; a service worker still activating) touch nothing #2028 or #2029 changed.
+- **Still open:** ROLE-CONTROL-FULL-001 — save a role page by page and read a member of it on Production.
+
 # CURRENT STATE — 2026-12-27 — files, role boxes and the page-by-page role editor read on Production, on `fix/role-editor-files-names`
 
 - **#2028 merged `698153edd` by the Owner before any CI ran (logged in `CHANGE_MANAGEMENT.md` §5).** One deploy (run 52003204894) carried #2026, #2027 and #2028 at 21:25 UTC; runners had been held by another repository of the account for over an hour.
