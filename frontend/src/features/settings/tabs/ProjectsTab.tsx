@@ -127,13 +127,6 @@ export function ProjectsTab() {
         </div>
       </form>
 
-      {notice !== null && (
-        <div role="status" data-testid="settings-project-notice" className="flex items-center justify-between gap-3 rounded-xl border border-success bg-success-soft px-3 py-2 text-sm text-success">
-          <span>{notice}</span>
-          <button type="button" onClick={() => setNotice(null)} className="text-xs font-semibold opacity-80 hover:opacity-100">{ar ? 'إغلاق' : 'Dismiss'}</button>
-        </div>
-      )}
-
       {/* The tiles are the filters: pressing one shows its projects, the pressed one is marked. */}
       <ul role="group" aria-label={ar ? 'تصفية المشاريع' : 'Filter projects'} data-testid="settings-projects-filter"
         className={`grid grid-cols-2 gap-2 ${showTrash ? 'lg:grid-cols-4' : 'lg:grid-cols-3'} [&>li]:min-w-0 ${showTrash ? '' : 'max-lg:[&>li:last-child]:col-span-2'}`}>
@@ -143,6 +136,14 @@ export function ProjectsTab() {
         <Tile testId="settings-projects-filter-archived" icon={Archive} tone="neutral" label={lt('projects.lifecycle.filter.archived', ar)} n={archived.data?.length} pressed={filter === 'archived'} onClick={() => setFilter('archived')} />
         {showTrash && <Tile testId="settings-projects-filter-trash" icon={Trash2} tone="danger" label={lt('projects.lifecycle.filter.trash', ar)} n={trash.data?.length} pressed={filter === 'trash'} onClick={() => setFilter('trash')} />}
       </ul>
+
+      {/* Under the filters, above the list it speaks about: a longer message never moves the tiles under a finger. */}
+      {notice !== null && (
+        <div role="status" data-testid="settings-project-notice" className="flex items-center justify-between gap-3 rounded-xl border border-success bg-success-soft px-3 py-2 text-sm text-success">
+          <span>{notice}</span>
+          <button type="button" onClick={() => setNotice(null)} className="text-xs font-semibold opacity-80 hover:opacity-100">{ar ? 'إغلاق' : 'Dismiss'}</button>
+        </div>
+      )}
 
       <section className="rounded-2xl border border-border bg-surface p-3" data-testid="settings-projects">
         <div className="mb-2 flex flex-wrap items-center gap-2">

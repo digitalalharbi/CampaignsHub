@@ -112,7 +112,8 @@ for (const ws of [
         await row.getByRole('button', { name: 'حذف', exact: true }).click()
         await page.getByTestId('lifecycle-delete-name').fill(name)
         await page.getByTestId('lifecycle-delete-confirm').click()
-        await expect(page.getByTestId('settings-project-notice')).toBeVisible({ timeout: 20_000 })
+        // The restore's notice is still on screen: wait for the delete's own words, not for any notice.
+        await expect(page.getByTestId('settings-project-notice')).toContainText('المحذوفات', { timeout: 20_000 })
         await page.getByTestId('settings-projects-filter-trash').click()
         row = await rowActions(page, name)
         await row.getByRole('button', { name: 'حذف نهائي', exact: true }).click()
