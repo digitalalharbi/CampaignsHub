@@ -43,3 +43,21 @@ export const FAILURE_WORDS: Record<string, { ar: string; en: string }> = {
   withheld: { ar: 'أوقفه مفتاح الإيميلات في لوحة المنصة. لم يُرسل ولن تُعاد المحاولة.', en: 'Stopped by the platform email switch. Not sent and not retried.' },
   unknown: { ar: 'فشل غير مصنّف. راجع التفاصيل في السجل.', en: 'An unclassified failure. See the detail in the log.' },
 }
+
+/**
+ * DELIVERY-LOG-FIT-001 — a message whose ledger carries no name of its own read as its code («alert_event»). A name
+ * for each one the log can hold; a code the product does not know reads «رسالة», the code kept in its tooltip.
+ */
+const KIND_WORDS: Record<string, { ar: string; en: string }> = {
+  alert_event: { ar: 'تنبيه', en: 'Alert' },
+  spend_summary: { ar: 'ملخص الإنفاق', en: 'Spend summary' },
+  scheduled_report: { ar: 'تقرير مجدول', en: 'Scheduled report' },
+  daily: { ar: 'الملخص اليومي', en: 'Daily summary' },
+  weekly: { ar: 'الملخص الأسبوعي', en: 'Weekly summary' },
+  monthly: { ar: 'الملخص الشهري', en: 'Monthly summary' },
+}
+export const deliveryName = (r: { kind: string; label?: string | null }, ar: boolean): string => {
+  if (r.label && r.label !== r.kind) return r.label
+  const w = KIND_WORDS[r.kind]
+  return w ? (ar ? w.ar : w.en) : (ar ? 'رسالة' : 'Message')
+}

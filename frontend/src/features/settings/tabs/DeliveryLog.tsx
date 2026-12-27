@@ -1,8 +1,8 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useState } from 'react'
 import { Search, X } from 'lucide-react'
 import { useDeliveryLog } from '../api'
 import { summariseDeliveries, type DeliveryRow } from '../deliveryLog'
-import { FAILURE_WORDS, stageWords } from '../deliveryWords'
+import { FAILURE_WORDS, deliveryName, stageWords } from '../deliveryWords'
 import { Alert } from '@/components/ui/Alert'
 import { Skeleton } from '@/components/ui/States'
 import { useUi } from '@/stores/ui'
@@ -11,6 +11,10 @@ import { Pager } from '@/components/fit/Pager'
 
 /** SETTINGS-NOTIF-TEAM-001 — the log is read a page at a time: the full list ran past 6,000px. */
 const PER_PAGE = 10
+/** DELIVERY-LOG-FIT-001 — one line of the log and the pager under it, so a desktop page holds as many rows as fit the screen. */
+const ROW_PX = 41
+const PAGER_PX = 56
+
 
 /**
  * EMAIL-SETTINGS-DEPTH-001 — what actually left the building.
@@ -71,8 +75,22 @@ export function DeliveryLog() {
   // DELIVERY-LOG-SEARCH-001 — Owner 2026-12-02: «سجل الإرسال اضيف مربع بحث». One box over the recipient, the message and the project.
   const [query, setQuery] = useState('')
   const [page, setPage] = useState(1)
+  /*
+   * DELIVERY-LOG-FIT-001 — on a desktop the page shows as many rows as fit under the list's top, so the log needs no
+   * scroll; a phone keeps ten (it scrolls by nature). The list's top does not depend on how many rows it holds, so
+   * measuring it cannot feed back on itself.
+   */
+  const [perPage, setPerPage] = useState(PER_PAGE)
+  const [list, setList] = useState<HTMLUListElement | null>(null)
+  const fit = useCallback(() => {
+    if (!list || typeof window === 'undefined' || window.innerWidth < 768) { setPerPage(PER_PAGE); return }
+    const room = window.innerHeight - (list.getBoundingClientRect().top + window.scrollY) - PAGER_PX
+    setPerPage(Math.max(4, Math.min(PER_PAGE, Math.floor(room / ROW_PX))))
+  }, [list])
+  useLayoutEffect(() => { fit() }, [fit])
+  useEffect(() => { window.addEventListener('resize', fit); return () => window.removeEventListener('resize', fit) }, [fit])
   // A new filter or search starts from the first page, never from a page the narrower list does not have.
-  useEffect(() => { setPage(1) }, [audience, hideQuiet, query])
+  useEffect(() => { setPage(1) }, [audience, hideQuiet, query, perPage])
 
   if (isLoading) return <div className="space-y-3"><Skeleton className="h-10" /><Skeleton className="h-40" /></div>
 
@@ -105,7 +123,25 @@ export function DeliveryLog() {
   return (
     /* The handle an acceptance test needs to ask whether this surface reaches a reader at all. */
     <div data-testid="delivery-log" className="rounded-2xl border border-border bg-surface p-4 sm:p-5">
-      <h2 className="text-lg font-bold text-text-primary">{ar ? 'سجل الإرسال' : 'Delivery log'}</h2>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="text-lg font-bold text-text-primary">{ar ? 'سجل الإرسال' : 'Delivery log'}</h2>
+        {!isError && summary.everSent && (
+          /* The three counts beside the title — the same figures, without a row of their own. */
+          <ul data-testid="delivery-summary" className="flex flex-wrap items-center gap-1.5">
+            {([
+              // «Accepted», not «sent»: the mail server took these, and that is all anybody knows yet.
+              ['sent', ar ? 'قبلها خادم البريد' : 'Accepted by the mail server', summary.sent, 'text-text-primary'],
+              ['failed', ar ? 'فشلت' : 'Failed', summary.failed, summary.failed > 0 ? 'text-danger' : 'text-text-muted'],
+              ['blocked', ar ? 'بانتظار المزوّد' : 'Awaiting provider', summary.blocked, summary.blocked > 0 ? 'text-warning' : 'text-text-muted'],
+            ] as const).map(([key, label, value, tone]) => (
+              <li key={key} data-testid={`delivery-count-${key}`} className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface-secondary px-2.5 py-1 text-xs text-text-secondary">
+                {label}
+                <span className={`tnum font-extrabold ${tone}`}><Num>{value}</Num></span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
 
       {isError && (
         <div className="mt-4">
@@ -135,20 +171,6 @@ export function DeliveryLog() {
 
       {!isError && summary.everSent && (
         <>
-          <ul data-testid="delivery-summary" className="mt-3 grid grid-cols-3 gap-2">
-            {([
-              // «Accepted», not «sent»: the mail server took these, and that is all anybody knows yet.
-              ['sent', ar ? 'قبلها خادم البريد' : 'Accepted by the mail server', summary.sent, 'text-text-primary'],
-              ['failed', ar ? 'فشلت' : 'Failed', summary.failed, summary.failed > 0 ? 'text-danger' : 'text-text-muted'],
-              ['blocked', ar ? 'بانتظار المزوّد' : 'Awaiting provider', summary.blocked, summary.blocked > 0 ? 'text-warning' : 'text-text-muted'],
-            ] as const).map(([key, label, value, tone]) => (
-              <li key={key} data-testid={`delivery-count-${key}`} className="min-w-0 rounded-xl border border-border bg-surface-secondary px-3 py-2">
-                <div className="truncate text-xs text-text-secondary" title={label}>{label}</div>
-                <div className={`tnum text-lg font-extrabold ${tone}`}><Num>{value}</Num></div>
-              </li>
-            ))}
-          </ul>
-
           <div data-testid="delivery-filters" className="mt-3 flex flex-wrap items-center gap-2">
             <label className="relative flex basis-full items-center sm:basis-auto sm:min-w-[12rem] sm:max-w-xs sm:flex-1">
               <Search size={14} className="pointer-events-none absolute start-2.5 text-text-muted" aria-hidden />
@@ -189,8 +211,8 @@ export function DeliveryLog() {
             </button>
           </div>
 
-          <ul className="mt-3 divide-y divide-border rounded-xl border border-border">
-            {rows.slice((page - 1) * PER_PAGE, page * PER_PAGE).map((r, i) => {
+          <ul ref={setList} className="mt-3 divide-y divide-border rounded-xl border border-border">
+            {rows.slice((page - 1) * perPage, page * perPage).map((r, i) => {
               const status = r.state === 'delivered' || r.state === 'queued' || r.state === 'attempted'
                 ? stageWords(r.state)
                 : STATUS[r.status] ?? { ar: r.status, en: r.status, tone: 'text-text-muted' }
@@ -205,7 +227,7 @@ export function DeliveryLog() {
                   {/* One line: what, for which project, to whom, when — then how it ended. */}
                   <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-xs sm:flex-nowrap">
                     <span className="flex min-w-0 flex-1 basis-full items-center gap-1 sm:basis-auto">
-                      <span className="truncate font-semibold text-text-primary" title={r.label ?? r.kind}>{r.label ?? r.kind}</span>
+                      <span className="truncate font-semibold text-text-primary" title={r.kind}>{deliveryName(r, ar)}</span>
                       {r.project ? <span dir="auto" className="truncate text-text-secondary" title={r.project}>— {r.project}</span> : null}
                     </span>
                     {/* A digest row has no single recipient: it is one send per person, summarised. */}
@@ -237,9 +259,9 @@ export function DeliveryLog() {
               )
             })}
           </ul>
-          {rows.length > PER_PAGE && (
+          {rows.length > perPage && (
             <div className="mt-2">
-              <Pager testid="delivery-pager" ar={ar} page={page} pages={Math.ceil(rows.length / PER_PAGE)} onPage={setPage} total={rows.length} compact />
+              <Pager testid="delivery-pager" ar={ar} page={page} pages={Math.ceil(rows.length / perPage)} onPage={setPage} total={rows.length} compact />
             </div>
           )}
         </>
