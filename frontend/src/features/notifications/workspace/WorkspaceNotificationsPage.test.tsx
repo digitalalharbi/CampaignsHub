@@ -4,7 +4,7 @@ import { renderWithProviders, signInWith } from '@/test/utils'
 import type { EntitlementState } from '@/lib/notifications'
 import type { WorkspaceSettingsData } from './api'
 
-const fixtures = vi.hoisted(() => ({ settings: null as unknown, entitlements: [] as unknown[], recipients: [] as unknown[], testSend: null as unknown as ReturnType<typeof import('vitest').vi.fn> }))
+const fixtures = vi.hoisted(() => ({ settings: null as unknown, entitlements: [] as unknown[], recipients: [] as unknown[], testSend: null as unknown as ReturnType<typeof import('vitest').vi.fn>, save: null as unknown as ReturnType<typeof import('vitest').vi.fn> }))
 
 vi.mock('./api', async (orig) => {
   const actual = await (orig() as Promise<Record<string, unknown>>)
@@ -14,7 +14,7 @@ vi.mock('./api', async (orig) => {
   return {
     ...actual,
     useWorkspaceSettings: () => q(fixtures.settings),
-    useSaveWorkspaceSettings: m,
+    useSaveWorkspaceSettings: () => ({ ...m(), mutate: fixtures.save }),
     useExternalKpis: () => ({ data: undefined }),
     useKpis: () => q({
       internal: { team_unread: 4, open_followup_tasks: null, push_failures: 1 },
@@ -93,6 +93,7 @@ beforeEach(() => {
   fixtures.settings = settings('agency')
   fixtures.entitlements = []
   fixtures.recipients = []
+  fixtures.save = vi.fn()
 })
 
 describe('WorkspaceNotificationsPage — one page for every workspace type', () => {
@@ -165,15 +166,16 @@ describe('WorkspaceNotificationsPage — one page for every workspace type', () 
     renderWithProviders(<WorkspaceNotificationsPage />, { route: '/settings/workspace?tab=notifications', locale: 'ar' })
     expect(screen.getByTestId('locked-notifications.internal').textContent).toContain('ترقية')
     expect(screen.getByTestId('upgrade-notifications.internal')).toBeTruthy()
-    expect((screen.getByTestId('routing-save') as HTMLButtonElement).disabled).toBe(true)
-    expect((screen.getByTestId('ch-budget.threshold_75-in_app') as HTMLButtonElement).disabled).toBe(true)
+    expect((screen.getByTestId('ch-budget.threshold_75-in_app') as HTMLInputElement).disabled).toBe(true)
+    expect((screen.getByTestId('role-budget.threshold_75-admin') as HTMLInputElement).disabled).toBe(true)
+    expect((screen.getByTestId('prio-budget.threshold_75') as HTMLButtonElement).disabled).toBe(true)
   })
 
   it('a grace period keeps the feature usable and says so', () => {
     fixtures.entitlements = [state('notifications.internal', { mode: 'grace' })]
     renderWithProviders(<WorkspaceNotificationsPage />, { route: '/settings/workspace?tab=notifications' })
     expect(screen.getByTestId('locked-notifications.internal')).toBeTruthy()
-    expect((screen.getByTestId('ch-budget.threshold_75-in_app') as HTMLButtonElement).disabled).toBe(false)
+    expect((screen.getByTestId('ch-budget.threshold_75-in_app') as HTMLInputElement).disabled).toBe(false)
   })
 
   it('the routing matrix lists internal events only and the team tab keeps the old panels', async () => {
@@ -188,7 +190,44 @@ describe('WorkspaceNotificationsPage — one page for every workspace type', () 
   it('first run opens the wizard for the responsible role only for someone who may manage settings', async () => {
     fixtures.settings = settings('business', { first_run: true })
     renderWithProviders(<WorkspaceNotificationsPage />, { route: '/settings/workspace?tab=notifications', locale: 'ar' })
+    // SETTINGS-NOTIF-ROUTING-002 — it waits as one row and opens when pressed, never on its own.
+    fireEvent.click(await screen.findByTestId('first-run-open'))
     expect((await screen.findByTestId('first-run')).textContent).toContain('المالك')
+  })
+
+  it('SETTINGS-NOTIF-ROUTING-002 — the first-run window does not open by itself', async () => {
+    fixtures.settings = settings('business', { first_run: true })
+    renderWithProviders(<WorkspaceNotificationsPage />, { route: '/settings/workspace?tab=notifications', locale: 'ar' })
+    expect(await screen.findByTestId('first-run-prompt')).toBeTruthy()
+    expect(screen.queryByTestId('first-run')).toBeNull()
+  })
+
+  it('SETTINGS-NOTIF-ROUTING-002 — events sit in families with counts; a change saves itself, once for a run of clicks', async () => {
+    const base = settings('agency')
+    fixtures.settings = settings('agency', {
+      events: [
+        ...base.events,
+        { ...base.events[0], key: 'budget.depleted', title: { internal: { ar: 'نفدت الميزانية', en: 'Budget ran out' }, external: null } },
+        { ...base.events[0], key: 'sync.failed', channels: ['in_app', 'email'], title: { internal: { ar: 'فشلت المزامنة', en: 'Sync failed' }, external: null } },
+      ],
+    })
+    renderWithProviders(<WorkspaceNotificationsPage />, { route: '/settings/workspace?tab=notifications', locale: 'ar' })
+    expect(screen.getByTestId('routing-group-gBudget').textContent).toContain('2')
+    expect(screen.getByTestId('routing-group-gIntegrations').textContent).toContain('1')
+    expect(screen.queryByTestId('routing-group-gExternal')).toBeNull()
+    expect(screen.queryByTestId('routing-row-sync.failed')).toBeNull()
+
+    fireEvent.click(screen.getByTestId('routing-group-gIntegrations'))
+    expect(screen.getByTestId('routing-row-sync.failed')).toBeTruthy()
+    expect(screen.queryByTestId('ch-sync.failed-push')).toBeNull()
+
+    fireEvent.click(screen.getByTestId('ch-sync.failed-email'))
+    fireEvent.click(screen.getByTestId('prio-sync.failed'))
+    expect(screen.queryByTestId('routing-save')).toBeNull()
+    await waitFor(() => expect(fixtures.save).toHaveBeenCalledTimes(1))
+    const body = fixtures.save.mock.calls[0][0]
+    expect(body.routing['sync.failed'].channels).toEqual(['in_app', 'email'])
+    expect(body.settings.priorities['sync.failed']).toBe('critical')
   })
 
   it('a pending recipient on an org domain can be approved internally; deleting asks first', () => {

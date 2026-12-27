@@ -67,16 +67,17 @@ async function migratedRecipients(page: Page) {
 const isSettingsGet = (r: { url(): string; request(): { method(): string } }) => r.url().includes('/notifications/settings') && r.request().method() === 'GET'
 
 /**
- * A workspace that never completed notification setup meets the first-run wizard (by design). These specs are about the
- * page, so it is dismissed — but only when the server actually said `first_run`, so nothing waits on a dialog that is not coming.
+ * A workspace that never completed notification setup is offered the first-run wizard as one row at the top
+ * (SETTINGS-NOTIF-ROUTING-002): the window opens only when that row is pressed, so nothing stands over the page.
  */
 async function dismissFirstRun(page: Page, response: { json(): Promise<unknown> }) {
   const body = (await response.json()) as { data?: { first_run?: boolean } }
   if (body.data?.first_run !== true) return
-  const skip = page.getByTestId('first-run-skip')
-  await skip.click({ timeout: 20_000 })
-  await expect(skip).toHaveCount(0)
+  await expect(page.getByTestId('first-run-prompt')).toBeVisible({ timeout: 20_000 })
+  await expect(page.getByTestId('first-run')).toHaveCount(0)
 }
+
+const isSettingsPut = (r: { url(): string; request(): { method(): string } }) => r.url().includes('/notifications/settings') && r.request().method() === 'PUT'
 
 async function open(page: Page, query = '') {
   const settings = page.waitForResponse(isSettingsGet, { timeout: 30_000 })
@@ -129,16 +130,18 @@ test.describe('deep links and structure', () => {
 
   test('an edit is saved and is still there after a reload', async ({ page }) => {
     await open(page, '&section=internal&tab2=delivery')
+    // SETTINGS-NOTIF-ROUTING-002 — no save button: a change saves itself and the bar says so.
     const start = page.getByTestId('delivery-panel').locator('input[type="time"]').first()
+    let saved = page.waitForResponse(isSettingsPut, { timeout: 30_000 })
     await start.fill('22:30')
-    await page.getByTestId('delivery-save').click()
-    await expect(page.getByTestId('delivery-save')).toContainText(/تم الحفظ|Saved/)
+    expect((await saved).ok()).toBe(true)
+    await expect(page.getByTestId('notif-routing-save-state')).toContainText(/تم الحفظ|Saved/)
     await reload(page)
     await expect(page.getByTestId('delivery-panel').locator('input[type="time"]').first()).toHaveValue('22:30')
     // restore the seeded default so other specs see the same workspace
+    saved = page.waitForResponse(isSettingsPut, { timeout: 30_000 })
     await page.getByTestId('delivery-panel').locator('input[type="time"]').first().fill('21:00')
-    await page.getByTestId('delivery-save').click()
-    await expect(page.getByTestId('delivery-save')).toContainText(/تم الحفظ|Saved/)
+    expect((await saved).ok()).toBe(true)
   })
 
   test('the personal page carries no pointer to external recipients: they are workspace settings (NOTIF-ONE-PAGE-001)', async ({ page }) => {
@@ -155,7 +158,8 @@ test.describe('first run', () => {
       await asType(page, type, (d) => { d.first_run = true })
       await page.goto(`${BASE}&section=external`)
       const wizard = page.getByTestId('first-run')
-      await expect(wizard).toBeVisible({ timeout: 30_000 })
+      await page.getByTestId('first-run-open').click({ timeout: 30_000 })
+      await expect(wizard).toBeVisible()
       await expect(wizard).toContainText(TYPES[type].labels[TYPES[type].roles.indexOf(TYPES[type].responsible)])
       await expect(page.getByTestId('first-run-domains')).toBeVisible()
       await page.getByTestId('first-run-skip').click()
@@ -178,8 +182,8 @@ test.describe('plan lock', () => {
     const lock = page.getByTestId('locked-notifications.internal')
     await expect(lock).toBeVisible()
     await expect(lock).toContainText('ترقية')
-    await expect(page.getByTestId('routing-save')).toBeDisabled()
     await expect(page.getByTestId('routing-table')).toBeVisible()
+    await expect(page.getByTestId('routing-table').locator('input[type="checkbox"]').first()).toBeDisabled()
   })
 })
 

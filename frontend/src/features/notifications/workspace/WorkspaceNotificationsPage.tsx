@@ -52,10 +52,10 @@ export function WorkspaceNotificationsPage() {
       {settings.isError && <QueryFailure error={settings.error} ar={ar} fallbackTitle={t('failed')} onRetry={() => void settings.refetch()} />}
       {settings.data && (
         <Suspense fallback={<Skeleton className="h-48" />}>
+          {settings.data.first_run && can('settings.manage') && <FirstRunWizard data={settings.data} userEmail={user?.email} />}
           {section === 'internal' && <InternalSection data={settings.data} />}
           {section === 'external' && <ExternalSection data={settings.data} userEmail={user?.email} isOwner={can('settings.manage')} />}
           {section === 'usage' && <UsagePanel data={settings.data} />}
-          {settings.data.first_run && can('settings.manage') && <FirstRunWizard data={settings.data} userEmail={user?.email} />}
         </Suspense>
       )}
     </FitPage>

@@ -8,6 +8,7 @@ import { AUTH, choose, offeredChoices } from './helpers'
  * Self-contained: every project this touches is CREATED here first, so no seeded project is archived, deleted or
  * purged. Desktop (1366) and phone (390): 100% (never 10000%), Arabic status badges (never «active»), filters, the
  * windows, view-only archived page, trash, restore, permanent delete — and no horizontal scroll.
+ * SETTINGS-PROJECTS-003: a project is a card and its steps are named icon buttons, so they are pressed by role and name.
  */
 
 const SHOTS = process.env.N2_SHOTS_DIR
@@ -65,7 +66,7 @@ for (const ws of [
         await expect(row).toContainText(/\b\d{1,3}%/)
 
         // Archive (window with shared-account warning slot + platforms statement).
-        await row.getByText('أرشفة').click()
+        await row.getByRole('button', { name: 'أرشفة', exact: true }).click()
         await expect(page.getByTestId('platforms-untouched')).toBeVisible()
         await shot(page, `archive-window-${ws.type.replace(' ', '-')}-${width}`)
         await page.getByTestId('lifecycle-archive-confirm').click()
@@ -74,7 +75,7 @@ for (const ws of [
         await page.getByTestId('settings-projects-filter-archived').click()
         row = await rowActions(page, name)
         await expect(row).toContainText('مؤرشف')
-        await row.getByRole('link', { name: /فتح/ }).click()
+        await row.getByRole('link', { name: 'فتح', exact: true }).click()
 
         // View-only archived page, not a redirect to the client.
         await expect(page.getByTestId('archived-project-page')).toBeVisible({ timeout: 20_000 })
@@ -88,7 +89,7 @@ for (const ws of [
         // Delete → trash.
         await page.getByTestId('settings-projects-filter-active').click()
         row = await rowActions(page, name)
-        await row.getByText('حذف', { exact: true }).click()
+        await row.getByRole('button', { name: 'حذف', exact: true }).click()
         await expect(page.getByTestId('lifecycle-delete-impact')).toBeVisible({ timeout: 20_000 })
         await expect(page.getByTestId('lifecycle-delete-confirm')).toBeDisabled()
         await page.getByTestId('lifecycle-delete-name').fill(name)
@@ -99,22 +100,23 @@ for (const ws of [
         await page.getByTestId('settings-projects-filter-trash').click()
         row = await rowActions(page, name)
         await expect(row).toContainText('محذوف')
-        await expect(row.getByText('فتح')).toHaveCount(0)
+        await expect(row.getByRole('link', { name: 'فتح', exact: true })).toHaveCount(0)
         await shot(page, `trash-${ws.type.replace(' ', '-')}-${width}`)
-        await row.getByText('استعادة').click()
+        await row.getByRole('button', { name: 'استعادة', exact: true }).click()
         await page.getByTestId('lifecycle-restore-confirm').click()
         await expect(page.getByTestId('settings-project-notice')).toContainText('استعادة', { timeout: 20_000 })
 
         // Delete again and purge for good (only this freshly created project).
         await page.getByTestId('settings-projects-filter-active').click()
         row = await rowActions(page, name)
-        await row.getByText('حذف', { exact: true }).click()
+        await row.getByRole('button', { name: 'حذف', exact: true }).click()
         await page.getByTestId('lifecycle-delete-name').fill(name)
         await page.getByTestId('lifecycle-delete-confirm').click()
-        await expect(page.getByTestId('settings-project-notice')).toBeVisible({ timeout: 20_000 })
+        // The restore's notice is still on screen: wait for the delete's own words, not for any notice.
+        await expect(page.getByTestId('settings-project-notice')).toContainText('المحذوفات', { timeout: 20_000 })
         await page.getByTestId('settings-projects-filter-trash').click()
         row = await rowActions(page, name)
-        await row.getByText('حذف نهائي', { exact: true }).click()
+        await row.getByRole('button', { name: 'حذف نهائي', exact: true }).click()
         await page.getByTestId('lifecycle-purge-name').fill(name)
         await page.getByTestId('lifecycle-purge-confirm').click()
         await expect(page.getByTestId('settings-project-notice')).toContainText('نهائيًا', { timeout: 20_000 })
