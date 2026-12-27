@@ -1,3 +1,7 @@
+# CURRENT STATE — 2026-12-27 — the send log fits the screen on Production, on `docs/delivery-log-fit-verified`
+
+- **#2036 merged `df8a64a94` with every check green, deployed (run 52157763054, `index-B_6FUiDS.js`).** Read 22:15 Riyadh at 1470×745: four rows, the page as tall as the screen, no sideways scroll; at 375 px ten rows and the four parts in view. DELIVERY-LOG-FIT-001 VERIFIED.
+
 # CURRENT STATE — 2026-12-27 — the send log fits the screen, on `fix/delivery-log-fit-2`
 
 - **#2035 merged `4da10060e` by the Owner while CI was running (logged in `CHANGE_MANAGEMENT.md` §5), deployed (run 52120073738).** Read 17:05 Riyadh at 1470×745: no message code printed, counts beside the title, four rows a page; the page still 93px taller than the screen.
