@@ -1,3 +1,8 @@
+# CURRENT STATE — 2026-12-27 — settings projects and notifications read on Production, on `docs/settings-pages-verified`
+
+- **#2032 merged `99115cffc` by the Owner while CI was running (logged in `CHANGE_MANAGEMENT.md` §5), deployed (run 52100177987).** Read 14:23–14:24 Riyadh at 1470 px and a 375 px frame: SETTINGS-PROJECTS-003 and SETTINGS-NOTIF-ROUTING-002 VERIFIED.
+- **Not exercised on Production:** a lifecycle step and an autosaved routing change (both change real data).
+
 # CURRENT STATE — 2026-12-27 — settings projects and notifications rebuilt, on `feat/settings-projects-notifications`
 
 - **Owner 11:54 «هل تم تطوير الاعدادات ؟», 11:58 his personal notifications page as the model.** Projects and the workspace notifications were the two sections still on the earlier build.
