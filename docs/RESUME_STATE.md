@@ -1,3 +1,8 @@
+# CURRENT STATE — 2026-12-27 — the admin overview is a daily board, on `feat/admin-overview`
+
+- **Built (ADMIN-OVERVIEW-002), stacked on #2038:** attention as cards, three even operation cards (connections with marks, alerts as a ring, the console's actions in words, repeats folded), subscription states as shares, one type/plan card. IMPLEMENTED_NOT_VERIFIED.
+- **Next batch:** the rest of the console's pages in the same style, «المستأجر» → «المساحة» in their words.
+
 # CURRENT STATE — 2026-12-27 — the admin console's workspaces page is one control board, on `feat/admin-workspaces`
 
 - **Owner 22:20 and 22:24:** develop the admin console from /admin/workspaces, full control of the system from it, a better control experience. Batches named to him: workspaces now, then the overview and the rail, then the rest of the console.
