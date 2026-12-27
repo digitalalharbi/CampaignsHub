@@ -393,7 +393,7 @@ final class PlatformAlertPresenter
             $links[] = ['label' => $ar ? 'أسعار الصرف' : 'Exchange rates', 'path' => (string) $f['rates_page']];
         }
         if (($f['tenant_id'] ?? null) !== null) {
-            $links[] = ['label' => $ar ? 'المساحة' : 'Workspace', 'path' => '/admin/tenants'];
+            $links[] = ['label' => $ar ? 'المساحة' : 'Workspace', 'path' => '/admin/workspaces'];
         }
 
         return $links;

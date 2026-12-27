@@ -208,10 +208,10 @@ final class PlatformOverviewController extends Controller
             ['key' => 'service_requests_new', 'count' => ExternalRequest::query()->platformOwned()->whereNull('archived_at')
                 ->whereNull('assigned_to')->whereHas('status', fn ($q) => $q->where('is_terminal', false))->count(), 'to' => '/admin/requests', 'tone' => 'warning'],
             ['key' => 'subscriptions_past_due', 'count' => (int) $pastDue, 'to' => '/admin/billing', 'tone' => 'danger'],
-            ['key' => 'tenants_suspended', 'count' => Tenant::query()->where('status', 'suspended')->count(), 'to' => '/admin/tenants', 'tone' => 'danger'],
-            ['key' => 'connections_need_reconnect', 'count' => $this->reconnectQuery()->count(), 'to' => '/admin/tenants', 'tone' => 'warning'],
+            ['key' => 'tenants_suspended', 'count' => Tenant::query()->where('status', 'suspended')->count(), 'to' => '/admin/workspaces?show=suspended', 'tone' => 'danger'],
+            ['key' => 'connections_need_reconnect', 'count' => $this->reconnectQuery()->count(), 'to' => '/admin/workspaces', 'tone' => 'warning'],
             ['key' => 'users_without_membership', 'count' => User::query()->where('is_platform_admin', false)
-                ->whereDoesntHave('memberships')->count(), 'to' => '/admin/tenants', 'tone' => 'info'],
+                ->whereDoesntHave('memberships')->count(), 'to' => '/admin/workspaces', 'tone' => 'info'],
         ];
     }
 

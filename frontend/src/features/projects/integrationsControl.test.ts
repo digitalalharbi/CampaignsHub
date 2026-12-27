@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { days, minutes } from '@/lib/counted'
+import { hours } from '@/lib/counted'
 import { buildIssues, latestSuccess, relativeTime, sourceKind, type SourceAccount } from './integrationsControl'
 
 const acc = (over: Partial<SourceAccount>): SourceAccount => ({
@@ -45,9 +45,11 @@ describe('buildIssues', () => {
 describe('relativeTime', () => {
   const now = new Date('2026-12-10T12:00:00Z')
   it('speaks plainly, with Latin digits', () => {
-    expect(relativeTime('2026-12-10T11:58:00Z', now, true)).toBe(`قبل ${minutes(2, 'ar')}`)
+    expect(relativeTime('2026-12-10T11:58:00Z', now, true)).toBe('قبل دقيقتين')
+    expect(relativeTime('2026-12-10T11:00:00Z', now, true)).toBe('قبل ساعة')
+    expect(relativeTime('2026-12-10T07:00:00Z', now, true)).toBe(`قبل ${hours(5, 'ar')}`)
     expect(relativeTime('2026-12-10T09:00:00Z', now, false)).toBe('3h ago')
-    expect(relativeTime('2026-12-08T12:00:00Z', now, true)).toBe(`قبل ${days(2, 'ar')}`)
+    expect(relativeTime('2026-12-08T12:00:00Z', now, true)).toBe('قبل يومين')
     expect(relativeTime('2026-12-10T11:59:50Z', now, false)).toBe('just now')
   })
   it('returns null for empty or unreadable values, never a guess', () => {

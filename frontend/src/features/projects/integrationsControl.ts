@@ -88,13 +88,24 @@ export function relativeTime(iso: string | null | undefined, now: Date, ar: bool
   if (sec < 60) return ar ? 'الآن' : 'just now'
 
   const min = Math.floor(sec / 60)
-  if (min < 60) return ar ? `قبل ${countedMinutes(min, 'ar')}` : `${min}m ago`
+  if (min < 60) return ar ? `قبل ${since(min, 'دقيقة', 'دقيقتين', countedMinutes)}` : `${min}m ago`
 
   const hour = Math.floor(min / 60)
-  if (hour < 24) return ar ? `قبل ${countedHours(hour, 'ar')}` : `${hour}h ago`
+  if (hour < 24) return ar ? `قبل ${since(hour, 'ساعة', 'ساعتين', countedHours)}` : `${hour}h ago`
 
   const day = Math.floor(hour / 24)
-  return ar ? `قبل ${countedDays(day, 'ar')}` : `${day}d ago`
+  return ar ? `قبل ${since(day, 'يوم', 'يومين', countedDays)}` : `${day}d ago`
+}
+
+/**
+ * After «قبل» one and two are said as words, the dual in its genitive form: «قبل ساعة», «قبل ساعتين», never
+ * «قبل 1 ساعة» or «قبل 2 ساعتان». From three on the counted form reads right: «قبل 3 ساعات», «قبل 11 ساعة».
+ */
+function since(n: number, one: string, two: string, counted: (n: number, locale: 'ar') => string): string {
+  if (n === 1) return one
+  if (n === 2) return two
+
+  return counted(n, 'ar')
 }
 
 /** The newest successful sync across the linked sources, or null when none has ever succeeded. */

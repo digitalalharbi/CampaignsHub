@@ -108,7 +108,7 @@ test.describe('an exception is granted to one account, and taken back', () => {
   test.use({ storageState: AUTH.admin })
 
   test('granting needs a reason, and revoking needs its own', async ({ page }) => {
-    await page.goto('/admin/tenants')
+    await page.goto('/admin/workspaces')
     await switchToEnglish(page)
 
     await page.getByTestId('tenant-list').locator('li').first().getByRole('button').first().click()
@@ -154,7 +154,7 @@ test.describe('a customer cannot grant themselves anything', () => {
   test.use({ storageState: AUTH.owner })
 
   test('the console refuses an agency owner, at the page and at the API', async ({ page }) => {
-    await page.goto('/admin/tenants')
+    await page.goto('/admin/workspaces')
     await expect(page).not.toHaveURL(/\/admin\/tenants$/)
 
     // …and the endpoint itself, which is what a hidden button would leave open.

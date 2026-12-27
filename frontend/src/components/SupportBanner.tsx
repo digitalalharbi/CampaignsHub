@@ -27,7 +27,7 @@ export function SupportBanner() {
       const r = await endSupportSession()
       window.location.assign(r.return_path)
     } catch {
-      window.location.assign('/admin/tenants')
+      window.location.assign('/admin/workspaces')
     }
   }
 

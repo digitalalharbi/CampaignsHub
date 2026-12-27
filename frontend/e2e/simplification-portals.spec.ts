@@ -136,7 +136,7 @@ test.describe('the platform console separates daily work from rare tools', () =>
 
   /** Every daily entry still opens — reordering a rail must not strand a page. */
   test('every daily destination still opens', async ({ page }) => {
-    const paths = ['/admin', '/admin/registrations', '/admin/tenants', '/admin/billing', '/admin/audit', '/admin/settings']
+    const paths = ['/admin', '/admin/registrations', '/admin/workspaces', '/admin/billing', '/admin/audit', '/admin/settings']
     test.setTimeout(railBudget(paths.length))
 
     for (const path of paths) {

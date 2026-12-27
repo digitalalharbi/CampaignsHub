@@ -29,8 +29,8 @@ function overview(over: Partial<PlatformOverview> = {}): PlatformOverview {
     attention: [
       { key: 'registrations_pending', count: 2, to: '/admin/registrations', tone: 'warning' },
       { key: 'subscriptions_past_due', count: 0, to: '/admin/billing', tone: 'danger' },
-      { key: 'tenants_suspended', count: 1, to: '/admin/tenants', tone: 'danger' },
-      { key: 'users_without_membership', count: 0, to: '/admin/tenants', tone: 'info' },
+      { key: 'tenants_suspended', count: 1, to: '/admin/workspaces?show=suspended', tone: 'danger' },
+      { key: 'users_without_membership', count: 0, to: '/admin/workspaces', tone: 'info' },
     ],
     operations: {
       connections: { total: 0, items: [] },
@@ -48,7 +48,7 @@ describe('PlatformOverviewPage', () => {
     vi.mocked(fetchOverview).mockResolvedValue(overview())
     renderWithProviders(<PlatformOverviewPage />, { route: '/admin', locale: 'en' })
 
-    await waitFor(() => expect(screen.getByText('Tenants')).toBeInTheDocument())
+    await waitFor(() => expect(screen.getByText('Workspaces')).toBeInTheDocument())
     expect(screen.getByText('12')).toBeInTheDocument()
     expect(screen.getByText('11 active · 1 suspended')).toBeInTheDocument()
   })
@@ -62,7 +62,7 @@ describe('PlatformOverviewPage', () => {
     vi.mocked(fetchOverview).mockResolvedValue(overview())
     renderWithProviders(<PlatformOverviewPage />, { route: '/admin', locale: 'en' })
 
-    await waitFor(() => expect(screen.getByText('Tenants')).toBeInTheDocument())
+    await waitFor(() => expect(screen.getByText('Workspaces')).toBeInTheDocument())
     // Word-bounded: "suspended" contains "spend", and a substring match here would fail on
     // the tenant status line rather than on anything resembling a customer's data.
     for (const forbidden of [/\bcampaigns?\b/i, /\breports?\b/i, /\bspend\b/i, /\brevenue\b/i]) {
@@ -78,7 +78,7 @@ describe('PlatformOverviewPage', () => {
   it('warns about people who belong to no workspace, and only when there are any', async () => {
     vi.mocked(fetchOverview).mockResolvedValue(overview())
     const { unmount } = renderWithProviders(<PlatformOverviewPage />, { route: '/admin', locale: 'en' })
-    await waitFor(() => expect(screen.getByText('Tenants')).toBeInTheDocument())
+    await waitFor(() => expect(screen.getByText('Workspaces')).toBeInTheDocument())
     expect(screen.queryByTestId('stranded-users')).not.toBeInTheDocument()
     unmount()
 
@@ -158,7 +158,7 @@ describe('PlatformOverviewPage', () => {
 
     await waitFor(() => expect(screen.getByTestId('attention')).toBeInTheDocument())
     expect(screen.getByTestId('attention-registrations_pending')).toHaveAttribute('href', '/admin/registrations')
-    expect(screen.getByTestId('attention-tenants_suspended')).toHaveAttribute('href', '/admin/tenants')
+    expect(screen.getByTestId('attention-tenants_suspended')).toHaveAttribute('href', '/admin/workspaces?show=suspended')
     // Zeros are returned by the API on purpose and are NOT listed — a strip of zeros is wallpaper.
     expect(screen.queryByTestId('attention-subscriptions_past_due')).not.toBeInTheDocument()
   })
@@ -207,7 +207,7 @@ describe('PlatformOverviewPage', () => {
 
     expect(await screen.findByTestId('console-connections')).toHaveTextContent('Every connected account is working.')
     expect(screen.getByTestId('console-alerts')).toHaveTextContent('No open alerts in any workspace.')
-    expect(screen.getByTestId('quick-create-workspace')).toHaveAttribute('href', '/admin/tenants')
+    expect(screen.getByTestId('quick-create-workspace')).toHaveAttribute('href', '/admin/workspaces?new=1')
     expect(screen.getByTestId('quick-payments')).toHaveAttribute('href', '/admin/settings/integrations/payments')
     expect(screen.getByTestId('quick-features')).toHaveAttribute('href', '/admin/features')
   })

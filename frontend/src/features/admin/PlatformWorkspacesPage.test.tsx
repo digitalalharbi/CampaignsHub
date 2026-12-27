@@ -7,7 +7,16 @@ vi.mock('./api', async (orig) => ({
   ...(await orig<typeof import('./api')>()),
   fetchTenants: vi.fn(),
   enterWorkspaceAsOwner: vi.fn(),
+  setTenantStatus: vi.fn(),
+  fetchTenant: vi.fn(),
 }))
+
+vi.mock('./TenantSubscriptionPanel', () => ({ TenantSubscriptionPanel: () => <div data-testid="tenant-subscription" /> }))
+vi.mock('./AccountGrants', () => ({ AccountGrantsPanel: () => <div data-testid="account-grants" /> }))
+vi.mock('./TenantLimitsPanel', () => ({ TenantLimitsPanel: () => <div data-testid="tenant-limits" /> }))
+vi.mock('./TenantCapabilitiesPanel', () => ({ TenantCapabilitiesPanel: () => <div data-testid="tenant-capabilities" /> }))
+vi.mock('./TenantAddonsPanel', () => ({ TenantAddonsPanel: () => <div data-testid="tenant-addons" /> }))
+vi.mock('./TenantCreditsPanel', () => ({ TenantCreditsPanel: () => <div data-testid="tenant-credits" /> }))
 
 vi.mock('@/lib/api/client', async (orig) => ({
   ...(await orig<typeof import('@/lib/api/client')>()),
@@ -15,7 +24,7 @@ vi.mock('@/lib/api/client', async (orig) => ({
   deleteData: vi.fn(),
 }))
 
-import { enterWorkspaceAsOwner, fetchTenants, type PlatformTenant } from './api'
+import { enterWorkspaceAsOwner, fetchTenant, fetchTenants, setTenantStatus, type PlatformTenant } from './api'
 import { deleteData, getData } from '@/lib/api/client'
 
 const tenant = (over: Partial<PlatformTenant> = {}): PlatformTenant => ({
@@ -96,5 +105,80 @@ describe('PlatformWorkspacesPage', () => {
     await waitFor(() => expect(deleteData).toHaveBeenCalledWith('/me/mcp-tokens/9'))
     expect(deleteData).toHaveBeenCalledTimes(1)
     expect(await screen.findByTestId('owner-connector-address')).toBeInTheDocument()
+  })
+  // ADMIN-WORKSPACES-002 — the tiles count the platform and filter the list; each row says who, how large and how used.
+  it('draws the tiles from the platform counts and narrows the list by the pressed one', async () => {
+    vi.mocked(fetchTenants).mockResolvedValue({
+      tenants: [tenant({ owner: { name: 'Sara', email: 'sara@acme.test' }, projects: 3, ad_accounts: 2, last_active_at: new Date(Date.now() - 2 * 3600_000).toISOString() }),
+        tenant({ id: 't-b', name: 'Beta', slug: 'beta', status: 'suspended', onboarding_completed: false, last_active_at: null })],
+      meta: { total: 2, per_page: 25, counts: { all: 11, active: 10, suspended: 1, trial: 4, onboarding: 2 } },
+    })
+    renderWithProviders(<PlatformWorkspacesPage />, { locale: 'ar' })
+
+    await screen.findByTestId('tenant-acme')
+    expect(screen.getByTestId('ws-filter-all')).toHaveTextContent('11')
+    expect(screen.getByTestId('ws-filter-suspended')).toHaveTextContent('1')
+    expect(screen.getByTestId('ws-filter-all')).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByTestId('tenant-acme')).toHaveTextContent('Sara')
+    expect(screen.getByTestId('ws-figures-acme')).toHaveTextContent('3')
+    expect(screen.getByTestId('ws-used-acme')).toHaveTextContent('قبل ساعتين')
+    expect(screen.getByTestId('ws-used-beta')).toHaveTextContent('لم تُستخدم')
+    expect(screen.getByTestId('ws-state-beta')).toHaveTextContent('موقوفة')
+    expect(screen.getByTestId('tenant-reactivate-beta')).toBeInTheDocument()
+    expect(screen.getByTestId('tenant-suspend-acme')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByTestId('ws-filter-suspended'))
+    await waitFor(() => expect(fetchTenants).toHaveBeenLastCalledWith(expect.objectContaining({ status: 'suspended', sort: 'name', page: 1 })))
+    expect(screen.getByTestId('ws-filter-suspended')).toHaveAttribute('aria-pressed', 'true')
+
+    fireEvent.click(screen.getByTestId('ws-filter-onboarding'))
+    await waitFor(() => expect(fetchTenants).toHaveBeenLastCalledWith(expect.objectContaining({ onboarding: 'pending' })))
+    fireEvent.click(screen.getByTestId('ws-sort-active'))
+    await waitFor(() => expect(fetchTenants).toHaveBeenLastCalledWith(expect.objectContaining({ onboarding: 'pending', sort: 'active' })))
+  })
+
+  it('does not reactivate on one click: it asks why, then sends the reason', async () => {
+    vi.mocked(fetchTenants).mockResolvedValue({ tenants: [tenant({ status: 'suspended' })], meta: { total: 1 } })
+    vi.mocked(setTenantStatus).mockResolvedValue({ tenant: { id: 't-acme', status: 'active' }, public_intake_affected: false })
+    renderWithProviders(<PlatformWorkspacesPage />, { locale: 'en' })
+
+    fireEvent.click(await screen.findByTestId('tenant-reactivate-acme'))
+    expect(setTenantStatus).not.toHaveBeenCalled()
+    expect(screen.getByTestId('tenant-status-confirm')).toBeDisabled()
+    fireEvent.change(screen.getByTestId('tenant-status-reason'), { target: { value: 'The dispute is settled' } })
+    fireEvent.click(screen.getByTestId('tenant-status-confirm'))
+    await waitFor(() => expect(setTenantStatus).toHaveBeenCalledWith('t-acme', 'active', 'The dispute is settled'))
+  })
+
+  it('suspending still warns who loses access', async () => {
+    vi.mocked(fetchTenants).mockResolvedValue({ tenants: [tenant()], meta: { total: 1 } })
+    renderWithProviders(<PlatformWorkspacesPage />, { locale: 'en' })
+
+    fireEvent.click(await screen.findByTestId('tenant-suspend-acme'))
+    expect(screen.getByRole('dialog')).toHaveTextContent(/lose access/)
+  })
+
+  it('opens a workspace in parts, the plan first, from its name', async () => {
+    vi.mocked(fetchTenant).mockResolvedValue({
+      tenant: { ...tenant(), is_default_portal: false },
+      people: [{ user_id: '1', user_uuid: 'u1', mfa_enabled: true, name: 'Sara', email: 'sara@acme.test', portal: 'agency', role: 'member', roles: ['tenant-owner'], status: 'active' }],
+      client_workspaces: 2,
+      available_roles: [],
+      pending_invitations: [],
+    })
+    renderWithProviders(<PlatformWorkspacesPage />, { locale: 'en' })
+
+    fireEvent.click(await screen.findByTestId('ws-open-acme'))
+    expect(await screen.findByTestId('workspace-part-subscription')).toBeInTheDocument()
+    expect(screen.getByTestId('account-grants')).toBeInTheDocument()
+    expect(screen.getByTestId('workspace-facts')).toHaveTextContent('Active')
+
+    fireEvent.click(screen.getByTestId('workspace-parts-people'))
+    expect(await screen.findByTestId('workspace-people')).toHaveTextContent('sara@acme.test')
+    fireEvent.click(screen.getByTestId('workspace-parts-limits'))
+    expect(screen.getByTestId('tenant-limits')).toBeInTheDocument()
+    expect(screen.getByTestId('tenant-capabilities')).toBeInTheDocument()
+    fireEvent.click(screen.getByTestId('workspace-parts-addons'))
+    expect(screen.getByTestId('tenant-credits')).toBeInTheDocument()
   })
 })

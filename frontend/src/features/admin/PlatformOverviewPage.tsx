@@ -121,18 +121,18 @@ export function PlatformOverviewPage() {
             : (ar ? 'لا اشتراكات نشطة' : 'No active subscriptions')}
         />
         <Metric
-          to="/admin/tenants" icon={Building2} tone="info"
-          label={ar ? 'المستأجرون' : 'Tenants'} display={num(d.tenants.total)}
+          to="/admin/workspaces" icon={Building2} tone="info"
+          label={ar ? 'المساحات' : 'Workspaces'} display={num(d.tenants.total)}
           hint={ar ? `${num(d.tenants.active)} نشط · ${num(d.tenants.suspended)} موقوف`
             : `${num(d.tenants.active)} active · ${num(d.tenants.suspended)} suspended`}
         />
         <Metric
-          to="/admin/tenants" icon={Users} tone="success"
+          to="/admin/workspaces?sort=active" icon={Users} tone="success"
           label={ar ? 'المستخدمون' : 'People'} display={num(d.people.users)}
           hint={ar ? `${num(d.people.memberships)} عضوية` : `${num(d.people.memberships)} memberships`}
         />
         <Metric
-          to="/admin/tenants" icon={ShieldCheck} tone="warning"
+          to="/admin/workspaces" icon={ShieldCheck} tone="warning"
           label={ar ? 'مساحات العملاء' : 'Client workspaces'} display={num(d.workload.client_workspaces)}
           hint={ar ? `${num(d.workload.open_requests)} طلب مفتوح` : `${num(d.workload.open_requests)} open requests`}
         />
@@ -358,7 +358,7 @@ const PROVIDERS: Record<string, { ar: string; en: string }> = {
  */
 function QuickActions({ ar }: { ar: boolean }) {
   const actions = [
-    { to: '/admin/tenants', icon: Plus, label: ar ? 'إنشاء مساحة عمل' : 'Create a workspace', id: 'create-workspace' },
+    { to: '/admin/workspaces?new=1', icon: Plus, label: ar ? 'إنشاء مساحة عمل' : 'Create a workspace', id: 'create-workspace' },
     { to: '/admin/settings/integrations/payments', icon: CreditCard, label: ar ? 'بوابات الدفع' : 'Payment gateways', id: 'payments' },
     { to: '/admin/features', icon: ToggleRight, label: ar ? 'التحكم بالميزات' : 'Feature control', id: 'features' },
     { to: '/admin/audit', icon: History, label: ar ? 'سجل التدقيق' : 'Audit log', id: 'audit' },

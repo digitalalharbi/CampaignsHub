@@ -1,3 +1,9 @@
+# CURRENT STATE — 2026-12-27 — the admin console's workspaces page is one control board, on `feat/admin-workspaces`
+
+- **Owner 22:20 and 22:24:** develop the admin console from /admin/workspaces, full control of the system from it, a better control experience. Batches named to him: workspaces now, then the overview and the rail, then the rest of the console.
+- **Built (ADMIN-WORKSPACES-002):** «دخول المساحات» and «المستأجرون» are one page — filter tiles over the platform, search and three orders, a row per workspace with owner, size, last use and its actions, the detail in four parts; `/admin/tenants` redirects. IMPLEMENTED_NOT_VERIFIED.
+- **#2037 merged `802068331` by the Owner before its CI ran** (docs only; ledger guards 29 pass locally) — logged in `CHANGE_MANAGEMENT.md` §5 here.
+
 # CURRENT STATE — 2026-12-27 — the send log fits the screen on Production, on `docs/delivery-log-fit-verified`
 
 - **#2036 merged `df8a64a94` with every check green, deployed (run 52157763054, `index-B_6FUiDS.js`).** Read 22:15 Riyadh at 1470×745: four rows, the page as tall as the screen, no sideways scroll; at 375 px ten rows and the four parts in view. DELIVERY-LOG-FIT-001 VERIFIED.

@@ -16,7 +16,6 @@ import {
   Settings,
   Building2,
   LayoutDashboard,
-  LayoutGrid,
   Menu,
   Moon,
   PanelLeft,
@@ -72,7 +71,8 @@ const adminNav = [
   { to: '/admin/requests', group: 'daily', ar: 'الطلبات', en: 'Requests', icon: Inbox },
   // PLATFORM-INBOX-ATTENTION-001 — contact messages, support tickets and data requests addressed to the platform.
   { to: '/admin/inbox', group: 'daily', ar: 'الوارد', en: 'Inbox', icon: MessagesSquare },
-  { to: '/admin/tenants', group: 'customers', ar: 'المستأجرون', en: 'Tenants', icon: Building2 },
+  // ADMIN-WORKSPACES-002 — one entry for every workspace: entering one and running one are the same page now.
+  { to: '/admin/workspaces', group: 'customers', ar: 'المساحات', en: 'Workspaces', icon: Building2 },
   { to: '/admin/billing', group: 'customers', ar: 'الخطط والاشتراكات', en: 'Plans & subscriptions', icon: CreditCard },
   // PRICING-ADDONS-001 — priced and opened for sale here; requests are approved in each tenant's drawer.
   { to: '/admin/addons', group: 'customers', ar: 'الإضافات', en: 'Add-ons', icon: PackagePlus },
@@ -99,8 +99,6 @@ const adminNav = [
   // SUPERADMIN-FEATURES-001 — a capability on or off for every workspace.
   { to: '/admin/features', group: 'system', ar: 'الخصائص', en: 'Features', icon: ToggleRight },
   { to: '/admin/settings', group: 'system', ar: 'إعدادات النظام', en: 'System settings', icon: Settings },
-  // PLATFORM-OWNER-ACCESS-001 — every workspace, entered as its owner. Appended so the indexes ADMIN_TABS reads stay where they are.
-  { to: '/admin/workspaces', group: 'daily', ar: 'دخول المساحات', en: 'Enter workspaces', icon: LayoutGrid },
 ] as const
 
 /**
@@ -137,7 +135,7 @@ const adminAdvancedNav = [
 const ADMIN_TABS: MobileTab[] = [
   { to: '/admin', ar: 'نظرة عامة', en: 'Overview', icon: adminNav[0].icon, end: true },
   { to: '/admin/registrations', ar: 'طلبات التسجيل', en: 'Registrations', icon: adminNav[1].icon },
-  { to: '/admin/tenants', ar: 'المستأجرون', en: 'Tenants', icon: adminNav[4].icon },
+  { to: '/admin/workspaces', ar: 'المساحات', en: 'Workspaces', icon: adminNav[4].icon },
   { to: '/admin/billing', ar: 'الاشتراكات', en: 'Billing', icon: adminNav[5].icon },
 ]
 
