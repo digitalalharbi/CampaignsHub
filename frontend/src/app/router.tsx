@@ -122,7 +122,7 @@ const RequirePlatformAdmin = lazyPage(() => import('@/features/admin/RequirePlat
 const RequirePortal = lazyPage(() => import('@/features/auth/RequirePortal'), 'RequirePortal')
 const PlatformOverviewPage = lazyPage(() => import('@/features/admin/PlatformOverviewPage'), 'PlatformOverviewPage')
 const PlatformWorkspacesPage = lazyPage(() => import('@/features/admin/PlatformWorkspacesPage'), 'PlatformWorkspacesPage')
-const TenantsPage = lazyPage(() => import('@/features/admin/TenantsPage'), 'TenantsPage')
+const TenantsRedirect = lazyPage(() => import('@/features/admin/TenantsRedirect'), 'TenantsRedirect')
 const RegistrationsPage = lazyPage(() => import('@/features/admin/RegistrationsPage'), 'RegistrationsPage')
 const ServiceRequestsPage = lazyPage(() => import('@/features/admin/ServiceRequestsPage'), 'ServiceRequestsPage')
 const PlatformInboxPage = lazyPage(() => import('@/features/admin/PlatformInboxPage'), 'PlatformInboxPage')
@@ -628,7 +628,8 @@ export const router = withViewTransition(createBrowserRouter(withErrorBoundary([
                 { path: '*', element: <Navigate to="/admin/account/profile" replace /> },
               ],
             },
-            { path: 'tenants', element: <TenantsPage /> },
+            // ADMIN-WORKSPACES-002 — «المستأجرون» and «دخول المساحات» are one page now; an old link keeps its search.
+            { path: 'tenants', element: <TenantsRedirect /> },
             // SIGNUP-003 — applications that have NOT become tenants yet, which is why this is its
             // own entry rather than a tab inside Tenants.
             { path: 'registrations', element: <RegistrationsPage /> },

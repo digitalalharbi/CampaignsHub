@@ -112,6 +112,6 @@ final class PlatformSupportSessionController extends Controller
             $request->session()->forget(SupportAccess::SESSION_KEY);
         }
 
-        return ApiResponse::success(['ended' => true, 'return_path' => '/admin/tenants'], 'Support access ended.');
+        return ApiResponse::success(['ended' => true, 'return_path' => '/admin/workspaces'], 'Support access ended.');
     }
 }

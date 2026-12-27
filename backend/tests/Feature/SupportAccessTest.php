@@ -134,7 +134,7 @@ final class SupportAccessTest extends TestCase
         $this->browser($this->admin());
         $this->startVisit()->assertOk();
 
-        $this->deleteJson('/api/v1/admin/support-session')->assertOk()->assertJsonPath('data.return_path', '/admin/tenants');
+        $this->deleteJson('/api/v1/admin/support-session')->assertOk()->assertJsonPath('data.return_path', '/admin/workspaces');
 
         $me = $this->getJson('/api/v1/auth/me')->assertOk()->json('data.user');
         $this->assertArrayHasKey('support', $me);

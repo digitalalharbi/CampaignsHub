@@ -45,7 +45,7 @@ export interface MobileTab {
   ar: string
   en: string
   icon: LucideIcon
-  /** `end` for an index route, so `/admin` is not marked active on `/admin/tenants`. */
+  /** `end` for an index route, so `/admin` is not marked active on `/admin/workspaces`. */
   end?: boolean
 }
 

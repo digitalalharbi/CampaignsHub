@@ -7,6 +7,8 @@ namespace App\Domains\Platform\Http\Controllers;
 use App\Domains\Access\Models\Role;
 use App\Domains\Audit\Models\AuditLog;
 use App\Domains\ClientWorkspaces\Models\ClientWorkspace;
+use App\Domains\Integrations\Models\ProjectIntegrationBinding;
+use App\Domains\Projects\Models\Project;
 use App\Domains\Tenancy\Context\TenantContext;
 use App\Domains\Tenancy\Models\Membership;
 use App\Domains\Tenancy\Models\Tenant;
@@ -40,10 +42,28 @@ final class PlatformTenantController extends Controller
     {
         $this->tenants->enterPlatformScope();
 
-        $query = Tenant::query()->orderBy('name');
+        $query = Tenant::query();
+
+        /*
+         * ADMIN-WORKSPACES-002 — the workspaces board orders by name, newest first, or the workspace used most recently, and
+         * its tiles narrow to the plan's trial or to a workspace whose owner has not finished the first setup.
+         */
+        $sort = (string) $request->query('sort', 'name');
+        if ($sort === 'newest') {
+            $query->orderByDesc('created_at');
+        } elseif ($sort === 'active') {
+            $query->orderByRaw('(select max(m.last_used_at) from memberships m where m.tenant_id = tenants.id) desc nulls last');
+        }
+        $query->orderBy('name');
 
         if (($status = $request->query('status')) !== null && $status !== '') {
             $query->where('status', $status);
+        }
+        if ($request->query('onboarding') === 'pending') {
+            $query->whereNull('onboarding_completed_at');
+        }
+        if (($plan = trim((string) $request->query('plan', ''))) !== '') {
+            $query->where('subscription_plan', $plan);
         }
         if (($term = trim((string) $request->query('q', ''))) !== '') {
             $query->where(function ($q) use ($term): void {
@@ -60,6 +80,21 @@ final class PlatformTenantController extends Controller
             ->selectRaw('tenant_id, count(distinct user_id) as c')->groupBy('tenant_id')->pluck('c', 'tenant_id');
         $clients = ClientWorkspace::query()->whereIn('tenant_id', $ids)->whereNull('archived_at')
             ->selectRaw('tenant_id, count(*) as c')->groupBy('tenant_id')->pluck('c', 'tenant_id');
+        // ADMIN-WORKSPACES-002 — what each row also says: live projects, ad accounts linked, when it was last used, and its owner.
+        $projects = Project::query()->live()->whereIn('tenant_id', $ids)
+            ->selectRaw('tenant_id, count(*) as c')->groupBy('tenant_id')->pluck('c', 'tenant_id');
+        $accounts = ProjectIntegrationBinding::query()->whereIn('tenant_id', $ids)
+            ->where('is_active', true)->where('purpose', 'advertising')
+            ->selectRaw('tenant_id, count(distinct external_account_id) as c')->groupBy('tenant_id')->pluck('c', 'tenant_id');
+        $lastUsed = Membership::query()->whereIn('tenant_id', $ids)
+            ->selectRaw('tenant_id, max(last_used_at) as at')->groupBy('tenant_id')->pluck('at', 'tenant_id');
+        $owners = DB::table('role_user')
+            ->join('roles', 'roles.id', '=', 'role_user.role_id')
+            ->join('users', 'users.id', '=', 'role_user.user_id')
+            ->whereIn('roles.tenant_id', $ids)->where('roles.slug', 'tenant-owner')
+            ->orderBy('users.id')
+            ->get(['roles.tenant_id', 'users.name', 'users.email'])
+            ->unique('tenant_id')->keyBy('tenant_id');
 
         return ApiResponse::success([
             'tenants' => collect($page->items())->map(fn (Tenant $t) => [
@@ -72,10 +107,42 @@ final class PlatformTenantController extends Controller
                 'onboarding_completed' => $t->onboarding_completed_at !== null,
                 'people' => (int) ($people[$t->getKey()] ?? 0),
                 'client_workspaces' => (int) ($clients[$t->getKey()] ?? 0),
+                'projects' => (int) ($projects[$t->getKey()] ?? 0),
+                'ad_accounts' => (int) ($accounts[$t->getKey()] ?? 0),
+                'last_active_at' => isset($lastUsed[$t->getKey()]) ? Carbon::parse($lastUsed[$t->getKey()])->toIso8601String() : null,
+                'owner' => isset($owners[$t->getKey()]) ? ['name' => $owners[$t->getKey()]->name, 'email' => $owners[$t->getKey()]->email] : null,
                 'created_at' => $t->created_at?->toIso8601String(),
             ])->all(),
-            'meta' => ['total' => $page->total(), 'page' => $page->currentPage(), 'per_page' => $page->perPage()],
+            'meta' => [
+                'total' => $page->total(), 'page' => $page->currentPage(), 'per_page' => $page->perPage(),
+                // The tiles count the whole platform, not the page or the search.
+                'counts' => $this->counts(),
+            ],
         ], 'Tenants.');
+    }
+
+    /**
+     * ADMIN-WORKSPACES-002 — one grouped read for the board's tiles.
+     *
+     * @return array{all: int, active: int, suspended: int, trial: int, onboarding: int}
+     */
+    private function counts(): array
+    {
+        $row = Tenant::query()->toBase()->selectRaw(
+            "count(*) as all_count,
+             count(*) filter (where status = 'active') as active,
+             count(*) filter (where status = 'suspended') as suspended,
+             count(*) filter (where subscription_plan = 'trial') as trial,
+             count(*) filter (where onboarding_completed_at is null) as onboarding"
+        )->first();
+
+        return [
+            'all' => (int) ($row->all_count ?? 0),
+            'active' => (int) ($row->active ?? 0),
+            'suspended' => (int) ($row->suspended ?? 0),
+            'trial' => (int) ($row->trial ?? 0),
+            'onboarding' => (int) ($row->onboarding ?? 0),
+        ];
     }
 
     /**

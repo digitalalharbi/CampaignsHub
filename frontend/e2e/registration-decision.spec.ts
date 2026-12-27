@@ -132,7 +132,7 @@ test.describe('registration decision', () => {
     expect(registration.commercial.amount_due).toBe('0.00')
 
     // The console reads it as what it is, and offers the ways out.
-    await page.goto('/admin/tenants')
+    await page.goto('/admin/workspaces')
     await page.getByRole('textbox').first().fill(name)
     await page.getByRole('textbox').first().press('Enter')
     await page.getByRole('button', { name: new RegExp(name) }).click()

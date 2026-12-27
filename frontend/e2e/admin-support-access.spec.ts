@@ -18,13 +18,13 @@ test.describe('support access', () => {
     // signIn() returns on the click; navigating before the sign-in lands aborts it and leaves the page on /login — what
     // every earlier run of this spec showed, on all three browsers. Wait until the app has moved us on.
     await expect(page).toHaveURL((url) => !/\/login/.test(url.pathname), { timeout: 30_000 })
-    await page.goto('/admin/tenants')
+    await page.goto('/admin/workspaces')
     await switchToEnglish(page)
     await expect(page.getByTestId('tenant-list')).toBeVisible({ timeout: 30_000 })
 
     // The list is 25 a page, by name, and other specs open workspaces that sort before «Demo Agency»: find it by name first.
-    await page.getByRole('textbox', { name: 'Search tenants' }).fill('Demo Agency')
-    await page.getByRole('textbox', { name: 'Search tenants' }).press('Enter')
+    await page.getByRole('textbox', { name: 'Search workspaces' }).fill('Demo Agency')
+    await page.getByRole('textbox', { name: 'Search workspaces' }).press('Enter')
     await page.getByTestId('support-enter-demo-agency').click()
     await page.getByTestId('support-reason').fill('E2E: checking support access')
     await page.getByTestId('support-password').fill('password')
@@ -44,7 +44,7 @@ test.describe('support access', () => {
     expect(refused).toEqual({ status: 403, code: 'support_read_only' })
 
     await page.getByTestId('support-exit').click()
-    await expect(page).toHaveURL(/\/admin\/tenants/)
+    await expect(page).toHaveURL(/\/admin\/workspaces/)
     await expect(page.getByTestId('support-banner')).toHaveCount(0)
   })
 })

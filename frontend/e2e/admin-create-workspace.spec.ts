@@ -12,7 +12,7 @@ test.describe('create a workspace from the console', () => {
 
   test('creates the workspace and hands over a working one-time owner link', async ({ page, browser }, info) => {
     const suffix = `${info.project.name}-${Date.now()}`
-    await page.goto('/admin/tenants')
+    await page.goto('/admin/workspaces')
     await switchToEnglish(page)
 
     await page.getByTestId('add-workspace').click()

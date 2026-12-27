@@ -68,8 +68,18 @@ export interface PlatformTenant {
   onboarding_completed: boolean
   people: number
   client_workspaces: number
+  /** ADMIN-WORKSPACES-002 — live projects, linked ad accounts, the last time a member opened it, and its owner. */
+  projects?: number
+  ad_accounts?: number
+  last_active_at?: string | null
+  owner?: { name: string | null; email: string | null } | null
   created_at: string | null
 }
+
+/** ADMIN-WORKSPACES-002 — the board's tiles, over the whole platform. */
+export interface WorkspaceCounts { all: number; active: number; suspended: number; trial: number; onboarding: number }
+
+export type WorkspaceSort = 'name' | 'newest' | 'active'
 
 export interface TenantPerson {
   user_id: string
@@ -128,9 +138,12 @@ export function fetchOverview(): Promise<PlatformOverview> {
   return getData<PlatformOverview>('/admin/overview')
 }
 
-export function fetchTenants(params: { q?: string; status?: string } = {}): Promise<{ tenants: PlatformTenant[]; meta: { total: number } }> {
+export function fetchTenants(params: { q?: string; status?: string; plan?: string; onboarding?: 'pending'; sort?: WorkspaceSort; page?: number } = {}): Promise<{
+  tenants: PlatformTenant[]
+  meta: { total: number; page?: number; per_page?: number; counts?: WorkspaceCounts }
+}> {
   const qs = new URLSearchParams(
-    Object.entries(params).filter(([, v]) => v !== undefined && v !== '') as [string, string][],
+    Object.entries(params).filter(([, v]) => v !== undefined && v !== '').map(([k, v]) => [k, String(v)]) as [string, string][],
   ).toString()
 
   return getData(`/admin/tenants${qs ? `?${qs}` : ''}`)
