@@ -31,13 +31,12 @@ export function NotificationTemplates() {
   if (list.isError || (!list.isLoading && !list.data)) return null
 
   return (
-    <section data-testid="notification-templates" className="rounded-2xl border border-border bg-surface p-6 shadow-[var(--shadow-small)]">
-      <h2 className="text-xl font-bold text-text-primary">{ar ? 'قوالب الرسائل' : 'Message templates'}</h2>
-      <p className="mt-1 max-w-2xl text-sm leading-7 text-text-secondary">
-        {ar ? 'شكل كل رسالة بنص تجريبي لا ببيانات عميل.' : 'What each message looks like, with fixture text and no customer data.'}
-      </p>
+    <section data-testid="notification-templates" className="rounded-2xl border border-border bg-surface p-4 sm:p-5">
+      <h2 className="text-lg font-bold text-text-primary" title={ar ? 'شكل كل رسالة بنص تجريبي لا ببيانات عميل.' : 'What each message looks like, with fixture text and no customer data.'}>
+        {ar ? 'قوالب الرسائل' : 'Message templates'}
+      </h2>
 
-      <div className="mt-4 grid gap-4 sm:grid-cols-2">
+      <div className="mt-3 grid gap-3 sm:grid-cols-2">
         <Field label={ar ? 'الرسالة' : 'Message'} htmlFor="tpl-key">
           <Select id="tpl-key" value={chosen} onChange={(e) => setKey(e.target.value)} options={(list.data?.keys ?? []).map((k) => ({ value: k, label: mailTemplateLabel(k, ar) }))} />
         </Field>
@@ -49,7 +48,7 @@ export function NotificationTemplates() {
       {preview.isLoading ? (
         <Skeleton className="mt-4 h-96" />
       ) : preview.data ? (
-        <iframe title={`${chosen}.${locale}`} sandbox="" srcDoc={preview.data.html} className="mt-4 h-[640px] w-full rounded-xl border border-border bg-white" />
+        <iframe title={`${chosen}.${locale}`} sandbox="" srcDoc={preview.data.html} className="mt-3 h-[max(24rem,calc(100dvh-26rem))] w-full rounded-xl border border-border bg-white" />
       ) : null}
     </section>
   )

@@ -81,7 +81,7 @@ function Kpis({ section, data }: { section: SectionKey; data: NonNullable<Return
   }
 
   return (
-    <KpiStrip testid="kpis-external" cols={5}>
+    <KpiStrip testid="kpis-external" cols={3}>
       <KpiMini testid="kpi-held-review" icon={Clock} tone="warning" label={t('kHeldReview')} value={n(k?.external.held_for_review)} />
       <KpiMini testid="kpi-held-privacy" icon={ShieldAlert} tone="warning" label={t('kHeldPrivacy')} value={n(k?.external.held_for_privacy)} />
       <KpiMini testid="kpi-sent-week" icon={CheckCircle2} tone="success" label={t('kSentWeek')} value={n(k?.external.sent_this_week)} />

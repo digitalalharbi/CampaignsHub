@@ -1,23 +1,25 @@
 import { ListChecks, ScrollText, SlidersHorizontal, Users } from 'lucide-react'
 import { useSearchParams } from 'react-router-dom'
-import { TabStrip } from '@/components/fit/TabStrip'
 import type { WorkspaceSettingsData } from './api'
 import { EventsTab, GeneralSettingsTab, LogTab } from './ExternalTabs'
 import { RecipientsTab } from './RecipientsTab'
 import { useTypeWords } from './typeWords'
+import { PillTabs } from './ui'
 
 const TABS = ['recipients', 'events', 'settings', 'log'] as const
+type Tab = typeof TABS[number]
 
 export function ExternalSection({ data, userEmail, isOwner }: { data: WorkspaceSettingsData; userEmail?: string; isOwner: boolean }) {
   const { t } = useTypeWords(data.workspace.type)
   const [params, setParams] = useSearchParams()
   const asked = params.get('tab2') ?? ''
-  const tab = (TABS as readonly string[]).includes(asked) ? asked : 'recipients'
-  const setTab = (k: string) => { const p = new URLSearchParams(params); p.set('tab2', k); setParams(p, { replace: true }) }
+  const tab: Tab = (TABS as readonly string[]).includes(asked) ? (asked as Tab) : 'recipients'
+  const setTab = (k: Tab) => { const p = new URLSearchParams(params); p.set('tab2', k); setParams(p, { replace: true }) }
 
   return (
     <div data-testid="external-section" className="flex min-h-0 flex-1 flex-col gap-2.5">
-      <TabStrip label={t('external')} testid="external-tabs" active={tab} onChange={setTab}
+      {/* SETTINGS-NOTIF-TEAM-001 — the same pill bar as the internal section. */}
+      <PillTabs label={t('external')} testid="external-tabs" active={tab} onChange={setTab}
         items={[
           { key: 'recipients', label: t('tRecipients'), icon: Users },
           { key: 'events', label: t('tEvents'), icon: ListChecks },

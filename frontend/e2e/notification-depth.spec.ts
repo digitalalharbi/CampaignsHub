@@ -30,7 +30,8 @@ test.use({ storageState: AUTH.owner })
  * recommendations choice sits — are at `/account/notifications` (the same `NotificationsTab` the old tab mounted).
  * Every assertion below is unchanged; only the address each surface is read at moved with it.
  */
-const TEAM_TAB = '/agency/settings/workspace?tab=notifications&section=internal&tab2=team'
+// SETTINGS-NOTIF-TEAM-001 — the team tab's parts are addresses of their own; the log is `team=log`.
+const TEAM_TAB = '/agency/settings/workspace?tab=notifications&section=internal&tab2=team&team=log'
 const PERSONAL = '/agency/account/notifications'
 
 test('the notification settings carry the log, the recipients and the recommendations choice', async ({ page }) => {
@@ -48,7 +49,8 @@ test('the notification settings carry the log, the recipients and the recommenda
   const log = page.getByTestId('delivery-log')
   await expect(log, 'the delivery log does not reach the page it is mounted on').toBeVisible({ timeout: 20000 })
 
-  /* Multiple recipients — an address list, not a single field. */
+  /* Multiple recipients — an address list, not a single field. One press away, in the team tab's «by project» part. */
+  await page.getByTestId('team-parts-projects').click()
   await expect(
     page.getByTestId('notification-recipients'),
     'the recipients surface does not reach the page',

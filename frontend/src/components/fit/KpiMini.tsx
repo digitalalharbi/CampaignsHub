@@ -47,5 +47,6 @@ export function KpiMini({
 export function KpiStrip({ children, testid, cols = 4 }: { children: ReactNode; testid?: string; cols?: 2 | 3 | 4 | 5 }) {
   const wide = { 2: 'md:grid-cols-2', 3: 'md:grid-cols-3', 4: 'md:grid-cols-4', 5: 'md:grid-cols-5' }[cols]
 
-  return <div data-testid={testid} className={`grid grid-cols-2 ${FIT_GAP} ${wide}`}>{children}</div>
+  // An odd last card spans the phone's row, so no row ends in an empty cell.
+  return <div data-testid={testid} className={`grid grid-cols-2 ${FIT_GAP} ${wide} [&>*:last-child:nth-child(odd)]:col-span-2 md:[&>*:last-child:nth-child(odd)]:col-span-1`}>{children}</div>
 }

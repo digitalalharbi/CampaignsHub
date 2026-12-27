@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { Bell, BellRing, CalendarDays, CalendarOff, Check, Clock, Globe, Layers, ListChecks, Mail, Moon, Smartphone, Sunrise, Users, Volume2, Workflow } from 'lucide-react'
+import { Bell, BellRing, CalendarDays, CalendarOff, Check, Clock, FolderKanban, Globe, Layers, LayoutTemplate, ListChecks, Mail, Moon, ScrollText, Smartphone, Sunrise, Users, Volume2, Workflow } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { Switch } from '@/components/ui/Switch'
 import { Skeleton } from '@/components/ui/States'
@@ -16,7 +16,7 @@ import { useSaveWorkspaceSettings, type WorkspaceEvent, type WorkspaceSettingsDa
 import type { WordKey } from './strings'
 import { useTypeWords } from './typeWords'
 import { familyOf, FAMILY_ORDER } from './families'
-import { LockedNote, TabBody, TextBox, ToggleChip, useGate, fieldCls } from './ui'
+import { LockedNote, PillTabs, TabBody, TextBox, ToggleChip, useGate, fieldCls } from './ui'
 import { ChoiceSelect } from '@/components/ui/Select'
 import { Num } from '@/components/ui/Num'
 
@@ -24,6 +24,7 @@ type RouteEntry = { roles?: string[]; channels?: Channel[]; enabled?: boolean }
 type Patch = Parameters<ReturnType<typeof useSaveWorkspaceSettings>['mutate']>[0]
 type SaveState = 'idle' | 'saving' | 'saved' | 'failed'
 type Tab = 'routing' | 'delivery' | 'followup' | 'team'
+type TeamPart = 'reach' | 'projects' | 'log' | 'templates'
 
 const PRIORITIES: Priority[] = ['info', 'important', 'critical']
 const PRIORITY_WORD: Record<Priority, WordKey> = { info: 'pInfo', important: 'pImportant', critical: 'pCritical' }
@@ -90,20 +91,7 @@ export function InternalSection({ data }: { data: WorkspaceSettingsData }) {
   return (
     <div data-testid="internal-section" className="flex min-h-0 flex-1 flex-col gap-3 rounded-2xl border border-border bg-surface p-3 sm:p-4">
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
-        {/* The product's pill bar, as on the personal notifications page: an icon, a word, the chosen one filled. */}
-        <div role="tablist" aria-label={t('internal')} data-testid="internal-tabs" className="flex max-w-full items-center gap-1 overflow-x-auto rounded-2xl border border-border bg-surface-secondary p-1">
-          {tabs.map((x) => {
-            const on = tab === x.key
-            const Icon = x.icon
-            return (
-              <button key={x.key} type="button" role="tab" aria-selected={on} data-testid={`internal-tabs-${x.key}`} onClick={() => setTab(x.key)}
-                className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-3 py-2 text-sm font-semibold transition-colors active:scale-95 sm:px-4 ${on ? 'bg-brand-600 text-white' : 'text-text-secondary hover:bg-surface-hover hover:text-text-primary'}`}>
-                <Icon size={15} className="hidden shrink-0 sm:inline" aria-hidden />
-                {x.label}
-              </button>
-            )
-          })}
-        </div>
+        <PillTabs label={t('internal')} testid="internal-tabs" items={tabs} active={tab} onChange={setTab} />
         <span data-testid="notif-routing-save-state" aria-live="polite" className={`inline-flex shrink-0 items-center gap-1 text-xs ${auto.state === 'failed' ? 'text-danger' : 'text-text-muted'}`}>
           {auto.state === 'saving' && t('saving')}
           {auto.state === 'saved' && <><Check size={13} className="text-success" aria-hidden /> {t('saved')}</>}
@@ -115,17 +103,7 @@ export function InternalSection({ data }: { data: WorkspaceSettingsData }) {
         {tab === 'routing' && <RoutingMatrix data={data} queue={auto.queue} />}
         {tab === 'delivery' && <DeliveryPanel data={data} queue={auto.queue} />}
         {tab === 'followup' && <FollowupPanel data={data} queue={auto.queue} />}
-        {tab === 'team' && (
-          <TabBody testid="internal-team">
-            <p className="mb-3 text-sm text-text-secondary">{t('teamHint')}</p>
-            <div className="space-y-6">
-              <TeamNotifications />
-              <NotificationRecipients />
-              <DeliveryLog />
-              <NotificationTemplates />
-            </div>
-          </TabBody>
-        )}
+        {tab === 'team' && <TeamPanels data={data} />}
       </div>
     </div>
   )
@@ -364,6 +342,35 @@ function FollowupPanel({ data, queue }: { data: WorkspaceSettingsData; queue: (p
         <Switch testId="followup-tasks" ariaLabel={t('followupTasks')} checked={auto} disabled={!tasks.editable} onCheckedChange={(v) => { setAuto(v); send({ morning_brief: morning, morning_time: time, tasks: v }) }} />
       </SettingRow>
       <SettingRow icon={<Workflow size={16} />} title={<Link to={to('/alerts')} data-testid="alert-rules-link" className="text-brand-600 hover:underline">{t('alertRules')}</Link>} />
+    </TabBody>
+  )
+}
+
+/**
+ * SETTINGS-NOTIF-TEAM-001 — the team tab held four panels one under another (over 8,000px with a full send log).
+ * Each is now a part of its own, one press away and an address of its own (`team=`): who receives what, who is told
+ * per project, what was sent, and how each message looks.
+ */
+function TeamPanels({ data }: { data: WorkspaceSettingsData }) {
+  const { t } = useTypeWords(data.workspace.type)
+  const [params, setParams] = useSearchParams()
+  const part: TeamPart = (['reach', 'projects', 'log', 'templates'] as const).find((k) => k === params.get('team')) ?? 'reach'
+  const setPart = (k: TeamPart) => { const p = new URLSearchParams(params); p.set('team', k); setParams(p, { replace: true }) }
+
+  return (
+    <TabBody testid="internal-team">
+      <PillTabs size="sm" label={t('tTeam')} testid="team-parts" active={part} onChange={setPart} items={[
+        { key: 'reach', label: t('teamReach'), icon: Users },
+        { key: 'projects', label: t('teamProjects'), icon: FolderKanban },
+        { key: 'log', label: t('teamLog'), icon: ScrollText },
+        { key: 'templates', label: t('teamTemplates'), icon: LayoutTemplate },
+      ]} />
+      <div className="mt-3">
+        {part === 'reach' && <TeamNotifications />}
+        {part === 'projects' && <NotificationRecipients />}
+        {part === 'log' && <DeliveryLog />}
+        {part === 'templates' && <NotificationTemplates />}
+      </div>
     </TabBody>
   )
 }
