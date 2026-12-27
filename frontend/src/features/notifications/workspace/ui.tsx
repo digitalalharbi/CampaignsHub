@@ -1,4 +1,5 @@
 import type { InputHTMLAttributes, ReactNode } from 'react'
+import type { LucideIcon } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { Lock } from 'lucide-react'
 import type { EntitlementKey } from '@/lib/notifications'
@@ -95,4 +96,39 @@ export function StatusPill({ tone, children }: { tone: 'success' | 'warning' | '
 /** A scrolling body inside a fitted page: the layer scrolls, never the document. */
 export function TabBody({ children, testid }: { children: ReactNode; testid?: string }) {
   return <div data-testid={testid} className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden pe-1">{children}</div>
+}
+
+/**
+ * SETTINGS-NOTIF-TEAM-001 — the personal notification page's pill bar, shared by every level of the workspace page
+ * (internal, external, and the team tab's own parts): an icon and a word, the chosen one filled. `size="sm"` is the
+ * second level, so the two bars never read as one.
+ */
+export function PillTabs<K extends string>({ items, active, onChange, label, testid, size = 'md' }: {
+  items: { key: K; label: string; icon?: LucideIcon; count?: number }[]
+  active: K
+  onChange: (key: K) => void
+  label: string
+  testid: string
+  size?: 'md' | 'sm'
+}) {
+  const md = size === 'md'
+  return (
+    <div role="tablist" aria-label={label} data-testid={testid}
+      className={`flex w-fit max-w-full items-center gap-1 overflow-x-auto ${md ? 'rounded-2xl border border-border bg-surface-secondary p-1' : ''}`}>
+      {items.map((x) => {
+        const on = active === x.key
+        const Icon = x.icon
+        return (
+          <button key={x.key} type="button" role="tab" aria-selected={on} data-testid={`${testid}-${x.key}`} onClick={() => onChange(x.key)}
+            className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap font-semibold transition-colors active:scale-95 ${md
+              ? `rounded-xl px-3 py-2 text-sm sm:px-4 ${on ? 'bg-brand-600 text-white' : 'text-text-secondary hover:bg-surface-hover hover:text-text-primary'}`
+              : `rounded-full border px-3 py-1 text-xs ${on ? 'border-brand-600 bg-brand-600 text-white' : 'border-border text-text-secondary hover:bg-surface-hover hover:text-text-primary'}`}`}>
+            {Icon && <Icon size={md ? 15 : 13} className={md ? 'hidden shrink-0 sm:inline' : 'shrink-0'} aria-hidden />}
+            {x.label}
+            {x.count !== undefined && <span className={`tnum text-xs ${on ? 'text-white/80' : 'text-text-muted'}`}>{x.count}</span>}
+          </button>
+        )
+      })}
+    </div>
+  )
 }

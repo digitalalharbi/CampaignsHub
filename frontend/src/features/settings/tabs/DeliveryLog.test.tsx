@@ -163,4 +163,22 @@ describe('the delivery log', () => {
     fireEvent.click(screen.getByTestId('delivery-search-clear'))
     expect(screen.getAllByTestId(/^delivery-row-/)).toHaveLength(2)
   })
+
+  // SETTINGS-NOTIF-TEAM-001 — the log is read a page at a time; a new search starts from the first page.
+  it('shows ten rows a page and a search returns to the first page', () => {
+    log(Array.from({ length: 25 }, (_, i) => row({ recipient: `member${i + 1}@agency.test`, project: i % 2 === 0 ? 'Even' : 'Odd' })))
+    renderWithProviders(<DeliveryLog />, { locale: 'en' })
+
+    expect(screen.getAllByTestId(/^delivery-row-/)).toHaveLength(10)
+    expect(screen.getByText('member1@agency.test')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }))
+    expect(screen.getByText('member11@agency.test')).toBeInTheDocument()
+    expect(screen.queryByText('member1@agency.test')).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }))
+    expect(screen.getAllByTestId(/^delivery-row-/)).toHaveLength(5)
+
+    fireEvent.change(screen.getByTestId('delivery-search'), { target: { value: 'odd' } })
+    expect(screen.getAllByTestId(/^delivery-row-/)).toHaveLength(10)
+    expect(screen.getByText('member2@agency.test')).toBeInTheDocument()
+  })
 })

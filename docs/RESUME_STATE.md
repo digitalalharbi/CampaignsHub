@@ -1,3 +1,9 @@
+# CURRENT STATE — 2026-12-27 — the notification page's team tab in parts, the external bar aligned, on `feat/notifications-team-external`
+
+- **#2033 merged `b606ec023`, deployed.** Owner 15:43 «اكمل وادمج ونفذ».
+- **Read on Production first:** the team tab was 8,340px (the send log alone 6,483px); the external section kept the old tab strip and a lone sixth KPI card.
+- **Built:** SETTINGS-NOTIF-TEAM-001 (one pill bar for the whole page, the team tab's four parts one press apart, the log ten a page, recipients as rows with the note behind an ⓘ, external KPIs three a row, an odd last KPI card spans the phone's row). IMPLEMENTED_NOT_VERIFIED.
+
 # CURRENT STATE — 2026-12-27 — settings projects and notifications read on Production, on `docs/settings-pages-verified`
 
 - **#2032 merged `99115cffc` by the Owner while CI was running (logged in `CHANGE_MANAGEMENT.md` §5), deployed (run 52100177987).** Read 14:23–14:24 Riyadh at 1470 px and a 375 px frame: SETTINGS-PROJECTS-003 and SETTINGS-NOTIF-ROUTING-002 VERIFIED.

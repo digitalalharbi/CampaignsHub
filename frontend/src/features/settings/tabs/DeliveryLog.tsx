@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Search, X } from 'lucide-react'
 import { useDeliveryLog } from '../api'
 import { summariseDeliveries, type DeliveryRow } from '../deliveryLog'
@@ -7,6 +7,10 @@ import { Alert } from '@/components/ui/Alert'
 import { Skeleton } from '@/components/ui/States'
 import { useUi } from '@/stores/ui'
 import { Num } from '@/components/ui/Num'
+import { Pager } from '@/components/fit/Pager'
+
+/** SETTINGS-NOTIF-TEAM-001 — the log is read a page at a time: the full list ran past 6,000px. */
+const PER_PAGE = 10
 
 /**
  * EMAIL-SETTINGS-DEPTH-001 — what actually left the building.
@@ -66,6 +70,9 @@ export function DeliveryLog() {
   const [hideQuiet, setHideQuiet] = useState(true)
   // DELIVERY-LOG-SEARCH-001 — Owner 2026-12-02: «سجل الإرسال اضيف مربع بحث». One box over the recipient, the message and the project.
   const [query, setQuery] = useState('')
+  const [page, setPage] = useState(1)
+  // A new filter or search starts from the first page, never from a page the narrower list does not have.
+  useEffect(() => { setPage(1) }, [audience, hideQuiet, query])
 
   if (isLoading) return <div className="space-y-3"><Skeleton className="h-10" /><Skeleton className="h-40" /></div>
 
@@ -97,13 +104,8 @@ export function DeliveryLog() {
 
   return (
     /* The handle an acceptance test needs to ask whether this surface reaches a reader at all. */
-    <div data-testid="delivery-log" className="rounded-2xl border border-border bg-surface p-6 shadow-[var(--shadow-small)]">
-      <h2 className="text-xl font-bold text-text-primary">{ar ? 'سجل الإرسال' : 'Delivery log'}</h2>
-      <p className="mt-1 max-w-2xl text-sm leading-7 text-text-secondary">
-        {ar
-          ? 'ما غادر فعلًا، ولماذا لم يغادر ما لم يغادر. هذا سؤال مختلف عن «من المشترك» أعلاه.'
-          : 'What actually left, and why anything that did not, did not. A different question from who is subscribed, above.'}
-      </p>
+    <div data-testid="delivery-log" className="rounded-2xl border border-border bg-surface p-4 sm:p-5">
+      <h2 className="text-lg font-bold text-text-primary">{ar ? 'سجل الإرسال' : 'Delivery log'}</h2>
 
       {isError && (
         <div className="mt-4">
@@ -133,21 +135,21 @@ export function DeliveryLog() {
 
       {!isError && summary.everSent && (
         <>
-          <ul data-testid="delivery-summary" className="mt-4 grid grid-cols-3 gap-2">
+          <ul data-testid="delivery-summary" className="mt-3 grid grid-cols-3 gap-2">
             {([
               // «Accepted», not «sent»: the mail server took these, and that is all anybody knows yet.
               ['sent', ar ? 'قبلها خادم البريد' : 'Accepted by the mail server', summary.sent, 'text-text-primary'],
               ['failed', ar ? 'فشلت' : 'Failed', summary.failed, summary.failed > 0 ? 'text-danger' : 'text-text-muted'],
               ['blocked', ar ? 'بانتظار المزوّد' : 'Awaiting provider', summary.blocked, summary.blocked > 0 ? 'text-warning' : 'text-text-muted'],
             ] as const).map(([key, label, value, tone]) => (
-              <li key={key} data-testid={`delivery-count-${key}`} className="min-w-0 rounded-xl border border-border bg-surface-secondary px-3 py-2.5 sm:px-4 sm:py-3">
+              <li key={key} data-testid={`delivery-count-${key}`} className="min-w-0 rounded-xl border border-border bg-surface-secondary px-3 py-2">
                 <div className="truncate text-xs text-text-secondary" title={label}>{label}</div>
-                <div className={`tnum text-xl font-extrabold ${tone}`}><Num>{value}</Num></div>
+                <div className={`tnum text-lg font-extrabold ${tone}`}><Num>{value}</Num></div>
               </li>
             ))}
           </ul>
 
-          <div data-testid="delivery-filters" className="mt-4 flex flex-wrap items-center gap-2">
+          <div data-testid="delivery-filters" className="mt-3 flex flex-wrap items-center gap-2">
             <label className="relative flex basis-full items-center sm:basis-auto sm:min-w-[12rem] sm:max-w-xs sm:flex-1">
               <Search size={14} className="pointer-events-none absolute start-2.5 text-text-muted" aria-hidden />
               <input
@@ -181,14 +183,14 @@ export function DeliveryLog() {
                 {label}
               </button>
             ))}
-            <label className="ms-auto inline-flex items-center gap-2 text-xs text-text-secondary">
-              <input type="checkbox" data-testid="delivery-hide-quiet" checked={hideQuiet} onChange={(e) => setHideQuiet(e.target.checked)} />
+            <button type="button" data-testid="delivery-hide-quiet" aria-pressed={hideQuiet} onClick={() => setHideQuiet((v) => !v)}
+              className={`ms-auto rounded-full border px-3 py-1 text-xs font-semibold ${hideQuiet ? 'border-brand-600 bg-brand-50 text-brand-700' : 'border-border text-text-secondary'}`}>
               {ar ? 'إخفاء ما لم يُرسل لعدم وجود بيانات' : 'Hide what was not sent for lack of data'}
-            </label>
+            </button>
           </div>
 
-          <ul className="mt-3 grid gap-2">
-            {rows.map((r, i) => {
+          <ul className="mt-3 divide-y divide-border rounded-xl border border-border">
+            {rows.slice((page - 1) * PER_PAGE, page * PER_PAGE).map((r, i) => {
               const status = r.state === 'delivered' || r.state === 'queued' || r.state === 'attempted'
                 ? stageWords(r.state)
                 : STATUS[r.status] ?? { ar: r.status, en: r.status, tone: 'text-text-muted' }
@@ -198,39 +200,35 @@ export function DeliveryLog() {
                 <li
                   key={`${r.at}-${r.kind}-${r.recipient ?? ''}-${i}`}
                   data-testid={`delivery-row-${i}`}
-                  className="rounded-xl border border-border px-4 py-3"
+                  className="px-3 py-2"
                 >
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="text-xs font-semibold text-text-primary">
-                      {r.label ?? r.kind}
-                      {r.project ? <span className="font-normal text-text-secondary"> — {r.project}</span> : null}
+                  {/* One line: what, for which project, to whom, when — then how it ended. */}
+                  <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-xs sm:flex-nowrap">
+                    <span className="flex min-w-0 flex-1 basis-full items-center gap-1 sm:basis-auto">
+                      <span className="truncate font-semibold text-text-primary" title={r.label ?? r.kind}>{r.label ?? r.kind}</span>
+                      {r.project ? <span dir="auto" className="truncate text-text-secondary" title={r.project}>— {r.project}</span> : null}
                     </span>
-                    <span className="flex items-center gap-2">
-                      {r.audience !== undefined && (
-                        <span
-                          data-testid={`delivery-audience-chip-${i}`}
-                          className={`rounded-full px-2 py-0.5 text-xs font-semibold ${r.audience === 'external' ? 'bg-warning-soft text-warning' : 'bg-success-soft text-success'}`}
-                        >
-                          {r.audience === 'external' ? (ar ? 'خارجي' : 'External') : (ar ? 'داخلي' : 'Internal')}
-                        </span>
-                      )}
-                      <span className={`text-xs font-semibold ${status.tone}`}>{ar ? status.ar : status.en}</span>
-                    </span>
-                  </div>
-
-                  <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-text-secondary">
                     {/* A digest row has no single recipient: it is one send per person, summarised. */}
-                    <Num>{r.recipient ?? (ar ? 'ملخّص' : 'digest')}</Num>
-                    <Num>{when(r.at)}</Num>
+                    <Num className="max-w-[14rem] truncate text-text-secondary">{r.recipient ?? (ar ? 'ملخّص' : 'digest')}</Num>
+                    <Num className="shrink-0 text-text-muted">{when(r.at)}</Num>
                     {r.attempts > 1 && (
-                      <span data-testid={`delivery-attempts-${i}`}>
+                      <span data-testid={`delivery-attempts-${i}`} className="shrink-0 text-text-muted">
                         {ar ? `${r.attempts} محاولات` : `${r.attempts} attempts`}
                       </span>
                     )}
+                    {r.audience !== undefined && (
+                      <span
+                        data-testid={`delivery-audience-chip-${i}`}
+                        className={`shrink-0 rounded-full px-2 py-0.5 font-semibold ${r.audience === 'external' ? 'bg-warning-soft text-warning' : 'bg-success-soft text-success'}`}
+                      >
+                        {r.audience === 'external' ? (ar ? 'خارجي' : 'External') : (ar ? 'داخلي' : 'Internal')}
+                      </span>
+                    )}
+                    <span className={`shrink-0 font-semibold ${status.tone}`}>{ar ? status.ar : status.en}</span>
                   </div>
 
                   {r.reason !== null && (
-                    <p data-testid={`delivery-reason-${i}`} className="mt-1.5 text-xs text-text-secondary">
+                    <p data-testid={`delivery-reason-${i}`} className="mt-1 text-xs text-text-secondary">
                       {reason === null ? null : <span>{ar ? reason.ar : reason.en} </span>}
                       <Num className="font-mono text-text-muted">{r.reason}</Num>
                     </p>
@@ -239,6 +237,11 @@ export function DeliveryLog() {
               )
             })}
           </ul>
+          {rows.length > PER_PAGE && (
+            <div className="mt-2">
+              <Pager testid="delivery-pager" ar={ar} page={page} pages={Math.ceil(rows.length / PER_PAGE)} onPage={setPage} total={rows.length} compact />
+            </div>
+          )}
         </>
       )}
     </div>

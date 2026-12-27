@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { Trash2 } from 'lucide-react'
+import { FolderKanban, Info, Tag, Trash2 } from 'lucide-react'
+import { initialOf, toneOf } from '@/features/settings/access/people'
 import {
   useAssignableRecipients, useNotifRecipientActions, useNotifRecipients,
 } from '../api'
@@ -92,28 +93,18 @@ export function NotificationRecipients() {
 
   return (
     /* The handle an acceptance test needs to ask whether this surface reaches a reader at all. */
-    <div data-testid="notification-recipients" className="rounded-2xl border border-border bg-surface p-6 shadow-[var(--shadow-small)]">
-      <h2 className="text-xl font-bold text-text-primary">{ar ? 'من يصله التنبيه' : 'Who receives alerts'}</h2>
-      <p className="mt-1 max-w-2xl text-sm leading-7 text-text-secondary">
-        {ar
-          ? 'هنا تحدد من في فريقك يصله تنبيه عن مشروع معيّن. هذا ترتيب للإشعارات وليس منحًا للصلاحيات: لا يصل أي عضو إلى بيانات مشروع لا يملك صلاحية الاطلاع عليه، حتى لو أُضيف هنا.'
-          : 'This is where you choose who on your team is told about a project. It arranges notifications and does not grant access: nobody receives figures for a project they cannot already see, even if they are added here.'}
-      </p>
-      {/*
-        Stated, because the omission would otherwise read as a bug.
+    <div data-testid="notification-recipients" className="rounded-2xl border border-border bg-surface p-4 sm:p-5">
+      {/* SETTINGS-NOTIF-TEAM-001 — the request-not-permission sentence stays, behind the ⓘ beside the title. */}
+      <h2 className="flex items-center gap-1.5 text-lg font-bold text-text-primary">
+        {ar ? 'من يصله التنبيه' : 'Who receives alerts'}
+        <span role="img" tabIndex={0} data-testid="recipients-note" className="inline-flex cursor-help text-text-muted hover:text-text-primary"
+          aria-label={ar ? 'هنا تحدد من في فريقك يصله تنبيه عن مشروع معيّن. هذا ترتيب للإشعارات وليس منحًا للصلاحيات: لا يصل أي عضو إلى بيانات مشروع لا يملك صلاحية الاطلاع عليه، حتى لو أُضيف هنا. يشمل هذا الترتيب التنبيهات الفورية؛ أما ملخص المشاريع وتقرير كل مشروع فيبقى اختيار كل عضو من إعداداته.' : 'This is where you choose who on your team is told about a project. It arranges notifications and does not grant access: nobody receives figures for a project they cannot already see, even if they are added here. It covers immediate alerts; the daily and weekly summaries stay each person’s own choice, in their settings.'}
+          title={ar ? 'هنا تحدد من في فريقك يصله تنبيه عن مشروع معيّن. هذا ترتيب للإشعارات وليس منحًا للصلاحيات: لا يصل أي عضو إلى بيانات مشروع لا يملك صلاحية الاطلاع عليه، حتى لو أُضيف هنا. يشمل هذا الترتيب التنبيهات الفورية؛ أما ملخص المشاريع وتقرير كل مشروع فيبقى اختيار كل عضو من إعداداته.' : 'This is where you choose who on your team is told about a project. It arranges notifications and does not grant access: nobody receives figures for a project they cannot already see, even if they are added here. It covers immediate alerts; the daily and weekly summaries stay each person’s own choice, in their settings.'}>
+          <Info size={15} aria-hidden />
+        </span>
+      </h2>
 
-        This screen arranges ALERTS — «something happened, and it needs a decision». The daily and
-        weekly summaries stay opt-in, chosen by each person above: a rhythm somebody never asked for
-        is a mailing list, and being added to one by a colleague is exactly how a useful digest turns
-        into a spam report.
-      */}
-      <p className="mt-2 max-w-2xl text-xs leading-6 text-text-muted">
-        {ar
-          ? 'يشمل هذا الترتيب التنبيهات الفورية. أما ملخص المشاريع وتقرير كل مشروع فيبقى اختيار كل عضو من إعداداته.'
-          : 'This covers immediate alerts. The daily and weekly summaries stay each person’s own choice, in their settings above.'}
-      </p>
-
-      <div className="mt-5 grid gap-4 sm:grid-cols-4">
+      <div className="mt-3 grid gap-3 sm:grid-cols-4">
         <Field label={ar ? 'العضو' : 'Member'} htmlFor="rec-user">
           <Select
             id="rec-user" value={userId} onChange={(e) => { setUserId(e.target.value); setProjectId('') }}
@@ -157,61 +148,54 @@ export function NotificationRecipients() {
       )}
 
       {rows.length === 0 ? (
-        <p className="mt-6 rounded-xl bg-surface-secondary px-4 py-6 text-center text-sm text-text-secondary">
+        <p className="mt-4 rounded-xl bg-surface-secondary px-4 py-5 text-center text-sm text-text-secondary">
           {ar
             ? 'لا يوجد ترتيب بعد. يتلقى كل عضو ما اشترك فيه بنفسه من صفحة إشعاراته.'
             : 'Nothing arranged yet. Each member still receives whatever they subscribed to themselves.'}
         </p>
       ) : (
-        <div className="mt-6 overflow-x-auto">
-          <table className="w-full min-w-[560px] text-sm">
-            <thead>
-              <tr className="border-b border-border text-text-muted">
-                <th className="p-2 text-start">{ar ? 'العضو' : 'Member'}</th>
-                <th className="p-2 text-start">{ar ? 'المشروع' : 'Project'}</th>
-                <th className="p-2 text-start">{ar ? 'النوع' : 'Kind'}</th>
-                <th className="p-2 text-start">{ar ? 'الحالة' : 'Status'}</th>
-                <th className="p-2" />
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((r) => (
-                <tr key={r.id} className="border-b border-border last:border-0 align-top">
-                  <td className="p-2">
-                    <div className="font-medium text-text-primary">{r.name}</div>
-                    <div className="text-xs text-text-muted" dir="ltr">{r.email}</div>
-                  </td>
-                  <td className="p-2 text-text-primary">{r.project_name ?? (ar ? 'كل ما يصل إليه' : 'Everything they can see')}</td>
-                  <td className="p-2 text-text-primary">{r.category === null ? (ar ? 'كل الأنواع' : 'Every kind') : label(r.category)}</td>
-                  <td className="p-2">
-                    {r.status.eligible ? (
-                      <span className="text-xs font-semibold text-success">{ar ? 'يستقبل' : 'Receiving'}</span>
-                    ) : (
-                      <div className="max-w-sm">
-                        <span className="text-xs font-semibold text-warning">{ar ? 'لا يستقبل' : 'Not receiving'}</span>
-                        <p className="text-xs leading-6 text-text-secondary">
-                          {r.status.reason && REASONS[r.status.reason]
-                            ? (ar ? REASONS[r.status.reason].ar : REASONS[r.status.reason].en)
-                            : r.status.reason}
-                        </p>
-                      </div>
-                    )}
-                  </td>
-                  <td className="p-2 text-end">
-                    <button
-                      type="button"
-                      onClick={() => actions.remove.mutate(r.id)}
-                      aria-label={ar ? `إزالة ${r.name}` : `Remove ${r.name}`}
-                      className="rounded-lg p-2 text-text-muted hover:bg-surface-hover hover:text-danger"
-                    >
-                      <Trash2 size={16} />
-                    </button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <ul data-testid="recipients-list" className="mt-4 divide-y divide-border rounded-xl border border-border">
+          {rows.map((r) => (
+            <li key={r.id} data-testid={`recipient-row-${r.id}`} className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5 px-3 py-2 sm:flex-nowrap">
+              <span aria-hidden className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-bold ${toneOf(r.name ?? r.email ?? '?')}`}>{initialOf(r.name ?? r.email ?? '?')}</span>
+              <span className="flex min-w-0 flex-1 flex-col">
+                <span dir="auto" className="truncate text-sm font-semibold text-text-primary" title={r.name ?? undefined}>{r.name}</span>
+                <span dir="ltr" className="truncate text-start text-xs text-text-muted" title={r.email ?? undefined}>{r.email}</span>
+              </span>
+              <span className="flex min-w-0 flex-wrap items-center gap-1.5 text-xs">
+                <span className="inline-flex min-w-0 items-center gap-1 rounded-full bg-surface-secondary px-2 py-0.5 text-text-secondary">
+                  <FolderKanban size={12} className="shrink-0" aria-hidden />
+                  <span dir="auto" className="truncate">{r.project_name ?? (ar ? 'كل ما يصل إليه' : 'Everything they can see')}</span>
+                </span>
+                <span className="inline-flex items-center gap-1 rounded-full bg-surface-secondary px-2 py-0.5 text-text-secondary">
+                  <Tag size={12} className="shrink-0" aria-hidden />
+                  {r.category === null ? (ar ? 'كل الأنواع' : 'Every kind') : label(r.category)}
+                </span>
+                {r.status.eligible ? (
+                  <span className="rounded-full bg-success-soft px-2 py-0.5 font-semibold text-success">{ar ? 'يستقبل' : 'Receiving'}</span>
+                ) : (
+                  <span className="rounded-full bg-warning-soft px-2 py-0.5 font-semibold text-warning"
+                    title={r.status.reason && REASONS[r.status.reason] ? (ar ? REASONS[r.status.reason].ar : REASONS[r.status.reason].en) : (r.status.reason ?? undefined)}>
+                    {ar ? 'لا يستقبل' : 'Not receiving'}
+                  </span>
+                )}
+              </span>
+              <button
+                type="button"
+                onClick={() => actions.remove.mutate(r.id)}
+                aria-label={ar ? `إزالة ${r.name}` : `Remove ${r.name}`}
+                className="shrink-0 rounded-lg p-2 text-text-muted hover:bg-surface-hover hover:text-danger"
+              >
+                <Trash2 size={16} />
+              </button>
+              {!r.status.eligible && r.status.reason && (
+                <p className="basis-full text-xs leading-6 text-text-secondary">
+                  {REASONS[r.status.reason] ? (ar ? REASONS[r.status.reason].ar : REASONS[r.status.reason].en) : r.status.reason}
+                </p>
+              )}
+            </li>
+          ))}
+        </ul>
       )}
     </div>
   )

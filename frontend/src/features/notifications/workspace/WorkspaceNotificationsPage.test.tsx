@@ -183,8 +183,14 @@ describe('WorkspaceNotificationsPage — one page for every workspace type', () 
     expect(screen.getByTestId('role-budget.threshold_75-admin')).toBeTruthy()
     expect(screen.queryByTestId('on-target.reached')).toBeNull()
     fireEvent.click(screen.getByTestId('internal-tabs-team'))
-    await waitFor(() => expect(screen.getByTestId('legacy-recipients')).toBeTruthy())
-    for (const id of ['legacy-team', 'legacy-templates', 'legacy-log']) expect(screen.getByTestId(id)).toBeTruthy()
+    // SETTINGS-NOTIF-TEAM-001 — one part at a time, each one press away: who receives what first.
+    await waitFor(() => expect(screen.getByTestId('legacy-team')).toBeTruthy())
+    expect(screen.queryByTestId('legacy-log')).toBeNull()
+    for (const [part, id] of [['projects', 'legacy-recipients'], ['log', 'legacy-log'], ['templates', 'legacy-templates']] as const) {
+      fireEvent.click(screen.getByTestId(`team-parts-${part}`))
+      expect(screen.getByTestId(id)).toBeTruthy()
+      expect(screen.queryByTestId('legacy-team')).toBeNull()
+    }
   })
 
   it('first run opens the wizard for the responsible role only for someone who may manage settings', async () => {

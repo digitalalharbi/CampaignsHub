@@ -153,7 +153,8 @@ function Member({ p, ar }: { p: TeamNotificationPerson; ar: boolean }) {
         <span className="sr-only">{t(state)}</span>
       </span>
       <span className="min-w-0">
-        <span className="block truncate font-medium text-text-primary">{p.name}</span>
+        {/* `dir="auto"`: a Latin name in an Arabic page is cut at its own end, never at its start. */}
+        <span dir="auto" className="block w-fit max-w-full truncate font-medium text-text-primary" title={p.name}>{p.name}</span>
         <span className="block truncate text-xs text-text-muted">
           {[...p.roles, portal ? t(portal) : null].filter(Boolean).join(' · ')}
           {p.arranged_by_manager && <> · {ar ? 'مضاف من قائمة المستلمين' : 'On a recipient list'}</>}
