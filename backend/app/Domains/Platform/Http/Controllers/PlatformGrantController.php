@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Platform\Http\Controllers;
 
+use App\Domains\Accounts\Capabilities\Capabilities;
 use App\Domains\Accounts\Models\AccountGrant;
 use App\Domains\Accounts\Services\AccountGrants;
 use App\Domains\Subscriptions\Services\PlanCatalogue;
@@ -141,7 +142,11 @@ final class PlatformGrantController extends Controller
 
         return [
             'sections' => $sections,
-            'modules' => ['paid_media', 'influencer_marketing'],
+            // ADMIN-CONTROL-SAVE-001 — beside the two portal modules, every feature a plan does not already give everyone.
+            'modules' => array_values(array_unique([
+                'paid_media', 'influencer_marketing',
+                ...array_keys(array_filter(Capabilities::catalogue(), static fn (array $d): bool => ($d['default_entitled'] ?? false) !== true)),
+            ])),
             'plans' => $this->catalogue->all()->pluck('code')->values()->all(),
         ];
     }

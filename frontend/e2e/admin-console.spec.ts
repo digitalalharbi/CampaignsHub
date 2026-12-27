@@ -15,8 +15,8 @@ test.describe('the platform console', () => {
     await page.goto('/admin')
     await expect(page.getByTestId('platform-overview')).toBeVisible()
 
-    // Four charts, each drawn from the API rather than a bundled array.
-    for (const id of ['growth-chart', 'subscription-status', 'tenants-by-type', 'tenants-by-plan']) {
+    // Growth and the type breakdown are charts drawn from the API rather than a bundled array.
+    for (const id of ['growth-chart', 'tenants-by-type']) {
       const chart = page.getByTestId(id)
       await expect(chart, `${id} is missing`).toBeVisible()
       await expect(chart.locator('svg.recharts-surface').first()).toBeVisible()
@@ -24,6 +24,16 @@ test.describe('the platform console', () => {
 
     // The growth line has points; an empty chart frame would pass a "is it visible" check.
     await expect(page.getByTestId('growth-chart').locator('.recharts-line-curve').first()).toBeAttached()
+
+    /*
+     * ADMIN-OVERVIEW-002 — subscription states are one bar of shares with a legend row per state (a bar chart with one bar
+     * on it said less), and the plan breakdown shares one card with the type breakdown behind a switch.
+     */
+    const states = page.getByTestId('subscription-status')
+    await expect(states).toBeVisible()
+    expect(await states.locator('li').count(), 'the states legend is empty').toBeGreaterThan(0)
+    await page.getByTestId('breakdown-by-plan').click()
+    await expect(page.getByTestId('tenants-by-plan').locator('svg.recharts-surface').first()).toBeVisible()
   })
 
   /**

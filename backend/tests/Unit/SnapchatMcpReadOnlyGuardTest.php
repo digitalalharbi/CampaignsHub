@@ -69,6 +69,11 @@ final class SnapchatMcpReadOnlyGuardTest extends TestCase
             if (str_ends_with($file->getPathname(), 'Integrations/ExternalTools/ExternalToolServerController.php')) {
                 continue;
             }
+            // ADMIN-AUDIT-002 — the platform trail names `mcp.` only as a prefix to READ the connector's audit rows; the controller's
+            // writes are a workspace's status and its own audit rows, never an ad platform.
+            if (str_ends_with($file->getPathname(), 'Platform/Http/Controllers/PlatformTenantController.php')) {
+                continue;
+            }
             $source = (string) file_get_contents($file->getPathname());
             // A write through MCP would have to name both; naming MCP beside a write verb is what is refused.
             if (preg_match('/\bmcp\b/i', $source) === 1 && preg_match('/\b(create|update|pause|publish|write|patch|delete)[A-Za-z]*\s*\(/i', $source) === 1) {

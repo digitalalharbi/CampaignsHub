@@ -6,6 +6,8 @@ namespace App\Domains\Platform\Http\Controllers;
 
 use App\Domains\Accounts\Capabilities\Capabilities;
 use App\Domains\Accounts\Capabilities\CapabilitySwitch;
+use App\Domains\Accounts\Models\AccountGrant;
+use App\Domains\Accounts\Services\AccountGrants;
 use App\Domains\Audit\AuditLogger;
 use App\Domains\Legal\Models\PlatformSetting;
 use App\Domains\Subscriptions\Models\Subscription;
@@ -34,6 +36,7 @@ final class PlatformCapabilityController extends Controller
         private readonly Capabilities $capabilities,
         private readonly AuditLogger $audit,
         private readonly TenantContext $tenants,
+        private readonly AccountGrants $grants,
     ) {}
 
     /** GET /api/v1/admin/capabilities */
@@ -183,6 +186,18 @@ final class PlatformCapabilityController extends Controller
         $key = ['tenant_id' => $model->getKey(), 'scope_type' => CapabilitySwitch::TENANT, 'scope_key' => (string) $model->getKey(), 'module' => $module];
         $before = CapabilitySwitch::withoutGlobalScopes()->where($key)->value('enabled');
 
+        /*
+         * ADMIN-CONTROL-SAVE-001 (Owner 2026-12-28, «احتاج … اضيف مزايا»): switching a feature ON from the console for a workspace
+         * whose plan does not carry it GIVES it — a console grant of the module, with the same reason, so it is entitled and the switch
+         * then turns it on. The plan is not touched, and revoking the grant on the grants panel takes it back. A workspace's own
+         * settings still cannot switch on what it is not entitled to.
+         */
+        $granted = false;
+        if ($data['enabled'] === true && ! ($this->capabilities->resolve($model)[$module]->entitled ?? false)) {
+            $this->grants->grant(tenant: $model, kind: AccountGrant::MODULE, value: $module, reason: $data['reason'], actorId: $request->user()?->getKey());
+            $granted = true;
+        }
+
         if ($data['enabled'] === null) {
             CapabilitySwitch::withoutGlobalScopes()->where($key)->delete();
         } else {
@@ -195,7 +210,7 @@ final class PlatformCapabilityController extends Controller
             entityType: 'capability',
             entityId: $module,
             before: ['enabled' => $before],
-            after: ['enabled' => $data['enabled']],
+            after: ['enabled' => $data['enabled'], 'granted' => $granted],
             reason: $data['reason'],
             userId: $request->user()?->id,
             tenantId: (string) $model->getKey(),

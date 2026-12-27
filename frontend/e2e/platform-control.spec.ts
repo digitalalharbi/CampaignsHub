@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { AUTH, switchToEnglish, choose } from './helpers'
+import { AUTH, switchToEnglish } from './helpers'
 
 /**
  * What the platform owner can actually do from `/admin` — priced plans, granted exceptions, and a
@@ -116,12 +116,13 @@ test.describe('an exception is granted to one account, and taken back', () => {
 
     // A grant with no reason cannot be made. This is the control the whole feature rests on: an
     // exception nobody can explain is one nobody dares revoke.
-    await choose(page.getByTestId('grant-kind'), 'module')
-    await choose(page.getByTestId('grant-value'), 'influencer_marketing')
-    await expect(page.getByTestId('grant-submit')).toBeDisabled()
+    // ADMIN-CONTROL-SAVE-001 — the choices are pressed by name, and «Grant» without a reason says so and sends nothing.
+    await page.getByTestId('grant-kind-module').click()
+    await page.getByTestId('grant-value-influencer_marketing').click()
+    await page.getByTestId('grant-submit').click()
+    await expect(page.getByTestId('grant-reason-missing')).toBeVisible()
 
-    await page.getByTestId('grant-reason').fill('Pilot for the quarter, agreed with the account manager.')
-    await expect(page.getByTestId('grant-submit')).toBeEnabled()
+    await page.getByTestId('grant-reason-text').fill('Pilot for the quarter, agreed with the account manager.')
     await page.getByTestId('grant-submit').click()
 
     const row = page.getByTestId('grant-list').locator('li').first()
