@@ -131,17 +131,34 @@ test.describe('deep links and structure', () => {
   test('an edit is saved and is still there after a reload', async ({ page }) => {
     await open(page, '&section=internal&tab2=delivery')
     // SETTINGS-NOTIF-ROUTING-002 — no save button: a change saves itself and the bar says so.
-    const start = page.getByTestId('delivery-panel').locator('input[type="time"]').first()
+    const start = () => page.getByTestId('delivery-panel').locator('input[type="time"]').first()
+    const quiet = () => page.getByTestId('quiet-enabled')
+    /*
+     * The quiet-hours times are editable only while quiet hours are on, and another spec in the same shard
+     * (followup-center, through `e2e:followup`) leaves them off. Switch them on first and put both back after.
+     */
+    const wasOn = (await quiet().getAttribute('aria-checked')) === 'true'
+    if (!wasOn) {
+      const on = page.waitForResponse(isSettingsPut, { timeout: 30_000 })
+      await quiet().click()
+      expect((await on).ok()).toBe(true)
+    }
+    const before = await start().inputValue()
     let saved = page.waitForResponse(isSettingsPut, { timeout: 30_000 })
-    await start.fill('22:30')
+    await start().fill('22:30')
     expect((await saved).ok()).toBe(true)
     await expect(page.getByTestId('notif-routing-save-state')).toContainText(/تم الحفظ|Saved/)
     await reload(page)
-    await expect(page.getByTestId('delivery-panel').locator('input[type="time"]').first()).toHaveValue('22:30')
-    // restore the seeded default so other specs see the same workspace
+    await expect(start()).toHaveValue('22:30')
+    // restore what the workspace held so other specs see the same workspace
     saved = page.waitForResponse(isSettingsPut, { timeout: 30_000 })
-    await page.getByTestId('delivery-panel').locator('input[type="time"]').first().fill('21:00')
+    await start().fill(before)
     expect((await saved).ok()).toBe(true)
+    if (!wasOn) {
+      const off = page.waitForResponse(isSettingsPut, { timeout: 30_000 })
+      await quiet().click()
+      expect((await off).ok()).toBe(true)
+    }
   })
 
   test('the personal page carries no pointer to external recipients: they are workspace settings (NOTIF-ONE-PAGE-001)', async ({ page }) => {

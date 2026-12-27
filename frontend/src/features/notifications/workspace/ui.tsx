@@ -114,7 +114,7 @@ export function PillTabs<K extends string>({ items, active, onChange, label, tes
   const md = size === 'md'
   return (
     <div role="tablist" aria-label={label} data-testid={testid}
-      className={`flex w-fit max-w-full items-center gap-1 overflow-x-auto ${md ? 'rounded-2xl border border-border bg-surface-secondary p-1' : ''}`}>
+      className={`flex w-fit max-w-full items-center gap-1 ${md ? 'overflow-x-auto rounded-2xl border border-border bg-surface-secondary p-1' : 'flex-wrap'}`}>
       {items.map((x) => {
         const on = active === x.key
         const Icon = x.icon
@@ -123,7 +123,7 @@ export function PillTabs<K extends string>({ items, active, onChange, label, tes
             className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap font-semibold transition-colors active:scale-95 ${md
               ? `rounded-xl px-3 py-2 text-sm sm:px-4 ${on ? 'bg-brand-600 text-white' : 'text-text-secondary hover:bg-surface-hover hover:text-text-primary'}`
               : `rounded-full border px-3 py-1 text-xs ${on ? 'border-brand-600 bg-brand-600 text-white' : 'border-border text-text-secondary hover:bg-surface-hover hover:text-text-primary'}`}`}>
-            {Icon && <Icon size={md ? 15 : 13} className={md ? 'hidden shrink-0 sm:inline' : 'shrink-0'} aria-hidden />}
+            {Icon && <Icon size={md ? 15 : 13} className="hidden shrink-0 sm:inline" aria-hidden />}
             {x.label}
             {x.count !== undefined && <span className={`tnum text-xs ${on ? 'text-white/80' : 'text-text-muted'}`}>{x.count}</span>}
           </button>
