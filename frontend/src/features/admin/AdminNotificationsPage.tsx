@@ -22,6 +22,19 @@ const TABS = ['catalog', 'templates', 'plans', 'footprint', 'stats'] as const
 type Tab = (typeof TABS)[number]
 const pct = (v: number | null) => (v === null ? '-' : `${(v * 100).toFixed(1)}%`)
 
+/** ADMIN-NOTIF-WORDS-001 — who an event speaks to, in words (the column printed «scope» and «internal / both»). */
+const SCOPE: Record<string, { ar: string; en: string }> = {
+  internal: { ar: 'للفريق', en: 'Team' },
+  external: { ar: 'للعميل', en: 'Client' },
+  both: { ar: 'للفريق والعميل', en: 'Team and client' },
+  copy: { ar: 'نسخة', en: 'Copy' },
+}
+const PRIORITY_TONE: Record<Priority, string> = {
+  info: 'border-border bg-surface-secondary text-text-primary',
+  important: 'border-brand-gold bg-brand-gold/15 text-brand-gold',
+  critical: 'border-danger bg-danger/10 text-danger',
+}
+
 /** `/admin/notifications` — the platform's layer: event catalog, templates and texts, plan features, footprint, statistics (spec §15). */
 export function AdminNotificationsPage() {
   const { t, ar } = useWords()
@@ -59,15 +72,25 @@ function Catalog({ data, ar }: { data: AdminData; ar: boolean }) {
         <ResponsiveList testid="admin-events" rows={shown} rowKey={(e) => e.key}
           columns={[
             { key: 'e', header: t('colEvent'), cell: (e) => <span title={e.key}>{e.title[ar ? 'ar' : 'en']} <Num className="text-xs text-text-muted">{e.key}</Num></span> },
-            { key: 's', header: 'scope', width: '10%', cell: (e) => e.scope },
-            { key: 'p', header: t('colPriority'), width: '16%', cell: (e) => (
-              <ChoiceSelect aria-label={t('colPriority')} className={`${fieldCls} h-8`} value={e.priority} onChange={(ev) => act.event.mutate({ key: e.key, body: { priority: ev.target.value as Priority } })}>
-                {PRIORITIES.map((p) => <option key={p} value={p}>{pw[p]}</option>)}
-              </ChoiceSelect>) },
+            { key: 's', header: ar ? 'لمن' : 'For', width: '12%', cell: (e) => (
+              <span data-testid={`event-scope-${e.key}`} className="rounded-full bg-surface-secondary px-2 py-0.5 text-[11px] font-semibold text-text-secondary">{SCOPE[e.scope] ? SCOPE[e.scope][ar ? 'ar' : 'en'] : e.scope}</span>) },
+            { key: 'p', header: t('colPriority'), width: '24%', cell: (e) => (
+              <span role="radiogroup" aria-label={t('colPriority')} data-testid={`event-priority-${e.key}`} className="flex flex-wrap gap-1">
+                {PRIORITIES.map((p) => {
+                  const on = e.priority === p
+                  return (
+                    <button key={p} type="button" role="radio" aria-checked={on} data-testid={`event-priority-${e.key}-${p}`} disabled={act.event.isPending}
+                      onClick={() => { if (!on) act.event.mutate({ key: e.key, body: { priority: p } }) }}
+                      className={`rounded-full border px-2.5 py-0.5 text-[11px] font-semibold transition-colors disabled:opacity-40 ${on ? PRIORITY_TONE[p] : 'border-border text-text-muted hover:bg-surface-hover'}`}>
+                      {pw[p]}
+                    </button>
+                  )
+                })}
+              </span>) },
             { key: 'on', header: t('aEnabled'), width: '10%', align: 'center', cell: (e) => <Switch checked={e.enabled} onCheckedChange={(v) => act.event.mutate({ key: e.key, body: { enabled: v } })} /> },
           ]}
           renderCard={(e) => (
-            <div className="flex items-center justify-between gap-2 rounded-xl border border-border bg-surface p-3"><div className="min-w-0"><div className="text-sm font-semibold">{e.title[ar ? 'ar' : 'en']}</div><div dir="ltr" className="truncate text-xs text-text-muted">{e.key} / {e.scope}</div></div>
+            <div className="flex items-center justify-between gap-2 rounded-xl border border-border bg-surface p-3"><div className="min-w-0"><div className="text-sm font-semibold">{e.title[ar ? 'ar' : 'en']}</div><div className="truncate text-xs text-text-muted"><bdi dir="ltr">{e.key}</bdi> · {SCOPE[e.scope] ? SCOPE[e.scope][ar ? 'ar' : 'en'] : e.scope} · {pw[e.priority]}</div></div>
               <Switch checked={e.enabled} onCheckedChange={(v) => act.event.mutate({ key: e.key, body: { enabled: v } })} /></div>
           )} />
       </div>
