@@ -10,6 +10,7 @@ use App\Domains\Access\Services\AccessCenter;
 use App\Domains\Access\Support\AccessCatalogue;
 use App\Domains\Access\Support\AccessSections;
 use App\Domains\Access\Support\WorkspaceRolePresets;
+use App\Domains\Access\Support\WorkspaceSections;
 use App\Domains\Audit\AuditLogger;
 use App\Domains\ClientWorkspaces\Services\ClientPortalUsers;
 use App\Domains\Identity\Services\InvitationService;
@@ -66,7 +67,9 @@ final class AccessCenterController extends Controller
         return ApiResponse::success([
             'areas' => array_map(fn (array $a) => ['key' => $a['key'], 'ar' => $a['ar'], 'en' => $a['en']], AccessCatalogue::areas()),
             // ACCESS-SECTIONS-001 — the seven sections the owner switches per member (layer three).
-            'sections' => array_map(fn (array $x) => ['key' => $x['key'], 'ar' => $x['ar'], 'en' => $x['en']], AccessSections::all()),
+            // WORKSPACE-SECTIONS-OFF-001 — a section the platform closed for this workspace is not offered here at all.
+            'sections' => array_values(array_map(fn (array $x) => ['key' => $x['key'], 'ar' => $x['ar'], 'en' => $x['en']],
+                array_filter(AccessSections::all(), fn (array $x) => ! in_array($x['key'], WorkspaceSections::off($tenantId), true)))),
             'categories' => $categories,
             'members' => $this->members($tenantId, $actor, $names->all(), $clientNames->all()),
             'invitations' => $this->invitations($tenantId, $names->all(), $clientNames->all()),

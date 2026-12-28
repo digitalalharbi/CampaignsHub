@@ -7,6 +7,7 @@ namespace App\Domains\Access\Http\Controllers;
 use App\Domains\Access\Models\Role;
 use App\Domains\Access\Support\AccessSections;
 use App\Domains\Access\Support\WorkspaceRolePresets;
+use App\Domains\Access\Support\WorkspaceSections;
 use App\Domains\Bootstrap\Support\WorkspaceReadCache;
 use App\Domains\Tenancy\Context\MembershipContext;
 use App\Domains\Tenancy\Context\TenantContext;
@@ -83,6 +84,8 @@ final class MyAccessController extends Controller
             'is_owner' => (bool) $user->is_platform_admin || $user->hasRole(WorkspaceRolePresets::OWNER),
             'sections' => $sections,
             'all_sections' => array_map(fn (array $s) => ['key' => $s['key'], 'ar' => $s['ar'], 'en' => $s['en'], 'allowed' => in_array($s['key'], $sections, true)], AccessSections::all()),
+            // WORKSPACE-SECTIONS-OFF-001 — closed by the platform for the whole workspace: no member opens these, the owner included.
+            'workspace_off' => $user->is_platform_admin ? [] : WorkspaceSections::off($tenantId),
             'clients' => ['all' => $reach === null, 'ids' => $reach === null ? [] : array_values(array_map('strval', $reach))],
         ];
     }

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Domains\Access\Middleware;
 
 use App\Domains\Access\Support\AccessSections;
+use App\Domains\Access\Support\WorkspaceSections;
 use App\Domains\Tenancy\Context\TenantContext;
 use Closure;
 use Illuminate\Http\Request;
@@ -22,12 +23,21 @@ final class EnforceSectionAccess
 {
     public function handle(Request $request, Closure $next): Response
     {
-        $section = AccessSections::forRoute($request->route()?->getName());
-        if ($section === null || app(TenantContext::class)->tenantId() === null) {
+        $route = $request->route()?->getName();
+        $tenantId = app(TenantContext::class)->tenantId();
+        $user = $request->user();
+
+        // WORKSPACE-SECTIONS-OFF-001 — a section the platform closed for the whole workspace is refused to every member of it.
+        $closed = WorkspaceSections::forRoute($route);
+        if ($closed !== null && $tenantId !== null && ! ($user?->is_platform_admin ?? false) && in_array($closed, WorkspaceSections::off($tenantId), true)) {
+            abort(403, 'This section is closed for this workspace.');
+        }
+
+        $section = AccessSections::forRoute($route);
+        if ($section === null || $tenantId === null) {
             return $next($request);
         }
 
-        $user = $request->user();
         if ($user !== null && method_exists($user, 'sectionSwitchedOff') && $user->sectionSwitchedOff($section)) {
             abort(403, 'This section is not available to you.');
         }

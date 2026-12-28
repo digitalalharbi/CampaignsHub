@@ -36,6 +36,7 @@ use App\Domains\Platform\Http\Controllers\PlatformServiceRequestController;
 use App\Domains\Platform\Http\Controllers\PlatformSupportSessionController;
 use App\Domains\Platform\Http\Controllers\PlatformTaxController;
 use App\Domains\Platform\Http\Controllers\PlatformTenantController;
+use App\Domains\Platform\Http\Controllers\PlatformTenantSectionsController;
 use App\Domains\Platform\Http\Controllers\PlatformTenantSubscriptionController;
 use App\Domains\Platform\Http\Controllers\PlatformUsageController;
 use App\Domains\Platform\Http\Controllers\PlatformUserAccessController;
@@ -166,6 +167,9 @@ Route::middleware(['auth:sanctum', 'platform'])
         // SUPERADMIN-LIMITS-001 — one workspace's own plan-limit caps.
         Route::get('/tenants/{tenant}/limits', [PlatformLimitController::class, 'index'])->name('tenants.limits');
         Route::put('/tenants/{tenant}/limits/{metric}', [PlatformLimitController::class, 'set'])->middleware('throttle:30,1')->name('tenants.limits.set');
+        // WORKSPACE-SECTIONS-OFF-001 — the sections a whole workspace sees (an agency with its own finance sees no invoices).
+        Route::get('/tenants/{tenant}/sections', [PlatformTenantSectionsController::class, 'index'])->name('tenants.sections.index');
+        Route::put('/tenants/{tenant}/sections', [PlatformTenantSectionsController::class, 'set'])->middleware('throttle:30,1')->name('tenants.sections.set');
         // PRICING-ADDONS-001 — the add-ons catalogue, and each workspace's add-ons (grant, approve, decline, cancel).
         Route::get('/addons', [PlatformAddonController::class, 'index'])->name('addons.index');
         Route::patch('/addons/{addon}', [PlatformAddonController::class, 'update'])->middleware('throttle:30,1')->name('addons.update');

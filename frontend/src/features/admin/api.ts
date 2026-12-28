@@ -136,6 +136,17 @@ export function setTenantLimit(tenantId: string, metric: string, body: { mode: '
   return putData(`/admin/tenants/${tenantId}/limits/${metric}`, body)
 }
 
+/** WORKSPACE-SECTIONS-OFF-001 — a section the platform opens or closes for one whole workspace. */
+export interface TenantSection { key: string; ar: string; en: string; open: boolean }
+
+export function fetchTenantSections(tenantId: string): Promise<{ sections: TenantSection[] }> {
+  return getData(`/admin/tenants/${tenantId}/sections`)
+}
+
+export function setTenantSections(tenantId: string, off: string[], reason: string): Promise<{ sections: TenantSection[] }> {
+  return putData(`/admin/tenants/${tenantId}/sections`, { off, reason })
+}
+
 export function fetchOverview(): Promise<PlatformOverview> {
   return getData<PlatformOverview>('/admin/overview')
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { agencyFoldedLeaves, agencyNavGroups, agencySettingsGroup } from '@/layouts/agencyNav'
-import { permissionOfPath, ROLE_PAGES, rolePageAllowed, sectionOfPath } from './accessSections'
+import { pageOpenFor, permissionOfPath, ROLE_PAGES, rolePageAllowed, sectionOfPath, workspaceSectionOfPath } from './accessSections'
 
 /** ACCESS-SECTIONS-001 — every one of the seven sections has a rail entry the member's sections can hide. */
 describe('sectionOfPath', () => {
@@ -72,5 +72,25 @@ describe('an address with a query needs what its page needs (NAV-ANALYTICS-001)'
       expect(permissionOfPath(`/agency/analytics?tab=${view}`)).toBe(permissionOfPath('/agency/analytics'))
       expect(sectionOfPath(`/agency/analytics?tab=${view}`)).toBe(sectionOfPath('/agency/analytics'))
     }
+  })
+})
+
+describe('WORKSPACE-SECTIONS-OFF-001 — sections closed for the whole workspace', () => {
+  const owner = { roleSlug: 'tenant-owner', isOwner: true, permissions: null, sections: undefined }
+
+  it('takes invoices and the subscription away from the owner too, and keeps the budgets', () => {
+    const view = { ...owner, workspaceOff: ['invoices', 'subscription'] }
+    expect(pageOpenFor(view, '/agency/billing')).toBe(false)
+    expect(pageOpenFor(view, '/agency/billing/invoices')).toBe(false)
+    expect(pageOpenFor(view, '/agency/subscriptions')).toBe(false)
+    expect(pageOpenFor(view, '/agency/budgets')).toBe(true)
+    expect(pageOpenFor(view, '/agency/campaigns')).toBe(true)
+  })
+
+  it('opens everything when nothing is closed', () => {
+    expect(pageOpenFor({ ...owner, workspaceOff: [] }, '/agency/subscriptions')).toBe(true)
+    expect(workspaceSectionOfPath('/agency/subscriptions')).toBe('subscription')
+    expect(workspaceSectionOfPath('/agency/billing')).toBe('invoices')
+    expect(workspaceSectionOfPath('/agency/dashboard')).toBeNull()
   })
 })

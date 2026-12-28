@@ -189,9 +189,15 @@ final class AccessSections
         if ($user->getKey() === null) {
             return [];
         }
-        $rows = app(MemberOverrideMemo::class)->for((int) $user->getKey(), app(TenantContext::class)->tenantId());
+        $tenantId = app(TenantContext::class)->tenantId();
+        $rows = app(MemberOverrideMemo::class)->for((int) $user->getKey(), $tenantId);
+        $mine = self::offIn($rows->where('effect', 'deny')->pluck('permission_key')->all());
 
-        return self::offIn($rows->where('effect', 'deny')->pluck('permission_key')->all());
+        // WORKSPACE-SECTIONS-OFF-001 — what the platform closed for the whole workspace is off for every member of it. The platform
+        // operator visiting the workspace is not a member of it and keeps it, as `EnforceSectionAccess` lets them through.
+        $closed = $user->is_platform_admin ? [] : WorkspaceSections::off($tenantId);
+
+        return array_values(array_intersect(self::keys(), array_unique([...$mine, ...$closed])));
     }
 
     /**

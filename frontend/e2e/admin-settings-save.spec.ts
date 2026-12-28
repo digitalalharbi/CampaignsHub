@@ -84,6 +84,26 @@ test.describe('a workspace: limits, features, credits and status', () => {
       .capabilities.find((c) => c.module === module)?.tenant_switch ?? null).toBeNull()
   })
 
+  test('invoices are closed for the whole workspace with a reason, read back, and opened again', async ({ page }) => {
+    await openWorkspace(page, SLUG, 'limits')
+    const { id } = await tenant(page, SLUG)
+    type Sections = { sections: { key: string; open: boolean }[] }
+    const openOf = async (key: string) => (await read<Sections>(page, `/admin/tenants/${id}/sections`)).sections.find((s) => s.key === key)?.open
+
+    await page.getByTestId('tenant-section-invoices').click()
+    await page.getByTestId('sections-save').click()
+    await expect(page.getByTestId('sections-reason-missing')).toBeVisible()
+    await page.getByTestId('sections-reason-ready').first().click()
+    await page.getByTestId('sections-save').click()
+    await expect.poll(() => openOf('invoices')).toBe(false)
+    expect(await openOf('budgets')).toBe(true)
+
+    await page.getByTestId('tenant-section-invoices').click()
+    await page.getByTestId('sections-reason-ready').last().click()
+    await page.getByTestId('sections-save').click()
+    await expect.poll(() => openOf('invoices')).toBe(true)
+  })
+
   test('the usage balance is adjusted once, with a reason, and taken back', async ({ page }) => {
     await openWorkspace(page, SLUG, 'addons')
     const { id } = await tenant(page, SLUG)

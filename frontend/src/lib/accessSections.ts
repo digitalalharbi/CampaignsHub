@@ -18,6 +18,8 @@ export interface MyAccess {
   is_owner: boolean
   sections: string[]
   all_sections: { key: string; ar: string; en: string; allowed: boolean }[]
+  /** WORKSPACE-SECTIONS-OFF-001 — sections the platform closed for the whole workspace (`invoices`, `subscription`, …). */
+  workspace_off?: string[]
   clients: { all: boolean; ids: string[] }
 }
 
@@ -200,6 +202,16 @@ export interface AccessView {
   sections: readonly string[] | undefined
   /** ROLE-CONTROL-FULL-001 — the role's own page decisions; a page named here wins over the product's page list. */
   pages?: RolePages
+  /** WORKSPACE-SECTIONS-OFF-001 — closed for the whole workspace: no member opens these, the owner included. */
+  workspaceOff?: readonly string[]
+}
+
+/** WORKSPACE-SECTIONS-OFF-001 — the workspace-wide section an address belongs to: the eight member sections, plus the subscription. */
+export function workspaceSectionOfPath(to: string): string | null {
+  const path = to.replace(/^\/(app|agency)/, '').split(/[?#]/)[0]
+  if (/^\/subscriptions(\/|$)/.test(path)) return 'subscription'
+
+  return sectionOfPath(to)
 }
 
 /** Whether a role shows a page, before keys: the workspace's decision if it made one, else the product's page list. */
@@ -209,6 +221,8 @@ export function rolePageShown(view: Pick<AccessView, 'roleSlug' | 'pages'>, to: 
 }
 
 export function pageOpenFor(view: AccessView, to: string): boolean {
+  const closed = workspaceSectionOfPath(to)
+  if (closed !== null && view.workspaceOff?.includes(closed)) return false
   if (!view.isOwner && !rolePageShown(view, to)) return false
   const perm = permissionOfPath(to)
   if (perm !== null && view.permissions !== null && !view.isOwner && !view.permissions.includes(perm)) return false
@@ -230,7 +244,13 @@ export function useSectionAllowed(): (to: string) => boolean {
     permissions: user ? user.permissions : null,
     sections,
     pages: rolePagesOf(q.data?.role?.pages),
+    workspaceOff: q.data?.workspace_off,
   }, to)
+}
+
+/** WORKSPACE-SECTIONS-OFF-001 — whether the platform closed a section for this whole workspace (false while loading). */
+export function useWorkspaceSectionOff(section: string): boolean {
+  return Boolean(useMyAccess().data?.workspace_off?.includes(section))
 }
 
 export function usePageClosed(to: string): boolean {
