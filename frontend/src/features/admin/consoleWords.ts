@@ -209,7 +209,7 @@ export function fold(entries: AuditEntry[]): Run[] {
   const runs: Run[] = []
   for (const e of entries) {
     const last = runs[runs.length - 1]
-    if (last && !e.reason && !last.first.reason && last.first.action === e.action && last.first.user_id === e.user_id && last.first.tenant_id === e.tenant_id) {
+    if (last && !e.reason && !last.first.reason && last.first.action === e.action && last.first.user_id === e.user_id && last.first.tenant_id === e.tenant_id && (last.first.via ?? null) === (e.via ?? null)) {
       last.count += 1
       last.entries.push(e)
     } else {

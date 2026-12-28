@@ -148,8 +148,17 @@ function Row({ run, ar, now }: { run: Run; ar: boolean; now: Date }) {
               <Num data-testid={`audit-count-${e.id}`} className="tnum shrink-0 rounded-full bg-surface-secondary px-2 py-0.5 text-[11px] font-bold text-text-secondary">×{run.count}</Num>
             )}
           </p>
-          <span className="shrink-0 text-xs text-text-muted" title={e.created_at ? fmtDateTime(e.created_at) : undefined}>
+          {/*
+            ADMIN-AUDIT-003 — the clock time beside «قبل …», and the first and last time of a folded run: Owner 2026-12-28 read a
+            run of calls as yesterday's when «قبل ساعتين» was all the row said.
+          */}
+          <span data-testid={`audit-time-${e.id}`} className="shrink-0 text-xs text-text-muted">
             {when ?? '—'}
+            {e.created_at && (
+              <Num className="tnum ms-1.5 text-text-secondary">
+                {run.count > 1 && run.entries[run.count - 1].created_at ? `${clock(run.entries[run.count - 1].created_at)} – ` : ''}{clock(e.created_at)}
+              </Num>
+            )}
           </span>
         </div>
         {/*
@@ -159,6 +168,11 @@ function Row({ run, ar, now }: { run: Run; ar: boolean; now: Date }) {
         <p className="mt-0.5 truncate text-xs text-text-muted">
           <span className="font-semibold text-text-secondary">{e.user_name ?? (ar ? 'النظام' : 'The system')}</span>
           {e.tenant_name && <span> · {e.tenant_name}</span>}
+          {e.via && (
+            <span data-testid={`audit-via-${e.id}`} className="ms-1.5 rounded-full bg-brand-gold/15 px-2 py-0.5 text-[11px] font-semibold text-brand-gold">
+              {ar ? `عبر ${e.via}` : `via ${e.via}`}
+            </span>
+          )}
         </p>
         {pairs.length > 0 && (
           <div className="mt-1.5 flex flex-wrap gap-1">
@@ -178,6 +192,15 @@ function Row({ run, ar, now }: { run: Run; ar: boolean; now: Date }) {
       </div>
     </li>
   )
+}
+
+/** The clock time a row happened at, in the reader's own clock; the date too when it is not today. */
+const clock = (iso: string | null) => {
+  if (!iso) return ''
+  const full = fmtDateTime(iso)
+  const today = new Date().toLocaleDateString('en-CA')
+
+  return full.startsWith(today) ? full.slice(today.length + 1) : full
 }
 
 /** A folded run shows each key once, with its distinct values — «الأداة: analytics_store، analytics_site، …». */

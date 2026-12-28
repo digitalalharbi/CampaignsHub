@@ -113,6 +113,8 @@ export interface AuditEntry {
   before: Record<string, unknown> | null
   after: Record<string, unknown> | null
   reason: string | null
+  /** ADMIN-AUDIT-003 — the connector a call came through («ChatGPT», «Claude»), when its token or user agent says. */
+  via?: string | null
   created_at: string | null
 }
 

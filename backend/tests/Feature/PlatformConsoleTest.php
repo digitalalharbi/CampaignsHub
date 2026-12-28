@@ -386,6 +386,23 @@ final class PlatformConsoleTest extends TestCase
         }
     }
 
+    /** ADMIN-AUDIT-003 — a connector call says which connector made it: the token's name, else the caller's user agent. */
+    public function test_a_connector_call_names_the_connector_that_made_it(): void
+    {
+        $owner = $this->owner();
+        $token = $owner->createToken('mcp:ChatGPT', ['mcp'])->accessToken;
+        AuditLog::query()->create(['action' => 'mcp.tool.called', 'user_id' => $owner->id, 'after' => ['token_id' => (string) $token->getKey(), 'tool' => 'get_history']]);
+        AuditLog::query()->create(['action' => 'mcp.tool.called', 'user_id' => $owner->id, 'after' => ['token_id' => '999999', 'tool' => 'get_rules'], 'user_agent' => 'Claude-User/1.0']);
+        AuditLog::query()->create(['action' => 'mcp.tool.called', 'user_id' => $owner->id, 'after' => ['tool' => 'list_campaigns'], 'user_agent' => 'curl/8']);
+
+        $via = collect($this->actingAs($owner, 'sanctum')->getJson('/api/v1/admin/audit?category=connector')->assertOk()->json('data.entries'))
+            ->mapWithKeys(fn (array $e) => [$e['after']['tool'] => $e['via']]);
+
+        $this->assertSame('ChatGPT', $via['get_history']);
+        $this->assertSame('Claude', $via['get_rules'], 'A cleared token falls back to the user agent.');
+        $this->assertNull($via['list_campaigns'], 'Nothing is guessed when neither says.');
+    }
+
     /**
      * A payment's audit entry carries no way to reach the gateway.
      *
