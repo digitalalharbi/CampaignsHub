@@ -7,7 +7,9 @@ import { toApiError } from '@/lib/api/client'
 import { fmtDate } from '@/lib/datetime'
 import { useUi } from '@/stores/ui'
 import { ReasonedSave } from './ReasonedSave'
-import { ChoiceSelect } from '@/components/ui/Select'
+import { InfoTip } from '@/components/fit/InfoTip'
+import { KpiMini, KpiStrip } from '@/components/fit/KpiMini'
+import { FileWarning, FileCheck2, Layers, Percent } from 'lucide-react'
 
 const TREATMENT = {
   basic_15: { ar: 'ضريبة قياسية 15%', en: 'Standard VAT 15%' },
@@ -36,22 +38,32 @@ export function TaxPage() {
 
   return (
     <div data-testid="admin-tax" className="w-full">
-      <header className="mb-5">
-        <h1 className="font-heading text-3xl font-extrabold tracking-tight text-text-primary">{ar ? 'ضريبة القيمة المضافة' : 'VAT'}</h1>
-        <p className="mt-1 max-w-2xl text-sm text-text-secondary">
-          {ar ? 'المعالجة الضريبية لكل إصدار من الباقات وهل أسعاره تشمل الضريبة. التغيير يسري على المبيعات الجديدة فقط؛ كل اشتراك قائم يحتفظ بشروطه.'
-            : 'The VAT treatment of each catalogue edition and whether its prices include VAT. A change applies to new sales only; every existing subscription keeps its terms.'}
-        </p>
+      <header className="mb-4">
+        <h1 className="flex items-center gap-2 font-heading text-3xl font-extrabold tracking-tight text-text-primary">
+          {ar ? 'ضريبة القيمة المضافة' : 'VAT'}
+          <InfoTip testid="tax-tip" text={ar ? 'المعالجة الضريبية لكل إصدار من الباقات وهل أسعاره تشمل الضريبة. التغيير يسري على المبيعات الجديدة فقط؛ كل اشتراك قائم يحتفظ بشروطه.'
+            : 'The VAT treatment of each catalogue edition and whether its prices include VAT. A change applies to new sales only; every existing subscription keeps its terms.'} />
+        </h1>
       </header>
+      {tax.data && review.data && (
+        <div className="mb-4">
+          <KpiStrip cols={4} testid="tax-strip">
+            <KpiMini icon={Layers} tone="brand" label={ar ? 'إصدارات الباقات' : 'Catalogue editions'} value={<Num className="tnum">{tax.data.editions.length}</Num>} />
+            <KpiMini icon={Percent} tone="info" label={ar ? 'اشتراكات بشروطها' : 'Subscriptions on their terms'} value={<Num className="tnum">{tax.data.editions.reduce((n, e) => n + e.subscriptions_keeping_their_terms, 0)}</Num>} />
+            <KpiMini icon={FileCheck2} tone="success" label={ar ? 'فواتير فُحصت' : 'Invoices checked'} value={<Num className="tnum">{review.data.checked}</Num>} />
+            <KpiMini icon={FileWarning} tone={review.data.flagged > 0 ? 'warning' : 'neutral'} label={ar ? 'تحتاج مراجعة' : 'Need review'} value={<Num className="tnum">{review.data.flagged}</Num>} />
+          </KpiStrip>
+        </div>
+      )}
       {tax.isPending && <Skeleton className="h-32" />}
       {tax.isError && <ErrorState error={tax.error} ar={ar} title={ar ? 'تعذّر التحميل.' : 'Could not load.'} onRetry={() => void tax.refetch()} />}
       {tax.data && (
-        <ul className="grid gap-2">
-          {tax.data.editions.map((e) => <EditionRow key={e.id} e={e} ar={ar} treatments={tax.data.treatments.map((t) => t.key)} />)}
+        <ul className="grid grid-cols-1 gap-3 md:grid-cols-2 [&>*]:min-w-0 md:[&>*:last-child:nth-child(odd)]:col-span-2">
+          {tax.data.editions.map((e) => <EditionCard key={e.id} e={e} ar={ar} treatments={tax.data.treatments.map((t) => t.key)} />)}
         </ul>
       )}
       {(tax.data?.needs_customer_eligibility ?? []).length > 0 && (
-        <p data-testid="tax-eligibility-note" className="mt-3 max-w-2xl text-xs text-text-muted">
+        <p data-testid="tax-eligibility-note" className="mt-3 flex flex-wrap items-center gap-1.5 text-[11px] text-text-muted">
           {ar ? 'غير متاحة على مستوى الإصدار: ' : 'Not available for a whole edition: '}
           {(tax.data?.needs_customer_eligibility ?? []).map((t) => (ar ? TREATMENT[t]?.ar : TREATMENT[t]?.en) ?? t).join('، ')}
           {ar ? ' — تعتمد على أهلية العميل (إقامته وإثباتها) ولا تُطبَّق على كتالوج كامل.'
@@ -59,41 +71,44 @@ export function TaxPage() {
         </p>
       )}
 
-      <section data-testid="tax-review" className="mt-8">
-        <h2 className="font-heading text-lg font-bold text-text-primary">{ar ? 'فواتير تحتاج مراجعة محاسبية' : 'Invoices for accounting review'}</h2>
-        <p className="mt-1 max-w-2xl text-xs text-text-secondary">
-          {ar ? 'قراءة فقط: لا تُعدَّل أي فاتورة تاريخية تلقائيًا. التصحيح، إن لزم، بإشعار دائن يقرره المحاسب.'
-            : 'Read-only: no historical invoice is changed automatically. A correction, if any, is a credit note an accountant decides on.'}
-        </p>
+      <section data-testid="tax-review" className="mt-6">
+        <h2 className="flex items-center gap-2 font-heading text-lg font-bold text-text-primary">
+          {ar ? 'فواتير تحتاج مراجعة محاسبية' : 'Invoices for accounting review'}
+          <InfoTip testid="tax-review-tip" text={ar ? 'قراءة فقط: لا تُعدَّل أي فاتورة تاريخية تلقائيًا. التصحيح، إن لزم، بإشعار دائن يقرره المحاسب.'
+            : 'Read-only: no historical invoice is changed automatically. A correction, if any, is a credit note an accountant decides on.'} />
+        </h2>
         {review.data && (
           <>
-            <p data-testid="tax-review-summary" className="mt-2 text-sm text-text-primary">
+            <p data-testid="tax-review-summary" className="mt-2 text-xs text-text-secondary">
               {ar ? 'فُحصت' : 'Checked'} <Num>{review.data.checked}</Num> · {ar ? 'تحتاج مراجعة' : 'need review'} <Num>{review.data.flagged}</Num>
             </p>
             {review.data.rows.length > 0 && (
-              <div className="mt-2 overflow-x-auto rounded-xl border border-border">
-                <table className="w-full min-w-[640px] text-xs">
-                  <thead className="bg-surface-secondary text-start text-text-muted">
-                    <tr>
-                      <th className="px-3 py-2 text-start">{ar ? 'الفاتورة' : 'Invoice'}</th>
-                      <th className="px-3 py-2 text-start">{ar ? 'الإجمالي' : 'Total'}</th>
-                      <th className="px-3 py-2 text-start">{ar ? 'المطلوب' : 'Charged'}</th>
-                      <th className="px-3 py-2 text-start">{ar ? 'الملاحظة' : 'Issue'}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {review.data.rows.map((r) => (
-                      <tr key={r.invoice_id} data-testid={`tax-review-${r.number}`} className="border-t border-border">
-                        <td className="px-3 py-2 text-text-primary"><bdi>{r.number}</bdi> <span className="text-text-muted">{r.tenant}</span>
-                          {r.issued_at && <span className="ms-2 text-xs text-text-muted">{fmtDate(r.issued_at)}</span>}</td>
-                        <td className="px-3 py-2"><Num>{r.total}</Num> {r.currency}</td>
-                        <td className="px-3 py-2">{r.charged === null ? '—' : <><Num>{r.charged}</Num> {r.currency}</>}</td>
-                        <td className="px-3 py-2 text-warning">{r.issues.map((i) => (ar ? ISSUE[i]?.ar : ISSUE[i]?.en) ?? i).join(' · ')}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+              <ul className="mt-2 grid grid-cols-1 gap-2 md:grid-cols-2 [&>*]:min-w-0 md:[&>*:last-child:nth-child(odd)]:col-span-2">
+                {review.data.rows.map((r) => (
+                  <li key={r.invoice_id} data-testid={`tax-review-${r.number}`} className="flex flex-col gap-2 rounded-2xl border border-warning/40 bg-surface p-3">
+                    <p className="flex flex-wrap items-baseline gap-x-2 text-sm">
+                      <bdi className="font-bold text-text-primary">{r.number}</bdi>
+                      <span className="min-w-0 truncate text-xs text-text-secondary">{r.tenant}</span>
+                      {r.issued_at && <span className="ms-auto text-[11px] text-text-muted">{fmtDate(r.issued_at)}</span>}
+                    </p>
+                    <div className="grid grid-cols-2 gap-2 text-xs">
+                      <span className="rounded-lg bg-surface-secondary px-2 py-1.5">
+                        <span className="block text-[11px] text-text-muted">{ar ? 'الإجمالي' : 'Total'}</span>
+                        <Num className="tnum font-bold text-text-primary">{r.total} {r.currency}</Num>
+                      </span>
+                      <span className="rounded-lg bg-surface-secondary px-2 py-1.5">
+                        <span className="block text-[11px] text-text-muted">{ar ? 'المطلوب' : 'Charged'}</span>
+                        {r.charged === null ? <span className="font-bold text-text-muted">—</span> : <Num className="tnum font-bold text-text-primary">{r.charged} {r.currency}</Num>}
+                      </span>
+                    </div>
+                    <p className="flex flex-wrap gap-1">
+                      {r.issues.map((i) => (
+                        <span key={i} className="rounded-full bg-warning/15 px-2 py-0.5 text-[11px] font-semibold text-warning">{(ar ? ISSUE[i]?.ar : ISSUE[i]?.en) ?? i}</span>
+                      ))}
+                    </p>
+                  </li>
+                ))}
+              </ul>
             )}
           </>
         )}
@@ -108,7 +123,16 @@ const TAX_REASONS = [
   { ar: 'تصحيح إعداد', en: 'Correcting a setting' },
 ]
 
-function EditionRow({ e, ar, treatments }: { e: TaxEdition; ar: boolean; treatments: string[] }) {
+const BASIS: Array<{ key: 'exclusive' | 'inclusive'; ar: string; en: string }> = [
+  { key: 'exclusive', ar: 'الأسعار قبل الضريبة (تُضاف عند الدفع)', en: 'Prices exclude VAT (added at payment)' },
+  { key: 'inclusive', ar: 'الأسعار شاملة الضريبة', en: 'Prices include VAT' },
+]
+
+/**
+ * ADMIN-TAX-002 (Owner 2026-12-28: «احتاج تطويرها كاملة جذرية لكل التصنيفات»): each edition is a card with its treatment and its
+ * price basis as pressed choices (two lists per row before), the subscriptions that keep their terms, and the reason step.
+ */
+function EditionCard({ e, ar, treatments }: { e: TaxEdition; ar: boolean; treatments: string[] }) {
   const qc = useQueryClient()
   const [treatment, setTreatment] = useState(e.tax_treatment)
   const [inclusive, setInclusive] = useState(e.prices_include_vat)
@@ -118,30 +142,55 @@ function EditionRow({ e, ar, treatments }: { e: TaxEdition; ar: boolean; treatme
     onSuccess: () => { setReason(''); void qc.invalidateQueries({ queryKey: ['admin', 'tax'] }) },
   })
   const changed = treatment !== e.tax_treatment || inclusive !== e.prices_include_vat
+  const live = e.status === 'published'
+  const chip = (on: boolean) => `rounded-full border px-2.5 py-1 text-[11px] font-semibold transition-colors disabled:opacity-40 ${on ? 'border-brand-gold bg-brand-gold/15 text-brand-gold' : 'border-border text-text-secondary hover:bg-surface-hover'}`
 
   return (
-    <li data-testid={`tax-edition-${e.number}`} className="grid gap-2 rounded-xl border border-border bg-surface px-4 py-3">
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="font-semibold text-text-primary">{e.label}</span>
-        <span className="rounded-full bg-surface-secondary px-2 py-0.5 text-xs text-text-secondary">{e.currency} · {e.status}</span>
-        <span className="text-xs text-text-muted">
-          {ar ? `${e.subscriptions_keeping_their_terms} اشتراك قائم يحتفظ بشروطه` : `${e.subscriptions_keeping_their_terms} existing subscriptions keep their terms`}
+    <li data-testid={`tax-edition-${e.number}`} className={`flex flex-col gap-3 rounded-2xl border bg-surface p-4 ${changed ? 'border-brand-gold/60' : 'border-border'}`}>
+      <div className="flex items-start gap-3">
+        <span aria-hidden className={`flex size-10 shrink-0 items-center justify-center rounded-xl text-xs font-extrabold ${live ? 'bg-brand-500/15 text-brand-500' : 'bg-surface-secondary text-text-muted'}`}>{e.currency}</span>
+        <div className="min-w-0 flex-1">
+          <p className="flex flex-wrap items-center gap-1.5 text-sm font-bold text-text-primary">
+            <bdi className="truncate" title={e.label}>{e.label}</bdi>
+            <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${live ? 'bg-[var(--positive-background)] text-[var(--positive-foreground)]' : 'bg-surface-secondary text-text-muted'}`}>
+              {live ? (ar ? 'يُباع الآن' : 'On sale') : (ar ? 'متوقف عن البيع' : 'Retired')}
+            </span>
+          </p>
+          <p className="text-[11px] text-text-muted">
+            {ar ? `${e.subscriptions_keeping_their_terms} اشتراك قائم يحتفظ بشروطه` : `${e.subscriptions_keeping_their_terms} existing subscriptions keep their terms`}
+          </p>
+        </div>
+      </div>
+      <div>
+        <p className="mb-1.5 text-[11px] font-semibold text-text-muted">{ar ? 'المعالجة الضريبية' : 'Tax treatment'}</p>
+        <span role="radiogroup" aria-label={ar ? 'المعالجة الضريبية' : 'Tax treatment'} data-testid={`tax-treatment-${e.number}`} className="flex flex-wrap gap-1">
+          {treatments.map((t) => (
+            <button key={t} type="button" role="radio" aria-checked={treatment === t} data-testid={`tax-treatment-${e.number}-${t}`} disabled={save.isPending}
+              onClick={() => setTreatment(t)} className={chip(treatment === t)}>
+              {(ar ? TREATMENT[t]?.ar : TREATMENT[t]?.en) ?? t}
+            </button>
+          ))}
         </span>
       </div>
-      <div className="flex flex-wrap items-center gap-2 text-sm">
-        <ChoiceSelect data-testid={`tax-treatment-${e.number}`} value={treatment} onChange={(ev) => setTreatment(ev.target.value)}
-          className="h-9 rounded-lg border border-border bg-surface px-2 text-sm">
-          {treatments.map((t) => <option key={t} value={t}>{ar ? TREATMENT[t]?.ar : TREATMENT[t]?.en}</option>)}
-        </ChoiceSelect>
-        <ChoiceSelect data-testid={`tax-basis-${e.number}`} value={inclusive ? 'inclusive' : 'exclusive'} onChange={(ev) => setInclusive(ev.target.value === 'inclusive')}
-          className="h-9 rounded-lg border border-border bg-surface px-2 text-sm">
-          <option value="exclusive">{ar ? 'الأسعار قبل الضريبة (تُضاف عند الدفع)' : 'Prices exclude VAT (added at payment)'}</option>
-          <option value="inclusive">{ar ? 'الأسعار شاملة الضريبة' : 'Prices include VAT'}</option>
-        </ChoiceSelect>
+      <div>
+        <p className="mb-1.5 text-[11px] font-semibold text-text-muted">{ar ? 'الأسعار' : 'Prices'}</p>
+        <span role="radiogroup" aria-label={ar ? 'الأسعار' : 'Prices'} data-testid={`tax-basis-${e.number}`} className="flex flex-wrap gap-1">
+          {BASIS.map((b) => {
+            const on = (b.key === 'inclusive') === inclusive
+            return (
+              <button key={b.key} type="button" role="radio" aria-checked={on} data-testid={`tax-basis-${e.number}-${b.key}`} disabled={save.isPending}
+                onClick={() => setInclusive(b.key === 'inclusive')} className={chip(on)}>
+                {ar ? b.ar : b.en}
+              </button>
+            )
+          })}
+        </span>
       </div>
-      <ReasonedSave ar={ar} reason={reason} onReason={setReason} changed={changed} showReason="when-changed" pending={save.isPending}
-        error={save.isError ? toApiError(save.error).message : null} onSave={() => save.mutate()} ready={TAX_REASONS}
-        reasonTestid={`tax-reason-${e.number}-pick`} reasonInputTestid={`tax-reason-${e.number}`} saveTestid={`tax-save-${e.number}`} />
+      <div className="mt-auto border-t border-border pt-3">
+        <ReasonedSave ar={ar} reason={reason} onReason={setReason} changed={changed} showReason="when-changed" pending={save.isPending}
+          error={save.isError ? toApiError(save.error).message : null} onSave={() => save.mutate()} ready={TAX_REASONS}
+          reasonTestid={`tax-reason-${e.number}-pick`} reasonInputTestid={`tax-reason-${e.number}`} saveTestid={`tax-save-${e.number}`} />
+      </div>
     </li>
   )
 }

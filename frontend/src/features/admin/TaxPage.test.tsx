@@ -34,7 +34,7 @@ describe('TaxPage', () => {
     expect(await screen.findByTestId('tax-review-CH-1')).toHaveTextContent('Total differs from the charge')
     expect(screen.getByTestId('tax-review-summary')).toHaveTextContent('Checked 12 · need review 1')
 
-    fireEvent.change(screen.getByTestId('tax-basis-2'), { target: { value: 'inclusive' } })
+    fireEvent.click(screen.getByTestId('tax-basis-2-inclusive'))
     fireEvent.click(screen.getByTestId('tax-save-2'))
     expect(screen.getByTestId('tax-reason-2-pick-missing')).toBeInTheDocument()
     expect(updateTaxEdition).not.toHaveBeenCalled()
