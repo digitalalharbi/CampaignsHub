@@ -7,7 +7,7 @@ import type { AdminUsageMeter } from './api'
 
 vi.mock('./api', async (orig) => {
   const actual = await (orig() as Promise<Record<string, unknown>>)
-  return { ...actual, fetchUsageMeters: vi.fn(), updateUsageMeter: vi.fn(), fetchWorkspaceCredits: vi.fn(), adjustWorkspaceCredits: vi.fn() }
+  return { ...actual, fetchUsageMeters: vi.fn(), updateUsageMeter: vi.fn(), fetchPlans: vi.fn().mockResolvedValue({ plans: [] }), fetchWorkspaceCredits: vi.fn(), adjustWorkspaceCredits: vi.fn() }
 })
 
 import { adjustWorkspaceCredits, fetchUsageMeters, fetchWorkspaceCredits, updateUsageMeter } from './api'

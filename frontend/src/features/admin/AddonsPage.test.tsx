@@ -27,7 +27,7 @@ describe('AddonsPage', () => {
     fireEvent.click(save)
     expect(screen.getByTestId('admin-addon-save-ai_intelligence-nochange')).toBeInTheDocument()
     fireEvent.change(screen.getByTestId('admin-addon-price-ai_intelligence'), { target: { value: '249' } })
-    fireEvent.change(screen.getByTestId('admin-addon-readiness-ai_intelligence'), { target: { value: 'available' } })
+    fireEvent.click(screen.getByTestId('admin-addon-readiness-ai_intelligence-available'))
     fireEvent.click(save)
     expect(screen.getByTestId('admin-addon-reason-ai_intelligence-pick-missing')).toBeInTheDocument()
     expect(updateAddon).not.toHaveBeenCalled()
