@@ -9,6 +9,7 @@ use Carbon\CarbonInterface;
 use Cron\CronExpression;
 use Illuminate\Console\Scheduling\Event as ScheduledEvent;
 use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Contracts\Console\Kernel as ConsoleKernel;
 use Illuminate\Support\Carbon;
 
 /**
@@ -53,7 +54,7 @@ final class ScheduledWorkStatus
         $now ??= Carbon::now();
         $out = [];
 
-        foreach ($this->schedule->events() as $event) {
+        foreach ($this->events() as $event) {
             $command = $this->signature($event->command);
 
             if ($command === null) {
@@ -103,6 +104,26 @@ final class ScheduledWorkStatus
         ksort($out);
 
         return array_values($out);
+    }
+
+    /**
+     * ADMIN-SCHEDULED-WORK-WEB-001 — the events the console schedules, also when a web request asks.
+     *
+     * The schedule is written in routes/console.php, and only the console kernel reads that file. A web request resolves
+     * the same Schedule singleton before anything has filled it, so the board read «nothing is scheduled» on Production
+     * while the scheduler ran every command. Bootstrapping the console kernel reads the file once into that singleton;
+     * it is a no-op when the console has already read it (a command, a test), and it registers commands without running
+     * any of them.
+     *
+     * @return list<ScheduledEvent>
+     */
+    private function events(): array
+    {
+        if ($this->schedule->events() === []) {
+            app(ConsoleKernel::class)->bootstrap();
+        }
+
+        return array_values($this->schedule->events());
     }
 
     /**

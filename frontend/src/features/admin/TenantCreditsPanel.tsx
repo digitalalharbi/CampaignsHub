@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { adjustWorkspaceCredits, fetchWorkspaceCredits } from './api'
 import { Num } from '@/components/ui/Num'
@@ -26,9 +26,20 @@ export function TenantCreditsPanel({ tenantId, ar }: { tenantId: string; ar: boo
   const [amount, setAmount] = useState('')
   const [reason, setReason] = useState('')
   const [idem, setIdem] = useState(newKey)
+  /*
+   * ADMIN-SAVE-RACE-001 — one key per adjustment as typed: a double click on the same form replays, and any change is a new
+   * adjustment with a new key. The key used to change only when the last answer came back, so a second adjustment typed
+   * before that answer went out under the first one's key and the server replayed the first (WebKit on CI: +12 stayed).
+   * The answer clears only what it sent, so it never wipes an amount or reason typed after the press.
+   */
+  useEffect(() => { setIdem(newKey()) }, [amount, reason])
   const adjust = useMutation({
-    mutationFn: () => adjustWorkspaceCredits(tenantId, Number(amount), reason.trim(), idem),
-    onSuccess: () => { setAmount(''); setReason(''); setIdem(newKey()); void qc.invalidateQueries({ queryKey: key }) },
+    mutationFn: (sent: { amount: string; reason: string; idem: string }) => adjustWorkspaceCredits(tenantId, Number(sent.amount), sent.reason, sent.idem),
+    onSuccess: (_d, sent) => {
+      setAmount((a) => (a === sent.amount ? '' : a))
+      setReason((r) => (r.trim() === sent.reason ? '' : r))
+      void qc.invalidateQueries({ queryKey: key })
+    },
   })
   const amountOk = amount !== '' && amount !== '-' && Number(amount) !== 0 && !Number.isNaN(Number(amount))
 
@@ -82,7 +93,7 @@ export function TenantCreditsPanel({ tenantId, ar }: { tenantId: string; ar: boo
           aria-label={ar ? 'المبلغ (سالب للاسترجاع)' : 'Amount (negative to take back)'} placeholder={ar ? 'مثال 50 أو -10' : 'e.g. 50 or -10'}
           className="h-9 w-32 rounded-lg border border-border bg-surface px-2 text-sm" />
         <ReasonedSave ar={ar} reason={reason} onReason={setReason} pending={adjust.isPending} variant="secondary"
-          error={adjust.isError ? toApiError(adjust.error).message : null} onSave={() => adjust.mutate()} ready={CREDIT_REASONS}
+          error={adjust.isError ? toApiError(adjust.error).message : null} onSave={() => adjust.mutate({ amount, reason: reason.trim(), idem })} ready={CREDIT_REASONS}
           label={ar ? 'تعديل الرصيد' : 'Adjust balance'} reasonTestid="tenant-credits-reason-pick" reasonInputTestid="tenant-credits-reason"
           saveTestid="tenant-credits-submit"
           blockers={[{ when: !amountOk, message: ar ? 'اكتب مبلغًا غير الصفر (سالب للاسترجاع).' : 'Type an amount other than zero (negative to take back).' }]} />

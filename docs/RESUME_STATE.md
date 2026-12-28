@@ -1,3 +1,11 @@
+# CURRENT STATE — 2026-12-28 — system settings as boards; the scheduled work list reaches the console, on `feat/admin-console-batch6`
+
+- **#2043** (`feat/admin-console-batch5b`): its one red shard was `registration-decision.spec.ts:131` on WebKit — direct entry provisions a workspace and the spec waited 5 s where the waiver step above it already waits 30 s. Same wait given (`e7499824f`); CI running.
+- **Found on Production 14:15 Riyadh:** «المهام المجدولة» answered an empty list (ADMIN-SCHEDULED-WORK-WEB-001), fixed; locally «ملاحظات البوابات» stayed a skeleton with no workspace (ADMIN-PORTAL-NOTES-001), now the approved notes read-only.
+- **Built:** ADMIN-SETTINGS-BOARDS-001, ADMIN-SCHEDULED-BOARD-001, ADMIN-PERMISSIONS-WORDS-001. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** vitest admin, settings, taxonomy, styles, lib 1,014 and app/components; e2e chromium `admin-settings-save`, `registration-verification-policy`, `simplification-portals` 33; phpunit scheduled work, platform access, route names, approved surfaces 33. Every tab rendered at 1470 and 390 px with no sideways scroll.
+- **Still the Owner's:** SMARTCODE projects cap (60, set by mistake; 50?); closing «الفواتير» and «الاشتراك» for SMARTCODE.
+
 # CURRENT STATE — 2026-12-28 — a save's answer no longer eats the next reason; the rest of the console in Arabic words, on `feat/admin-console-batch5b`
 
 - **#2042 merged `d9fae5d38` (Owner, 09:19 UTC, webkit 1/5 red and shards still running; logged in `CHANGE_MANAGEMENT.md` §5), deployed (run 52264834831).**

@@ -82,7 +82,7 @@ describe('TaxonomyManagerPage', () => {
     renderWithProviders(<TaxonomyManagerPage />, { locale: 'en' })
 
     expect(await screen.findByText('Client status')).toBeInTheDocument()
-    expect(screen.getByText('clients')).toBeInTheDocument() // module group header
+    expect(screen.getByText('Clients')).toBeInTheDocument() // module group header, in words (ADMIN-SETTINGS-BOARDS-001)
     // Options for the auto-selected first definition load.
     expect(await screen.findByText('Churned')).toBeInTheDocument()
   })

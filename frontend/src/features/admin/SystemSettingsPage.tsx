@@ -1,121 +1,86 @@
-import { useState } from 'react'
 import { Activity, Clock, FileText, Globe, Layers, MailCheck, MessageSquareQuote, Plug, ShieldCheck } from 'lucide-react'
 import { PublicPagesSettingsPage } from '@/features/settings/PublicPagesSettingsPage'
-import { SettingsPage } from '@/features/settings/SettingsPage'
 import { TaxonomyManagerPage } from '@/features/taxonomy/TaxonomyManagerPage'
+import { PillTabs } from '@/features/notifications/workspace/ui'
+import { InfoTip } from '@/components/fit/InfoTip'
+import { useLatestSearchParams } from '@/lib/url/latestSearchParams'
 import { AuthCodeSwitchesPanel } from './AuthCodeSwitchesPanel'
 import { RegistrationPolicyTab } from './RegistrationPolicyTab'
 import { IntegrationsTab, PermissionsTab, ScheduledWorkTab, StatusTab } from './PlatformOpsTabs'
+import { PortalNotesTab } from './PortalNotesTab'
 import { useUi } from '@/stores/ui'
 
 /**
  * `/admin/settings` — the platform's own settings (ADMIN-001).
  *
- * These four surfaces were reachable at `/app/settings/*`, inside the ADVERTISER's workspace, where
- * a tenant administrator could edit them. They are platform-level: the public marketing site, the
- * notes every client portal shows, and the shared taxonomy layer that every tenant inherits. They
- * belong to whoever owns the platform, so they live here now — the `/app` paths redirect rather than
- * disappearing, because they are in bookmarks.
+ * These surfaces were reachable at `/app/settings/*`, inside the ADVERTISER's workspace, where a tenant administrator
+ * could edit them. They are platform-level, so they live here — the `/app` paths redirect rather than disappearing.
  *
- * ONE page with tabs, not four routes. The structure rule is a maximum of two levels in the rail,
- * and a system-settings section that fans out into a page per option is how a console becomes a maze.
- * The engines behind each tab are the existing ones, mounted here — not reimplemented.
+ * ONE page with tabs, not a route per option: the structure rule is a maximum of two levels in the rail. The engines
+ * behind each tab are the existing ones, mounted here — not reimplemented.
+ *
+ * ADMIN-SETTINGS-BOARDS-001 (Owner 2026-12-28) — the console's pill tabs instead of an underline row, the open tab in
+ * the address (`?section=`, so a link opens it and Back walks the tabs), one title with its sentence behind «i», and no
+ * second page header inside a tab. «الخدمات» shows the service definitions themselves instead of a paragraph that sent
+ * the reader to another tab.
  */
 
-type TabKey = 'registration' | 'public-site' | 'portals' | 'taxonomies' | 'services' | 'permissions' | 'integrations' | 'status' | 'scheduled'
+type TabKey = 'public-site' | 'registration' | 'portals' | 'taxonomies' | 'services' | 'permissions' | 'integrations' | 'status' | 'scheduled'
 
 const TABS: { key: TabKey; ar: string; en: string; icon: typeof Globe }[] = [
+  { key: 'public-site', ar: 'الموقع العام', en: 'Public site', icon: Globe },
   // SIGNUP-VERIFY-POLICY-001 — a platform policy, so it lives with the platform's settings rather than on a page of its own.
   { key: 'registration', ar: 'التسجيل والتحقق', en: 'Registration & verification', icon: MailCheck },
-  { key: 'public-site', ar: 'الموقع العام', en: 'Public site', icon: Globe },
   { key: 'portals', ar: 'ملاحظات البوابات', en: 'Portal notes', icon: MessageSquareQuote },
   { key: 'taxonomies', ar: 'التصنيفات', en: 'Taxonomies', icon: Layers },
   { key: 'services', ar: 'الخدمات', en: 'Services', icon: FileText },
-  // ADMIN-003 — three read surfaces. Tabs rather than rail entries: the structure rule is two levels,
-  // and three read-only lists do not each warrant a place in the navigation.
+  // ADMIN-003 — read surfaces as tabs rather than rail entries.
   { key: 'permissions', ar: 'الصلاحيات العامة', en: 'Permissions', icon: ShieldCheck },
   { key: 'integrations', ar: 'التكاملات', en: 'Integrations', icon: Plug },
   { key: 'status', ar: 'الحالة التشغيلية', en: 'Operational status', icon: Activity },
-  /*
-   * AUTOMATION-FIRST-OPERATIONS-001 — beside «Operational status» rather than inside it.
-   *
-   * That tab answers «are the services up». This one answers «did the work run», which is a
-   * different question with different failure modes: every service can be running while a nightly
-   * command has failed four nights in a row.
-   */
+  // AUTOMATION-FIRST-OPERATIONS-001 — «did the work run», beside «are the services up»: different failures.
   { key: 'scheduled', ar: 'المهام المجدولة', en: 'Scheduled work', icon: Clock },
 ]
 
+const isTab = (v: string | null): v is TabKey => TABS.some((t) => t.key === v)
+
 export function SystemSettingsPage() {
   const ar = useUi((s) => s.locale) === 'ar'
-  const [tab, setTab] = useState<TabKey>('public-site')
+  const [params, setParams] = useLatestSearchParams()
+  const asked = params.get('section')
+  const tab: TabKey = isTab(asked) ? asked : 'public-site'
+  const setTab = (next: TabKey) => setParams((p) => {
+    const out = new URLSearchParams(p)
+    out.set('section', next)
+    return out
+  }, { replace: true })
 
   return (
-    <div className="w-full">
-      <header className="mb-5">
-        <h1 className="font-heading text-3xl font-extrabold tracking-tight text-text-primary">
+    <div className="flex w-full flex-col gap-4">
+      <header className="flex items-center gap-1">
+        <h1 className="font-heading text-2xl font-extrabold tracking-tight text-text-primary">
           {ar ? 'إعدادات النظام' : 'System settings'}
         </h1>
-        <p className="mt-1 text-sm text-text-secondary">
-          {ar
-            ? 'ما يخص المنصة نفسها — لا إعدادات مساحة عمل ولا إعدادات مستخدم.'
-            : 'What belongs to the platform itself — no workspace settings, no personal settings.'}
-        </p>
+        <InfoTip testid="admin-settings-about"
+          label={ar ? 'عن إعدادات النظام' : 'About system settings'}
+          text={ar
+            ? 'ما يخص المنصة نفسها: الموقع العام والتسجيل والتصنيفات والصلاحيات والتشغيل. إعدادات كل مساحة عمل داخل بوابتها، وإعداداتك الشخصية تحت حسابك.'
+            : 'What belongs to the platform itself: the public site, registration, taxonomies, permissions and operations. Each workspace has its own settings in its portal, and yours are under your account.'} />
       </header>
 
-      <div className="mb-5 flex flex-wrap gap-1 border-b border-border" role="tablist">
-        {TABS.map((t) => (
-          <button
-            key={t.key}
-            role="tab"
-            aria-selected={tab === t.key}
-            data-testid={`admin-settings-tab-${t.key}`}
-            onClick={() => setTab(t.key)}
-            className={`-mb-px flex items-center gap-1.5 border-b-2 px-3.5 py-2.5 text-sm font-semibold transition-colors ${
-              tab === t.key
-                ? 'border-brand-500 text-brand-700'
-                : 'border-transparent text-text-secondary hover:text-text-primary'
-            }`}
-          >
-            <t.icon size={15} aria-hidden />
-            {ar ? t.ar : t.en}
-          </button>
-        ))}
-      </div>
+      <PillTabs testid="admin-settings-tab" label={ar ? 'أقسام الإعدادات' : 'Settings sections'} active={tab} onChange={setTab}
+        items={TABS.map((t) => ({ key: t.key, label: ar ? t.ar : t.en, icon: t.icon }))} />
 
-      <div role="tabpanel">
-        {tab === 'registration' && <><RegistrationPolicyTab /><AuthCodeSwitchesPanel /></>}
+      <div role="tabpanel" data-testid={`admin-settings-panel-${tab}`}>
+        {tab === 'registration' && <div className="flex flex-col gap-5"><RegistrationPolicyTab /><AuthCodeSwitchesPanel /></div>}
         {tab === 'public-site' && <PublicPagesSettingsPage />}
-        {tab === 'portals' && (
-          <SettingsPage
-            only={['disclaimer']}
-            title={ar ? 'ملاحظات البوابات' : 'Portal notes'}
-            subtitle={ar
-              ? 'الملاحظات والمنهجية التي يراها العملاء في البوابة والتقارير.'
-              : 'The notes and methodology clients see in the portal and in reports.'}
-          />
-        )}
+        {tab === 'portals' && <PortalNotesTab />}
         {tab === 'taxonomies' && <TaxonomyManagerPage />}
+        {tab === 'services' && <TaxonomyManagerPage only="request." />}
         {tab === 'permissions' && <PermissionsTab />}
         {tab === 'integrations' && <IntegrationsTab />}
         {tab === 'status' && <StatusTab />}
         {tab === 'scheduled' && <ScheduledWorkTab />}
-        {tab === 'services' && (
-          <div className="rounded-2xl border border-border bg-surface p-5">
-            <p className="text-sm text-text-secondary">
-              {ar
-                ? 'كتالوج الخدمات يُدار من محرّك التصنيفات نفسه: افتح تبويب «التصنيفات» واختر التعريفات التي تبدأ بـ request. — الخدمة والفئة والنوع.'
-                : 'The service catalogue is managed by the same taxonomy engine: open the Taxonomies tab and pick the definitions beginning request. — service, category and type.'}
-            </p>
-            <button
-              type="button"
-              onClick={() => setTab('taxonomies')}
-              className="mt-3 text-sm font-semibold text-brand-600 hover:underline"
-            >
-              {ar ? 'افتح التصنيفات' : 'Open Taxonomies'}
-            </button>
-          </div>
-        )}
       </div>
     </div>
   )

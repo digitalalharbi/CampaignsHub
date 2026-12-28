@@ -88,4 +88,33 @@ describe('UsageMetersPage', () => {
     expect([tenant, amount, reason]).toEqual(['t1', 10, 'Support goodwill'])
     expect(key.length).toBeGreaterThanOrEqual(8)
   })
+  /**
+   * ADMIN-SAVE-RACE-001 — WebKit on CI (`admin-settings-save.spec.ts:107`): +12, then −12 typed before the +12 answer came
+   * back. The −12 went out under the +12's key (the key changed only on the answer), so the server replayed +12 and the
+   * balance stayed 12; and the late answer wiped the −12 the operator had typed.
+   */
+  it('sends a second adjustment typed before the first answer under its own key, and keeps it on screen', async () => {
+    vi.mocked(fetchWorkspaceCredits).mockResolvedValue({ balance: '0.00', currency: 'SAR', meters: [], transactions: [] })
+    let answer!: (v: { balance: string; transaction_id: number }) => void
+    vi.mocked(adjustWorkspaceCredits).mockImplementationOnce(() => new Promise((r) => { answer = r }))
+    vi.mocked(adjustWorkspaceCredits).mockResolvedValue({ balance: '0.00', transaction_id: 3 })
+    renderWithProviders(<TenantCreditsPanel tenantId="t1" ar={false} />, { locale: 'en' })
+
+    fireEvent.change(await screen.findByTestId('tenant-credits-amount'), { target: { value: '12' } })
+    fireEvent.change(screen.getByTestId('tenant-credits-reason'), { target: { value: 'Goodwill credit' } })
+    fireEvent.click(screen.getByTestId('tenant-credits-submit'))
+    await waitFor(() => expect(adjustWorkspaceCredits).toHaveBeenCalledTimes(1))
+
+    fireEvent.change(screen.getByTestId('tenant-credits-amount'), { target: { value: '-12' } })
+    fireEvent.change(screen.getByTestId('tenant-credits-reason'), { target: { value: 'Correcting a charge' } })
+    answer({ balance: '12.00', transaction_id: 2 })
+    await waitFor(() => expect(screen.getByTestId('tenant-credits-amount')).toHaveValue('-12'))
+    expect(screen.getByTestId('tenant-credits-reason')).toHaveValue('Correcting a charge')
+
+    fireEvent.click(screen.getByTestId('tenant-credits-submit'))
+    await waitFor(() => expect(adjustWorkspaceCredits).toHaveBeenCalledTimes(2))
+    const [first, second] = vi.mocked(adjustWorkspaceCredits).mock.calls
+    expect(second.slice(1, 3)).toEqual([-12, 'Correcting a charge'])
+    expect(second[3]).not.toBe(first[3])
+  })
 })
