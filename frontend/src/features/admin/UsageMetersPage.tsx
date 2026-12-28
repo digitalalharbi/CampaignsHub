@@ -101,10 +101,10 @@ function MeterCard({ m, ar, names }: { m: AdminUsageMeter; ar: boolean; names: R
         <div className="min-w-0 flex-1">
           <p className="text-sm font-bold text-text-primary"><span className="line-clamp-2" title={name}>{name}</span></p>
           <p className="mt-1 flex flex-wrap gap-1.5">
-            <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${ownKey ? 'bg-info/15 text-info' : 'bg-surface-secondary text-text-secondary'}`}>
+            <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${ownKey ? 'bg-info/15 text-info' : 'bg-surface-secondary text-text-secondary'}`}>
               {ownKey ? (ar ? 'على مفتاح العميل — لا يُخصم أبدًا' : "Customer's own key — never charged") : (ar ? 'تدفعه المنصة' : 'Paid by the platform')}
             </span>
-            <span data-testid={`admin-meter-state-${m.code}`} className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${m.charges ? 'bg-warning/15 text-warning' : 'bg-surface-secondary text-text-muted'}`}>
+            <span data-testid={`admin-meter-state-${m.code}`} className={`rounded-full px-2 py-0.5 text-xs font-semibold ${m.charges ? 'bg-warning/15 text-warning' : 'bg-surface-secondary text-text-muted'}`}>
               {m.charges ? (ar ? 'يُخصم من الرصيد' : 'Charges credits') : (ar ? 'يُسجَّل فقط' : 'Recorded only')}
             </span>
           </p>
@@ -121,18 +121,18 @@ function MeterCard({ m, ar, names }: { m: AdminUsageMeter; ar: boolean; names: R
           </label>
           <button type="button" role="switch" aria-checked={charges} data-testid={`admin-meter-charges-${m.code}`} onClick={() => setCharges(!charges)}
             disabled={save.isPending}
-            className={`ms-auto rounded-full border px-3 py-1 text-[11px] font-semibold transition-colors disabled:opacity-40 ${charges ? 'border-warning bg-warning/15 text-warning' : 'border-border text-text-secondary hover:bg-surface-hover'}`}>
+            className={`ms-auto rounded-full border px-3 py-1 text-xs font-semibold transition-colors disabled:opacity-40 ${charges ? 'border-warning bg-warning/15 text-warning' : 'border-border text-text-secondary hover:bg-surface-hover'}`}>
             {charges ? (ar ? 'يُخصم من الرصيد' : 'Charging credits') : (ar ? 'تفعيل الخصم من الرصيد' : 'Charge credits')}
           </button>
         </div>
       )}
 
       <div>
-        <p className="mb-1.5 text-[11px] font-semibold text-text-muted">{ar ? 'الحصة الشهرية لكل خطة' : 'Monthly allowance per plan'}</p>
+        <p className="mb-1.5 text-xs font-semibold text-text-muted">{ar ? 'الحصة الشهرية لكل خطة' : 'Monthly allowance per plan'}</p>
         <div className="grid grid-cols-3 gap-2">
           {PLANS.map((p) => (
             <label key={p} className="flex min-w-0 flex-col gap-1 rounded-lg bg-surface-secondary px-2 py-1.5">
-              <span className="truncate text-[11px] text-text-secondary" title={names[p] ?? p}>{names[p] ?? p}</span>
+              <span className="truncate text-xs text-text-secondary" title={names[p] ?? p}>{names[p] ?? p}</span>
               <input data-testid={`admin-meter-included-${m.code}-${p}`} inputMode="numeric" dir="ltr" value={included[p]}
                 onChange={(e) => setIncluded({ ...included, [p]: e.target.value.replace(/\D/g, '') })}
                 aria-label={ar ? `الحصة الشهرية — ${names[p] ?? p}` : `Monthly allowance — ${names[p] ?? p}`} placeholder="—"

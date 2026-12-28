@@ -173,7 +173,7 @@ function MigrationCard({ row, ar, selected, onSelect, onOpen }: {
         <span aria-hidden className={`flex size-10 shrink-0 items-center justify-center rounded-xl text-sm font-extrabold ${toneOf(row.tenant_slug)}`}>{initialOf(row.tenant_name)}</span>
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-bold text-text-primary" title={row.tenant_name}>{row.tenant_name}</p>
-          <p className="truncate text-[11px] text-text-muted">
+          <p className="truncate text-xs text-text-muted">
             <Num>{row.tenant_slug}</Num> · {ar ? 'تنتهي الفترة' : 'period ends'} <Num>{fmtDate(row.current_period_end)}</Num>
           </p>
         </div>
@@ -202,7 +202,7 @@ function MigrationCard({ row, ar, selected, onSelect, onOpen }: {
             const share = m.new_limit ? Math.min(100, Math.round((m.usage / m.new_limit) * 100)) : 0
             return (
               <li key={m.metric} data-testid={`migration-metric-${row.tenant_slug}-${m.metric}`}
-                className={`flex min-w-[7rem] flex-1 flex-col gap-1 rounded-lg px-2 py-1 text-[11px] ${m.fits ? 'bg-surface-secondary text-text-secondary' : 'bg-danger/10 font-semibold text-danger'}`}>
+                className={`flex min-w-[7rem] flex-1 flex-col gap-1 rounded-lg px-2 py-1 text-xs ${m.fits ? 'bg-surface-secondary text-text-secondary' : 'bg-danger/10 font-semibold text-danger'}`}>
                 <span className="flex items-baseline justify-between gap-1">
                   <span className="truncate">{ar ? METRIC_LABELS[m.metric].ar : METRIC_LABELS[m.metric].en}</span>
                   <Num className="tnum font-bold">{m.usage} / {m.new_limit ?? '∞'}</Num>
@@ -234,21 +234,21 @@ function MigrationCard({ row, ar, selected, onSelect, onOpen }: {
 function StatusPill({ row, ar }: { row: MigrationWorkspace; ar: boolean }) {
   if (row.scheduled) {
     return (
-      <span data-testid={`migration-status-${row.tenant_slug}`} className="inline-flex shrink-0 items-center gap-1 rounded-full bg-brand-600/10 px-2 py-0.5 text-[11px] font-semibold text-brand-600">
+      <span data-testid={`migration-status-${row.tenant_slug}`} className="inline-flex shrink-0 items-center gap-1 rounded-full bg-brand-600/10 px-2 py-0.5 text-xs font-semibold text-brand-600">
         <CalendarClock size={12} aria-hidden /> {ar ? 'مجدول إلى' : 'Moving to'} {row.scheduled.plan_name} · <Num>{fmtDate(row.scheduled.effective_at)}</Num>
       </span>
     )
   }
   if (row.suggested?.fits) {
     return (
-      <span data-testid={`migration-status-${row.tenant_slug}`} className="inline-flex shrink-0 items-center gap-1 rounded-full bg-success/10 px-2 py-0.5 text-[11px] font-semibold text-success">
+      <span data-testid={`migration-status-${row.tenant_slug}`} className="inline-flex shrink-0 items-center gap-1 rounded-full bg-success/10 px-2 py-0.5 text-xs font-semibold text-success">
         <CheckCircle2 size={12} aria-hidden /> {ar ? 'جاهزة' : 'Ready'}
       </span>
     )
   }
 
   return (
-    <span data-testid={`migration-status-${row.tenant_slug}`} className="inline-flex shrink-0 items-center gap-1 rounded-full bg-warning/10 px-2 py-0.5 text-[11px] font-semibold text-warning">
+    <span data-testid={`migration-status-${row.tenant_slug}`} className="inline-flex shrink-0 items-center gap-1 rounded-full bg-warning/10 px-2 py-0.5 text-xs font-semibold text-warning">
       <MessageCircle size={12} aria-hidden /> {ar ? 'تحتاج محادثة' : 'Needs a conversation'}
     </span>
   )
@@ -275,7 +275,7 @@ function ScheduleForm({ row, plans, ar, onDone }: { row: MigrationWorkspace; pla
             return (
               <button key={p.code} type="button" role="radio" aria-checked={on} data-testid={`migration-plan-${row.tenant_slug}-${p.code}`} onClick={() => setPlan(p.code)}
                 className={`rounded-full border px-3 py-1 text-xs font-semibold transition-colors ${on ? 'border-brand-gold bg-brand-gold/15 text-brand-gold' : 'border-border text-text-secondary hover:bg-surface-hover'}`}>
-                {p.name}{row.suggested?.plan === p.code && <span className="ms-1 text-[10px] opacity-80">{ar ? '· المقترحة' : '· suggested'}</span>}
+                {p.name}{row.suggested?.plan === p.code && <span className="ms-1 text-xs opacity-80">{ar ? '· المقترحة' : '· suggested'}</span>}
               </button>
             )
           })}

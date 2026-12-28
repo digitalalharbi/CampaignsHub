@@ -63,7 +63,7 @@ export function TaxPage() {
         </ul>
       )}
       {(tax.data?.needs_customer_eligibility ?? []).length > 0 && (
-        <p data-testid="tax-eligibility-note" className="mt-3 flex flex-wrap items-center gap-1.5 text-[11px] text-text-muted">
+        <p data-testid="tax-eligibility-note" className="mt-3 flex flex-wrap items-center gap-1.5 text-xs text-text-muted">
           {ar ? 'غير متاحة على مستوى الإصدار: ' : 'Not available for a whole edition: '}
           {(tax.data?.needs_customer_eligibility ?? []).map((t) => (ar ? TREATMENT[t]?.ar : TREATMENT[t]?.en) ?? t).join('، ')}
           {ar ? ' — تعتمد على أهلية العميل (إقامته وإثباتها) ولا تُطبَّق على كتالوج كامل.'
@@ -89,21 +89,21 @@ export function TaxPage() {
                     <p className="flex flex-wrap items-baseline gap-x-2 text-sm">
                       <bdi className="font-bold text-text-primary">{r.number}</bdi>
                       <span className="min-w-0 truncate text-xs text-text-secondary">{r.tenant}</span>
-                      {r.issued_at && <span className="ms-auto text-[11px] text-text-muted">{fmtDate(r.issued_at)}</span>}
+                      {r.issued_at && <span className="ms-auto text-xs text-text-muted">{fmtDate(r.issued_at)}</span>}
                     </p>
                     <div className="grid grid-cols-2 gap-2 text-xs">
                       <span className="rounded-lg bg-surface-secondary px-2 py-1.5">
-                        <span className="block text-[11px] text-text-muted">{ar ? 'الإجمالي' : 'Total'}</span>
+                        <span className="block text-xs text-text-muted">{ar ? 'الإجمالي' : 'Total'}</span>
                         <Num className="tnum font-bold text-text-primary">{r.total} {r.currency}</Num>
                       </span>
                       <span className="rounded-lg bg-surface-secondary px-2 py-1.5">
-                        <span className="block text-[11px] text-text-muted">{ar ? 'المطلوب' : 'Charged'}</span>
+                        <span className="block text-xs text-text-muted">{ar ? 'المطلوب' : 'Charged'}</span>
                         {r.charged === null ? <span className="font-bold text-text-muted">—</span> : <Num className="tnum font-bold text-text-primary">{r.charged} {r.currency}</Num>}
                       </span>
                     </div>
                     <p className="flex flex-wrap gap-1">
                       {r.issues.map((i) => (
-                        <span key={i} className="rounded-full bg-warning/15 px-2 py-0.5 text-[11px] font-semibold text-warning">{(ar ? ISSUE[i]?.ar : ISSUE[i]?.en) ?? i}</span>
+                        <span key={i} className="rounded-full bg-warning/15 px-2 py-0.5 text-xs font-semibold text-warning">{(ar ? ISSUE[i]?.ar : ISSUE[i]?.en) ?? i}</span>
                       ))}
                     </p>
                   </li>
@@ -143,7 +143,7 @@ function EditionCard({ e, ar, treatments }: { e: TaxEdition; ar: boolean; treatm
   })
   const changed = treatment !== e.tax_treatment || inclusive !== e.prices_include_vat
   const live = e.status === 'published'
-  const chip = (on: boolean) => `rounded-full border px-2.5 py-1 text-[11px] font-semibold transition-colors disabled:opacity-40 ${on ? 'border-brand-gold bg-brand-gold/15 text-brand-gold' : 'border-border text-text-secondary hover:bg-surface-hover'}`
+  const chip = (on: boolean) => `rounded-full border px-2.5 py-1 text-xs font-semibold transition-colors disabled:opacity-40 ${on ? 'border-brand-gold bg-brand-gold/15 text-brand-gold' : 'border-border text-text-secondary hover:bg-surface-hover'}`
 
   return (
     <li data-testid={`tax-edition-${e.number}`} className={`flex flex-col gap-3 rounded-2xl border bg-surface p-4 ${changed ? 'border-brand-gold/60' : 'border-border'}`}>
@@ -152,17 +152,17 @@ function EditionCard({ e, ar, treatments }: { e: TaxEdition; ar: boolean; treatm
         <div className="min-w-0 flex-1">
           <p className="flex flex-wrap items-center gap-1.5 text-sm font-bold text-text-primary">
             <bdi className="truncate" title={e.label}>{e.label}</bdi>
-            <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${live ? 'bg-[var(--positive-background)] text-[var(--positive-foreground)]' : 'bg-surface-secondary text-text-muted'}`}>
+            <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${live ? 'bg-[var(--positive-background)] text-[var(--positive-foreground)]' : 'bg-surface-secondary text-text-muted'}`}>
               {live ? (ar ? 'يُباع الآن' : 'On sale') : (ar ? 'متوقف عن البيع' : 'Retired')}
             </span>
           </p>
-          <p className="text-[11px] text-text-muted">
+          <p className="text-xs text-text-muted">
             {ar ? `${e.subscriptions_keeping_their_terms} اشتراك قائم يحتفظ بشروطه` : `${e.subscriptions_keeping_their_terms} existing subscriptions keep their terms`}
           </p>
         </div>
       </div>
       <div>
-        <p className="mb-1.5 text-[11px] font-semibold text-text-muted">{ar ? 'المعالجة الضريبية' : 'Tax treatment'}</p>
+        <p className="mb-1.5 text-xs font-semibold text-text-muted">{ar ? 'المعالجة الضريبية' : 'Tax treatment'}</p>
         <span role="radiogroup" aria-label={ar ? 'المعالجة الضريبية' : 'Tax treatment'} data-testid={`tax-treatment-${e.number}`} className="flex flex-wrap gap-1">
           {treatments.map((t) => (
             <button key={t} type="button" role="radio" aria-checked={treatment === t} data-testid={`tax-treatment-${e.number}-${t}`} disabled={save.isPending}
@@ -173,7 +173,7 @@ function EditionCard({ e, ar, treatments }: { e: TaxEdition; ar: boolean; treatm
         </span>
       </div>
       <div>
-        <p className="mb-1.5 text-[11px] font-semibold text-text-muted">{ar ? 'الأسعار' : 'Prices'}</p>
+        <p className="mb-1.5 text-xs font-semibold text-text-muted">{ar ? 'الأسعار' : 'Prices'}</p>
         <span role="radiogroup" aria-label={ar ? 'الأسعار' : 'Prices'} data-testid={`tax-basis-${e.number}`} className="flex flex-wrap gap-1">
           {BASIS.map((b) => {
             const on = (b.key === 'inclusive') === inclusive

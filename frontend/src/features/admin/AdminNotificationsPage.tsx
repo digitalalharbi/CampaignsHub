@@ -73,7 +73,7 @@ function Catalog({ data, ar }: { data: AdminData; ar: boolean }) {
           columns={[
             { key: 'e', header: t('colEvent'), cell: (e) => <span title={e.key}>{e.title[ar ? 'ar' : 'en']} <Num className="text-xs text-text-muted">{e.key}</Num></span> },
             { key: 's', header: ar ? 'لمن' : 'For', width: '12%', cell: (e) => (
-              <span data-testid={`event-scope-${e.key}`} className="rounded-full bg-surface-secondary px-2 py-0.5 text-[11px] font-semibold text-text-secondary">{SCOPE[e.scope] ? SCOPE[e.scope][ar ? 'ar' : 'en'] : e.scope}</span>) },
+              <span data-testid={`event-scope-${e.key}`} className="rounded-full bg-surface-secondary px-2 py-0.5 text-xs font-semibold text-text-secondary">{SCOPE[e.scope] ? SCOPE[e.scope][ar ? 'ar' : 'en'] : e.scope}</span>) },
             { key: 'p', header: t('colPriority'), width: '24%', cell: (e) => (
               <span role="radiogroup" aria-label={t('colPriority')} data-testid={`event-priority-${e.key}`} className="flex flex-wrap gap-1">
                 {PRIORITIES.map((p) => {
@@ -81,7 +81,7 @@ function Catalog({ data, ar }: { data: AdminData; ar: boolean }) {
                   return (
                     <button key={p} type="button" role="radio" aria-checked={on} data-testid={`event-priority-${e.key}-${p}`} disabled={act.event.isPending}
                       onClick={() => { if (!on) act.event.mutate({ key: e.key, body: { priority: p } }) }}
-                      className={`rounded-full border px-2.5 py-0.5 text-[11px] font-semibold transition-colors disabled:opacity-40 ${on ? PRIORITY_TONE[p] : 'border-border text-text-muted hover:bg-surface-hover'}`}>
+                      className={`rounded-full border px-2.5 py-0.5 text-xs font-semibold transition-colors disabled:opacity-40 ${on ? PRIORITY_TONE[p] : 'border-border text-text-muted hover:bg-surface-hover'}`}>
                       {pw[p]}
                     </button>
                   )
@@ -90,7 +90,7 @@ function Catalog({ data, ar }: { data: AdminData; ar: boolean }) {
             { key: 'on', header: t('aEnabled'), width: '10%', align: 'center', cell: (e) => <Switch checked={e.enabled} onCheckedChange={(v) => act.event.mutate({ key: e.key, body: { enabled: v } })} /> },
           ]}
           renderCard={(e) => (
-            <div className="flex items-center justify-between gap-2 rounded-xl border border-border bg-surface p-3"><div className="min-w-0"><div className="text-sm font-semibold">{e.title[ar ? 'ar' : 'en']}</div><div className="truncate text-xs text-text-muted"><bdi dir="ltr">{e.key}</bdi> · {SCOPE[e.scope] ? SCOPE[e.scope][ar ? 'ar' : 'en'] : e.scope} · {pw[e.priority]}</div></div>
+            <div className="flex items-center justify-between gap-2 rounded-xl border border-border bg-surface p-3"><div className="min-w-0"><div className="text-sm font-semibold">{e.title[ar ? 'ar' : 'en']}</div><div className="truncate text-xs text-text-muted"><Num>{e.key}</Num> · {SCOPE[e.scope] ? SCOPE[e.scope][ar ? 'ar' : 'en'] : e.scope} · {pw[e.priority]}</div></div>
               <Switch checked={e.enabled} onCheckedChange={(v) => act.event.mutate({ key: e.key, body: { enabled: v } })} /></div>
           )} />
       </div>
