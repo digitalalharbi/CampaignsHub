@@ -100,10 +100,8 @@ const STILL_HAND_DRAWN = [
   'src/features/requests/PaidMediaIntake.tsx',
   'src/features/requests/RequestIntakePage.tsx',
   'src/features/requests/RequestTrackPage.tsx',
-  'src/features/settings/PublicPagesSettingsPage.tsx',
   'src/features/subscriptions/InvoicesPage.tsx',
   'src/features/system/SystemStatusPage.tsx',
-  'src/features/taxonomy/TaxonomyManagerPage.tsx',
 ]
 
 describe('the shared page header', () => {

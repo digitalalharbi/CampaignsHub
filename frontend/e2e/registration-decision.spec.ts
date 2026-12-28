@@ -128,7 +128,9 @@ test.describe('registration decision', () => {
     await expect(page.getByTestId('decision-blocked')).toBeVisible()
     await page.getByTestId('decision-confirm-complimentary').check()
     await page.getByTestId('decision-submit').click()
-    await expect(page.getByTestId('registration-detail')).toHaveAttribute('data-state', 'active')
+    // Direct entry provisions a workspace on the server too, as the waiver above does; WebKit on CI took longer than the
+    // default 5 s for that POST and the refresh after it. Wait for its outcome, not 5 s.
+    await expect(page.getByTestId('registration-detail')).toHaveAttribute('data-state', 'active', { timeout: 30_000 })
 
     const detail = await request.get(`/api/v1/admin/registrations/${id}`, { headers: API_HEADERS })
     const { registration } = (await detail.json()).data

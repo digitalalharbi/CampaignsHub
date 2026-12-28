@@ -138,6 +138,23 @@ final class PlatformAccessTest extends TestCase
         $this->assertArrayHasKey('queue_worker', $data);
     }
 
+    /**
+     * ADMIN-PORTAL-NOTES-001 — the platform's approved notes, read in the console without a workspace.
+     *
+     * «ملاحظات البوابات» read `settings/disclaimers`, a workspace route: with no workspace it answered 403 and the tab stayed a
+     * skeleton; during a visit it edited the visited workspace's override while looking like a platform setting. The console
+     * reads the approved defaults themselves, which only the Owner changes, in code.
+     */
+    public function test_the_console_reads_the_approved_notes_without_a_workspace(): void
+    {
+        $data = $this->actingAs($this->owner(), 'sanctum')
+            ->getJson('/api/v1/admin/disclaimers')->assertOk()->json('data');
+
+        $this->assertSame(config('disclaimers.sections.short'), $data['sections']['short']);
+        $this->assertSame(config('disclaimers.sections.figures_notes'), $data['sections']['figures_notes']);
+        $this->assertFalse($data['editable']);
+    }
+
     public function test_all_three_surfaces_are_closed_to_a_tenant_user(): void
     {
         $tenant = $this->tenant('Outsider Co');
@@ -146,7 +163,7 @@ final class PlatformAccessTest extends TestCase
             'password' => 'secret123', 'email_verified_at' => now(),
         ]);
 
-        foreach (['/api/v1/admin/permissions', '/api/v1/admin/integrations', '/api/v1/admin/status'] as $path) {
+        foreach (['/api/v1/admin/permissions', '/api/v1/admin/integrations', '/api/v1/admin/status', '/api/v1/admin/disclaimers'] as $path) {
             $this->actingAs($user, 'sanctum')->getJson($path)->assertForbidden();
         }
     }
@@ -167,7 +184,7 @@ final class PlatformAccessTest extends TestCase
 
     public function test_all_three_surfaces_require_a_session(): void
     {
-        foreach (['/api/v1/admin/permissions', '/api/v1/admin/integrations', '/api/v1/admin/status'] as $path) {
+        foreach (['/api/v1/admin/permissions', '/api/v1/admin/integrations', '/api/v1/admin/status', '/api/v1/admin/disclaimers'] as $path) {
             $this->getJson($path)->assertUnauthorized();
         }
     }

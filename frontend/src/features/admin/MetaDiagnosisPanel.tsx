@@ -24,6 +24,18 @@ const STATES: Record<MetaDiagnosisConnection['state'], { ar: string; en: string;
   syncing: { ar: 'يزامن', en: 'Syncing', tone: 'success' },
 }
 
+/** ADMIN-META-PAGE-WORDS-001 — the issuing app in words; the key stays in the title. */
+const APPS: Record<string, { ar: string; en: string }> = {
+  live: { ar: 'التطبيق الأساسي', en: 'Main app' },
+  candidate: { ar: 'تطبيق الاختبار', en: 'Test app' },
+  saas: { ar: 'تطبيق المنصة', en: 'Platform app' },
+}
+
+function appWords(app: string, ar: boolean): string {
+  const w = APPS[app]
+  return w ? (ar ? w.ar : w.en) : app
+}
+
 const TOKENS: Record<MetaDiagnosisConnection['token']['state'], { ar: string; en: string }> = {
   valid: { ar: 'سارٍ', en: 'valid' },
   expiring: { ar: 'ينتهي قريبًا', en: 'expiring soon' },
@@ -100,7 +112,7 @@ function ConnectionCard({ connection, ar }: { connection: MetaDiagnosisConnectio
     <li data-testid={`meta-diagnosis-${connection.id}`} data-state={connection.state} className="space-y-3 rounded-2xl border border-border bg-surface p-5">
       <header className="flex flex-wrap items-center gap-2">
         <p className="font-heading text-sm font-bold text-text-primary">{connection.tenant}</p>
-        <Num className="text-xs text-text-muted">{connection.name} · {connection.app}</Num>
+        <span className="text-xs text-text-muted"><Num>{connection.name}</Num> · <span data-testid={`meta-diagnosis-app-${connection.id}`} title={connection.app}>{appWords(connection.app, ar)}</span></span>
         <Badge tone={state.tone}>{ar ? state.ar : state.en}</Badge>
       </header>
 

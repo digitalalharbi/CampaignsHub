@@ -25,7 +25,14 @@ test.describe('support access', () => {
     // The list is 25 a page, by name, and other specs open workspaces that sort before «Demo Agency»: find it by name first.
     await page.getByRole('textbox', { name: 'Search workspaces' }).fill('Demo Agency')
     await page.getByRole('textbox', { name: 'Search workspaces' }).press('Enter')
-    await page.getByTestId('support-enter-demo-agency').click()
+    // The search is a new query: the list is swapped for skeletons and drawn again. A click that lands in that swap opens
+    // nothing (seen on Firefox), so wait for the searched list, and press again until the dialog is up.
+    await expect(page).toHaveURL(/[?&]q=Demo/)
+    await expect(page.getByTestId('support-enter-demo-agency')).toBeVisible({ timeout: 30_000 })
+    await expect(async () => {
+      await page.getByTestId('support-enter-demo-agency').click({ timeout: 5_000 })
+      await expect(page.getByTestId('support-access-form')).toBeVisible({ timeout: 3_000 })
+    }).toPass({ timeout: 30_000 })
     await page.getByTestId('support-reason').fill('E2E: checking support access')
     await page.getByTestId('support-password').fill('password')
     await page.getByTestId('support-start').click()

@@ -391,13 +391,27 @@ export interface PlatformStatus {
   backend: { state: string }
   database: { state: string; connection?: string }
   redis?: { state: string }
-  queue_worker?: { state: string }
+  /** `pending`: jobs waiting on the queue, when the queue could be read. */
+  queue_worker?: { state: string; pending?: number }
   scheduler?: { state: string }
   storage?: { state: string }
   last_migration?: string | null
   branch?: string | null
   commit?: string | null
   [key: string]: unknown
+}
+
+/** ADMIN-PORTAL-NOTES-001 — the approved notes, as config/disclaimers.php holds them. Read-only. */
+export type ApprovedNoteText = string | string[]
+export interface ApprovedNotes {
+  version: number
+  enabled: Record<string, boolean>
+  sections: Record<string, { ar?: ApprovedNoteText; en?: ApprovedNoteText } | Record<string, { ar?: ApprovedNoteText; en?: ApprovedNoteText }>>
+  editable: boolean
+}
+
+export function fetchApprovedNotes(): Promise<ApprovedNotes> {
+  return getData('/admin/disclaimers')
 }
 
 export function fetchPermissions(): Promise<PermissionCatalogue> {

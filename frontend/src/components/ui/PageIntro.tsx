@@ -6,6 +6,7 @@ import { useFitCompact } from '@/components/fit/AgencyFit'
 import { InfoTip } from '@/components/fit/InfoTip'
 import { FIT_TITLE } from '@/styles/scale'
 import { Num } from '@/components/ui/Num'
+import { fmtDateTime } from '@/lib/datetime'
 
 /**
  * What this page is for, said on the page — UX-IDENTITY-001.
@@ -214,7 +215,7 @@ export function DataFreshness({ lastSyncAt, ar, staleAfterHours, testid = 'data-
         <>
           {word !== null && <span aria-hidden>·</span>}
           <Num className="tnum">
-            {(lastSyncAt as string).slice(0, 16).replace('T', ' ')}
+            {fmtDateTime(lastSyncAt as string)}
           </Num>
         </>
       )}

@@ -62,8 +62,11 @@ describe('the scheduled work surface', () => {
     renderWithProviders(<ScheduledWorkTab />, { locale: 'en' })
 
     const item = await screen.findByTestId('scheduled-integrations:sync')
-    expect(item).toHaveTextContent('integrations:sync')
-    expect(item).toHaveTextContent('*/30 * * * *')
+    // ADMIN-SCHEDULED-BOARD-001 — named by what it does, its cadence in words; the signature stays on the row.
+    expect(item).toHaveTextContent('Sync the ad platforms')
+    expect(item).toHaveAttribute('data-command', 'integrations:sync')
+    expect(within(item).getByTestId('cadence-integrations:sync')).toHaveTextContent('Every 30 minutes')
+    expect(within(item).getByRole('button', { name: 'integrations:sync' })).toBeInTheDocument()
     expect(within(item).getByTestId('scheduled-state-integrations:sync')).toHaveTextContent('ok')
   })
 
@@ -179,7 +182,8 @@ describe('the scheduled work surface', () => {
     renderWithProviders(<ScheduledWorkTab />, { locale: 'en' })
 
     await screen.findByTestId('scheduled-integrations:sync')
-    expect(screen.queryByRole('button', { name: /run/i })).not.toBeInTheDocument()
+    // The tips name runs in sentences; what must not exist is a button that starts one.
+    expect(screen.queryByRole('button', { name: /^run\b/i })).not.toBeInTheDocument()
   })
 
   it('speaks Arabic', async () => {
@@ -189,5 +193,30 @@ describe('the scheduled work surface', () => {
     renderWithProviders(<ScheduledWorkTab />, { locale: 'ar' })
 
     expect(await screen.findByTestId('scheduled-state-fx:rates')).toHaveTextContent('لم تُرصد قط')
+  })
+  /**
+   * ADMIN-SCHEDULED-WORK-WEB-001 — Production read 0 on every count because the web request saw no schedule. An empty
+   * answer now says the server sent no schedule, rather than a board of zeros that reads as «nothing is scheduled».
+   */
+  it('says the server sent no schedule instead of showing a board of zeros', async () => {
+    vi.mocked(fetchScheduledWork).mockResolvedValue(payload([]))
+    renderWithProviders(<ScheduledWorkTab />, { locale: 'ar' })
+
+    expect(await screen.findByTestId('scheduled-empty')).toHaveTextContent('لم يصل جدول المهام من الخادم')
+  })
+
+  it('groups the commands by the part of the system they serve', async () => {
+    vi.mocked(fetchScheduledWork).mockResolvedValue(payload([
+      row({ command: 'integrations:sync' }),
+      row({ command: 'funding:refresh', expression: '20,50 * * * *' }),
+      row({ command: 'notifications:send-digests', expression: '0 * * * *' }),
+    ]))
+    renderWithProviders(<ScheduledWorkTab />, { locale: 'ar' })
+
+    expect(await screen.findByTestId('scheduled-area-money')).toHaveTextContent('1')
+    screen.getByTestId('scheduled-area-money').click()
+    expect(await screen.findByTestId('scheduled-funding:refresh')).toHaveTextContent('تحديث صرف الميزانيات')
+    expect(screen.queryByTestId('scheduled-integrations:sync')).not.toBeInTheDocument()
+    expect(screen.getByTestId('cadence-funding:refresh')).toHaveTextContent('كل 30 دقيقة')
   })
 })

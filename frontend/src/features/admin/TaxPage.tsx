@@ -138,8 +138,9 @@ function EditionCard({ e, ar, treatments }: { e: TaxEdition; ar: boolean; treatm
   const [inclusive, setInclusive] = useState(e.prices_include_vat)
   const [reason, setReason] = useState('')
   const save = useMutation({
-    mutationFn: () => updateTaxEdition(e.id, { tax_treatment: treatment, prices_include_vat: inclusive, reason: reason.trim() }),
-    onSuccess: () => { setReason(''); void qc.invalidateQueries({ queryKey: ['admin', 'tax'] }) },
+    mutationFn: (sent: string) => updateTaxEdition(e.id, { tax_treatment: treatment, prices_include_vat: inclusive, reason: sent }),
+    /* A reason chosen while the last save was still in flight is the next save's: clear only the one that was sent (ADMIN-SAVE-RACE-001). */
+    onSuccess: (_d, sent) => { setReason((r) => (r.trim() === sent ? '' : r)); void qc.invalidateQueries({ queryKey: ['admin', 'tax'] }) },
   })
   const changed = treatment !== e.tax_treatment || inclusive !== e.prices_include_vat
   const live = e.status === 'published'
@@ -188,7 +189,7 @@ function EditionCard({ e, ar, treatments }: { e: TaxEdition; ar: boolean; treatm
       </div>
       <div className="mt-auto border-t border-border pt-3">
         <ReasonedSave ar={ar} reason={reason} onReason={setReason} changed={changed} showReason="when-changed" pending={save.isPending}
-          error={save.isError ? toApiError(save.error).message : null} onSave={() => save.mutate()} ready={TAX_REASONS}
+          error={save.isError ? toApiError(save.error).message : null} onSave={() => save.mutate(reason.trim())} ready={TAX_REASONS}
           reasonTestid={`tax-reason-${e.number}-pick`} reasonInputTestid={`tax-reason-${e.number}`} saveTestid={`tax-save-${e.number}`} />
       </div>
     </li>
