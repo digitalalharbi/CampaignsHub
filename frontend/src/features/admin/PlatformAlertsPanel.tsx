@@ -10,6 +10,7 @@ import { Num } from '@/components/ui/Num'
 import { ErrorState, Skeleton } from '@/components/ui/States'
 import { fmtDateTime } from '@/lib/datetime'
 import { useUi } from '@/stores/ui'
+import { sayAlertStatus } from './alertStatusWords'
 
 /**
  * PLATFORM-PAYMENT-ALERTS-001 — «تنبيهات الدفع والتسجيل» at the top of the platform owner's «الطلبات».
@@ -146,7 +147,7 @@ function AlertCard({ a, t, ar, focused, busy, onAck }: {
       {a.card.line !== '' && <p data-testid="platform-alert-line" className="mt-2 text-sm text-text-secondary">{a.card.line}</p>}
       {a.card.more.length > 0 && (
         <ul className="mt-1 space-y-0.5 text-xs text-text-secondary">
-          {a.card.more.map((m) => <li key={m}>• {m}</li>)}
+          {a.card.more.map((m) => <li key={m}>• {sayAlertStatus(m, ar)}</li>)}
         </ul>
       )}
 

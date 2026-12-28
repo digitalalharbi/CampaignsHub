@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Power, PowerOff, ToggleRight } from 'lucide-react'
+import { Check, Minus, Power, PowerOff, ToggleRight } from 'lucide-react'
 import { fetchPlanCapabilities, fetchPlatformCapabilities, setPlanCapability, setPlatformCapability, type FeatureLabel } from './api'
 import { Button } from '@/components/ui/Button'
 import { ErrorState, Skeleton } from '@/components/ui/States'
@@ -79,7 +79,6 @@ export function PlatformFeaturesPage() {
                     {c.platform_disabled ? (ar ? 'موقوفة للجميع' : 'Off for everyone') : (ar ? 'متاحة حسب الخطة' : 'Available by plan')}
                   </span>
                   {c.disabled_by_environment && <span className="text-text-muted">{ar ? 'موقوفة من بيئة التشغيل' : 'Switched off by the environment'}</span>}
-                  <bdi className="font-mono text-text-muted">{c.module}</bdi>
                 </span>
               </span>
               <Button data-testid={`feature-toggle-${c.module}`} size="sm" variant={c.platform_disabled ? 'primary' : 'secondary'} disabled={change.isPending || c.disabled_by_environment}
@@ -120,10 +119,13 @@ function PlanModules({ ar }: { ar: boolean }) {
 
   return (
     <section data-testid="plan-modules" className="mt-8">
-      <h2 className="font-heading text-lg font-bold text-text-primary">{ar ? 'خصائص الخطط' : 'Plan features'}</h2>
-      <p className="mt-1 max-w-2xl text-sm text-text-secondary">
-        {ar ? 'ما تشمله كل خطة لمشتركيها النشطين والتجريبيين. لا يغيّر السعر أو العملة.' : 'What each plan includes for its active and trialing subscribers. Price and currency are not changed.'}
-      </p>
+      <h2 className="flex items-center gap-1 font-heading text-lg font-bold text-text-primary">
+        {ar ? 'خصائص الخطط' : 'Plan features'}
+        <InfoTip
+          label={ar ? 'خصائص الخطط' : 'Plan features'}
+          text={ar ? 'ما تشمله كل خطة لمشتركيها النشطين والتجريبيين. لا يغيّر السعر أو العملة.' : 'What each plan includes for its active and trialing subscribers. Price and currency are not changed.'}
+        />
+      </h2>
       {data.isPending && <Skeleton className="mt-3 h-40" />}
       {data.isError && <ErrorState error={data.error} ar={ar} title={ar ? 'تعذّر تحميل خصائص الخطط.' : 'Plan features could not be loaded.'} onRetry={() => void data.refetch()} />}
       {change.isError && <p className="mt-2 text-xs font-semibold text-danger">{toApiError(change.error).message}</p>}
@@ -131,47 +133,62 @@ function PlanModules({ ar }: { ar: boolean }) {
         data.data.plans.length === 0
           ? <p className="mt-3 text-sm text-text-muted">{ar ? 'لا خطط بعد.' : 'No plans yet.'}</p>
           : (
-            <div className="mt-3 overflow-x-auto rounded-xl border border-border">
-              <table className="w-full min-w-[560px] text-sm">
-                <thead className="bg-surface-secondary text-xs text-text-muted">
-                  <tr>
-                    <th className="px-3 py-2 text-start font-semibold">{ar ? 'الخاصية' : 'Module'}</th>
-                    {data.data.plans.map((p) => (
-                      <th key={p.id} className="px-3 py-2 text-start font-semibold">
-                        {(ar ? p.name_ar : null) ?? p.name}
-                        <span className="tnum block font-normal">{p.workspaces} {ar ? 'مساحة' : 'workspaces'}</span>
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {data.data.modules.map((m) => (
-                    <tr key={m.module} className="border-t border-border">
-                      <td className="px-3 py-2">
-                        <span className="block text-xs font-semibold text-text-primary" title={m.module}>{nameOf(m.module, m.label, ar)}</span>
-                        <bdi className="font-mono text-[10px] text-text-muted">{m.module}</bdi>
-                      </td>
-                      {data.data!.plans.map((p) => {
-                        const carried = p.modules[m.module] === true
-                        return (
-                          <td key={p.id} className="px-3 py-2">
-                            {m.default_entitled
-                              ? <span className="text-xs text-text-muted">{ar ? 'متاحة للجميع' : 'Everyone has it'}</span>
-                              : (
+            <>
+              {/* ADMIN-PLAN-FEATURES-BOARD-001 — what every plan already has, said once; the switches only where a plan decides. */}
+              {data.data.modules.some((m) => m.default_entitled) && (
+                <div data-testid="plan-modules-everyone" className="mt-3 flex flex-wrap items-center gap-1.5 rounded-xl border border-border bg-surface px-3 py-2.5 text-xs">
+                  <span className="font-semibold text-text-secondary">{ar ? 'متاحة للجميع في كل الخطط:' : 'Everyone has it, on every plan:'}</span>
+                  {data.data.modules.filter((m) => m.default_entitled).map((m) => (
+                    <span key={m.module} title={m.module} className="inline-flex items-center gap-1 rounded-full bg-[var(--positive-background)] px-2 py-0.5 font-semibold text-[var(--positive-foreground)]">
+                      <Check size={12} aria-hidden />{nameOf(m.module, m.label, ar)}
+                    </span>
+                  ))}
+                </div>
+              )}
+              {data.data.modules.some((m) => !m.default_entitled) && (
+                <div className="mt-3 overflow-x-auto rounded-xl border border-border">
+                  <table className="w-full min-w-[560px] text-sm">
+                    <thead className="bg-surface-secondary text-xs text-text-muted">
+                      <tr>
+                        <th className="px-3 py-2 text-start font-semibold">{ar ? 'الخاصية' : 'Module'}</th>
+                        {data.data.plans.map((p) => (
+                          <th key={p.id} className={`px-2 py-2 text-center font-semibold ${p.workspaces === 0 ? 'opacity-60' : ''}`}>
+                            <span className="block text-text-primary">{(ar ? p.name_ar : null) ?? p.name}</span>
+                            <span className="mt-0.5 inline-block rounded-full bg-surface px-1.5 font-normal"><Num>{p.workspaces}</Num> {ar ? 'مساحة' : (p.workspaces === 1 ? 'workspace' : 'workspaces')}</span>
+                          </th>
+                        ))}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {data.data.modules.filter((m) => !m.default_entitled).map((m) => (
+                        <tr key={m.module} className="border-t border-border">
+                          <td className="px-3 py-2">
+                            <span className="block text-xs font-semibold text-text-primary" title={m.module}>{nameOf(m.module, m.label, ar)}</span>
+                          </td>
+                          {data.data!.plans.map((p) => {
+                            const carried = p.modules[m.module] === true
+                            const plan = (ar ? p.name_ar : null) ?? p.name
+                            const label = carried
+                              ? (ar ? `${nameOf(m.module, m.label, ar)} مشمولة في ${plan} — اضغط للإزالة` : `${nameOf(m.module, m.label, ar)} included in ${plan} — press to remove`)
+                              : (ar ? `${nameOf(m.module, m.label, ar)} غير مشمولة في ${plan} — اضغط للإضافة` : `${nameOf(m.module, m.label, ar)} not in ${plan} — press to add`)
+                            return (
+                              <td key={p.id} className="px-2 py-2 text-center">
                                 <button type="button" data-testid={`plan-module-${p.code}-${m.module}`} data-carried={carried}
                                   disabled={change.isPending} onClick={() => toggle(p, m.module, !carried)}
-                                  className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${carried ? 'bg-[var(--positive-background)] text-[var(--positive-foreground)]' : 'bg-surface-secondary text-text-muted'}`}>
-                                  {carried ? (ar ? 'مشمولة' : 'Included') : (ar ? 'غير مشمولة' : 'Not included')}
+                                  aria-label={label} title={label}
+                                  className={`inline-flex h-7 w-7 items-center justify-center rounded-full transition-colors ${carried ? 'bg-[var(--positive-background)] text-[var(--positive-foreground)] hover:opacity-80' : 'border border-dashed border-border text-text-muted hover:border-brand-500 hover:text-brand-600'}`}>
+                                  {carried ? <Check size={14} aria-hidden /> : <Minus size={14} aria-hidden />}
                                 </button>
-                              )}
-                          </td>
-                        )
-                      })}
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                              </td>
+                            )
+                          })}
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </>
           )
       )}
     </section>

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { fireEvent, screen, waitFor } from '@testing-library/react'
+import { fireEvent, screen, within, waitFor } from '@testing-library/react'
 import { PlatformFeaturesPage } from './PlatformFeaturesPage'
 import { renderWithProviders, signOut } from '@/test/utils'
 import { DialogHost } from '@/components/ui/DialogHost'
@@ -45,7 +45,9 @@ describe('PlatformFeaturesPage', () => {
 
     const row = await screen.findByTestId('feature-smart_links')
     expect(row).toHaveTextContent('الروابط الذكية')
-    expect(row).toHaveTextContent('smart_links')
+    // ADMIN-PLAN-FEATURES-BOARD-001 — the code is one hover away, never printed under the name.
+    expect(row).not.toHaveTextContent('smart_links')
+    expect(within(row).getByTitle('smart_links')).toHaveTextContent('الروابط الذكية')
     expect(screen.getByTestId('features-on')).toHaveTextContent('1')
     expect(screen.getByTestId('features-off')).toHaveTextContent('1')
     expect(await screen.findByTestId('plan-modules')).toHaveTextContent('ذكاء المؤثرين')
@@ -69,5 +71,8 @@ describe('PlatformFeaturesPage', () => {
     await waitFor(() => expect(setPlanCapability).toHaveBeenCalledWith('p1', 'influencer_intelligence', true, 'Growth now includes influencers'))
     expect(screen.queryByTestId('plan-module-growth-smart_links')).not.toBeInTheDocument()
     expect(screen.getByTestId('plan-modules')).toHaveTextContent('Everyone has it')
+    // Said once as a chip, never repeated in every plan's column.
+    expect(within(screen.getByTestId('plan-modules-everyone')).getByTitle('smart_links')).toBeInTheDocument()
+    expect(screen.getByTestId('plan-module-growth-influencer_intelligence')).toHaveAccessibleName(/not in Growth — press to add/)
   })
 })

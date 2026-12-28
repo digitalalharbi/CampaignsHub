@@ -1,8 +1,8 @@
 # CURRENT STATE — 2026-12-28 — the Meta app pages in words, on `feat/admin-console-batch7`
 
 - **#2043** (settings boards, scheduled work, portal notes, the save race) and **#2044** (one monthly revenue rule, ADMIN-ANNUAL-REVENUE-001) in CI.
-- **Read on Production 15:12 Riyadh (meta-saas, read only):** steps «ok», a raw ISO time, permissions in one string, the app «live». **Built:** ADMIN-META-PAGE-WORDS-001. IMPLEMENTED_NOT_VERIFIED.
-- **Local evidence:** vitest Meta pages 31 (two new assertions), styles and voice guards, `tsc -b`.
+- **Read on Production 15:12 Riyadh (meta-saas, read only):** steps «ok», a raw ISO time, permissions in one string, the app «live». **Built:** ADMIN-META-PAGE-WORDS-001; ADMIN-CONSOLE-INTROS-001 (cutover and operator details); ADMIN-PLAN-FEATURES-BOARD-001; ADMIN-ALERT-STATUS-WORDS-001; ADMIN-NOTIF-KEYS-001. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** vitest admin pages (new cases for Meta steps and app, plan matrix, alert status words, notification keys), styles and voice guards, `tsc -b`.
 
 # CURRENT STATE — 2026-12-28 — system settings as boards; the scheduled work list reaches the console, on `feat/admin-console-batch6`
 

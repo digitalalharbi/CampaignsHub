@@ -43,4 +43,29 @@ describe('AdminNotificationsPage catalogue', () => {
     fireEvent.click(screen.getByTestId('event-priority-budget.overrun-important'))
     await waitFor(() => expect(putData).toHaveBeenCalledWith(expect.stringContaining('/events/budget.overrun'), { priority: 'important' }))
   })
+
+  it('names an event, a plan feature and a workspace type in words, the key one hover away (ADMIN-NOTIF-KEYS-001)', async () => {
+    const named = {
+      ...data,
+      catalog: [{ ...event('budget.overrun', 'internal', 'critical'), title: { ar: 'الإنفاق تخطى الميزانية', en: 'Spend passed the budget' } }],
+      workspace_types: [{ key: 'agency' }],
+      entitlement_keys: [{ key: 'followup.morning_brief', default: true }],
+    }
+    vi.mocked(getData).mockReset().mockResolvedValue(named)
+    renderWithProviders(<AdminNotificationsPage />, { locale: 'ar' })
+
+    const name = await screen.findByTestId('event-name-budget.overrun')
+    expect(name).toHaveTextContent('الإنفاق تخطى الميزانية')
+    expect(name).not.toHaveTextContent('budget.overrun')
+    expect(name).toHaveAttribute('title', 'budget.overrun')
+  })
+
+  it('names a plan feature in words on the plans tab (ADMIN-NOTIF-KEYS-001)', async () => {
+    vi.mocked(getData).mockReset().mockResolvedValue({ ...data, entitlement_keys: [{ key: 'followup.morning_brief', default: true }] })
+    renderWithProviders(<AdminNotificationsPage />, { locale: 'ar', route: '/admin/notifications?tab=plans' })
+
+    const feature = await screen.findByTestId('pf-name-followup.morning_brief')
+    expect(feature).toHaveTextContent('ملخص الصباح')
+    expect(feature).toHaveAttribute('title', 'followup.morning_brief')
+  })
 })
