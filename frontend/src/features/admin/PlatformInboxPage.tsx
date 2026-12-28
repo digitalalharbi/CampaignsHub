@@ -12,6 +12,7 @@ import { EmptyState, ErrorState, Skeleton } from '@/components/ui/States'
 import { Pager } from '@/features/integrations/PageSizer'
 import { toApiError } from '@/lib/api/client'
 import { fmtDateTime } from '@/lib/datetime'
+import { InfoTip } from '@/components/fit/InfoTip'
 import { useUi } from '@/stores/ui'
 import { ChoiceSelect } from '@/components/ui/Select'
 
@@ -105,8 +106,10 @@ export function PlatformInboxPage() {
   return (
     <div data-testid="admin-inbox" className="w-full">
       <header className="mb-5">
-        <h1 className="font-heading text-3xl font-extrabold tracking-tight text-text-primary">{t.title}</h1>
-        <p className="mt-1 max-w-2xl text-sm text-text-secondary">{t.subtitle}</p>
+        <h1 className="flex items-center gap-2 font-heading text-3xl font-extrabold tracking-tight text-text-primary">
+          {t.title}
+          <InfoTip text={t.subtitle} label={ar ? 'عن الصفحة' : 'About this page'} />
+        </h1>
       </header>
 
       <div role="tablist" className="mb-4 grid grid-cols-3 gap-2 sm:gap-3">
@@ -126,7 +129,8 @@ export function PlatformInboxPage() {
         })}
       </div>
 
-      <div className="grid min-w-0 grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,26rem)]">
+      {/* ADMIN-NO-EMPTY-COLUMN-001 — the side column exists only while a row is open; nothing open, the list takes the width. */}
+      <div className={`grid min-w-0 grid-cols-1 gap-4 ${openId ? 'xl:grid-cols-[minmax(0,1fr)_minmax(0,26rem)]' : ''}`}>
         <section className="min-w-0">
           {list.isPending && <Skeleton className="h-40" />}
           {list.isError && <ErrorState error={list.error} ar={ar} title={t.loadError} onRetry={() => void list.refetch()} />}

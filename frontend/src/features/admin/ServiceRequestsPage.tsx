@@ -14,6 +14,7 @@ import { Num } from '@/components/ui/Num'
 import { EmptyState, ErrorState, Skeleton } from '@/components/ui/States'
 import { toApiError } from '@/lib/api/client'
 import { fmtDate, fmtDateTime } from '@/lib/datetime'
+import { InfoTip } from '@/components/fit/InfoTip'
 import { useUi } from '@/stores/ui'
 import { ChoiceSelect } from '@/components/ui/Select'
 
@@ -87,8 +88,10 @@ export function ServiceRequestsPage() {
   return (
     <div data-testid="admin-service-requests" className="w-full">
       <header className="mb-5">
-        <h1 className="font-heading text-3xl font-extrabold tracking-tight text-text-primary">{t.title}</h1>
-        <p className="mt-1 max-w-2xl text-sm text-text-secondary">{t.subtitle}</p>
+        <h1 className="flex items-center gap-2 font-heading text-3xl font-extrabold tracking-tight text-text-primary">
+          {t.title}
+          <InfoTip text={t.subtitle} label={ar ? 'عن الصفحة' : 'About this page'} />
+        </h1>
       </header>
 
       {/* PLATFORM-PAYMENT-ALERTS-001 — customers stuck at payment or sign-up, above the service requests. */}
@@ -107,7 +110,8 @@ export function ServiceRequestsPage() {
         </button>
       </div>
 
-      <div className="grid min-w-0 grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,24rem)]">
+      {/* ADMIN-NO-EMPTY-COLUMN-001 — the side column exists only while a row is open; nothing open, the list takes the width. */}
+      <div className={`grid min-w-0 grid-cols-1 gap-4 ${openId ? 'xl:grid-cols-[minmax(0,1fr)_minmax(0,24rem)]' : ''}`}>
         <section className="min-w-0">
           {list.isPending && <Skeleton className="h-40" />}
           {list.isError && <ErrorState error={list.error} ar={ar} title={t.loadError} onRetry={() => void list.refetch()} />}
