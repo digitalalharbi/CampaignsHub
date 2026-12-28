@@ -1,7 +1,12 @@
+# CURRENT STATE — 2026-12-28 — saving a limit, a feature or a grant, on `feat/admin-control-save`
+
+- **#2039 merged `ae9ed81f0` (Owner, 21:25 UTC, three of its own jobs red; logged in `CHANGE_MANAGEMENT.md` §5), deployed (run 52173869351).** Not read on Production: the console session had ended by 08:30 Riyadh.
+- **Owner 00:23:** «لايعمل الحفظ» on SMARTCODE's limits; raise limits and add features per workspace; 00:25 the planner's orange. **Built (ADMIN-CONTROL-SAVE-001)** and #2039's three CI fixes, carried here because they were pushed after the merge. IMPLEMENTED_NOT_VERIFIED.
+
 # CURRENT STATE — 2026-12-27 — the admin console in words, after #2038, on `feat/admin-overview`
 
 - **#2038 merged `7d1f27f83` (Owner, two unrelated browser shards red; logged in `CHANGE_MANAGEMENT.md` §5), deployed (run 52167949722).** Read 23:45 Riyadh: ADMIN-WORKSPACES-002 VERIFIED. Found: every row «لم تُستخدم», roles as slugs.
-- **Built:** ADMIN-OVERVIEW-002 (overview as a daily board), ADMIN-WORKSPACES-003 (a sign-in is use; roles and portals in words), ADMIN-AUDIT-002 (trail in words, folded runs, three filters, pager), ADMIN-FEATURES-002 (feature names), ADMIN-CONSOLE-WORDS-001 («المساحة» throughout, registrations on one line). IMPLEMENTED_NOT_VERIFIED.
+- **Built:** ADMIN-OVERVIEW-002 (overview as a daily board), ADMIN-WORKSPACES-003 (a sign-in is use; roles and portals in words), ADMIN-AUDIT-002 (trail in words, folded runs, three filters, pager), ADMIN-FEATURES-002 (feature names), ADMIN-CONSOLE-WORDS-001 («المساحة» throughout, registrations on one line), ADMIN-CONTROL-SAVE-001 (Owner 00:23: limits save with ready reasons and steps, features by name and given outside the plan, grants named, the brand's orange). IMPLEMENTED_NOT_VERIFIED.
 
 # CURRENT STATE — 2026-12-27 — the admin console's workspaces page is one control board, on `feat/admin-workspaces`
 

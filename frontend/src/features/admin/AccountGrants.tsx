@@ -5,8 +5,9 @@ import { createGrant, fetchGrants, revokeGrant, type AccountGrant, type GrantKin
 import { Button } from '@/components/ui/Button'
 import { ErrorState, Skeleton } from '@/components/ui/States'
 import { toApiError } from '@/lib/api/client'
-import { ChoiceSelect } from '@/components/ui/Select'
 import { Num } from '@/components/ui/Num'
+import { ReasonPicker } from './ReasonPicker'
+import { grantableLabel, planLabel } from './labels'
 
 /**
  * GRANT-001, from the console — giving one account something its plan does not include.
@@ -34,6 +35,7 @@ export function AccountGrantsPanel({ tenantId, ar }: { tenantId: string; ar: boo
   const [kind, setKind] = useState<GrantKind>('section')
   const [value, setValue] = useState('')
   const [reason, setReason] = useState('')
+  const [tried, setTried] = useState(false)
 
   const refresh = () => void qc.invalidateQueries({ queryKey: ['admin'] })
 
@@ -45,7 +47,7 @@ export function AccountGrantsPanel({ tenantId, ar }: { tenantId: string; ar: boo
       value: kind === 'full_access' ? undefined : value,
       reason,
     }),
-    onSuccess: () => { setReason(''); setValue(''); refresh() },
+    onSuccess: () => { setReason(''); setValue(''); setTried(false); refresh() },
   })
 
   const revoke = useMutation({
@@ -71,8 +73,8 @@ export function AccountGrantsPanel({ tenantId, ar }: { tenantId: string; ar: boo
       : kind === 'plan' ? grants.data.catalogue.plans
         : []
 
-  const canGrant = reason.trim().length >= 3 && (kind === 'full_access' || value !== '')
-  const control = 'h-9 w-full rounded-lg border border-border bg-surface px-2.5 text-sm text-text-primary outline-none focus:border-brand-500'
+  const canGrant = reason.trim().length >= 5 && (kind === 'full_access' || value !== '')
+  const chip = (on: boolean) => `rounded-full border px-2.5 py-1 text-xs font-semibold transition-colors ${on ? 'border-brand-600 bg-brand-600 text-white' : 'border-border bg-surface text-text-secondary hover:bg-surface-hover hover:text-text-primary'}`
 
   return (
     <section data-testid="account-grants" className="mt-5">
@@ -91,52 +93,51 @@ export function AccountGrantsPanel({ tenantId, ar }: { tenantId: string; ar: boo
         </p>
       )}
 
-      <div className="mt-3 grid gap-2 rounded-xl border border-border bg-surface-secondary p-3 sm:grid-cols-[auto_1fr]">
-        <label className="text-[11px] font-semibold text-text-muted">
-          <span className="mb-1 block">{ar ? 'النوع' : 'Kind'}</span>
-          <ChoiceSelect
-            data-testid="grant-kind" className={`${control} sm:w-40`}
-            value={kind}
-            onChange={(e) => { setKind(e.target.value as GrantKind); setValue('') }}
-          >
+      {/*
+        ADMIN-CONTROL-SAVE-001 — every choice is a pressed chip by its name (the form offered two lists and printed section keys), the
+        usual reasons are one press away, and «منح» is pressable: without a choice or a reason it says which is missing.
+      */}
+      <div className="mt-3 flex flex-col gap-3 rounded-xl border border-brand-gold/40 bg-surface-secondary p-3">
+        <div className="flex flex-col gap-1.5">
+          <span className="text-[11px] font-semibold text-text-muted">{ar ? 'النوع' : 'Kind'}</span>
+          <div role="radiogroup" aria-label={ar ? 'النوع' : 'Kind'} data-testid="grant-kind" className="flex flex-wrap gap-1.5">
             {(Object.keys(KIND_LABEL) as GrantKind[]).map((k) => (
-              <option key={k} value={k}>{KIND_LABEL[k][ar ? 'ar' : 'en']}</option>
+              <button key={k} type="button" role="radio" aria-checked={kind === k} data-testid={`grant-kind-${k}`}
+                onClick={() => { setKind(k); setValue(''); setTried(false) }} className={chip(kind === k)}>
+                {KIND_LABEL[k][ar ? 'ar' : 'en']}
+              </button>
             ))}
-          </ChoiceSelect>
-        </label>
+          </div>
+        </div>
 
-        <label className="text-[11px] font-semibold text-text-muted">
-          <span className="mb-1 block">{ar ? 'ماذا' : 'What'}</span>
+        <div className="flex flex-col gap-1.5">
+          <span className="text-[11px] font-semibold text-text-muted">{ar ? 'ماذا' : 'What'}</span>
           {kind === 'full_access' ? (
-            <p className="flex h-9 items-center text-xs font-normal text-text-secondary">
+            <p className="text-xs text-text-secondary">
               {ar
                 ? 'كل ما تتيحه بوابات هذا الحساب — ولا شيء من بوابة أخرى.'
                 : 'Everything this account’s own portals offer — and nothing from any other.'}
             </p>
           ) : (
-            <ChoiceSelect data-testid="grant-value" className={control} value={value} onChange={(e) => setValue(e.target.value)}>
-              <option value="">{ar ? '— اختر —' : '— choose —'}</option>
-              {options.map((o) => <option key={o} value={o}>{o}</option>)}
-            </ChoiceSelect>
+            <div role="radiogroup" aria-label={ar ? 'ماذا' : 'What'} data-testid="grant-value" className="flex max-h-40 flex-wrap gap-1.5 overflow-y-auto">
+              {options.map((o) => (
+                <button key={o} type="button" role="radio" aria-checked={value === o} data-testid={`grant-value-${o}`}
+                  onClick={() => setValue(value === o ? '' : o)} className={chip(value === o)}>
+                  {kind === 'plan' ? planLabel(o, ar) : grantableLabel(o, ar)}
+                </button>
+              ))}
+            </div>
           )}
-        </label>
+          {tried && kind !== 'full_access' && value === '' && (
+            <span data-testid="grant-value-missing" className="text-xs font-semibold text-danger">{ar ? 'اختر ما يُمنح' : 'Choose what to grant'}</span>
+          )}
+        </div>
 
-        <label className="text-[11px] font-semibold text-text-muted sm:col-span-2">
-          <span className="mb-1 block">{ar ? 'السبب (مطلوب)' : 'Reason (required)'}</span>
-          <textarea
-            data-testid="grant-reason" rows={2}
-            className="w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm font-normal text-text-primary outline-none focus:border-brand-500"
-            value={reason} onChange={(e) => setReason(e.target.value)}
-            placeholder={ar ? 'لماذا يُمنح هذا الحساب هذا الاستثناء؟' : 'Why is this account being given this exception?'}
-          />
-        </label>
+        <ReasonPicker value={reason} onChange={setReason} ar={ar} missing={tried && reason.trim().length < 5} testid="grant-reason" />
 
-        <div className="sm:col-span-2">
-          <Button
-            size="sm" data-testid="grant-submit"
-            disabled={!canGrant} loading={grant.isPending}
-            onClick={() => grant.mutate()}
-          >
+        <div>
+          <Button size="sm" data-testid="grant-submit" loading={grant.isPending}
+            onClick={() => { setTried(true); if (canGrant) grant.mutate() }}>
             <Gift size={14} /> {ar ? 'منح' : 'Grant'}
           </Button>
         </div>

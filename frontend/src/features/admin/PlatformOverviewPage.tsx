@@ -252,7 +252,7 @@ export function PlatformOverviewPage() {
   )
 }
 
-const SHARE_TONES = ['bg-brand-500', 'bg-info', 'bg-warning', 'bg-danger', 'bg-success', 'bg-text-muted']
+const SHARE_TONES = ['bg-brand-500', 'bg-brand-gold', 'bg-info', 'bg-danger', 'bg-success', 'bg-text-muted']
 
 /**
  * ADMIN-OVERVIEW-002 — a share of a whole as one bar and a legend, instead of a bar chart with one bar on it: the
@@ -264,7 +264,7 @@ function ShareBoard({ rows, ar, testid }: { rows: Array<{ label: string; count: 
   return (
     <div data-testid={testid} className="flex flex-col gap-3">
       <div className="flex items-baseline gap-2">
-        <Num className="tnum font-heading text-3xl font-extrabold text-text-primary">{num(total)}</Num>
+        <Num className="tnum font-heading text-xl font-bold text-text-primary">{num(total)}</Num>
         <span className="text-xs text-text-muted">{ar ? 'اشتراكًا' : 'subscriptions'}</span>
       </div>
       <div className="flex h-3 w-full overflow-hidden rounded-full bg-surface-secondary" aria-hidden>

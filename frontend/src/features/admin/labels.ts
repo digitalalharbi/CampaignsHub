@@ -89,3 +89,27 @@ export const ATTENTION_LABELS: Record<string, Label> = {
   users_without_membership: { ar: 'مستخدمون بلا مساحة عمل', en: 'People with no workspace' },
   connections_need_reconnect: { ar: 'حسابات إعلانية تحتاج إعادة ربط', en: 'Ad accounts needing reconnection' },
 }
+
+/**
+ * ADMIN-CONTROL-SAVE-001 — what a grant gives, in words. The grants form listed portal section keys («collaborations», «roster») and
+ * module codes («paid_media») as its choices; an unknown key still shows as itself rather than disappearing.
+ */
+const GRANTABLE: Record<string, Label> = {
+  alerts: { ar: 'التنبيهات', en: 'Alerts' }, analytics: { ar: 'التحليلات', en: 'Analytics' }, approvals: { ar: 'الموافقات', en: 'Approvals' },
+  audit: { ar: 'السجل', en: 'Audit trail' }, billing: { ar: 'الفوترة', en: 'Billing' }, campaigns: { ar: 'الحملات', en: 'Campaigns' },
+  clients: { ar: 'العملاء', en: 'Clients' }, collaborations: { ar: 'التعاونات', en: 'Collaborations' }, connections: { ar: 'الاتصالات', en: 'Connections' },
+  content: { ar: 'المحتويات', en: 'Content' }, dashboard: { ar: 'الرئيسية', en: 'Home' }, deliverables: { ar: 'التسليمات', en: 'Deliverables' },
+  files: { ar: 'الملفات', en: 'Files' }, integrations: { ar: 'التكاملات', en: 'Integrations' }, invoices: { ar: 'الفواتير', en: 'Invoices' },
+  messages: { ar: 'الرسائل', en: 'Messages' }, messaging: { ar: 'المحادثات', en: 'Conversations' }, payments: { ar: 'المدفوعات', en: 'Payments' },
+  plans: { ar: 'الخطط', en: 'Plans' }, profile: { ar: 'الملف الشخصي', en: 'Profile' }, projects: { ar: 'المشاريع', en: 'Projects' },
+  quotes: { ar: 'عروض الأسعار', en: 'Quotes' }, reports: { ar: 'التقارير', en: 'Reports' }, requests: { ar: 'الطلبات', en: 'Requests' },
+  roster: { ar: 'قائمة المؤثرين', en: 'Roster' }, settings: { ar: 'الإعدادات', en: 'Settings' }, status: { ar: 'الحالة', en: 'Status' },
+  subscriptions: { ar: 'الاشتراكات', en: 'Subscriptions' }, tasks: { ar: 'المهام', en: 'Tasks' }, taxonomies: { ar: 'التصنيفات', en: 'Taxonomies' },
+  team: { ar: 'الفريق', en: 'Team' }, tenants: { ar: 'المساحات', en: 'Workspaces' },
+  paid_media: { ar: 'الإعلانات الممولة', en: 'Paid media' }, influencer_marketing: { ar: 'تسويق المؤثرين', en: 'Influencer marketing' },
+}
+
+export function grantableLabel(key: string, ar: boolean): string {
+  const l = GRANTABLE[key]
+  return l ? (ar ? l.ar : l.en) : key
+}
