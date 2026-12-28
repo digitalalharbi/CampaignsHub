@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { fmtClock, fmtDate, fmtDateTime, parseDate } from './datetime'
+import { fmtClock, fmtDate, fmtDateTime, fmtDay, parseDate } from './datetime'
 
 /**
  * DATE-FORMAT-002 — a bare `toLocaleTimeString()` takes the READER's locale.
@@ -52,5 +52,34 @@ describe('NOV-SAFARI-001 — a spaced timestamp is read the way Safari needs it'
   it('leaves a value that is already ISO, and a number, alone', () => {
     expect(parseDate('2026-11-15T10:30:00Z').toISOString()).toBe('2026-11-15T10:30:00.000Z')
     expect(parseDate(0).getTime()).toBe(0)
+  })
+})
+
+describe('TIME-READER-CLOCK-001 — a stored day in the reader\'s calendar', () => {
+  it('keeps a bare date as the day it already is, in any time zone', () => {
+    expect(fmtDay('2026-12-28')).toBe('2026-12-28')
+    expect(fmtDay(' 2026-01-01 ')).toBe('2026-01-01')
+  })
+
+  it('reads an instant as the reader\'s day, never its UTC date cut', () => {
+    const late = '2026-12-28T22:30:00+00:00'
+    expect(fmtDay(late)).toBe(fmtDate(late))
+    expect(fmtDay(late)).toBe(new Date(late).toLocaleDateString('en-CA'))
+  })
+
+  it('moves a late UTC instant to the next day in Riyadh, where the old date cut kept the UTC day', () => {
+    const was = process.env.TZ
+    process.env.TZ = 'Asia/Riyadh'
+    try {
+      expect(fmtDay('2026-12-28T22:30:00+00:00')).toBe('2026-12-29')
+      expect('2026-12-28T22:30:00+00:00'.slice(0, 10)).toBe('2026-12-28')
+    } finally {
+      process.env.TZ = was
+    }
+  })
+
+  it('says nothing was stored as a dash', () => {
+    expect(fmtDay(null)).toBe('—')
+    expect(fmtDay('')).toBe('—')
   })
 })

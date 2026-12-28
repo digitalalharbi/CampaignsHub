@@ -98,13 +98,12 @@ function AddonCard({ a, ar }: { a: AdminAddon; ar: boolean }) {
         </span>
         <div className="min-w-0 flex-1">
           <p className="flex flex-wrap items-center gap-1.5 text-sm font-bold text-text-primary">
-            <span className="truncate" title={name}>{name}</span>
+            <span className="truncate" title={`${name} · ${a.code}`}>{name}</span>
             <span className="rounded-full bg-surface-secondary px-2 py-0.5 text-xs font-semibold text-text-muted">{a.kind === 'capacity' ? (ar ? 'سعة' : 'Capacity') : (ar ? 'ميزة' : 'Feature')}</span>
             {selling
               ? <span className="rounded-full bg-[var(--positive-background)] px-2 py-0.5 text-xs font-semibold text-[var(--positive-foreground)]">{ar ? 'تُباع الآن' : 'Selling'}</span>
               : <span className="rounded-full bg-brand-gold/15 px-2 py-0.5 text-xs font-semibold text-brand-gold">{ar ? 'غير معروضة' : 'Not offered'}</span>}
           </p>
-          <Num className="text-xs text-text-muted">{a.code}</Num>
         </div>
         <p className="shrink-0 text-end">
           <Num className="tnum text-xl font-bold text-text-primary">{a.price_monthly === null ? (ar ? 'بلا سعر' : 'No price') : `${Number(a.price_monthly).toLocaleString('en-US')} ${a.currency}`}</Num>

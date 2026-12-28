@@ -124,12 +124,12 @@ function PlanCard({ plan: p, ar, busy, onEdit, onToggle }: {
         <span aria-hidden className={`flex size-10 shrink-0 items-center justify-center rounded-xl text-sm font-extrabold ${toneOf(p.code)}`}>{initialOf(name)}</span>
         <div className="min-w-0 flex-1">
           <p className="flex flex-wrap items-center gap-1.5 text-sm font-bold text-text-primary">
-            <span className="truncate" title={name}>{name}</span>
+            <span className="truncate" title={`${name} · ${p.code}`}>{name}</span>
             {!p.is_active && <span className="rounded-full bg-surface-secondary px-2 py-0.5 text-[11px] font-semibold text-text-muted">{ar ? 'موقوفة' : 'Inactive'}</span>}
             {p.is_active && !p.is_public && <span className="rounded-full bg-surface-secondary px-2 py-0.5 text-[11px] font-semibold text-text-muted">{ar ? 'غير معروضة' : 'Not offered'}</span>}
             {p.contact_sales && <span className="rounded-full bg-brand-gold/15 px-2 py-0.5 text-[11px] font-semibold text-brand-gold">{ar ? 'بالتواصل' : 'By conversation'}</span>}
           </p>
-          <Num className="text-[11px] text-text-muted">{p.code} · {p.currency}</Num>
+          <Num className="text-[11px] text-text-muted">{p.currency}</Num>
         </div>
         <Button size="sm" variant="secondary" data-testid={`plan-edit-${p.code}`} onClick={onEdit}>
           <Pencil size={13} aria-hidden /> {ar ? 'تعديل الشروط' : 'Edit terms'}

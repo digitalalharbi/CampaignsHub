@@ -36,7 +36,21 @@ describe('MembershipDialog', () => {
     fireEvent.click(screen.getByTestId('membership-submit'))
 
     await waitFor(() => expect(actOnMembership).toHaveBeenCalledWith('t-1', 'u-7', { action: 'change_role', role: 'tenant-owner', reason: 'Agency asked for it', confirm_owner: true }))
-    expect(await screen.findByTestId('membership-result')).toHaveTextContent('tenant-owner')
+    // ADMIN-CODES-ON-SCREEN-001 — the answer names the role and the state in words, never the slug.
+    const result = await screen.findByTestId('membership-result')
+    expect(result).toHaveTextContent('Done. Roles: Agency manager · Active')
+    expect(result).not.toHaveTextContent('tenant-owner')
+  })
+
+  it('names who it is about in words: their role and their membership state, never the codes', () => {
+    renderWithProviders(<MembershipDialog tenantId="t-1" person={person({ status: 'suspended' })} roles={roles} ar onClose={() => {}} />)
+
+    const who = screen.getByTestId('membership-who')
+    expect(who).toHaveTextContent('sam@x.test')
+    expect(who).toHaveTextContent('أخصائي إعلانات ممولة')
+    expect(who).toHaveTextContent('العضوية موقوفة')
+    expect(who).not.toHaveTextContent('media-buyer')
+    expect(who).not.toHaveTextContent('suspended')
   })
 
   it('asks no extra yes for an ordinary role, and offers no platform role', () => {

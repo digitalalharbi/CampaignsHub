@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, screen, waitFor } from '@testing-library/react'
 import { CurrencyRatesPage } from './CurrencyRatesPage'
+import { rateSourceWord } from './fxWords'
 import { renderWithProviders, signOut } from '@/test/utils'
 
 vi.mock('./api', async (orig) => {
@@ -11,7 +12,7 @@ vi.mock('./api', async (orig) => {
   }
 })
 
-import { fetchCurrencyRates, previewConversion, recomputeConverted, recordCurrencyRate, updateFxPolicy } from './api'
+import { fetchCurrencyRates, fetchRateHistory, previewConversion, recomputeConverted, recordCurrencyRate, updateFxPolicy } from './api'
 
 /**
  * FX-FEED-001 — the page's job is to keep two states apart.
@@ -84,6 +85,40 @@ describe('CurrencyRatesPage', () => {
     expect(state.textContent).toMatch(/Some feed/)
     expect(state.textContent).not.toMatch(/لم يُختَر مزوّد أسعار/)
     expect((await screen.findByTestId('fx-unmet-empty')).textContent).toMatch(/لا توجد أرقام محجوبة/)
+  })
+
+  /** ADMIN-CODES-ON-SCREEN-001 — a rate's source and kind are said in words; the stored value stays in the title. */
+  it('says where each rate came from and its kind in words, never the ledger value', async () => {
+    vi.mocked(fetchCurrencyRates).mockResolvedValue(payload({
+      rates: [
+        { base: 'SAR', quote: 'USD', rate: 0.266667, rate_date: '1986-06-01', source: 'official-peg:SAMA', kind: 'pegged' },
+        { base: 'EUR', quote: 'USD', rate: 1.12, rate_date: '2026-11-09', source: 'manual:owner@campaignshub.io', kind: 'manual' },
+      ],
+    }))
+    vi.mocked(fetchRateHistory).mockResolvedValue({ versions: [
+      { id: 'v1', version: 1, previous_rate: null, rate: 1.12, rate_date: '2026-11-09', kind: 'manual', outcome: 'applied', recorded_by: 'owner@campaignshub.io', recorded_at: '2026-11-09T09:00:00+00:00' },
+    ] } as never)
+    renderWithProviders(<CurrencyRatesPage />, { locale: 'ar' })
+
+    const peg = await screen.findByTestId('fx-source-SAR-USD')
+    expect(peg).toHaveTextContent('ربط رسمي — البنك المركزي السعودي')
+    expect(peg).toHaveAttribute('title', 'official-peg:SAMA')
+    expect(screen.getByTestId('fx-source-EUR-USD')).toHaveTextContent('أدخله owner@campaignshub.io')
+    expect(document.body).not.toHaveTextContent('official-peg')
+
+    fireEvent.click(screen.getByTestId('fx-history-EUR-USD'))
+    const history = await screen.findByTestId('fx-history')
+    expect(history).toHaveTextContent('يدوي')
+    expect(history).not.toHaveTextContent('manual')
+  })
+
+  it('names every source it knows and keeps one it does not', () => {
+    expect(rateSourceWord('official-peg:CBUAE', false)).toBe('Official peg — Central Bank of the UAE')
+    expect(rateSourceWord('pegged:a@b.test', false)).toBe('Entered by a@b.test')
+    expect(rateSourceWord('ecb_reference', true)).toBe('البنك المركزي الأوروبي')
+    expect(rateSourceWord('official-peg:XYZ', true)).toBe('ربط رسمي — XYZ')
+    expect(rateSourceWord('some_feed', true)).toBe('some_feed')
+    expect(rateSourceWord(null, true)).toBe('')
   })
 
   /** An operator can enter a rate by hand — the path that keeps an unconfigured install usable. */

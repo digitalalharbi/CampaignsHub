@@ -4,7 +4,7 @@ import { Boxes, CreditCard, Gauge, Info, ShieldCheck, Users } from 'lucide-react
 import { fetchTenant, reissueOwnerInvitation, type TenantPerson } from './api'
 import { UserAccessDialog } from './UserAccessDialog'
 import { MembershipDialog } from './MembershipDialog'
-import { accountTypeLabel, planLabel } from './labels'
+import { accountTypeLabel, membershipStateLabel, planLabel, roleWord, type RoleName } from './labels'
 import { AccountGrantsPanel } from './AccountGrants'
 import { TenantCapabilitiesPanel } from './TenantCapabilitiesPanel'
 import { TenantLimitsPanel } from './TenantLimitsPanel'
@@ -16,7 +16,6 @@ import { TenantCreditsPanel } from './TenantCreditsPanel'
 import { InvitationLink } from './CreateWorkspaceDialog'
 import { DetailPanel } from '@/components/fit/DetailPanel'
 import { PillTabs } from '@/features/notifications/workspace/ui'
-import { SYSTEM_ROLE_LABELS } from '@/features/settings/roleLabels'
 import { initialOf, toneOf } from '@/features/settings/access/people'
 import { Button } from '@/components/ui/Button'
 import { ErrorState, Skeleton } from '@/components/ui/States'
@@ -94,7 +93,7 @@ export function WorkspaceDetail({ id, onClose, ar }: { id: string; onClose: () =
                 )}
                 {/* ADMIN-FULL-CONTROL-001 — a person in with a role, and who has been asked and has not answered. */}
                 <AddTenantMember tenantId={id} roles={detail.data?.available_roles ?? []} ar={ar} />
-                <PendingInvitations tenantId={id} invitations={detail.data?.pending_invitations ?? []} ar={ar} />
+                <PendingInvitations tenantId={id} invitations={detail.data?.pending_invitations ?? []} roles={detail.data?.available_roles ?? []} ar={ar} />
                 {/* SUPERADMIN-WORKSPACE-001 — a fresh one-time owner link; the previous one stops working. */}
                 <ReissueOwnerInvitation tenantId={id} ar={ar} />
               </>
@@ -144,18 +143,6 @@ const PORTALS: Record<string, { ar: string; en: string }> = {
   admin: { ar: 'إدارة المنصة', en: 'Platform console' },
 }
 
-type RoleName = { slug: string; name: string; label?: { ar: string; en: string } }
-
-/** The workspace's own name for a role (its label, or the product's name for a ready-made one); the slug only when nothing else is known. */
-function roleWord(slug: string, roles: RoleName[], ar: boolean): string {
-  const role = roles.find((r) => r.slug === slug)
-  if (role?.label) return ar ? role.label.ar : role.label.en
-  const preset = SYSTEM_ROLE_LABELS[slug]
-  if (preset) return ar ? preset.ar : preset.en
-
-  return role?.name ?? slug
-}
-
 function PersonRow({ p, ar, roles, onMember, onAccess }: { p: TenantPerson; ar: boolean; roles: RoleName[]; onMember: () => void; onAccess: () => void }) {
   const name = p.name ?? p.email ?? '—'
   const portal = PORTALS[p.portal] ? (ar ? PORTALS[p.portal].ar : PORTALS[p.portal].en) : p.portal
@@ -172,7 +159,7 @@ function PersonRow({ p, ar, roles, onMember, onAccess }: { p: TenantPerson; ar: 
         <span className="rounded-full bg-surface-secondary px-2 py-0.5 font-semibold text-text-secondary" title={p.portal}>{portal}</span>
         <span className="text-text-secondary">{held.join('، ')}</span>
         {p.mfa_enabled && <span title={ar ? 'التحقق بخطوتين مفعّل' : 'Two-step on'} className="inline-flex text-success"><ShieldCheck size={14} aria-label={ar ? 'التحقق بخطوتين مفعّل' : 'Two-step on'} /></span>}
-        {p.status !== 'active' && <span className="rounded-full bg-warning/15 px-2 py-0.5 font-semibold text-warning">{p.status}</span>}
+        {p.status !== 'active' && <span data-testid={`person-status-${p.user_uuid ?? p.user_id}`} title={p.status} className="rounded-full bg-warning/15 px-2 py-0.5 font-semibold text-warning">{membershipStateLabel(p.status, ar)}</span>}
         {p.disabled && <span data-testid={`person-disabled-${p.user_uuid}`} className="rounded-full bg-warning/15 px-2 py-0.5 font-semibold text-warning">{ar ? 'حساب موقوف' : 'Account deactivated'}</span>}
       </span>
       <span className="ms-auto flex items-center gap-1.5">

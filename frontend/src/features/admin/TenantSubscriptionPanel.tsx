@@ -8,6 +8,7 @@ import { Num } from '@/components/ui/Num'
 import { toApiError } from '@/lib/api/client'
 import { useReasonGate } from './ReasonedSave'
 import { ReasonPicker } from './ReasonPicker'
+import { fmtDay } from '@/lib/datetime'
 import { ChoiceSelect } from '@/components/ui/Select'
 
 /**
@@ -97,7 +98,7 @@ export function TenantSubscriptionPanel({ tenantId, ar }: { tenantId: string; ar
             {sub?.unit_amount && !sub.open_ended && <Num className="tnum text-text-secondary">{money(sub.unit_amount, sub.currency)}</Num>}
             {sub?.open_ended && <span data-testid="tenant-subscription-open-ended" className="rounded-full bg-info/15 px-2 py-0.5 text-[11px] font-semibold text-info">{ar ? 'دخول مباشر دون دفع · بلا تاريخ انتهاء' : 'Direct entry with no payment · no end date'}</span>}
             {sub?.commercial_basis === 'admin_grant' && <span className="text-xs text-text-muted">{ar ? 'مفعّل بقرار إداري دون دفع' : 'Activated by an administrator with no payment'}</span>}
-            {sub?.current_period_end && <Num className="tnum text-text-secondary">{sub.current_period_end.slice(0, 10)}</Num>}
+            {sub?.current_period_end && <Num className="tnum text-text-secondary">{fmtDay(sub.current_period_end)}</Num>}
             {sub?.next_charge && (
               <span data-testid="tenant-subscription-next-charge" className="text-xs text-text-secondary">
                 {ar ? 'الدفعة القادمة' : 'Next charge'}: <Num>{money(sub.next_charge.amount, sub.next_charge.currency)}</Num> ({sub.next_charge.discount_percent}%)
@@ -166,7 +167,7 @@ export function TenantSubscriptionPanel({ tenantId, ar }: { tenantId: string; ar
               {query.data.history.map((h, i) => (
                 <li key={`${h.action}-${i}`} className="min-w-0 break-words">
                   <span className="font-semibold text-text-secondary">{ar ? COPY[h.action as TenantSubscriptionAction]?.ar ?? h.action : COPY[h.action as TenantSubscriptionAction]?.en ?? h.action}</span>
-                  {h.at && <Num className="tnum ms-2">{h.at.slice(0, 10)}</Num>}
+                  {h.at && <Num className="tnum ms-2">{fmtDay(h.at)}</Num>}
                   {h.by && <span className="ms-2">{h.by}</span>}
                   {h.reason && <span className="ms-2">— {h.reason}</span>}
                 </li>

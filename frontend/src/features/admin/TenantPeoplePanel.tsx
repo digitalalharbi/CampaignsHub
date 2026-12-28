@@ -7,6 +7,7 @@ import { Num } from '@/components/ui/Num'
 import { toApiError } from '@/lib/api/client'
 import { useReasonGate } from './ReasonedSave'
 import { ReasonPicker } from './ReasonPicker'
+import { roleWord, type RoleName } from './labels'
 import { ChoiceSelect } from '@/components/ui/Select'
 
 /**
@@ -85,20 +86,20 @@ export function AddTenantMember({ tenantId, roles, ar }: { tenantId: string; rol
   )
 }
 
-export function PendingInvitations({ tenantId, invitations, ar }: { tenantId: string; invitations: PendingInvitation[]; ar: boolean }) {
+export function PendingInvitations({ tenantId, invitations, roles = [], ar }: { tenantId: string; invitations: PendingInvitation[]; roles?: RoleName[]; ar: boolean }) {
   if (invitations.length === 0) return null
 
   return (
     <section data-testid="pending-invitations" className="mt-5">
       <h3 className="text-xs font-semibold uppercase tracking-wide text-text-muted">{ar ? 'دعوات لم تُقبل بعد' : 'Invitations not yet accepted'}</h3>
       <ul className="mt-2 grid gap-1.5">
-        {invitations.map((i) => <InvitationRow key={i.id} tenantId={tenantId} invitation={i} ar={ar} />)}
+        {invitations.map((i) => <InvitationRow key={i.id} tenantId={tenantId} invitation={i} roles={roles} ar={ar} />)}
       </ul>
     </section>
   )
 }
 
-function InvitationRow({ tenantId, invitation, ar }: { tenantId: string; invitation: PendingInvitation; ar: boolean }) {
+function InvitationRow({ tenantId, invitation, roles, ar }: { tenantId: string; invitation: PendingInvitation; roles: RoleName[]; ar: boolean }) {
   const client = useQueryClient()
   const [open, setOpen] = useState(false)
   const [reason, setReason] = useState('')
@@ -114,7 +115,7 @@ function InvitationRow({ tenantId, invitation, ar }: { tenantId: string; invitat
       <div className="flex flex-wrap items-center justify-between gap-2">
         <Num className="min-w-0 break-all text-text-primary">{invitation.email}</Num>
         <span className="flex flex-wrap items-center gap-2 text-xs text-text-secondary">
-          <span>{invitation.role}</span>
+          <span data-testid={`invitation-role-${invitation.id}`} title={invitation.role}>{roleWord(invitation.role, roles, ar)}</span>
           {expired && <span className="rounded-full bg-warning/15 px-2 py-0.5 font-semibold text-warning">{ar ? 'منتهية' : 'Expired'}</span>}
           <button type="button" data-testid={`invitation-reissue-${invitation.id}`} onClick={() => setOpen(!open)}
             className="rounded-lg border border-border px-2 py-0.5 font-semibold text-text-secondary hover:text-text-primary">

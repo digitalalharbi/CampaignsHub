@@ -8,6 +8,7 @@ import { toApiError } from '@/lib/api/client'
 import { Num } from '@/components/ui/Num'
 import { ReasonPicker } from './ReasonPicker'
 import { useReasonGate } from './ReasonedSave'
+import { fmtDay } from '@/lib/datetime'
 import { grantableLabel, planLabel } from './labels'
 
 /**
@@ -182,7 +183,7 @@ function GrantRow({ grant, ar, busy, onRevoke }: {
   const revokeGate = useReasonGate(why, 3)
 
   const label = KIND_LABEL[grant.kind][ar ? 'ar' : 'en']
-  const when = grant.granted_at?.slice(0, 10) ?? '—'
+  const when = fmtDay(grant.granted_at)
 
   return (
     <li
