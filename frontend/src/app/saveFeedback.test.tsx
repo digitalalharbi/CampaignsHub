@@ -78,7 +78,9 @@ describe('in-product dialogs replace window.confirm and window.prompt', () => {
     const answer = promptDialog({ title: 'سبب التغيير', minLength: 5 })
     const input = await screen.findByTestId('dialog-input')
     fireEvent.change(input, { target: { value: 'قصير' } })
-    expect(screen.getByTestId('dialog-confirm')).toBeDisabled()
+    // Pressable, and a press with too little says so and returns nothing yet (ADMIN-SAVE-NEVER-SILENT-001).
+    fireEvent.click(screen.getByTestId('dialog-confirm'))
+    expect(screen.getByTestId('dialog-missing')).toHaveTextContent('اكتب 5 أحرف على الأقل.')
     fireEvent.change(input, { target: { value: 'قصير جدًا لا' } })
     fireEvent.click(screen.getByTestId('dialog-confirm'))
     await expect(answer).resolves.toBe('قصير جدًا لا')

@@ -88,14 +88,17 @@ describe('AuthCodeSwitchesPanel', () => {
     renderWithProviders(<AuthCodeSwitchesPanel />, { locale: 'en' })
 
     const save = await screen.findByTestId('code-switches-save')
-    expect(save).toBeDisabled()
+    // ADMIN-SAVE-NEVER-SILENT-001 — each missing step is named on a press, and nothing is sent until all are met.
+    fireEvent.click(save)
+    expect(screen.getByTestId('code-switches-save-nochange')).toBeInTheDocument()
 
     fireEvent.click(screen.getByTestId('code-switch-sign_in_sms_code'))
     fireEvent.change(screen.getByTestId('code-switches-reason'), { target: { value: 'Cost control' } })
-    expect(save).toBeDisabled()
+    fireEvent.click(save)
+    expect(screen.getByTestId('code-switches-save-blocked')).toBeInTheDocument()
+    expect(saveAuthCodeSwitches).not.toHaveBeenCalled()
 
     fireEvent.click(screen.getByTestId('code-switches-confirm'))
-    expect(save).toBeEnabled()
 
     fireEvent.click(save)
     await waitFor(() => expect(saveAuthCodeSwitches).toHaveBeenCalledWith({

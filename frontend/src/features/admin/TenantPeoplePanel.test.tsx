@@ -37,7 +37,9 @@ describe('AddTenantMember', () => {
     vi.mocked(addTenantMember).mockResolvedValue({ added: true, member: { roles: ['media-buyer'], status: 'active', member: true }, invitation: null })
     renderWithProviders(<AddTenantMember tenantId="t-1" roles={roles} ar={false} />, { locale: 'en' })
 
-    expect(screen.getByTestId('add-member-submit')).toBeDisabled()
+    fireEvent.click(screen.getByTestId('add-member-submit'))
+    expect(screen.getByTestId('add-member-reason-pick-missing')).toBeInTheDocument()
+    expect(addTenantMember).not.toHaveBeenCalled()
     fill()
     fireEvent.click(screen.getByTestId('add-member-submit'))
 
@@ -71,7 +73,9 @@ describe('PendingInvitations', () => {
 
     expect(screen.getByTestId('invitation-i-1')).toHaveTextContent('Expired')
     fireEvent.click(screen.getByTestId('invitation-reissue-i-1'))
-    expect(screen.getByTestId('invitation-reissue-submit')).toBeDisabled()
+    fireEvent.click(screen.getByTestId('invitation-reissue-submit'))
+    expect(screen.getByTestId('invitation-reason-pick-missing')).toBeInTheDocument()
+    expect(reissueTenantInvitation).not.toHaveBeenCalled()
     fireEvent.change(screen.getByTestId('invitation-reason'), { target: { value: 'The mail never arrived' } })
     fireEvent.click(screen.getByTestId('invitation-reissue-submit'))
 

@@ -5,9 +5,9 @@ import {
   fetchRegistrationVerificationPolicy, saveRegistrationVerificationPolicy,
   type RegistrationVerificationChannel, type RegistrationVerificationPolicy,
 } from './api'
-import { Button } from '@/components/ui/Button'
 import { Num } from '@/components/ui/Num'
 import { toApiError } from '@/lib/api/client'
+import { ReasonedSave } from './ReasonedSave'
 import { useUi } from '@/stores/ui'
 
 /**
@@ -115,6 +115,12 @@ const toDraft = (p: RegistrationVerificationPolicy): Draft => ({
 const intOrNull = (v: string) => (v.trim() === '' ? null : Number(v))
 const textOrNull = (v: string) => (v.trim() === '' ? null : v.trim())
 
+const POLICY_REASONS = [
+  { ar: 'ضبط تكلفة التحقق', en: 'Controlling verification cost' },
+  { ar: 'الحد من التسجيلات الوهمية', en: 'Cutting fake sign-ups' },
+  { ar: 'تصحيح إعداد', en: 'Correcting a setting' },
+]
+
 export function RegistrationPolicyTab() {
   const ar = useUi((s) => s.locale) === 'ar'
   const c = COPY[ar ? 'ar' : 'en']
@@ -178,7 +184,6 @@ export function RegistrationPolicyTab() {
 
   const turningOff = (policy.email_enabled && !email) || (policy.mobile_enabled && !mobile)
   const bothOff = !email && !mobile
-  const blocked = reason.trim().length < 5 || (turningOff && !confirmed)
 
   const field = (key: keyof Draft, label: string, inputMode: 'numeric' | 'decimal' | 'text' = 'numeric') => (
     <label className="flex min-w-0 flex-col gap-1 text-xs font-semibold text-text-secondary">
@@ -248,21 +253,9 @@ export function RegistrationPolicyTab() {
         </div>
       )}
 
-      <div className="flex flex-col gap-2">
-        <label className="flex flex-col gap-1 text-xs font-semibold text-text-secondary">
-          {c.reason}
-          <input
-            data-testid="policy-reason"
-            value={reason}
-            onChange={(e) => setReason(e.target.value)}
-            className="h-10 rounded-xl border border-border bg-surface px-3 text-sm text-text-primary"
-          />
-        </label>
-        <div>
-          <Button data-testid="policy-save" onClick={() => save.mutate()} loading={save.isPending} disabled={blocked} size="sm">{c.save}</Button>
-        </div>
-        {error && <p data-testid="policy-save-error" className="rounded-xl bg-[var(--negative-background)] px-3.5 py-2.5 text-sm text-danger">{error}</p>}
-      </div>
+      <ReasonedSave ar={ar} reason={reason} onReason={setReason} pending={save.isPending} error={error} label={c.save}
+        onSave={() => save.mutate()} ready={POLICY_REASONS} reasonTestid="policy-reason-pick" reasonInputTestid="policy-reason" saveTestid="policy-save"
+        blockers={[{ when: turningOff && !confirmed, message: ar ? 'أكّد أولًا أنك تعرف ما يعنيه إيقاف هذا التحقق.' : 'Confirm first that you know what turning this check off means.' }]} />
 
       <section>
         <h3 className="mb-2 font-semibold text-text-primary">{c.audit}</h3>

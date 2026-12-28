@@ -18,6 +18,8 @@ import { Num } from '@/components/ui/Num'
 import { initialOf, toneOf } from '@/features/settings/access/people'
 import { relativeTime } from '@/features/projects/integrationsControl'
 import { deleteData, getData, toApiError } from '@/lib/api/client'
+import { useReasonGate } from './ReasonedSave'
+import { ReasonPicker } from './ReasonPicker'
 import { useUi } from '@/stores/ui'
 
 type Filter = 'all' | 'active' | 'suspended' | 'trial' | 'onboarding'
@@ -324,6 +326,17 @@ function IconAction({ testid, icon: Icon, label, onClick, tone }: { testid: stri
   )
 }
 
+const SUSPEND_REASONS = [
+  { ar: 'تأخر الدفع', en: 'Payment overdue' },
+  { ar: 'طلب من العميل', en: 'Requested by the customer' },
+  { ar: 'مخالفة للشروط', en: 'A breach of the terms' },
+]
+const RESUME_REASONS = [
+  { ar: 'تم الدفع', en: 'Payment received' },
+  { ar: 'طلب من العميل', en: 'Requested by the customer' },
+  { ar: 'حُلّت المشكلة', en: 'The issue was resolved' },
+]
+
 /** Either direction decides who can get in, so either direction asks why (ADMIN-FULL-CONTROL-001). */
 function StatusStep({ switching, ar, onClose, onDone }: {
   switching: { tenant: PlatformTenant; next: 'active' | 'suspended' }; ar: boolean; onClose: () => void; onDone: () => void
@@ -331,6 +344,7 @@ function StatusStep({ switching, ar, onClose, onDone }: {
   const [reason, setReason] = useState('')
   const change = useMutation({ mutationFn: () => setTenantStatus(switching.tenant.id, switching.next, reason.trim()), onSuccess: onDone })
   const suspend = switching.next === 'suspended'
+  const gate = useReasonGate(reason, 3)
 
   return (
     <Modal open onClose={onClose} title={suspend ? (ar ? `إيقاف ${switching.tenant.name}` : `Suspend ${switching.tenant.name}`) : (ar ? `إعادة تفعيل ${switching.tenant.name}` : `Reactivate ${switching.tenant.name}`)}>
@@ -342,14 +356,14 @@ function StatusStep({ switching, ar, onClose, onDone }: {
       ) : (
         <p className="text-sm text-text-secondary">{ar ? 'يعود دخول كل أعضاء هذه المساحة إليها فورًا.' : 'Everyone in this workspace gets back in immediately.'}</p>
       )}
-      <label className="mt-4 block text-sm font-semibold text-text-primary" htmlFor="tenant-status-reason">{ar ? 'السبب (مطلوب)' : 'Reason (required)'}</label>
-      <textarea id="tenant-status-reason" data-testid="tenant-status-reason" value={reason} onChange={(e) => setReason(e.target.value)} rows={3}
-        placeholder={ar ? 'يُحفظ في سجل التدقيق ويُقرأ لاحقًا.' : 'Recorded in the audit trail and read later.'}
-        className="mt-1.5 w-full rounded-xl border border-border bg-surface px-3.5 py-2.5 text-sm outline-none focus:border-brand-500" />
+      <div className="mt-4">
+        <ReasonPicker value={reason} onChange={setReason} ar={ar} missing={gate.missing} min={3} testid="tenant-status-reason-pick" inputTestid="tenant-status-reason"
+          ready={suspend ? SUSPEND_REASONS : RESUME_REASONS} />
+      </div>
       {change.isError && <p role="alert" className="mt-2 text-xs font-semibold text-danger">{toApiError(change.error).message}</p>}
       <div className="mt-4 flex justify-end gap-2">
         <Button variant="ghost" onClick={onClose}>{ar ? 'إلغاء' : 'Cancel'}</Button>
-        <Button data-testid="tenant-status-confirm" variant={suspend ? 'danger' : 'primary'} disabled={reason.trim() === '' || change.isPending} onClick={() => change.mutate()}>
+        <Button data-testid="tenant-status-confirm" variant={suspend ? 'danger' : 'primary'} disabled={change.isPending} onClick={() => gate.run(() => change.mutate())}>
           {suspend ? (ar ? 'إيقاف المساحة' : 'Suspend workspace') : (ar ? 'إعادة التفعيل' : 'Reactivate')}
         </Button>
       </div>

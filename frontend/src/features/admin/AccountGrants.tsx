@@ -7,6 +7,7 @@ import { ErrorState, Skeleton } from '@/components/ui/States'
 import { toApiError } from '@/lib/api/client'
 import { Num } from '@/components/ui/Num'
 import { ReasonPicker } from './ReasonPicker'
+import { useReasonGate } from './ReasonedSave'
 import { grantableLabel, planLabel } from './labels'
 
 /**
@@ -27,6 +28,12 @@ const KIND_LABEL: Record<GrantKind, { ar: string; en: string }> = {
   plan: { ar: 'اشتراك مجاني', en: 'Complimentary plan' },
   full_access: { ar: 'وصول كامل', en: 'Full access' },
 }
+
+const REVOKE_REASONS = [
+  { ar: 'انتهت التجربة', en: 'The trial ended' },
+  { ar: 'لم يُجدَّد الاتفاق', en: 'The agreement was not renewed' },
+  { ar: 'مُنحت بالخطأ', en: 'Granted by mistake' },
+]
 
 export function AccountGrantsPanel({ tenantId, ar }: { tenantId: string; ar: boolean }) {
   const qc = useQueryClient()
@@ -166,6 +173,7 @@ function GrantRow({ grant, ar, busy, onRevoke }: {
 }) {
   const [asking, setAsking] = useState(false)
   const [why, setWhy] = useState('')
+  const revokeGate = useReasonGate(why, 3)
 
   const label = KIND_LABEL[grant.kind][ar ? 'ar' : 'en']
   const when = grant.granted_at?.slice(0, 10) ?? '—'
@@ -207,23 +215,21 @@ function GrantRow({ grant, ar, busy, onRevoke }: {
       {/* Closed the moment the grant stops being in force — the row survives as a record, but its
           revoke box would be a control with nothing left to do. */}
       {asking && grant.in_force && (
-        <div className="mt-2 flex flex-wrap items-end gap-2">
-          <input
-            data-testid={`grant-revoke-reason-${grant.id}`}
-            className="h-9 min-w-0 flex-1 rounded-lg border border-border bg-surface px-2.5 text-sm outline-none focus:border-brand-500"
-            value={why} onChange={(e) => setWhy(e.target.value)}
-            placeholder={ar ? 'سبب الإلغاء' : 'Why it is being revoked'}
-          />
+        <div className="mt-2 flex flex-col gap-2">
+          <ReasonPicker value={why} onChange={setWhy} ar={ar} missing={revokeGate.missing} min={3} testid={`grant-revoke-reason-${grant.id}-pick`}
+            inputTestid={`grant-revoke-reason-${grant.id}`} ready={REVOKE_REASONS} />
+          <div className="flex flex-wrap gap-2">
           <Button
             size="sm" data-testid={`grant-revoke-${grant.id}`}
-            disabled={why.trim().length < 3 || busy}
-            onClick={() => onRevoke(why.trim())}
+            disabled={busy}
+            onClick={() => revokeGate.run(() => onRevoke(why.trim()))}
           >
             {ar ? 'تأكيد' : 'Confirm'}
           </Button>
           <Button size="sm" variant="secondary" onClick={() => { setAsking(false); setWhy('') }}>
             {ar ? 'تراجع' : 'Cancel'}
           </Button>
+          </div>
         </div>
       )}
     </li>

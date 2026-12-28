@@ -4,12 +4,20 @@ import { decideWorkspaceAddon, fetchAddons, fetchWorkspaceAddons, grantWorkspace
 import { Button } from '@/components/ui/Button'
 import { toApiError } from '@/lib/api/client'
 import { ChoiceSelect } from '@/components/ui/Select'
+import { useReasonGate } from './ReasonedSave'
+import { ReasonPicker } from './ReasonPicker'
 import { Num } from '@/components/ui/Num'
 
 /**
  * PRICING-ADDONS-001 — one workspace's add-ons, in its tenant drawer: approve or decline a request, cancel an active add-on, or
  * grant one outright. Every act needs a reason (asked once, here) and lands in the workspace's audit trail. Nothing is charged.
  */
+const ADDON_ACTION_REASONS = [
+  { ar: 'طلب من العميل', en: 'Requested by the customer' },
+  { ar: 'اتفاق تجاري', en: 'Commercial agreement' },
+  { ar: 'لم يعد مطلوبًا', en: 'No longer needed' },
+]
+
 export function TenantAddonsPanel({ tenantId, ar }: { tenantId: string; ar: boolean }) {
   const qc = useQueryClient()
   const key = ['admin', 'tenant-addons', tenantId]
@@ -25,15 +33,16 @@ export function TenantAddonsPanel({ tenantId, ar }: { tenantId: string; ar: bool
   } }
   const decide = useMutation({ mutationFn: ({ id, d }: { id: string; d: 'approve' | 'decline' | 'cancel' }) => decideWorkspaceAddon(id, d, reason.trim()), ...done })
   const grant = useMutation({ mutationFn: () => grantWorkspaceAddon(tenantId, code, 1, reason.trim()), ...done })
-  const ok = reason.trim().length >= 5
+  const gate = useReasonGate(reason)
   const error = decide.error ?? grant.error
 
   return (
     <section data-testid="tenant-addons" className="mt-5">
       <h3 className="text-xs font-semibold uppercase tracking-wide text-text-muted">{ar ? 'الإضافات' : 'Add-ons'}</h3>
-      <input data-testid="tenant-addon-reason" value={reason} onChange={(e) => setReason(e.target.value)}
-        placeholder={ar ? 'السبب (مطلوب لأي إجراء)' : 'Reason (needed for any action)'}
-        className="mt-2 h-9 w-full min-w-0 rounded-lg border border-border bg-surface px-2 text-sm" />
+      <div className="mt-2">
+        <ReasonPicker value={reason} onChange={setReason} ar={ar} missing={gate.missing} testid="tenant-addon-reason-pick" inputTestid="tenant-addon-reason" ready={ADDON_ACTION_REASONS} />
+      </div>
+      {gate.blocked && <p data-testid="tenant-addon-blocked" className="mt-1 text-xs font-semibold text-warning">{gate.blocked}</p>}
       {error && <p className="mt-1 text-xs font-semibold text-danger">{toApiError(error).message}</p>}
       <ul className="mt-2 grid gap-1.5">
         {(held.data?.addons ?? []).filter((t) => t.status === 'requested' || t.status === 'active').map((t) => (
@@ -45,10 +54,10 @@ export function TenantAddonsPanel({ tenantId, ar }: { tenantId: string; ar: bool
             {t.unit_price && <Num className="tnum text-xs text-text-muted">{t.unit_price} {t.currency}</Num>}
             <span className="ms-auto flex gap-1">
               {t.status === 'requested' && <>
-                <Button data-testid={`tenant-addon-approve-${t.id}`} size="sm" disabled={!ok || decide.isPending} onClick={() => decide.mutate({ id: t.id, d: 'approve' })}>{ar ? 'اعتماد' : 'Approve'}</Button>
-                <Button size="sm" variant="secondary" disabled={!ok || decide.isPending} onClick={() => decide.mutate({ id: t.id, d: 'decline' })}>{ar ? 'رفض' : 'Decline'}</Button>
+                <Button data-testid={`tenant-addon-approve-${t.id}`} size="sm" disabled={decide.isPending} onClick={() => gate.run(() => decide.mutate({ id: t.id, d: 'approve' }))}>{ar ? 'اعتماد' : 'Approve'}</Button>
+                <Button size="sm" variant="secondary" disabled={decide.isPending} onClick={() => gate.run(() => decide.mutate({ id: t.id, d: 'decline' }))}>{ar ? 'رفض' : 'Decline'}</Button>
               </>}
-              {t.status === 'active' && <Button size="sm" variant="secondary" disabled={!ok || decide.isPending} onClick={() => decide.mutate({ id: t.id, d: 'cancel' })}>{ar ? 'إلغاء' : 'Cancel'}</Button>}
+              {t.status === 'active' && <Button size="sm" variant="secondary" disabled={decide.isPending} onClick={() => gate.run(() => decide.mutate({ id: t.id, d: 'cancel' }))}>{ar ? 'إلغاء' : 'Cancel'}</Button>}
             </span>
           </li>
         ))}
@@ -58,7 +67,7 @@ export function TenantAddonsPanel({ tenantId, ar }: { tenantId: string; ar: bool
           <option value="">{ar ? 'منح إضافة…' : 'Grant an add-on…'}</option>
           {(catalogue.data?.addons ?? []).filter((a) => a.readiness === 'available').map((a) => <option key={a.code} value={a.code}>{ar ? a.name_ar : a.name}</option>)}
         </ChoiceSelect>
-        <Button data-testid="tenant-addon-grant" size="sm" variant="secondary" disabled={!ok || code === '' || grant.isPending} onClick={() => grant.mutate()}>{ar ? 'منح' : 'Grant'}</Button>
+        <Button data-testid="tenant-addon-grant" size="sm" variant="secondary" disabled={grant.isPending} onClick={() => gate.run(() => grant.mutate(), [{ when: code === '', message: ar ? 'اختر الإضافة التي تمنحها.' : 'Choose the add-on to grant.' }])}>{ar ? 'منح' : 'Grant'}</Button>
       </div>
     </section>
   )

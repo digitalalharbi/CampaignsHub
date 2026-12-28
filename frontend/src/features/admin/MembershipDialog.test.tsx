@@ -25,11 +25,13 @@ describe('MembershipDialog', () => {
     vi.mocked(actOnMembership).mockResolvedValue({ member: { roles: ['tenant-owner'], status: 'active', member: true } })
     renderWithProviders(<MembershipDialog tenantId="t-1" person={person()} roles={roles} ar={false} onClose={() => {}} />, { locale: 'en' })
 
-    expect(screen.getByTestId('membership-submit')).toBeDisabled()
+    fireEvent.click(screen.getByTestId('membership-submit'))
+    expect(screen.getByTestId('membership-reason-pick-missing')).toBeInTheDocument()
     fireEvent.change(screen.getByTestId('membership-role'), { target: { value: 'tenant-owner' } })
     fireEvent.change(screen.getByTestId('membership-reason'), { target: { value: 'Agency asked for it' } })
     // Making someone an owner is a yes of its own, or the button stays off.
-    expect(screen.getByTestId('membership-submit')).toBeDisabled()
+    fireEvent.click(screen.getByTestId('membership-submit'))
+    expect(screen.getByTestId('membership-blocked')).toHaveTextContent('Confirm making them an owner first.')
     fireEvent.click(screen.getByTestId('membership-confirm-owner'))
     fireEvent.click(screen.getByTestId('membership-submit'))
 

@@ -81,7 +81,9 @@ describe('ServiceRequestsPage', () => {
 
     const save = await screen.findByTestId('service-request-save')
     expect(await screen.findByText('visitor@example.test')).toBeInTheDocument()
-    expect(save).toBeDisabled()
+    fireEvent.click(save)
+    expect(screen.getByTestId('service-request-nochange')).toBeInTheDocument()
+    expect(updateServiceRequest).not.toHaveBeenCalled()
 
     fireEvent.change(screen.getByTestId('service-request-owner'), { target: { value: '7' } })
     fireEvent.change(screen.getByTestId('service-request-status'), { target: { value: 'under_review' } })

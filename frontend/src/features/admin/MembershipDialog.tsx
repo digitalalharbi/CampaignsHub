@@ -4,6 +4,8 @@ import { actOnMembership, type MembershipAction, type TenantPerson } from './api
 import { Button } from '@/components/ui/Button'
 import { Modal } from '@/components/ui/Modal'
 import { toApiError } from '@/lib/api/client'
+import { useReasonGate } from './ReasonedSave'
+import { ReasonPicker } from './ReasonPicker'
 import { ChoiceSelect } from '@/components/ui/Select'
 
 /**
@@ -12,6 +14,12 @@ import { ChoiceSelect } from '@/components/ui/Select'
  * Nothing done here reaches the person's other workspaces or deletes their account. The server keeps every workspace with one
  * active owner and records the reason in that workspace's audit trail.
  */
+const MEMBER_REASONS = [
+  { ar: 'طلب من مالك المساحة', en: 'Asked by the workspace owner' },
+  { ar: 'غادر فريقهم', en: 'Left their team' },
+  { ar: 'دعم فني', en: 'Technical support' },
+]
+
 export function MembershipDialog({ tenantId, person, roles, ar, onClose }: {
   tenantId: string
   person: TenantPerson
@@ -28,6 +36,7 @@ export function MembershipDialog({ tenantId, person, roles, ar, onClose }: {
 
   // Nobody becomes accountable for a workspace as a side effect of a dropdown.
   const makingOwner = action === 'change_role' && role === 'tenant-owner' && !(person.roles ?? []).includes('tenant-owner')
+  const gate = useReasonGate(reason)
   const act = useMutation({
     mutationFn: () => actOnMembership(tenantId, person.user_uuid ?? '', {
       action, role: action === 'change_role' ? role : undefined, reason: reason.trim(),
@@ -46,7 +55,14 @@ export function MembershipDialog({ tenantId, person, roles, ar, onClose }: {
 
   return (
     <Modal open onClose={onClose} title={ar ? `عضوية ${person.name ?? person.email ?? ''}` : `Membership of ${person.name ?? person.email ?? ''}`}>
-      <form data-testid="membership-form" className="flex flex-col gap-3" onSubmit={(e) => { e.preventDefault(); act.mutate() }}>
+      <form data-testid="membership-form" noValidate className="flex flex-col gap-3" onSubmit={(e) => {
+        e.preventDefault()
+        gate.run(() => act.mutate(), [
+          { when: !person.user_uuid, message: ar ? 'هذا الشخص لا حساب له بعد.' : 'This person has no account yet.' },
+          { when: action === 'change_role' && role === '', message: ar ? 'اختر الدور.' : 'Choose the role.' },
+          { when: makingOwner && !confirmOwner, message: ar ? 'أكّد جعله مالكًا أولًا.' : 'Confirm making them an owner first.' },
+        ])
+      }}>
         <p className="text-xs text-text-muted" dir="ltr">{person.email} · {(person.roles ?? []).join(', ') || '—'} · {person.status}</p>
         <fieldset className="flex flex-col gap-2">
           <legend className="mb-1 text-xs font-semibold text-text-secondary">{ar ? 'الإجراء' : 'Action'}</legend>
@@ -76,11 +92,8 @@ export function MembershipDialog({ tenantId, person, roles, ar, onClose }: {
             <span className="min-w-0">{ar ? 'أؤكد جعل هذا الشخص مالكًا لهذه المساحة، بكل صلاحياتها.' : 'I confirm making this person an owner of this workspace, with everything that gives them.'}</span>
           </label>
         )}
-        <label className="flex flex-col gap-1 text-xs font-semibold text-text-secondary">
-          {ar ? 'السبب (يُسجَّل في سجل تدقيق المساحة)' : 'Reason (recorded in the workspace’s audit trail)'}
-          <input data-testid="membership-reason" required minLength={5} value={reason} onChange={(e) => setReason(e.target.value)}
-            className="h-10 min-w-0 rounded-lg border border-border bg-surface px-3 text-sm font-normal text-text-primary outline-none focus-visible:ring-2 focus-visible:ring-brand-600" />
-        </label>
+        <ReasonPicker value={reason} onChange={setReason} ar={ar} missing={gate.missing} testid="membership-reason-pick" inputTestid="membership-reason" ready={MEMBER_REASONS} />
+        {gate.blocked && <p data-testid="membership-blocked" className="text-xs font-semibold text-warning">{gate.blocked}</p>}
         {act.isError && <p data-testid="membership-error" className="text-xs font-semibold text-danger">{toApiError(act.error).message}</p>}
         {act.data && (
           <p data-testid="membership-result" className="rounded-xl bg-surface-secondary p-3 text-xs font-semibold text-[var(--positive-foreground)]">
@@ -92,7 +105,7 @@ export function MembershipDialog({ tenantId, person, roles, ar, onClose }: {
         <div className="flex justify-end gap-2">
           <Button type="button" size="sm" variant="secondary" onClick={onClose}>{ar ? 'إغلاق' : 'Close'}</Button>
           <Button data-testid="membership-submit" type="submit" size="sm" variant={action === 'remove' ? 'danger' : 'primary'}
-            disabled={act.isPending || !person.user_uuid || reason.trim().length < 5 || (action === 'change_role' && role === '') || (makingOwner && !confirmOwner)}>
+            disabled={act.isPending}>
             {ar ? 'تنفيذ' : 'Apply'}
           </Button>
         </div>

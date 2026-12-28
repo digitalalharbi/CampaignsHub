@@ -5,6 +5,7 @@ import { fetchMailControls, saveMailControls, MAIL_GROUPS, type MailGroup } from
 import { Button } from '@/components/ui/Button'
 import { Num } from '@/components/ui/Num'
 import { toApiError } from '@/lib/api/client'
+import { ReasonedSave } from './ReasonedSave'
 import { useUi } from '@/stores/ui'
 
 /**
@@ -62,6 +63,12 @@ const COPY = {
 } as const
 
 type Draft = Record<MailGroup, boolean>
+
+const MAIL_REASONS = [
+  { ar: 'تقليل الإزعاج للعملاء', en: 'Less noise for customers' },
+  { ar: 'خلل في الإرسال', en: 'A sending fault' },
+  { ar: 'إعادة التشغيل بعد الإصلاح', en: 'Back on after the fix' },
+]
 
 export function MailControlsPanel() {
   const ar = useUi((s) => s.locale) === 'ar'
@@ -152,16 +159,8 @@ export function MailControlsPanel() {
       </div>
 
       {changed && (
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
-          <label className="flex min-w-0 flex-1 flex-col gap-1 text-xs font-semibold text-text-secondary">
-            {c.reason}
-            <input
-              data-testid="mail-controls-reason" value={reason} onChange={(e) => setReason(e.target.value)}
-              className="h-10 rounded-xl border border-border bg-surface px-3 text-sm text-text-primary"
-            />
-          </label>
-          <Button data-testid="mail-controls-save" size="sm" onClick={() => save.mutate()} loading={save.isPending} disabled={reason.trim().length < 3}>{c.save}</Button>
-        </div>
+        <ReasonedSave ar={ar} reason={reason} onReason={setReason} min={3} pending={save.isPending} onSave={() => save.mutate()}
+          ready={MAIL_REASONS} label={c.save} reasonTestid="mail-controls-reason-pick" reasonInputTestid="mail-controls-reason" saveTestid="mail-controls-save" />
       )}
       {done && !changed && <p data-testid="mail-controls-saved" className="text-sm text-success">{c.saved}</p>}
       {error && <p data-testid="mail-controls-save-error" className="rounded-xl bg-[var(--negative-background)] px-3.5 py-2.5 text-sm text-danger">{error}</p>}

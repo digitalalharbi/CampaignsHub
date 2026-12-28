@@ -65,10 +65,13 @@ describe('TenantSubscriptionPanel', () => {
 
     fireEvent.click(screen.getByTestId('subscription-action-complimentary'))
     expect(screen.getByTestId('subscription-hint')).toHaveTextContent(/asks for nothing/)
-    expect(screen.getByTestId('subscription-submit')).toBeDisabled()
+    fireEvent.click(screen.getByTestId('subscription-submit'))
+    expect(screen.getByTestId('subscription-reason-pick-missing')).toBeInTheDocument()
 
     fireEvent.change(screen.getByTestId('subscription-reason'), { target: { value: 'A partner workspace' } })
-    expect(screen.getByTestId('subscription-submit')).toBeDisabled()
+    fireEvent.click(screen.getByTestId('subscription-submit'))
+    expect(screen.getByTestId('subscription-blocked')).toHaveTextContent('Confirm the entry with no payment first.')
+    expect(actOnTenantSubscription).not.toHaveBeenCalled()
 
     fireEvent.click(screen.getByTestId('subscription-confirm-complimentary'))
     fireEvent.click(screen.getByTestId('subscription-submit'))
@@ -82,7 +85,9 @@ describe('TenantSubscriptionPanel', () => {
     fireEvent.click(screen.getByTestId('subscription-action-complimentary'))
     fireEvent.change(screen.getByTestId('subscription-reason'), { target: { value: 'The owner\'s own workspace' } })
     fireEvent.click(screen.getByTestId('subscription-confirm-complimentary'))
-    expect(screen.getByTestId('subscription-submit')).toBeDisabled()
+    fireEvent.click(screen.getByTestId('subscription-submit'))
+    expect(screen.getByTestId('subscription-blocked')).toHaveTextContent('Choose the plan.')
+    expect(actOnTenantSubscription).not.toHaveBeenCalled()
 
     fireEvent.change(screen.getByTestId('subscription-plan'), { target: { value: 'solo' } })
     fireEvent.click(screen.getByTestId('subscription-submit'))
@@ -96,7 +101,9 @@ describe('TenantSubscriptionPanel', () => {
     fireEvent.click(screen.getByTestId('subscription-action-convert_discount'))
     fireEvent.change(screen.getByTestId('subscription-reason'), { target: { value: 'Partner rate agreed' } })
     fireEvent.change(screen.getByTestId('subscription-discount'), { target: { value: '150' } })
-    expect(screen.getByTestId('subscription-submit')).toBeDisabled()
+    fireEvent.click(screen.getByTestId('subscription-submit'))
+    expect(screen.getByTestId('subscription-blocked')).toHaveTextContent('The discount is 1 to 99 per cent.')
+    expect(actOnTenantSubscription).not.toHaveBeenCalled()
   })
 
   it('shows a next charge that is waiting, in the currency of that charge', async () => {

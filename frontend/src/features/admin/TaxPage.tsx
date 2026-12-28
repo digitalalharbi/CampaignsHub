@@ -1,12 +1,12 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { fetchInvoiceReview, fetchTax, updateTaxEdition, type TaxEdition } from './api'
-import { Button } from '@/components/ui/Button'
 import { Num } from '@/components/ui/Num'
 import { ErrorState, Skeleton } from '@/components/ui/States'
 import { toApiError } from '@/lib/api/client'
 import { fmtDate } from '@/lib/datetime'
 import { useUi } from '@/stores/ui'
+import { ReasonedSave } from './ReasonedSave'
 import { ChoiceSelect } from '@/components/ui/Select'
 
 const TREATMENT = {
@@ -102,6 +102,12 @@ export function TaxPage() {
   )
 }
 
+const TAX_REASONS = [
+  { ar: 'تعليمات هيئة الزكاة والضريبة', en: 'ZATCA guidance' },
+  { ar: 'رأي المحاسب', en: 'The accountant’s advice' },
+  { ar: 'تصحيح إعداد', en: 'Correcting a setting' },
+]
+
 function EditionRow({ e, ar, treatments }: { e: TaxEdition; ar: boolean; treatments: string[] }) {
   const qc = useQueryClient()
   const [treatment, setTreatment] = useState(e.tax_treatment)
@@ -132,13 +138,10 @@ function EditionRow({ e, ar, treatments }: { e: TaxEdition; ar: boolean; treatme
           <option value="exclusive">{ar ? 'الأسعار قبل الضريبة (تُضاف عند الدفع)' : 'Prices exclude VAT (added at payment)'}</option>
           <option value="inclusive">{ar ? 'الأسعار شاملة الضريبة' : 'Prices include VAT'}</option>
         </ChoiceSelect>
-        <input data-testid={`tax-reason-${e.number}`} value={reason} onChange={(ev) => setReason(ev.target.value)} placeholder={ar ? 'السبب' : 'Reason'}
-          className="h-9 min-w-0 flex-1 rounded-lg border border-border bg-surface px-2 text-sm" />
-        <Button data-testid={`tax-save-${e.number}`} size="sm" disabled={!changed || reason.trim().length < 5 || save.isPending} onClick={() => save.mutate()}>
-          {ar ? 'حفظ' : 'Save'}
-        </Button>
       </div>
-      {save.isError && <p className="text-xs font-semibold text-danger">{toApiError(save.error).message}</p>}
+      <ReasonedSave ar={ar} reason={reason} onReason={setReason} changed={changed} showReason="when-changed" pending={save.isPending}
+        error={save.isError ? toApiError(save.error).message : null} onSave={() => save.mutate()} ready={TAX_REASONS}
+        reasonTestid={`tax-reason-${e.number}-pick`} reasonInputTestid={`tax-reason-${e.number}`} saveTestid={`tax-save-${e.number}`} />
     </li>
   )
 }

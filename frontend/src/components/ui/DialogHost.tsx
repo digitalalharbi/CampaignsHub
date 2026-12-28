@@ -5,8 +5,8 @@ import { useDialogs } from '@/stores/dialogs'
 import { useUi } from '@/stores/ui'
 
 const COPY = {
-  ar: { ok: 'تأكيد', cancel: 'إلغاء', save: 'احفظ' },
-  en: { ok: 'Confirm', cancel: 'Cancel', save: 'Save' },
+  ar: { ok: 'تأكيد', cancel: 'إلغاء', save: 'احفظ', empty: 'هذه الخانة مطلوبة.', short: (n: number) => `اكتب ${n} أحرف على الأقل.` },
+  en: { ok: 'Confirm', cancel: 'Cancel', save: 'Save', empty: 'This box is required.', short: (n: number) => `Type at least ${n} characters.` },
 } as const
 
 /** DIALOG-001 — draws whichever confirm or prompt is next in line. Mounted once, in `Providers`. */
@@ -16,9 +16,12 @@ export function DialogHost() {
   const locale = useUi((s) => s.locale)
   const c = COPY[locale]
   const [text, setText] = useState('')
+  // ADMIN-SAVE-NEVER-SILENT-001: the confirm button is never grey for want of text; a press says what the box needs.
+  const [tried, setTried] = useState(false)
 
   useEffect(() => {
     setText(current?.kind === 'prompt' ? (current.initial ?? '') : '')
+    setTried(false)
   }, [current])
 
   if (!current) return null
@@ -42,9 +45,8 @@ export function DialogHost() {
           <Button variant="secondary" onClick={cancel} data-testid="dialog-cancel">{current.cancelLabel ?? c.cancel}</Button>
           <Button
             variant={current.kind === 'confirm' && current.danger ? 'danger' : 'primary'}
-            disabled={blocked}
             data-testid="dialog-confirm"
-            onClick={() => finish(current.kind === 'confirm' ? true : text.trim())}
+            onClick={() => { if (blocked) { setTried(true); return } finish(current.kind === 'confirm' ? true : text.trim()) }}
           >
             {current.confirmLabel ?? (current.kind === 'prompt' ? c.save : c.ok)}
           </Button>
@@ -61,9 +63,15 @@ export function DialogHost() {
               data-testid="dialog-input"
               value={text}
               onChange={(e) => setText(e.target.value)}
-              onKeyDown={(e) => { if (e.key === 'Enter' && !blocked) finish(text.trim()) }}
-              className="h-10 rounded-xl border border-border-strong bg-surface px-3 text-sm text-text-primary"
+              onKeyDown={(e) => { if (e.key === 'Enter') { if (blocked) setTried(true); else finish(text.trim()) } }}
+              aria-invalid={(tried && blocked) || undefined}
+              className={`h-10 rounded-xl border bg-surface px-3 text-sm text-text-primary ${tried && blocked ? 'border-danger' : 'border-border-strong'}`}
             />
+            {tried && blocked && (
+              <span data-testid="dialog-missing" role="alert" className="text-xs font-semibold text-danger">
+                {text.trim() === '' && (current.minLength ?? 0) <= 1 ? c.empty : c.short(Math.max(current.minLength ?? 1, 1))}
+              </span>
+            )}
           </label>
         ) : null}
       </div>

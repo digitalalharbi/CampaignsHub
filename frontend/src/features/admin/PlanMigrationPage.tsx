@@ -11,6 +11,7 @@ import { ErrorState, Skeleton } from '@/components/ui/States'
 import { toApiError } from '@/lib/api/client'
 import { fmtDate } from '@/lib/datetime'
 import { useUi } from '@/stores/ui'
+import { useReasonGate } from './ReasonedSave'
 import { ChoiceSelect } from '@/components/ui/Select'
 
 const METRIC_LABELS: Record<MigrationMetric['metric'], { ar: string; en: string }> = {
@@ -204,7 +205,7 @@ function ScheduleForm({ row, plans, ar, onDone }: { row: MigrationWorkspace; pla
     mutationFn: () => schedulePlanMigration(row.tenant_id, { plan_code: plan, reason: reason.trim(), confirm: confirm.trim() }),
     onSuccess: () => { void qc.invalidateQueries({ queryKey: QUERY }); onDone() },
   })
-  const ok = plan !== '' && reason.trim().length >= 5 && confirm.trim() === row.tenant_slug
+  const gate = useReasonGate(reason)
 
   return (
     <div data-testid={`migration-form-${row.tenant_slug}`} className="mt-3 grid gap-2 rounded-lg border border-border bg-surface-2 p-3 sm:grid-cols-[auto_1fr_1fr_auto] sm:items-end">
@@ -225,9 +226,15 @@ function ScheduleForm({ row, plans, ar, onDone }: { row: MigrationWorkspace; pla
         <input data-testid={`migration-confirm-${row.tenant_slug}`} value={confirm} onChange={(e) => setConfirm(e.target.value)} autoComplete="off"
           className="h-9 min-w-0 rounded-lg border border-border bg-surface px-2 font-mono text-sm text-text-primary" />
       </label>
-      <Button size="sm" data-testid={`migration-submit-${row.tenant_slug}`} disabled={!ok || save.isPending} onClick={() => save.mutate()}>
+      <Button size="sm" data-testid={`migration-submit-${row.tenant_slug}`} disabled={save.isPending} onClick={() => gate.run(() => save.mutate(), [
+        { when: plan === '', message: ar ? 'اختر الباقة.' : 'Choose the plan.' },
+        { when: confirm.trim() !== row.tenant_slug, message: ar ? `اكتب ${row.tenant_slug} في خانة التأكيد.` : `Type ${row.tenant_slug} in the confirmation box.` },
+      ])}>
         {ar ? 'جدولة عند نهاية الفترة' : 'Schedule for period end'}
       </Button>
+      {(gate.missing || gate.blocked) && (
+        <p data-testid={`migration-blocked-${row.tenant_slug}`} className="text-xs font-semibold text-warning sm:col-span-4">{gate.missing ? (ar ? 'اكتب السبب (5 أحرف على الأقل).' : 'Type the reason (at least 5 characters).') : gate.blocked}</p>
+      )}
       {save.isError && <p role="alert" className="text-xs font-semibold text-danger sm:col-span-4">{toApiError(save.error).message}</p>}
     </div>
   )
@@ -240,15 +247,17 @@ function WithdrawForm({ row, ar }: { row: MigrationWorkspace; ar: boolean }) {
     mutationFn: () => withdrawPlanMigration(row.tenant_id, reason.trim()),
     onSuccess: () => void qc.invalidateQueries({ queryKey: QUERY }),
   })
+  const gate = useReasonGate(reason)
 
   return (
     <div className="flex flex-wrap items-center gap-2">
       <input data-testid={`migration-withdraw-reason-${row.tenant_slug}`} value={reason} onChange={(e) => setReason(e.target.value)}
         placeholder={ar ? 'سبب السحب' : 'Reason to withdraw'} aria-label={ar ? 'سبب السحب' : 'Reason to withdraw'}
         className="h-9 w-48 min-w-0 rounded-lg border border-border bg-surface px-2 text-sm" />
-      <Button size="sm" variant="secondary" data-testid={`migration-withdraw-${row.tenant_slug}`} disabled={reason.trim().length < 5 || withdraw.isPending} onClick={() => withdraw.mutate()}>
+      <Button size="sm" variant="secondary" data-testid={`migration-withdraw-${row.tenant_slug}`} disabled={withdraw.isPending} onClick={() => gate.run(() => withdraw.mutate())}>
         {ar ? 'سحب النقل' : 'Withdraw move'}
       </Button>
+      {gate.missing && <p data-testid={`migration-withdraw-blocked-${row.tenant_slug}`} className="w-full text-xs font-semibold text-warning">{ar ? 'اكتب السبب (5 أحرف على الأقل).' : 'Type the reason (at least 5 characters).'}</p>}
       {withdraw.isError && <p role="alert" className="w-full text-xs font-semibold text-danger">{toApiError(withdraw.error).message}</p>}
     </div>
   )
@@ -259,6 +268,7 @@ function BulkBar({ ids, ar, onDone }: { ids: string[]; ar: boolean; onDone: () =
   const [reason, setReason] = useState('')
   const [confirm, setConfirm] = useState('')
   const phrase = `MOVE ${ids.length}`
+  const gate = useReasonGate(reason)
   const run = useMutation({
     mutationFn: () => bulkPlanMigration({ tenant_ids: ids, reason: reason.trim(), confirm: confirm.trim() }),
     onSuccess: () => { void qc.invalidateQueries({ queryKey: QUERY }); setReason(''); setConfirm(''); onDone() },
@@ -273,9 +283,12 @@ function BulkBar({ ids, ar, onDone }: { ids: string[]; ar: boolean; onDone: () =
         aria-label={ar ? 'السبب' : 'Reason'} className="h-9 w-48 min-w-0 rounded-lg border border-border bg-surface px-2 text-sm" />
       <input data-testid="migration-bulk-confirm" value={confirm} onChange={(e) => setConfirm(e.target.value)} placeholder={phrase} autoComplete="off"
         aria-label={ar ? `اكتب ${phrase} للتأكيد` : `Type ${phrase} to confirm`} className="h-9 w-32 rounded-lg border border-border bg-surface px-2 font-mono text-sm" />
-      <Button size="sm" data-testid="migration-bulk-submit" disabled={reason.trim().length < 5 || confirm.trim() !== phrase || run.isPending} onClick={() => run.mutate()}>
+      <Button size="sm" data-testid="migration-bulk-submit" disabled={run.isPending} onClick={() => gate.run(() => run.mutate(), [
+        { when: confirm.trim() !== phrase, message: ar ? `اكتب ${phrase} في خانة التأكيد.` : `Type ${phrase} in the confirmation box.` },
+      ])}>
         {ar ? 'جدولة المحدد' : 'Schedule selected'}
       </Button>
+      {(gate.missing || gate.blocked) && <p data-testid="migration-bulk-blocked" className="w-full text-xs font-semibold text-warning">{gate.missing ? (ar ? 'اكتب السبب (5 أحرف على الأقل).' : 'Type the reason (at least 5 characters).') : gate.blocked}</p>}
       {run.isError && <p role="alert" className="w-full text-xs font-semibold text-danger">{toApiError(run.error).message}</p>}
     </div>
   )

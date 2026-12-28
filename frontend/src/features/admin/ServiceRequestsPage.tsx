@@ -209,6 +209,8 @@ function Detail({ id, ar, t, list, onClose }: { id: string; ar: boolean; t: Copy
   })
 
   const [replyBody, setReplyBody] = useState('')
+  const [noChange, setNoChange] = useState(false)
+  const [replyShort, setReplyShort] = useState(false)
   const reply = useMutation({
     mutationFn: () => replyToServiceRequest(id, replyBody.trim()),
     onSuccess: (data) => {
@@ -274,7 +276,8 @@ function Detail({ id, ar, t, list, onClose }: { id: string; ar: boolean; t: Copy
           </div>
 
           <div className="mt-3 flex items-center gap-3">
-            <Button data-testid="service-request-save" size="sm" disabled={!changed || save.isPending} onClick={() => save.mutate()}>{t.save}</Button>
+            <Button data-testid="service-request-save" size="sm" disabled={save.isPending} onClick={() => { if (!changed) { setNoChange(true); return } setNoChange(false); save.mutate() }}>{t.save}</Button>
+            {noChange && !changed && <span data-testid="service-request-nochange" role="status" className="text-xs font-semibold text-warning">{ar ? 'اختر مسؤولًا أو حالة جديدة أولًا.' : 'Choose an owner or a new status first.'}</span>}
             {save.isSuccess && !changed && <span role="status" className="text-xs font-semibold text-success">{t.saved}</span>}
             {save.isError && <span role="alert" className="text-xs font-semibold text-danger">{toApiError(save.error).message}</span>}
           </div>
@@ -296,16 +299,17 @@ function Detail({ id, ar, t, list, onClose }: { id: string; ar: boolean; t: Copy
             </>
           )}
 
-          <form className="mt-5" onSubmit={(e) => { e.preventDefault(); if (replyBody.trim().length >= 2) reply.mutate() }}>
+          <form className="mt-5" onSubmit={(e) => { e.preventDefault(); if (replyBody.trim().length >= 2) { setReplyShort(false); reply.mutate() } else setReplyShort(true) }}>
             <label htmlFor="service-request-reply" className="block text-xs font-semibold text-text-muted">{t.reply}</label>
             <textarea id="service-request-reply" data-testid="service-request-reply" value={replyBody} onChange={(e) => setReplyBody(e.target.value)}
               rows={3} maxLength={5000} dir="auto" className="mt-1 w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm text-text-primary" />
             <div className="mt-2 flex items-center justify-between gap-3">
               <span className="text-xs text-text-muted">{t.replyHint}</span>
-              <Button type="submit" size="sm" data-testid="service-request-reply-send" disabled={replyBody.trim().length < 2 || reply.isPending}>
+              <Button type="submit" size="sm" data-testid="service-request-reply-send" disabled={reply.isPending}>
                 <Send size={14} aria-hidden /> {t.send}
               </Button>
             </div>
+            {replyShort && replyBody.trim().length < 2 && <p data-testid="service-request-reply-empty" className="mt-1 text-xs font-semibold text-danger">{ar ? 'اكتب الرد أولًا.' : 'Write the reply first.'}</p>}
             {reply.isSuccess && <p role="status" className="mt-1 text-xs font-semibold text-success">{t.sent}</p>}
             {reply.isError && <p role="alert" className="mt-1 text-xs font-semibold text-danger">{toApiError(reply.error).message}</p>}
           </form>

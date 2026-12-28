@@ -127,10 +127,13 @@ function LimitForm({ tenantId, limit, ar, onDone }: { tenantId: string; limit: T
         </label>
       )}
       <ReasonPicker value={reason} onChange={setReason} ar={ar} missing={tried && !reasonOk} testid="limit-reason" />
+      {tried && reasonOk && !numberOk && (
+        <p data-testid="limit-number-missing" className="text-xs font-semibold text-danger">{ar ? 'اكتب الحد رقمًا (0 أو أكثر).' : 'Type the limit as a number (0 or more).'}</p>
+      )}
       {save.isError && <p className="text-xs font-semibold text-danger">{toApiError(save.error).message}</p>}
       <div className="flex justify-end gap-2">
         <Button type="button" size="sm" variant="secondary" onClick={onDone}>{ar ? 'إلغاء' : 'Cancel'}</Button>
-        <Button data-testid="limit-save" type="submit" size="sm" disabled={save.isPending || !numberOk}>{ar ? 'حفظ' : 'Save'}</Button>
+        <Button data-testid="limit-save" type="submit" size="sm" disabled={save.isPending}>{ar ? 'حفظ' : 'Save'}</Button>
       </div>
     </form>
   )

@@ -11,6 +11,8 @@ import { DateField } from '@/components/ui/DateField'
 import { Num } from '@/components/ui/Num'
 import { toApiError } from '@/lib/api/client'
 import { uuid } from '@/lib/uuid'
+import { useReasonGate } from './ReasonedSave'
+import { ReasonPicker } from './ReasonPicker'
 import { ChoiceSelect } from '@/components/ui/Select'
 
 /**
@@ -105,6 +107,12 @@ const OUTCOMES: RegistrationDecisionOutcome[] = [
   'approve_payment_required', 'approve_complimentary', 'approve_discount', 'approve_waiver', 'approve_trial', 'approve_external_settlement', 'approve_join_existing',
 ]
 
+const DECISION_REASONS = [
+  { ar: 'اتفاق تجاري مع المالك', en: 'A commercial agreement with the owner' },
+  { ar: 'شريك أو تجربة', en: 'A partner or a trial' },
+  { ar: 'دفع خارج المنصة', en: 'Paid outside the platform' },
+]
+
 export function RegistrationDecisionForm({ registration, ar, onDecided }: {
   registration: AdminRegistration
   ar: boolean
@@ -188,7 +196,11 @@ export function RegistrationDecisionForm({ registration, ar, onDecided }: {
   })
 
   const needsConfirmation = outcome === 'approve_waiver' || outcome === 'approve_complimentary'
-  const ready = preview !== null && reason.trim().length >= 5 && (!needsConfirmation || confirmed)
+  const gate = useReasonGate(reason)
+  const decideBlockers = [
+    { when: preview === null, message: ar ? 'اعرض المعاينة أولًا، لترى ما سيحدث بالضبط.' : 'Show the preview first, to see exactly what happens.' },
+    { when: needsConfirmation && !confirmed, message: ar ? 'أكّد القرار في المعاينة أولًا.' : 'Confirm the decision in the preview first.' },
+  ]
   const inputClass = 'h-10 w-full min-w-0 rounded-xl border border-border bg-surface px-3 text-sm text-text-primary'
   const labelClass = 'flex min-w-0 flex-col gap-1 text-xs font-semibold text-text-secondary'
   const toggle = (list: string[], value: string, set: (next: string[]) => void) =>
@@ -289,9 +301,8 @@ export function RegistrationDecisionForm({ registration, ar, onDecided }: {
         )}
       </div>
 
-      <label className={labelClass}>{c.reason}
-        <input data-testid="decision-reason" value={reason} onChange={(e) => setReason(e.target.value)} className={inputClass} />
-      </label>
+      <ReasonPicker value={reason} onChange={setReason} ar={ar} missing={gate.missing} testid="decision-reason-pick" inputTestid="decision-reason" ready={DECISION_REASONS} />
+      {gate.blocked && <p data-testid="decision-blocked" className="text-xs font-semibold text-warning">{gate.blocked}</p>}
 
       <div className="flex flex-wrap gap-2">
         {/* The plain answer concedes nothing and creates no special access, so it does not need a preview first. */}
@@ -304,7 +315,7 @@ export function RegistrationDecisionForm({ registration, ar, onDecided }: {
             <Button data-testid="decision-preview" variant="secondary" onClick={() => previewing.mutate()} loading={previewing.isPending} size="sm">
               <Eye size={15} /> {c.preview}
             </Button>
-            <Button data-testid="decision-submit" onClick={() => deciding.mutate()} loading={deciding.isPending} disabled={!ready} size="sm">
+            <Button data-testid="decision-submit" onClick={() => gate.run(() => deciding.mutate(), decideBlockers)} loading={deciding.isPending} size="sm">
               <Check size={15} /> {c.submit}
             </Button>
           </>
@@ -394,6 +405,7 @@ function AwaitingSettlement({ registrationId, decision, copy: c, onDone }: {
     onError: (e: unknown) => setError(toApiError(e).message),
   })
   const evidence = (decision.terms?.evidence ?? {}) as Record<string, string>
+  const verifyGate = useReasonGate(why)
 
   return (
     <div data-testid="decision-awaiting-finance" className="flex flex-col gap-2 rounded-xl border border-border p-3 text-sm">
@@ -402,7 +414,8 @@ function AwaitingSettlement({ registrationId, decision, copy: c, onDone }: {
       <label className="flex flex-col gap-1 text-xs font-semibold text-text-secondary">{c.verifyReason}
         <input data-testid="decision-verify-reason" value={why} onChange={(e) => setWhy(e.target.value)} className="h-10 rounded-xl border border-border bg-surface px-3 text-sm text-text-primary" />
       </label>
-      <div><Button data-testid="decision-verify" size="sm" disabled={why.trim().length < 5} loading={verify.isPending} onClick={() => verify.mutate()}>{c.verify}</Button></div>
+      <div><Button data-testid="decision-verify" size="sm" loading={verify.isPending} onClick={() => verifyGate.run(() => verify.mutate())}>{c.verify}</Button></div>
+      {verifyGate.missing && <p data-testid="decision-verify-missing" className="text-xs font-semibold text-danger">{c.verifyReason}</p>}
       {error && <p data-testid="decision-verify-error" className="text-sm text-danger">{error}</p>}
     </div>
   )
