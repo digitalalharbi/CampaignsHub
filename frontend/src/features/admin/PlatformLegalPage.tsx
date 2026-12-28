@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { InfoTip } from '@/components/fit/InfoTip'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { AlertTriangle, Check, ShieldCheck } from 'lucide-react'
 import { getPlatformSettings, savePlatformSettings, type PlatformSettingsPayload } from './legalApi'
@@ -77,7 +78,7 @@ export function PlatformLegalPage() {
   const group = (title: string, fields: { key: string; label: string; type?: string; hint?: string }[]) => (
     <section className="rounded-2xl border border-border bg-surface p-5">
       <h2 className="text-base font-bold text-text-primary">{title}</h2>
-      <div className="mt-4 grid gap-4 sm:grid-cols-2">
+      <div className="mt-4 grid gap-4 sm:grid-cols-2 [&>*]:min-w-0 sm:[&>*:last-child:nth-child(odd)]:col-span-2">
         {fields.map((f) => (
           <TextInput
             key={f.key}
@@ -95,15 +96,16 @@ export function PlatformLegalPage() {
 
   return (
     <div className="space-y-4">
-      <div>
+      <div className="flex items-center gap-1">
         <h1 className="text-2xl font-extrabold tracking-tight text-text-primary">
           {ar ? 'بيانات مشغّل المنصة' : 'Platform operator details'}
         </h1>
-        <p className="mt-1 text-sm text-text-secondary">
-          {ar
+        <InfoTip
+          label={ar ? 'بيانات مشغّل المنصة' : 'Platform operator details'}
+          text={ar
             ? 'تظهر هذه البيانات على صفحات السياسات العامة. ما لا تُدخله يبقى غير معلن — ولا يُختلق.'
             : 'These appear on the public policy pages. Anything you leave empty stays unpublished — nothing is invented for you.'}
-        </p>
+        />
       </div>
 
       {/*

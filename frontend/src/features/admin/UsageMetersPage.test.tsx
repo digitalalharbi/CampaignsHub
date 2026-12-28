@@ -48,6 +48,25 @@ describe('UsageMetersPage', () => {
     }))
   })
 
+  it('keeps a reason chosen while the last save was still coming back (ADMIN-SAVE-RACE-001)', async () => {
+    vi.mocked(fetchUsageMeters).mockResolvedValue({ meters: [meter({})] })
+    let answer: (v: { meter: AdminUsageMeter }) => void = () => {}
+    vi.mocked(updateUsageMeter).mockImplementationOnce(() => new Promise((r) => { answer = r }))
+    renderWithProviders(<UsageMetersPage />, { locale: 'en' })
+
+    fireEvent.change(await screen.findByTestId('admin-meter-included-sms_verifications-team'), { target: { value: '333' } })
+    fireEvent.change(screen.getByTestId('admin-meter-reason-sms_verifications'), { target: { value: 'first reason' } })
+    fireEvent.click(screen.getByTestId('admin-meter-save-sms_verifications'))
+    await waitFor(() => expect(updateUsageMeter).toHaveBeenCalledTimes(1))
+
+    fireEvent.change(screen.getByTestId('admin-meter-reason-sms_verifications'), { target: { value: 'second reason' } })
+    answer({ meter: meter({ included_per_plan: { team: 333 } }) })
+
+    // The save's own answer has landed once the list is read again.
+    await waitFor(() => expect(fetchUsageMeters).toHaveBeenCalledTimes(2))
+    expect(screen.getByTestId('admin-meter-reason-sms_verifications')).toHaveValue('second reason')
+  })
+
   it('adjusts a workspace balance once per form, with a reason', async () => {
     vi.mocked(fetchWorkspaceCredits).mockResolvedValue({ balance: '20.00', currency: 'SAR', meters: [
       { code: 'ai_tokens_own_key', name: 'AI tokens on your own key', name_ar: 'x', used: 1200, included: null, cost: '0.00', credits_charged: '0.00', uncovered: '0.00', funded_by: 'customer' },
@@ -68,5 +87,36 @@ describe('UsageMetersPage', () => {
     const [tenant, amount, reason, key] = vi.mocked(adjustWorkspaceCredits).mock.calls[0]
     expect([tenant, amount, reason]).toEqual(['t1', 10, 'Support goodwill'])
     expect(key.length).toBeGreaterThanOrEqual(8)
+  })
+  /**
+   * ADMIN-SAVE-RACE-001 — WebKit on CI (`admin-settings-save.spec.ts:107`): +12, then −12 typed before the +12 answer came
+   * back. The −12 went out under the +12's key (the key changed only on the answer), so the server replayed +12 and the
+   * balance stayed 12; and the late answer wiped the −12 the operator had typed.
+   */
+  it('sends a second adjustment typed before the first answer under its own key, and keeps it on screen', async () => {
+    vi.mocked(fetchWorkspaceCredits).mockResolvedValue({ balance: '0.00', currency: 'SAR', meters: [], transactions: [] })
+    let answer!: (v: { balance: string; transaction_id: number }) => void
+    vi.mocked(adjustWorkspaceCredits).mockImplementationOnce(() => new Promise((r) => { answer = r }))
+    vi.mocked(adjustWorkspaceCredits).mockResolvedValue({ balance: '0.00', transaction_id: 3 })
+    renderWithProviders(<TenantCreditsPanel tenantId="t1" ar={false} />, { locale: 'en' })
+
+    fireEvent.change(await screen.findByTestId('tenant-credits-amount'), { target: { value: '12' } })
+    fireEvent.change(screen.getByTestId('tenant-credits-reason'), { target: { value: 'Goodwill credit' } })
+    fireEvent.click(screen.getByTestId('tenant-credits-submit'))
+    await waitFor(() => expect(adjustWorkspaceCredits).toHaveBeenCalledTimes(1))
+
+    fireEvent.change(screen.getByTestId('tenant-credits-amount'), { target: { value: '-12' } })
+    fireEvent.change(screen.getByTestId('tenant-credits-reason'), { target: { value: 'Correcting a charge' } })
+    answer({ balance: '12.00', transaction_id: 2 })
+    // The first answer has landed once the button is pressable again (it is held while a save is in flight).
+    await waitFor(() => expect(screen.getByTestId('tenant-credits-submit')).toBeEnabled())
+    expect(screen.getByTestId('tenant-credits-amount')).toHaveValue('-12')
+    expect(screen.getByTestId('tenant-credits-reason')).toHaveValue('Correcting a charge')
+
+    fireEvent.click(screen.getByTestId('tenant-credits-submit'))
+    await waitFor(() => expect(adjustWorkspaceCredits).toHaveBeenCalledTimes(2))
+    const [first, second] = vi.mocked(adjustWorkspaceCredits).mock.calls
+    expect(second.slice(1, 3)).toEqual([-12, 'Correcting a charge'])
+    expect(second[3]).not.toBe(first[3])
   })
 })

@@ -47,14 +47,20 @@ export function AccountGrantsPanel({ tenantId, ar }: { tenantId: string; ar: boo
   const refresh = () => void qc.invalidateQueries({ queryKey: ['admin'] })
 
   const grant = useMutation({
-    mutationFn: () => createGrant(tenantId, {
-      kind,
+    mutationFn: (sent: { kind: GrantKind; value: string; reason: string }) => createGrant(tenantId, {
+      kind: sent.kind,
       // `full_access` names nothing in particular, and sending a stale value from another kind's
       // dropdown would record an exception for something the owner did not choose.
-      value: kind === 'full_access' ? undefined : value,
-      reason,
+      value: sent.kind === 'full_access' ? undefined : sent.value,
+      reason: sent.reason,
     }),
-    onSuccess: () => { setReason(''); setValue(''); setTried(false); refresh() },
+    // ADMIN-SAVE-RACE-001 — the answer clears only what it sent, never what was typed after the press.
+    onSuccess: (_d, sent) => {
+      setReason((r) => (r === sent.reason ? '' : r))
+      setValue((v) => (v === sent.value ? '' : v))
+      setTried(false)
+      refresh()
+    },
   })
 
   const revoke = useMutation({
@@ -144,7 +150,7 @@ export function AccountGrantsPanel({ tenantId, ar }: { tenantId: string; ar: boo
 
         <div>
           <Button size="sm" data-testid="grant-submit" loading={grant.isPending}
-            onClick={() => { setTried(true); if (canGrant) grant.mutate() }}>
+            onClick={() => { setTried(true); if (canGrant) grant.mutate({ kind, value, reason }) }}>
             <Gift size={14} /> {ar ? 'منح' : 'Grant'}
           </Button>
         </div>

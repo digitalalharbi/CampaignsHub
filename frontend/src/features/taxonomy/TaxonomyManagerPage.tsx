@@ -11,13 +11,17 @@ import { useTaxonomyDefinitions } from './taxonomyApi'
  * Settings → Taxonomies & Options. Left rail lists classification fields (grouped by module,
  * searchable); the right pane manages the selected field's options — reorder, edit, set-default,
  * add, merge/reassign, deactivate — all permission-aware. Arabic-first, RTL, light/dark.
+ *
+ * ADMIN-SETTINGS-BOARDS-001 — mounted only as a tab of /admin/settings, which already carries the title, so it draws no
+ * header of its own. `only` narrows it to definitions whose key starts with a prefix: the «الخدمات» tab is
+ * `only="request."`, the service catalogue itself.
  */
-export function TaxonomyManagerPage() {
+export function TaxonomyManagerPage({ only }: { only?: string } = {}) {
   const locale = useUi((s) => s.locale)
   const c = TAX_COPY[locale]
   const q = useTaxonomyDefinitions()
 
-  const definitions = useMemo(() => q.data ?? [], [q.data])
+  const definitions = useMemo(() => (q.data ?? []).filter((d) => !only || d.key.startsWith(only)), [q.data, only])
   const [selectedKey, setSelectedKey] = useState<string | null>(null)
 
   // Auto-select the first definition once loaded (nothing selected yet).
@@ -29,16 +33,6 @@ export function TaxonomyManagerPage() {
 
   return (
     <div className="flex flex-col gap-5">
-      <header className="flex items-start gap-3">
-        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-brand-primary-soft text-brand-700">
-          <Tags size={20} />
-        </span>
-        <div>
-          <h1 className="text-2xl font-extrabold tracking-tight text-text-primary">{c.title}</h1>
-          <p className="text-sm text-text-secondary">{c.subtitle}</p>
-        </div>
-      </header>
-
       {q.isPending ? (
         <div className="grid gap-4 lg:grid-cols-[300px_1fr]">
           <div className="flex flex-col gap-2">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-14 w-full" />)}</div>

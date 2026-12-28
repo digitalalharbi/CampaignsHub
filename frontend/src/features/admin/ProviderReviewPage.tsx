@@ -6,6 +6,10 @@ import { Skeleton } from '@/components/ui/States'
 import { useUi } from '@/stores/ui'
 import { QueryFailure } from '@/components/ui/QueryFailure'
 import { ChoiceSelect } from '@/components/ui/Select'
+import { InfoTip } from '@/components/fit/InfoTip'
+import { KpiMini, KpiStrip } from '@/components/fit/KpiMini'
+import { Num } from '@/components/ui/Num'
+import { ProviderMark } from '@/components/ProviderMark'
 
 /**
  * REVIEW-001 — eight checklists, one per platform, because there are eight different reviews.
@@ -115,48 +119,67 @@ export function ProviderReviewPage() {
     </li>
   )
 
+  const totals = providers.reduce((t, c) => ({
+    total: t.total + c.summary.total,
+    missing: t.missing + c.summary.missing,
+    approved: t.approved + c.summary.approved,
+    complete: t.complete + (c.summary.missing === 0 ? 1 : 0),
+  }), { total: 0, missing: 0, approved: 0, complete: 0 })
+
   return (
     <div className="space-y-4">
-      <div>
-        <h1 className="text-2xl font-extrabold tracking-tight text-text-primary">
-          {ar ? 'جاهزية مراجعة المزوّدين' : 'Provider review readiness'}
-        </h1>
-        <p className="mt-1 text-sm text-text-secondary">
-          {ar
-            ? 'لكل منصة متطلباتها الخاصة. ما يستطيع النظام تحديده محدَّد هنا ولا يُعدَّل يدويًا؛ وما يحدث داخل لوحة المزوّد تسجّله بنفسك.'
-            : 'Each platform has its own requirements. What the system can determine is shown and cannot be edited by hand; what happens inside the provider’s console, you record yourself.'}
-        </p>
-      </div>
+      <h1 className="flex items-center gap-2 font-heading text-3xl font-extrabold tracking-tight text-text-primary">
+        {ar ? 'جاهزية مراجعة المزوّدين' : 'Provider review readiness'}
+        <InfoTip label={ar ? 'عن الصفحة' : 'About this page'} text={ar
+          ? 'لكل منصة متطلباتها الخاصة. ما يستطيع النظام تحديده محدَّد هنا ولا يُعدَّل يدويًا؛ وما يحدث داخل لوحة المزوّد تسجّله بنفسك.'
+          : 'Each platform has its own requirements. What the system can determine is shown and cannot be edited by hand; what happens inside the provider’s console, you record yourself.'} />
+      </h1>
 
-      <div className="grid gap-3">
+      {/* ADMIN-PROVIDER-REVIEW-BOARD-001 — the whole picture first, then one card per platform with its progress. */}
+      <KpiStrip cols={4} testid="review-strip">
+        <KpiMini icon={ShieldCheck} tone="brand" label={ar ? 'المنصات' : 'Platforms'} value={<Num className="tnum">{providers.length}</Num>} />
+        <KpiMini icon={Check} tone="success" label={ar ? 'مكتملة للتقديم' : 'Ready to submit'} value={<Num className="tnum">{totals.complete}</Num>} />
+        <KpiMini icon={CircleDashed} tone={totals.missing > 0 ? 'warning' : 'neutral'} label={ar ? 'متطلبات ناقصة' : 'Missing items'} value={<Num className="tnum">{totals.missing} / {totals.total}</Num>} />
+        <KpiMini icon={Clock} tone="info" label={ar ? 'معتمد' : 'Approved'} value={<Num className="tnum">{totals.approved}</Num>} />
+      </KpiStrip>
+
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-2 [&>*]:min-w-0 md:[&>*:last-child:nth-child(odd)]:col-span-2">
         {providers.map((c) => {
           const open = openProvider === c.provider
+          const name = ar ? c.label_ar : c.label
+          const done = c.summary.total === 0 ? 100 : Math.round(((c.summary.total - c.summary.missing) / c.summary.total) * 100)
           return (
-            <section key={c.provider} data-testid={`review-provider-${c.provider}`} className="rounded-2xl border border-border bg-surface">
+            <section key={c.provider} data-testid={`review-provider-${c.provider}`} className={`rounded-2xl border border-border bg-surface ${open ? 'md:col-span-2' : ''}`}>
               <button
                 type="button"
                 onClick={() => setOpenProvider(open ? null : c.provider)}
                 aria-expanded={open}
-                className="flex w-full flex-wrap items-center gap-3 p-4 text-start"
+                className="flex w-full items-center gap-3 p-4 text-start"
               >
-                <span className="font-heading text-base font-extrabold text-text-primary">{ar ? c.label_ar : c.label}</span>
-
-                {/* The one number an operator wants at a glance. */}
-                <span
-                  data-testid={`review-${c.provider}-summary`}
-                  className={`rounded-full px-2.5 py-1 text-xs font-semibold ${c.summary.missing > 0 ? statusTone('missing') : statusTone('ready')}`}
-                >
-                  {c.summary.missing > 0
-                    ? (ar ? `ناقص ${c.summary.missing} من ${c.summary.total}` : `${c.summary.missing} of ${c.summary.total} missing`)
-                    : (ar ? 'مكتمل للتقديم' : 'Ready to submit')}
-                </span>
-                {c.summary.approved > 0 && (
-                  <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${statusTone('approved')}`}>
-                    {ar ? `معتمد ${c.summary.approved}` : `${c.summary.approved} approved`}
+                <ProviderMark provider={c.provider} size={36} />
+                <span className="min-w-0 flex-1">
+                  <span className="flex flex-wrap items-center gap-1.5">
+                    <span className="truncate font-heading text-sm font-extrabold text-text-primary" title={name}>{name}</span>
+                    {/* The one number an operator wants at a glance. */}
+                    <span
+                      data-testid={`review-${c.provider}-summary`}
+                      className={`rounded-full px-2 py-0.5 text-xs font-semibold ${c.summary.missing > 0 ? statusTone('missing') : statusTone('ready')}`}
+                    >
+                      {c.summary.missing > 0
+                        ? (ar ? `ناقص ${c.summary.missing} من ${c.summary.total}` : `${c.summary.missing} of ${c.summary.total} missing`)
+                        : (ar ? 'مكتمل للتقديم' : 'Ready to submit')}
+                    </span>
+                    {c.summary.approved > 0 && (
+                      <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${statusTone('approved')}`}>
+                        {ar ? `معتمد ${c.summary.approved}` : `${c.summary.approved} approved`}
+                      </span>
+                    )}
                   </span>
-                )}
-
-                <span className="ms-auto text-sm text-text-muted">{open ? (ar ? 'إخفاء' : 'Hide') : (ar ? 'عرض' : 'Show')}</span>
+                  <span className="mt-2 block h-1.5 overflow-hidden rounded-full bg-surface-secondary" aria-hidden>
+                    <span className={`block h-full rounded-full ${done === 100 ? 'bg-success' : 'bg-brand-gold'}`} style={{ width: `${done}%` }} />
+                  </span>
+                </span>
+                <span className="shrink-0 text-xs font-semibold text-text-muted">{open ? (ar ? 'إخفاء' : 'Hide') : (ar ? 'عرض' : 'Show')}</span>
               </button>
 
               {open && <ul className="space-y-2 border-t border-border p-4">{c.items.map((i) => renderItem(c, i))}</ul>}

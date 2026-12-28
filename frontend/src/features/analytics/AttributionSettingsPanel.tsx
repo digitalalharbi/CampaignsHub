@@ -4,6 +4,7 @@ import { getAttributionSettings, updateAttributionSettings, type AttributionAdva
 import { toApiError } from '@/lib/api/client'
 import { useProject } from '@/stores/project'
 import { Num } from '@/components/ui/Num'
+import { fmtDateTime } from '@/lib/datetime'
 
 /**
  * ATTRIB-PRESETS-001 — the preset chooser: BASIC / STANDARD / ADVANCED / CUSTOM over the one engine.
@@ -114,7 +115,7 @@ export function AttributionSettingsPanel({ ar, projectId: given }: { ar: boolean
           {q.data.versions.slice(0, 5).map((v) => (
             <li key={v.number} data-testid={`attr-version-${v.number}`}>
               <Num>#{v.number}</Num> · {ar ? catalogue[v.preset]?.label_ar ?? v.preset : catalogue[v.preset]?.label_en ?? v.preset}
-              {v.created_at && <Num> · {v.created_at.slice(0, 16).replace('T', ' ')}</Num>}
+              {v.created_at && <Num> · {fmtDateTime(v.created_at)}</Num>}
             </li>
           ))}
         </ol>

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { InfoTip } from '@/components/fit/InfoTip'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { confirmMetaSaasReview, withdrawMetaSaasReview, type MetaCandidateState, type MetaSaasReadinessItem, type MetaSaasReadinessKey, type MetaSaasReadinessStatus } from './api'
 import { Button } from '@/components/ui/Button'
@@ -110,8 +111,7 @@ export function MetaSaasReadiness({ items, ar }: { items: MetaSaasReadinessItem[
 
   return (
     <section data-testid="meta-saas-readiness" className="rounded-2xl border border-border bg-surface p-5">
-      <h2 className="font-heading text-sm font-bold text-text-primary">{c.title}</h2>
-      <p className="mt-1 max-w-3xl text-xs text-text-secondary">{c.note}</p>
+      <h2 className="flex items-center gap-1 font-heading text-sm font-bold text-text-primary">{c.title}<InfoTip label={c.title} text={c.note} /></h2>
 
       <ul className="mt-4 flex flex-col divide-y divide-border">
         {items.map((item) => {

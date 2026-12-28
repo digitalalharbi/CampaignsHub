@@ -84,6 +84,10 @@ describe('MetaCandidatePage (META-CANDIDATE-001)', () => {
     expect(screen.getByTestId('meta-candidate-step-oauth_start')).toHaveAttribute('data-status', 'ok')
     expect(screen.getByTestId('meta-candidate-step-ads_read')).toHaveAttribute('data-status', 'pending')
     expect(screen.getByTestId('meta-candidate-outcome')).toHaveTextContent(/failed/i)
+    // ADMIN-META-PAGE-WORDS-001 — each step's state in words, never «ok».
+    expect(screen.getByTestId('meta-candidate-step-oauth_start')).toHaveTextContent('Done')
+    expect(screen.getByTestId('meta-candidate-step-oauth_start')).not.toHaveTextContent(/\bok\b/)
+    expect(screen.getByTestId('meta-candidate-step-ads_read')).toHaveTextContent('Not reached')
   })
 
   it('cannot start a test while the candidate is incomplete', async () => {

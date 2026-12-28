@@ -297,8 +297,9 @@ function ProviderDialog({ provider, ar, copy, onClose }: {
   })
   const test = useMutation({ meta: { feedback: 'none' }, mutationFn: () => testIntegrationProvider(provider.key), onSuccess: refresh })
   const toggle = useMutation({
-    mutationFn: () => setIntegrationProviderEnabled(provider.key, !provider.enabled, reason || undefined),
-    onSuccess: () => { setReason(''); void refresh() },
+    mutationFn: (sent: string) => setIntegrationProviderEnabled(provider.key, !provider.enabled, sent || undefined),
+    // ADMIN-SAVE-RACE-001 — the answer clears only the reason it sent.
+    onSuccess: (_d, sent) => { setReason((r) => (r === sent ? '' : r)); void refresh() },
   })
   // Switching a provider OFF records why; switching it on needs nothing. The switch is never grey for want of a reason.
   const offGate = useReasonGate(reason, 3)
@@ -507,7 +508,7 @@ function ProviderDialog({ provider, ar, copy, onClose }: {
               type="button"
               data-testid={`provider-toggle-${provider.key}`}
               disabled={toggle.isPending}
-              onClick={() => (provider.enabled ? offGate.run(() => toggle.mutate()) : toggle.mutate())}
+              onClick={() => (provider.enabled ? offGate.run(() => toggle.mutate(reason)) : toggle.mutate(reason))}
               className="flex items-center gap-1.5 rounded-xl border border-border px-3 py-1.5 text-xs font-semibold text-text-secondary hover:text-text-primary disabled:opacity-50"
             >
               {provider.enabled ? <PauseCircle size={14} /> : <PlayCircle size={14} />}

@@ -51,7 +51,10 @@ describe('AuditPage (ADMIN-AUDIT-002)', () => {
     expect(list).not.toHaveTextContent('token_id')
     expect(list).not.toHaveTextContent('— →')
     expect(list).toHaveTextContent('Workspace status changed')
-    expect(list).toHaveTextContent('active → suspended')
+    // ADMIN-AUDIT-WORDS-001 — the stored state said in words.
+    expect(list).toHaveTextContent('Active → Suspended')
+    // A run within one minute shows its time once.
+    expect(list).not.toHaveTextContent('22:32 – 2026-12-27 22:32')
     expect(list).toHaveTextContent('Reason: Unpaid.')
   })
 

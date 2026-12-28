@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { InfoTip } from '@/components/fit/InfoTip'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { CheckCircle2, Circle } from 'lucide-react'
 import { closeMetaSaasTestWorkspace, createMetaSaasTestWorkspace, handOverMetaSaasTestWorkspace, reopenMetaSaasTestWorkspace, type MetaCandidateState, type MetaSaasJourneyStep, type MetaSaasTestWorkspaceState } from './api'
@@ -75,8 +76,7 @@ export function MetaSaasTestWorkspace({ state, ar }: { state: MetaSaasTestWorksp
 
   return (
     <section data-testid="meta-saas-test-workspace" className="rounded-2xl border border-border bg-surface p-5">
-      <h2 className="font-heading text-sm font-bold text-text-primary">{c.title}</h2>
-      <p className="mt-1 max-w-3xl text-xs text-text-secondary">{c.note}</p>
+      <h2 className="flex items-center gap-1 font-heading text-sm font-bold text-text-primary">{c.title}<InfoTip label={c.title} text={c.note} /></h2>
 
       {!state.exists ? (
         <form className="mt-4 flex flex-col gap-2 sm:flex-row sm:items-end" onSubmit={(e) => { e.preventDefault(); create.mutate() }}>

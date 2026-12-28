@@ -8,6 +8,7 @@ import { InfoTip } from '@/components/fit/InfoTip'
 import { toApiError } from '@/lib/api/client'
 import { ReasonedSave } from './ReasonedSave'
 import { useUi } from '@/stores/ui'
+import { fmtDateTime } from '@/lib/datetime'
 
 /**
  * The platform's email switches (MAIL-CONTROL-001, Owner 2026-12-01).
@@ -172,7 +173,7 @@ export function MailControlsPanel() {
           <ol data-testid="mail-controls-audit" className="mt-2 flex flex-col gap-1">
             {overview.data.changes.map((entry, i) => (
               <li key={`${entry.at}-${i}`} className="flex flex-wrap gap-1.5">
-                <Num>{entry.at?.slice(0, 16).replace('T', ' ')}</Num>
+                <Num>{fmtDateTime(entry.at)}</Num>
                 <span className="font-semibold text-text-primary">{c.who(entry.user_id)}</span>
                 <span>
                   {MAIL_GROUPS.filter((g) => entry.before?.[g] !== entry.after?.[g])

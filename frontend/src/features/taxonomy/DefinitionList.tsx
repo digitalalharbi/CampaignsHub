@@ -3,7 +3,7 @@ import { Search } from 'lucide-react'
 import { Badge } from '@/components/ui/Badge'
 import { EmptyState } from '@/components/ui/States'
 import { useUi } from '@/stores/ui'
-import { TAX_COPY, definitionLabel, fieldTypeLabel, scopeLabel } from './taxonomyCopy'
+import { TAX_COPY, definitionLabel, fieldTypeLabel, moduleLabel, scopeLabel } from './taxonomyCopy'
 import type { TaxonomyDefinition } from './taxonomyApi'
 
 /** Left rail: searchable list of taxonomy definitions grouped by module. */
@@ -60,7 +60,7 @@ export function DefinitionList({
         <div className="flex flex-col gap-4">
           {groups.map(({ module, items }) => (
             <div key={module} className="flex flex-col gap-1.5">
-              <h3 className="px-1 text-[11px] font-bold uppercase tracking-wide text-text-muted">{module}</h3>
+              <h3 title={module} className="px-1 text-xs font-bold text-text-muted">{moduleLabel(module, locale)}</h3>
               <ul className="flex flex-col gap-1">
                 {items.map((d) => {
                   const active = d.key === selectedKey

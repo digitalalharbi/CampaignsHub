@@ -16,6 +16,8 @@ import { Num } from '@/components/ui/Num'
 import { toApiError } from '@/lib/api/client'
 import { useUi } from '@/stores/ui'
 import { confirmDialog } from '@/stores/dialogs'
+import { InfoTip } from '@/components/fit/InfoTip'
+import { fmtDateTime } from '@/lib/datetime'
 
 /**
  * META-CANDIDATE-001 — the ONE isolated Candidate Meta app.
@@ -42,6 +44,7 @@ const COPY = {
     run: 'تشغيل اختبار الربط', running: 'جارٍ التحويل إلى ميتا…',
     checklist: 'آخر اختبار', none: 'لم يُشغَّل أي اختبار بعد.',
     succeeded: 'نجح الاختبار كاملًا', failed: 'فشل الاختبار', started: 'بانتظار العودة من ميتا',
+    stepState: { ok: 'تم', failed: 'تعذّر', pending: 'لم يصل بعد' },
     accounts: 'حسابات مكتشفة', scopesGranted: 'الصلاحيات الممنوحة',
     steps: {
       oauth_start: 'بدء OAuth', consent: 'موافقة ميتا', token_exchange: 'استبدال الرمز',
@@ -80,6 +83,7 @@ const COPY = {
     run: 'Run connection test', running: 'Sending you to Meta…',
     checklist: 'Latest test', none: 'No test has run yet.',
     succeeded: 'Test passed end to end', failed: 'Test failed', started: 'Waiting for the return from Meta',
+    stepState: { ok: 'Done', failed: 'Failed', pending: 'Not reached' },
     accounts: 'Accounts discovered', scopesGranted: 'Scopes granted',
     steps: {
       oauth_start: 'OAuth start', consent: 'Meta consent', token_exchange: 'Token exchange',
@@ -178,9 +182,10 @@ export function MetaCandidatePage({ variant = 'candidate' }: { variant?: 'candid
 
   return (
     <div data-testid={saas ? 'admin-meta-saas' : 'admin-meta-candidate'} className="flex flex-col gap-5">
-      <header>
+      {/* ADMIN-META-PAGE-WORDS-001 — the title and its sentence behind «i». */}
+      <header className="flex items-center gap-1">
         <h1 className="font-heading text-2xl font-extrabold text-text-primary">{c.title}</h1>
-        <p className="mt-1 max-w-3xl text-sm text-text-secondary">{c.subtitle}</p>
+        <InfoTip label={c.title} text={c.subtitle} />
       </header>
 
       {outcome && c.outcome[outcome] && (
@@ -190,8 +195,7 @@ export function MetaCandidatePage({ variant = 'candidate' }: { variant?: 'candid
       )}
 
       <section className="rounded-2xl border border-border bg-surface p-5">
-        <h2 className="font-heading text-sm font-bold text-text-primary">{c.credentials}</h2>
-        <p className="mt-1 text-xs text-text-muted">{c.writeOnly}</p>
+        <h2 className="flex items-center gap-1 font-heading text-sm font-bold text-text-primary">{c.credentials}<InfoTip label={c.credentials} text={c.writeOnly} /></h2>
 
         <div className="mt-4 grid gap-3 md:grid-cols-3">
           {credentials.values.map((v) => (
@@ -376,7 +380,7 @@ function RunChecklist({ run, copy: c }: { run: MetaCandidateRun | null; copy: Co
         <span data-testid="meta-candidate-status" className="text-sm font-semibold text-text-primary">{c[run.status]}</span>
       </div>
       <p className="mt-1 text-xs text-text-muted">
-        <Num>App ID ••••{run.app_id_hint ?? ''} · {run.started_at ?? ''}</Num>
+        <Num>App ID ••••{run.app_id_hint ?? ''}{run.started_at ? ` · ${fmtDateTime(run.started_at)}` : ''}</Num>
       </p>
 
       <ol className="mt-4 grid gap-2">
@@ -386,7 +390,10 @@ function RunChecklist({ run, copy: c }: { run: MetaCandidateRun | null; copy: Co
       <dl className="mt-4 grid gap-1 text-xs text-text-secondary">
         <div className="flex gap-2"><dt>{c.accounts}:</dt><dd className="tnum"><Num>{run.discovered_accounts.length}</Num></dd></div>
         {run.granted_scopes.length > 0 && (
-          <div className="flex gap-2"><dt>{c.scopesGranted}:</dt><dd><Num>{run.granted_scopes.join(' ')}</Num></dd></div>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <dt>{c.scopesGranted}:</dt>
+            {run.granted_scopes.map((scope) => <dd key={scope} className="rounded-full bg-surface-secondary px-2 py-0.5 font-mono text-text-primary"><Num>{scope}</Num></dd>)}
+          </div>
         )}
       </dl>
     </section>
@@ -407,7 +414,10 @@ function StepRow({ step, copy: c }: { step: MetaCandidateStep; copy: Copy }) {
       <div className="flex items-center gap-2">
         {icon}
         <span className="font-semibold text-text-primary">{c.steps[step.key]}</span>
-        <Num className="ms-auto font-mono text-[11px] text-text-muted">{step.status}</Num>
+        {/* The step's state in words, not «ok». */}
+        <span className={`ms-auto rounded-full px-2 py-0.5 text-xs font-semibold ${step.status === 'ok' ? 'bg-success-soft text-success' : step.status === 'failed' ? 'bg-danger-soft text-danger' : 'bg-surface-secondary text-text-muted'}`}>
+          {c.stepState[step.status as keyof typeof c.stepState] ?? c.stepState.pending}
+        </span>
       </div>
       {e && (
         <p className="mt-1 break-words font-mono text-[11px] text-danger">

@@ -16,7 +16,6 @@ import { Activity, MailX, Send, UserMinus, MousePointerClick } from 'lucide-reac
 import { PRIORITIES, type Priority } from '@/lib/notifications'
 import { ChoiceSelect } from '@/components/ui/Select'
 import { useUi } from '@/stores/ui'
-import { Num } from '@/components/ui/Num'
 
 const TABS = ['catalog', 'templates', 'plans', 'footprint', 'stats'] as const
 type Tab = (typeof TABS)[number]
@@ -36,6 +35,28 @@ const PRIORITY_TONE: Record<Priority, string> = {
 }
 
 /** `/admin/notifications` — the platform's layer: event catalog, templates and texts, plan features, footprint, statistics (spec §15). */
+/** ADMIN-NOTIF-KEYS-001 — a plan feature and a workspace type in words; the key stays one hover away. */
+const FEATURE_WORDS: Record<string, { ar: string; en: string }> = {
+  'notifications.internal': { ar: 'إشعارات داخل النظام', en: 'In-app notifications' },
+  'notifications.push': { ar: 'إشعارات الجوال والمتصفح', en: 'Phone and browser push' },
+  'notifications.sound': { ar: 'صوت التنبيه', en: 'Alert sound' },
+  'notifications.external': { ar: 'إيميلات للعملاء والجهات الخارجية', en: 'Mail to clients and outside recipients' },
+  'notifications.external.charts': { ar: 'رسوم بيانية في إيميلات العملاء', en: 'Charts in client mail' },
+  'notifications.external.cc_bcc': { ar: 'نسخة ونسخة مخفية', en: 'CC and BCC' },
+  'notifications.external.custom_subject': { ar: 'عنوان إيميل مخصص', en: 'Custom mail subject' },
+  'notifications.external.review_mode': { ar: 'مراجعة قبل الإرسال', en: 'Review before sending' },
+  'followup.morning_brief': { ar: 'ملخص الصباح', en: 'Morning brief' },
+  'followup.tasks': { ar: 'مهام المتابعة', en: 'Follow-up tasks' },
+  'branding.remove_platform_footprint': { ar: 'إخفاء بصمة المنصة', en: 'Remove the platform footprint' },
+  'projects.trash_retention_days': { ar: 'مدة بقاء المشاريع المحذوفة', en: 'Deleted projects kept for' },
+}
+const TYPE_WORDS: Record<string, { ar: string; en: string }> = {
+  agency: { ar: 'وكالة', en: 'Agency' },
+  business: { ar: 'نشاط تجاري', en: 'Business' },
+  client_portal: { ar: 'بوابة عميل', en: 'Client portal' },
+}
+const say = (map: Record<string, { ar: string; en: string }>, key: string, ar: boolean) => (map[key] ? map[key][ar ? 'ar' : 'en'] : key)
+
 export function AdminNotificationsPage() {
   const { t, ar } = useWords()
   const data = useAdminNotifications()
@@ -71,7 +92,7 @@ function Catalog({ data, ar }: { data: AdminData; ar: boolean }) {
       <div className="min-h-0 flex-1 overflow-y-auto md:overflow-hidden">
         <ResponsiveList testid="admin-events" rows={shown} rowKey={(e) => e.key}
           columns={[
-            { key: 'e', header: t('colEvent'), cell: (e) => <span title={e.key}>{e.title[ar ? 'ar' : 'en']} <Num className="text-xs text-text-muted">{e.key}</Num></span> },
+            { key: 'e', header: t('colEvent'), cell: (e) => <span title={e.key} data-testid={`event-name-${e.key}`} className="font-semibold">{e.title[ar ? 'ar' : 'en']}</span> },
             { key: 's', header: ar ? 'لمن' : 'For', width: '12%', cell: (e) => (
               <span data-testid={`event-scope-${e.key}`} className="rounded-full bg-surface-secondary px-2 py-0.5 text-xs font-semibold text-text-secondary">{SCOPE[e.scope] ? SCOPE[e.scope][ar ? 'ar' : 'en'] : e.scope}</span>) },
             { key: 'p', header: t('colPriority'), width: '24%', cell: (e) => (
@@ -90,7 +111,7 @@ function Catalog({ data, ar }: { data: AdminData; ar: boolean }) {
             { key: 'on', header: t('aEnabled'), width: '10%', align: 'center', cell: (e) => <Switch checked={e.enabled} onCheckedChange={(v) => act.event.mutate({ key: e.key, body: { enabled: v } })} /> },
           ]}
           renderCard={(e) => (
-            <div className="flex items-center justify-between gap-2 rounded-xl border border-border bg-surface p-3"><div className="min-w-0"><div className="text-sm font-semibold">{e.title[ar ? 'ar' : 'en']}</div><div className="truncate text-xs text-text-muted"><Num>{e.key}</Num> · {SCOPE[e.scope] ? SCOPE[e.scope][ar ? 'ar' : 'en'] : e.scope} · {pw[e.priority]}</div></div>
+            <div className="flex items-center justify-between gap-2 rounded-xl border border-border bg-surface p-3"><div className="min-w-0"><div className="text-sm font-semibold" title={e.key}>{e.title[ar ? 'ar' : 'en']}</div><div className="truncate text-xs text-text-muted">{SCOPE[e.scope] ? SCOPE[e.scope][ar ? 'ar' : 'en'] : e.scope} · {pw[e.priority]}</div></div>
               <Switch checked={e.enabled} onCheckedChange={(v) => act.event.mutate({ key: e.key, body: { enabled: v } })} /></div>
           )} />
       </div>
@@ -144,7 +165,7 @@ function Plans({ data, ar }: { data: AdminData; ar: boolean }) {
       <div className="space-y-3">
         <div className="grid gap-2 sm:grid-cols-2">
           <Labelled label={t('aPlan')}><ChoiceSelect className={fieldCls} data-testid="plan-pick" value={plan} onChange={(e) => setPlan(e.target.value)}><option value="">{t('aAnyPlan')}</option>{data.plans.map((p) => <option key={p.code} value={p.code}>{ar ? (p.name_ar ?? p.name) : p.name}</option>)}</ChoiceSelect></Labelled>
-          <Labelled label={t('aType')}><ChoiceSelect className={fieldCls} value={type} onChange={(e) => setType(e.target.value)}><option value="">{t('aAnyType')}</option>{data.workspace_types.map((w) => <option key={w.key} value={w.key}>{w.key}</option>)}</ChoiceSelect></Labelled>
+          <Labelled label={t('aType')}><ChoiceSelect className={fieldCls} value={type} onChange={(e) => setType(e.target.value)}><option value="">{t('aAnyType')}</option>{data.workspace_types.map((w) => <option key={w.key} value={w.key}>{say(TYPE_WORDS, w.key, ar)}</option>)}</ChoiceSelect></Labelled>
         </div>
         <ul className="grid gap-2 md:grid-cols-2">
           {data.entitlement_keys.map((k) => {
@@ -153,7 +174,7 @@ function Plans({ data, ar }: { data: AdminData; ar: boolean }) {
 
             return (
               <li key={k.key} data-testid={`pf-${k.key}`} className="space-y-2 rounded-xl border border-border bg-surface p-3">
-                <div className="flex items-center justify-between gap-2"><Num className="min-w-0 truncate text-sm font-semibold">{k.key}</Num>
+                <div className="flex items-center justify-between gap-2"><span data-testid={`pf-name-${k.key}`} title={k.key} className="min-w-0 truncate text-sm font-semibold">{say(FEATURE_WORDS, k.key, ar)}</span>
                   <Switch testId={`pf-on-${k.key}`} checked={enabled} onCheckedChange={(v) => save(k.key, { enabled: v, grace_days: row?.grace_days ?? data.grace_days_default, keep_existing: row?.keep_existing ?? true, limits: row?.limits ?? null })} /></div>
                 {row && !row.enabled && (
                   <div className="flex flex-wrap items-end gap-2">

@@ -4,6 +4,8 @@ import { ArrowDown, ArrowUp, Eye, RotateCcw, Save, Upload } from 'lucide-react'
 import { useUi } from '@/stores/ui'
 import { useAuth } from '@/stores/auth'
 import { fmtDateTime } from '@/lib/datetime'
+import { InfoTip } from '@/components/fit/InfoTip'
+import { PillTabs } from '@/features/notifications/workspace/ui'
 import {
   listPublicPages, publishPublicPage, revertPublicPageDraft, savePublicPageDraft,
   type PageContent, type PageSection, type PublicPageKey, type PublicPageRow,
@@ -117,23 +119,15 @@ export function PublicPagesSettingsPage() {
 
   return (
     <div className="flex flex-col gap-5">
-      <header className="flex flex-wrap items-start justify-between gap-3">
-        <div className="flex flex-col gap-1">
-          <h1 className="text-3xl font-extrabold tracking-tight text-text-primary">{c.title}</h1>
-          <p className="text-sm text-text-secondary">{c.subtitle}</p>
-        </div>
-      </header>
-
-      {/* Page selector — the four editable public surfaces. */}
-      <div className="flex flex-wrap gap-1 border-b border-border">
-        {(Object.keys(c.pages) as PublicPageKey[]).map((k) => (
-          <button key={k} onClick={() => setPage(k)}
-            className={`rounded-t-lg px-3 py-2 text-sm font-semibold transition-colors ${
-              page === k ? 'border-b-2 border-brand-600 text-brand-600' : 'text-text-secondary hover:text-text-primary'
-            }`}>
-            {c.pages[k]}
-          </button>
-        ))}
+      {/* ADMIN-SETTINGS-BOARDS-001 — a tab of /admin/settings: its name and sentence, not a second page title. */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="flex items-center gap-1 font-heading text-lg font-bold text-text-primary">
+          {c.title}
+          <InfoTip label={c.title} text={c.subtitle} />
+        </h2>
+        {/* Page selector — the four editable public surfaces. */}
+        <PillTabs size="sm" testid="public-page" label={c.title} active={page} onChange={setPage}
+          items={(Object.keys(c.pages) as PublicPageKey[]).map((k) => ({ key: k, label: c.pages[k] }))} />
       </div>
 
       {q.isLoading ? (
