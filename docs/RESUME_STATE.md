@@ -1,3 +1,9 @@
+# CURRENT STATE — 2026-12-28 — new X posts show their picture again, on `fix/x-new-post-pictures`
+
+- **Owner 19:41 (Ettifaq link):** X content does not show. Read on Production: 8 X posts carry our stored cover; the 3 posts of the 28 Dec campaign carry none. The Ads API answers `cards/all` empty (probe run 52339728192) and X's public embed read now answers 403.
+- **Built (X-POST-PICTURE-001):** the picture from the Ads API's `tweet_previews`; X's own embedded post as the cover and in the viewer while no picture is held. IMPLEMENTED_NOT_VERIFIED.
+- **After deploy:** run `production-structure-sync.yml` with `provider=x`, then read the link.
+
 # CURRENT STATE — 2026-12-28 — the console's remaining pages without gaps or code names, on `feat/admin-catalogue-pages` (#2042)
 
 - **#2042 CI on `3c7898212`:** red only on firefox shard 4/5 — first `registration-decision.spec.ts:90`, then on its one rerun `project-lifecycle.spec.ts:50` (a project «is not listed»), both outside this diff; webkit 4/5 `pwa-install.spec.ts:128` on the first run. Not rerun again.
