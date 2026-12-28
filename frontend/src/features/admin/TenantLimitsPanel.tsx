@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/Button'
 import { DateField } from '@/components/ui/DateField'
 import { toApiError } from '@/lib/api/client'
 import { Num } from '@/components/ui/Num'
+import { fmtDay } from '@/lib/datetime'
 import { ReasonPicker } from './ReasonPicker'
 
 /**
@@ -43,7 +44,7 @@ export function TenantLimitsPanel({ tenantId, ar }: { tenantId: string; ar: bool
                 {l.override
                   ? <span className="rounded-full bg-brand-gold/15 px-2 py-0.5 text-[11px] font-semibold text-brand-gold">
                       {ar ? `مخصص · الخطة ${show(l.plan_limit, ar)}` : `Override · plan ${show(l.plan_limit, ar)}`}
-                      {l.override.expires_at && ` · ${ar ? 'حتى' : 'until'} ${l.override.expires_at.slice(0, 10)}`}
+                      {l.override.expires_at && ` · ${ar ? 'حتى' : 'until'} ${fmtDay(l.override.expires_at)}`}
                     </span>
                   : <span className="text-[11px] text-text-muted">{ar ? 'حسب الخطة' : 'From the plan'}</span>}
                 {l.lapsed && <span className="text-[11px] text-warning">{ar ? 'انتهى التخصيص' : 'Override lapsed'}</span>}

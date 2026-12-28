@@ -2,8 +2,8 @@
 
 - **#2044 merged `b91ece8c3` (auto-merge, all checks green after one WebKit rerun), deployed (run 52372820756).** Not read in the console: Chrome is signed in as the agency, not the platform owner.
 - **Read on Production 22:55 Riyadh (agency, read only):** /agency/portfolio data freshness reads 22:40 for a stored 19:40 UTC (TIME-READER-CLOCK-001 evidence; the row stays open for a request timeline and the admin screens).
-- **Built (ADMIN-CODES-ON-SCREEN-001):** membership state and invitation role in words, the membership dialog in words, a rate's source and kind in words, plan and add-on codes in the title. IMPLEMENTED_NOT_VERIFIED.
-- **Local evidence:** vitest admin + styles 376, settings and voice guard 229, `tsc -b`, oxlint.
+- **Built (ADMIN-CODES-ON-SCREEN-001):** membership state and invitation role in words, the membership dialog in words, a rate's source and kind in words, plan and add-on codes in the title, two-step in words; seven console days in the reader's calendar (`fmtDay`). IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** vitest admin + styles + datetime 385, settings and voice guard 229, `tsc -b`, oxlint.
 - **Still the Owner's:** SMARTCODE projects cap (60, set by mistake; 50?); closing «الفواتير» and «الاشتراك» for SMARTCODE.
 
 # CURRENT STATE — 2026-12-28 — one monthly value for the console's revenue, on `fix/admin-annual-revenue`

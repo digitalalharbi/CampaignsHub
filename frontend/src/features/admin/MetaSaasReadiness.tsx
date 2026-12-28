@@ -4,6 +4,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { confirmMetaSaasReview, withdrawMetaSaasReview, type MetaCandidateState, type MetaSaasReadinessItem, type MetaSaasReadinessKey, type MetaSaasReadinessStatus } from './api'
 import { Button } from '@/components/ui/Button'
 import { toApiError } from '@/lib/api/client'
+import { fmtDay } from '@/lib/datetime'
 import { Num } from '@/components/ui/Num'
 
 /**
@@ -129,7 +130,7 @@ export function MetaSaasReadiness({ items, ar }: { items: MetaSaasReadinessItem[
                   <p className="mt-0.5 text-xs text-text-muted" dir="ltr">{(item.detail.missing as string[]).join(', ')}</p>
                 )}
                 {(item.key === 'business_verification' || item.key === 'app_review') && confirmedAt && (
-                  <p className="mt-0.5 text-xs text-text-muted">{c.confirmedAt} <Num>{confirmedAt.slice(0, 10)}</Num></p>
+                  <p className="mt-0.5 text-xs text-text-muted">{c.confirmedAt} <Num>{fmtDay(confirmedAt)}</Num></p>
                 )}
                 {item.status !== 'ready' && links.length > 0 && (
                   <p className="mt-0.5 flex flex-wrap gap-x-3 text-xs">

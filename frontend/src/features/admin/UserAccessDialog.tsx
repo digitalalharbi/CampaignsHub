@@ -4,6 +4,7 @@ import { Check, Copy } from 'lucide-react'
 import { actOnUserAccess, type TenantPerson, type UserAccessAction } from './api'
 import { Button } from '@/components/ui/Button'
 import { Modal } from '@/components/ui/Modal'
+import { Num } from '@/components/ui/Num'
 import { toApiError } from '@/lib/api/client'
 
 /**
@@ -54,7 +55,7 @@ export function UserAccessDialog({ person, ar, onClose }: { person: TenantPerson
   return (
     <Modal open onClose={onClose} title={ar ? `إدارة وصول ${person.name ?? person.email ?? ''}` : `Access for ${person.name ?? person.email ?? ''}`}>
       <form data-testid="user-access-form" className="flex flex-col gap-3" onSubmit={(e) => { e.preventDefault(); act.mutate() }}>
-        <p className="text-xs text-text-muted" dir="ltr">{person.email}{person.mfa_enabled ? ' · 2FA' : ''}</p>
+        <p className="text-xs text-text-muted">{person.email && <Num>{person.email}</Num>}{person.mfa_enabled ? ` · ${ar ? 'التحقق بخطوتين مفعّل' : 'Two-step on'}` : ''}</p>
         {person.disabled && <p data-testid="access-disabled" className="text-xs font-semibold text-warning">{ar ? 'هذا الحساب موقوف حاليًا.' : 'This account is deactivated.'}</p>}
         <fieldset className="flex flex-col gap-2">
           <legend className="mb-1 text-xs font-semibold text-text-secondary">{ar ? 'الإجراء' : 'Action'}</legend>

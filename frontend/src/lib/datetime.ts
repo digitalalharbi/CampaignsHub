@@ -34,6 +34,17 @@ export function fmtDate(iso: string | null | undefined): string {
 }
 
 /**
+ * TIME-READER-CLOCK-001 — the reader's calendar day of a stored value. An instant («…T21:30:00+00:00») is a day in the reader's
+ * clock, not its UTC date; a bare date («2026-12-28») is already a day and is returned as it is, never moved by a time zone.
+ */
+export function fmtDay(value: string | null | undefined): string {
+  if (!value) return '—'
+  if (/^\d{4}-\d{2}-\d{2}$/.test(value.trim())) return value.trim()
+
+  return fmtDate(value)
+}
+
+/**
  * `HH:mm:ss` (24h, Latin digits) or `—` — for a clock reading where only the time is the point.
  *
  * DATE-FORMAT-002 — three call sites used a bare `toLocaleTimeString()`, which takes the READER's

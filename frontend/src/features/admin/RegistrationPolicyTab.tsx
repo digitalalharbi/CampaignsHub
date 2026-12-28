@@ -11,7 +11,7 @@ import { ReasonedSave } from './ReasonedSave'
 import { useUi } from '@/stores/ui'
 import { InfoTip } from '@/components/fit/InfoTip'
 import { KpiMini, KpiStrip } from '@/components/fit/KpiMini'
-import { fmtDateTime } from '@/lib/datetime'
+import { fmtDateTime, fmtDay } from '@/lib/datetime'
 
 /**
  * The platform's signup-verification switches (SIGNUP-VERIFY-POLICY-001).
@@ -221,7 +221,7 @@ export function RegistrationPolicyTab() {
           <KpiMini icon={MailWarning} tone={overview.data.unverified_signups_last_24h > 0 ? 'info' : 'neutral'} label={c.unverified} value={overview.data.unverified_signups_last_24h} testid="policy-unverified" />
           <KpiMini icon={Send} tone="brand" label={c.sent30} testid="policy-sent30"
             value={overview.data.channels.email.delivered_30d + overview.data.channels.mobile.delivered_30d}
-            hint={overview.data.counted_since ? `${c.since} ${overview.data.counted_since.slice(0, 10)}` : c.noCount} />
+            hint={overview.data.counted_since ? `${c.since} ${fmtDay(overview.data.counted_since)}` : c.noCount} />
         </KpiStrip>
       </div>
 
