@@ -623,6 +623,9 @@ final class CreativePresenter
      *   * a Google Ads video ad is a YouTube video (`raw.youtube_video_id`); Google never hands out a file for it. YouTube's
      *     privacy-enhanced embed plays it: `https://www.youtube-nocookie.com/embed/{id}`.
      *
+     *   * X-POST-EMBED-001 — an X post whose picture X gives neither the Ads API nor a file for. X's own embedded post draws it
+     *     whole (the page X's widgets load), so it is named only while we hold no picture of our own.
+     *
      * Only the platform's own player host, only an id of the platform's own shape — nothing is composed from free text.
      * A player falls back to this when our film will not play, and a card with no film plays it in the popup.
      */
@@ -639,6 +642,11 @@ final class CreativePresenter
                 : null,
             'google' => is_string($raw['youtube_video_id'] ?? null) && preg_match('/^[A-Za-z0-9_-]{6,20}$/', $raw['youtube_video_id']) === 1
                 ? 'https://www.youtube-nocookie.com/embed/'.$raw['youtube_video_id']
+                : null,
+            'x' => ($raw['media_reason'] ?? null) !== 'x_tweet_not_returned'
+                && CoverCache::urlFor($creative) === null && CoverCache::sourceOf($creative) === null
+                && preg_match('/^\d{8,25}$/', (string) $creative->external_creative_id) === 1
+                ? 'https://platform.twitter.com/embed/Tweet.html?id='.$creative->external_creative_id
                 : null,
             default => null,
         };

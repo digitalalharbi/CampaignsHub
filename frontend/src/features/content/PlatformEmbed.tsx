@@ -1,14 +1,14 @@
 import { useState } from 'react'
 import { Play } from 'lucide-react'
 import { useUi } from '@/stores/ui'
-import { EMBED_HOSTS, withAutoplay } from './embedSource'
+import { EMBED_HOSTS, isXPost, withAutoplay, xPostSource } from './embedSource'
 
 /**
  * MEDIA-PLATFORM-EMBED-001 — the platform's own player, for a film that lives as a public post.
  *
  * A TikTok Spark ad runs an organic post and a Google video ad is a YouTube video: neither platform hands this product a
  * file it can always hold, so the server names the platform's official embed player (`preview.embed_url`) and it is played
- * here. Only the two hosts the server writes are accepted; anything else draws nothing.
+ * here. Only the hosts the server writes are accepted; anything else draws nothing.
  *
  * Like the film player, nothing loads before somebody asks: with a cover, the cover and a play button are drawn and the
  * platform's frame is mounted on the click, already playing. Without a cover the frame is mounted at once, not playing,
@@ -39,11 +39,29 @@ export function PlatformEmbed({
   title?: string
   className?: string
 }) {
-  const { locale } = useUi()
+  const { locale, theme } = useUi()
   const ar = locale === 'ar'
   const [armed, setArmed] = useState(autoplay || !poster)
   const portrait = isPortrait(src, aspect)
   const frame = portrait ? 'h-full max-h-full aspect-[9/16] max-w-full' : 'w-full max-w-full aspect-video max-h-full'
+
+  // X-POST-EMBED-001 — a post, not a film: nothing to press, no black stage, and its own height to scroll.
+  if (isXPost(src)) {
+    return (
+      <div className={`flex h-full w-full items-center justify-center ${className}`}>
+        <iframe
+          data-testid="platform-embed"
+          src={xPostSource(src, locale, theme)}
+          title={title ?? (ar ? 'منشور إكس' : 'X post')}
+          allow="encrypted-media; fullscreen; picture-in-picture"
+          allowFullScreen
+          referrerPolicy="strict-origin-when-cross-origin"
+          className="h-full w-full max-w-[550px] rounded-lg border-0"
+          style={{ colorScheme: 'normal' }}
+        />
+      </div>
+    )
+  }
 
   if (!armed && poster) {
     return (

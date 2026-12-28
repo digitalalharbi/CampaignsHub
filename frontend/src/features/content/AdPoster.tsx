@@ -9,6 +9,8 @@ import type { CreativePreview } from './api'
 import { PosterImage } from './PosterImage'
 import { sizedCover } from './sizedCover'
 import { VideoPoster } from './VideoPoster'
+import { embedSource, isXPost } from './embedSource'
+import { XPostTile } from './XPostTile'
 import { ProviderMark } from '@/components/ProviderMark'
 
 /**
@@ -153,13 +155,13 @@ export function AdPoster({
         )
       }
 
-      return (
+      const words = (box: string) => (
         <span
           data-testid={testid ? `${testid}-absent` : undefined}
           data-absence={reason}
           data-cover="text-card"
           title={absenceLabel(reading, ar)}
-          className={`relative flex flex-col justify-center gap-1 overflow-hidden rounded-lg border border-border bg-surface-secondary p-2.5 text-start ${className}`}
+          className={`relative flex flex-col justify-center gap-1 overflow-hidden rounded-lg border border-border bg-surface-secondary p-2.5 text-start ${box}`}
         >
           <span aria-hidden className="absolute inset-x-0 top-0 h-1.5" style={{ background: color }} />
           {copy.headline && <span className="line-clamp-2 text-xs font-bold text-text-primary">{copy.headline}</span>}
@@ -167,6 +169,13 @@ export function AdPoster({
           <span className="text-[10px] font-semibold text-text-muted">{ar ? 'نص الإعلان — الصورة غير متاحة' : 'Ad text — image not available'}</span>
         </span>
       )
+
+      // X-POST-EMBED-001 — X gave no picture to keep, so its own embedded post is the cover; these words wait under it.
+      const post = embedSource(preview?.embed_url)
+
+      return isXPost(post)
+        ? <XPostTile src={post} className={className} fallback={words('h-full w-full')} testid={testid ? `${testid}-x-post` : undefined} />
+        : words(className)
     }
 
     /*

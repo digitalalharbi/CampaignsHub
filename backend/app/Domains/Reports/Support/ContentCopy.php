@@ -46,11 +46,17 @@ final class ContentCopy
      * and the summary. The keys are removed, not blanked, and an envelope left with no words carries
      * `text: null`, the presenter's own value for «no words», so nothing renders an empty text card.
      *
+     * X-POST-EMBED-001 — X's embedded post prints the post's own words, so a link that hides the ad copy is not given it.
+     *
      * @param  array<string, mixed>  $preview
      * @return array<string, mixed>
      */
     public static function preview(array $preview, CreativeVisibility $visibility): array
     {
+        if (! $visibility->adCopy && str_starts_with((string) ($preview['embed_url'] ?? ''), 'https://platform.twitter.com/embed/')) {
+            $preview['embed_url'] = null;
+        }
+
         if (is_array($preview['text'] ?? null)) {
             $text = $preview['text'];
             if (! $visibility->adCopy) {
