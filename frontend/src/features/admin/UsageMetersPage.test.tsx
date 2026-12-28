@@ -108,7 +108,9 @@ describe('UsageMetersPage', () => {
     fireEvent.change(screen.getByTestId('tenant-credits-amount'), { target: { value: '-12' } })
     fireEvent.change(screen.getByTestId('tenant-credits-reason'), { target: { value: 'Correcting a charge' } })
     answer({ balance: '12.00', transaction_id: 2 })
-    await waitFor(() => expect(screen.getByTestId('tenant-credits-amount')).toHaveValue('-12'))
+    // The first answer has landed once the button is pressable again (it is held while a save is in flight).
+    await waitFor(() => expect(screen.getByTestId('tenant-credits-submit')).toBeEnabled())
+    expect(screen.getByTestId('tenant-credits-amount')).toHaveValue('-12')
     expect(screen.getByTestId('tenant-credits-reason')).toHaveValue('Correcting a charge')
 
     fireEvent.click(screen.getByTestId('tenant-credits-submit'))
