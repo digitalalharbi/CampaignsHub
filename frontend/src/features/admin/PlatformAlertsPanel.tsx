@@ -110,7 +110,7 @@ export function PlatformAlertsPanel() {
           <p data-testid="platform-alerts-empty" className="text-sm text-text-muted">{t.empty}</p>
         )}
         {list.data && list.data.alerts.length > 0 && (
-          <ul className="grid min-w-0 grid-cols-1 gap-3 lg:grid-cols-2">
+          <ul className="grid min-w-0 grid-cols-1 gap-3 lg:grid-cols-2 [&>*]:min-w-0 lg:[&>*:last-child:nth-child(odd)]:col-span-2">
             {list.data.alerts.map((a) => (
               <AlertCard key={a.id} a={a} t={t} ar={ar} focused={focus === a.id}
                 busy={ack.isPending} onAck={(value) => ack.mutate({ id: a.id, value })} />
