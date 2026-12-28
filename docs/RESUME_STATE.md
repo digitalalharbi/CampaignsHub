@@ -1,3 +1,10 @@
+# CURRENT STATE — 2026-12-28 — a save's answer no longer eats the next reason; the rest of the console in Arabic words, on `feat/admin-console-batch5b`
+
+- **#2042 merged `d9fae5d38` (Owner, 09:19 UTC, webkit 1/5 red and shards still running; logged in `CHANGE_MANAGEMENT.md` §5), deployed (run 52264834831).**
+- **Found by that red shard:** `admin-settings-save.spec.ts:197` and `:307` — the answer to one save cleared the reason, or reset the allowance, chosen for the next. **Built:** ADMIN-SAVE-RACE-001 (fail-first unit tests for both).
+- **Also here:** ADMIN-FX-BOARD-001, ADMIN-PROVIDER-REVIEW-BOARD-001, ADMIN-CONSOLE-WORDS-002. All IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** `tsc -b`; vitest admin 265; Chromium `admin-settings-save` + `launch-readiness` 22, `payment-gateway-console` + `simplification-portals` 21. WebKit not installed here.
+
 # CURRENT STATE — 2026-12-28 — the console's remaining pages without gaps or code names, on `feat/admin-catalogue-pages` (#2042)
 
 - **#2042 CI on `3c7898212`:** red only on firefox shard 4/5 — first `registration-decision.spec.ts:90`, then on its one rerun `project-lifecycle.spec.ts:50` (a project «is not listed»), both outside this diff; webkit 4/5 `pwa-install.spec.ts:128` on the first run. Not rerun again.

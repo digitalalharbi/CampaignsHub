@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Bot, Check, Copy, KeyRound, MessagesSquare, Server } from 'lucide-react'
 import { Badge } from '@/components/ui/Badge'
@@ -270,7 +270,16 @@ function ProbeResult({ probe, ar, onPick, testId }: { probe: Probe; ar: boolean;
 function Allowance({ plans, ar, onDone }: { plans: PlanRow[]; ar: boolean; onDone: (d: AiSettings) => void }) {
   const tx = (a: string, e: string) => (ar ? a : e)
   const [draft, setDraft] = useState<Record<string, string>>({})
-  useEffect(() => { setDraft(Object.fromEntries(plans.map((p) => [p.code, p.messages === null ? '' : String(p.messages)]))) }, [plans])
+  /*
+   * ADMIN-SAVE-RACE-001 — a fresh read replaces only the plans the person has not touched since the last read: a number typed
+   * while the last save was still coming back is theirs, not overwritten by the answer to the save before it.
+   */
+  const synced = useRef<Record<string, string>>({})
+  useEffect(() => {
+    const fresh = Object.fromEntries(plans.map((p) => [p.code, p.messages === null ? '' : String(p.messages)]))
+    setDraft((d) => Object.fromEntries(Object.entries(fresh).map(([k, v]) => [k, k in d && d[k] !== synced.current[k] ? d[k] : v])))
+    synced.current = fresh
+  }, [plans])
   const save = useMutation({
     mutationFn: () => putData<AiSettings>(`${API}/allowance`, {
       plans: Object.fromEntries(Object.entries(draft).map(([k, v]) => [k, v.trim() === '' ? null : Number(v)])),

@@ -24,6 +24,26 @@ const settings = (providers: ReturnType<typeof row>[], active: string | null = n
 describe('AiKeyPage', () => {
   beforeEach(() => vi.clearAllMocks())
 
+  it('keeps a number typed while the last allowance save was still coming back (ADMIN-SAVE-RACE-001)', async () => {
+    vi.mocked(getData).mockResolvedValue(settings([row('deepseek')]))
+    let answer: (v: unknown) => void = () => {}
+    vi.mocked(putData).mockImplementationOnce(() => new Promise((r) => { answer = r }))
+    renderWithProviders(<AiKeyPage />, { locale: 'en' })
+
+    fireEvent.change(await screen.findByTestId('ai-allowance-team'), { target: { value: '123' } })
+    fireEvent.click(screen.getByTestId('ai-allowance-save'))
+    await waitFor(() => expect(putData).toHaveBeenCalledTimes(1))
+
+    fireEvent.change(screen.getByTestId('ai-allowance-team'), { target: { value: '' } })
+    const saved = settings([row('deepseek')])
+    saved.allowance.plans[0].messages = 123
+    answer(saved)
+
+    await waitFor(() => expect(screen.getByTestId('ai-allowance-save')).not.toBeDisabled())
+    await new Promise((r) => setTimeout(r, 50))
+    expect(screen.getByTestId('ai-allowance-team')).toHaveValue(null)
+  })
+
   it('lists the six providers and saves a DeepSeek key with its model; it cannot be switched on without one', async () => {
     const stored = row('deepseek', { configured: true, key: '••••1234' })
     vi.mocked(getData).mockResolvedValue(settings(['anthropic', 'openai', 'gemini'].map((p) => row(p)).concat([stored, row('kimi'), row('openrouter')])))

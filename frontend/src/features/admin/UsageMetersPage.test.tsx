@@ -48,6 +48,25 @@ describe('UsageMetersPage', () => {
     }))
   })
 
+  it('keeps a reason chosen while the last save was still coming back (ADMIN-SAVE-RACE-001)', async () => {
+    vi.mocked(fetchUsageMeters).mockResolvedValue({ meters: [meter({})] })
+    let answer: (v: { meter: AdminUsageMeter }) => void = () => {}
+    vi.mocked(updateUsageMeter).mockImplementationOnce(() => new Promise((r) => { answer = r }))
+    renderWithProviders(<UsageMetersPage />, { locale: 'en' })
+
+    fireEvent.change(await screen.findByTestId('admin-meter-included-sms_verifications-team'), { target: { value: '333' } })
+    fireEvent.change(screen.getByTestId('admin-meter-reason-sms_verifications'), { target: { value: 'first reason' } })
+    fireEvent.click(screen.getByTestId('admin-meter-save-sms_verifications'))
+    await waitFor(() => expect(updateUsageMeter).toHaveBeenCalledTimes(1))
+
+    fireEvent.change(screen.getByTestId('admin-meter-reason-sms_verifications'), { target: { value: 'second reason' } })
+    answer({ meter: meter({ included_per_plan: { team: 333 } }) })
+
+    // The save's own answer has landed once the list is read again.
+    await waitFor(() => expect(fetchUsageMeters).toHaveBeenCalledTimes(2))
+    expect(screen.getByTestId('admin-meter-reason-sms_verifications')).toHaveValue('second reason')
+  })
+
   it('adjusts a workspace balance once per form, with a reason', async () => {
     vi.mocked(fetchWorkspaceCredits).mockResolvedValue({ balance: '20.00', currency: 'SAR', meters: [
       { code: 'ai_tokens_own_key', name: 'AI tokens on your own key', name_ar: 'x', used: 1200, included: null, cost: '0.00', credits_charged: '0.00', uncovered: '0.00', funded_by: 'customer' },
