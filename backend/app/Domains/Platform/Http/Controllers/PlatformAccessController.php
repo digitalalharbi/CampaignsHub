@@ -66,6 +66,23 @@ final class PlatformAccessController extends Controller
     }
 
     /**
+     * GET /api/v1/admin/disclaimers — ADMIN-PORTAL-NOTES-001: the approved notes every portal and report reads.
+     *
+     * Read-only, and from config/disclaimers.php itself: these are the Owner's approved texts (docs/rules/approved-notes.md),
+     * changed only in code. A workspace overrides them for its own clients from its own settings; that is the workspace's
+     * route, not this one, so the console never edits a visited workspace's notes while looking like a platform setting.
+     */
+    public function disclaimers(): JsonResponse
+    {
+        return ApiResponse::success([
+            'version' => (int) config('disclaimers.version'),
+            'enabled' => config('disclaimers.enabled'),
+            'sections' => config('disclaimers.sections'),
+            'editable' => false,
+        ], 'Approved notes.');
+    }
+
+    /**
      * GET /api/v1/admin/integrations — how many workspaces have connected each provider.
      *
      * Counts only. The honest-state vocabulary the tenant surfaces use is preserved verbatim rather

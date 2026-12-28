@@ -365,6 +365,8 @@ Route::middleware(['auth:sanctum', 'platform'])
         // `/dev/status` runs rather than a second implementation.
         Route::get('/permissions', [PlatformAccessController::class, 'permissions'])->name('permissions.index');
         Route::get('/integrations', [PlatformAccessController::class, 'integrations'])->name('integrations.index');
+        // ADMIN-PORTAL-NOTES-001 — the approved notes, read-only (they change in code, by the Owner).
+        Route::get('/disclaimers', [PlatformAccessController::class, 'disclaimers'])->name('disclaimers.index');
         // META-DIAGNOSIS-001 — each Meta connection from what the sync recorded. Reads only; calls nothing.
         Route::get('/integrations/meta/diagnosis', MetaDiagnosisController::class)->name('integrations.meta.diagnosis');
         Route::get('/status', [DevStatusController::class, 'platform'])->name('status');

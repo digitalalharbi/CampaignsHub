@@ -25,6 +25,7 @@ import { marketingPathLabel, objectiveLabel, providerLabel } from '@/features/ca
 import { Num } from '@/components/ui/Num'
 import { localStill } from '@/features/content/providerMedia'
 import { PeriodText } from '@/components/ui/PeriodText'
+import { fmtDateTime } from '@/lib/datetime'
 
 /**
  * §15.8 and §15.13 — the same asset across platforms, as one thing.
@@ -536,7 +537,7 @@ function GroupDetail({
                 )}
                 {entry.at && (
                   <Num className="text-text-secondary">
-                    {entry.at.slice(0, 16).replace('T', ' ')}
+                    {fmtDateTime(entry.at)}
                   </Num>
                 )}
                 {entry.group_dissolved && <span>· {t.dissolved}</span>}

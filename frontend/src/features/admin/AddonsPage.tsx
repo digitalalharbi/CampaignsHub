@@ -80,8 +80,9 @@ function AddonCard({ a, ar }: { a: AdminAddon; ar: boolean }) {
   const [readiness, setReadiness] = useState(a.readiness)
   const [reason, setReason] = useState('')
   const save = useMutation({
-    mutationFn: () => updateAddon(a.id, { price_monthly: price === '' ? null : Number(price), readiness, reason: reason.trim() }),
-    onSuccess: () => { setReason(''); void qc.invalidateQueries({ queryKey: ['admin', 'addons'] }) },
+    mutationFn: (sent: string) => updateAddon(a.id, { price_monthly: price === '' ? null : Number(price), readiness, reason: sent }),
+    /* A reason chosen while the last save was still in flight is the next save's: clear only the one that was sent (ADMIN-SAVE-RACE-001). */
+    onSuccess: (_d, sent) => { setReason((r) => (r.trim() === sent ? '' : r)); void qc.invalidateQueries({ queryKey: ['admin', 'addons'] }) },
   })
   const changed = price !== (a.price_monthly ?? '') || readiness !== a.readiness
   const grants = Object.entries(a.grants?.limits ?? {})
@@ -152,7 +153,7 @@ function AddonCard({ a, ar }: { a: AdminAddon; ar: boolean }) {
         </span>
       </div>
       <ReasonedSave ar={ar} reason={reason} onReason={setReason} changed={changed} showReason="when-changed" pending={save.isPending}
-        error={save.isError ? toApiError(save.error).message : null} onSave={() => save.mutate()} ready={ADDON_REASONS}
+        error={save.isError ? toApiError(save.error).message : null} onSave={() => save.mutate(reason.trim())} ready={ADDON_REASONS}
         reasonTestid={`admin-addon-reason-${a.code}-pick`} reasonInputTestid={`admin-addon-reason-${a.code}`} saveTestid={`admin-addon-save-${a.code}`} />
     </li>
   )

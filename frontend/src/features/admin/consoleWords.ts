@@ -1,3 +1,4 @@
+import { fmtDateTime } from '@/lib/datetime'
 import type { AuditEntry } from './api'
 
 /**
@@ -166,16 +167,59 @@ const KEYS: Record<string, Words> = {
   method: { ar: 'الطريقة', en: 'Method' },
   interval: { ar: 'الدورة', en: 'Interval' },
   expires_at: { ar: 'ينتهي', en: 'Expires' },
+  // ADMIN-AUDIT-WORDS-001 — a visit's request rows and its end, in words.
+  path: { ar: 'الصفحات', en: 'Pages' },
+  ip: { ar: 'عنوان الجهاز', en: 'Device address' },
+  ended_reason: { ar: 'سبب الإنهاء', en: 'Why it ended' },
 }
+
+/** ADMIN-AUDIT-WORDS-001 — a stored value said in words where the key has a known set; anything else as stored. */
+const VALUES: Record<string, Record<string, Words>> = {
+  method: {
+    GET: { ar: 'قراءة', en: 'Read' },
+    HEAD: { ar: 'قراءة', en: 'Read' },
+    POST: { ar: 'إرسال', en: 'Send' },
+    PUT: { ar: 'تعديل', en: 'Change' },
+    PATCH: { ar: 'تعديل', en: 'Change' },
+    DELETE: { ar: 'حذف', en: 'Delete' },
+  },
+  mode: {
+    full: { ar: 'دخول كامل', en: 'Full access' },
+    read: { ar: 'قراءة فقط', en: 'Read only' },
+    cap: { ar: 'حد محدد', en: 'A set limit' },
+    unlimited: { ar: 'بلا حد', en: 'No limit' },
+    inherit: { ar: 'حسب الخطة', en: 'From the plan' },
+  },
+  ended_reason: {
+    replaced: { ar: 'بدأ دخول آخر', en: 'Another visit started' },
+    expired: { ar: 'انتهت المدة', en: 'Time ran out' },
+    ended: { ar: 'أنهاه المالك', en: 'Ended by the owner' },
+  },
+  status: {
+    active: { ar: 'نشطة', en: 'Active' },
+    suspended: { ar: 'موقوفة', en: 'Suspended' },
+    trialing: { ar: 'تجريبية', en: 'Trial' },
+    past_due: { ar: 'متأخرة الدفع', en: 'Past due' },
+    cancelled: { ar: 'ملغاة', en: 'Cancelled' },
+    canceled: { ar: 'ملغاة', en: 'Cancelled' },
+    expired: { ar: 'منتهية', en: 'Expired' },
+  },
+}
+
+const ISO_INSTANT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/
 
 /** Ids the reader cannot act on are left out of the row; the full record stays in the database. */
 const HIDDEN = /(^id$|_id$|token|secret|password|hash)/i
 
-function value(v: unknown, ar: boolean): string {
+function value(v: unknown, ar: boolean, key = ''): string {
   if (v === true) return ar ? 'نعم' : 'yes'
   if (v === false) return ar ? 'لا' : 'no'
   if (v === null || v === undefined || v === '') return '—'
-  if (typeof v === 'object') return Array.isArray(v) ? v.map((x) => value(x, ar)).join(ar ? '، ' : ', ') : '…'
+  if (typeof v === 'object') return Array.isArray(v) ? v.map((x) => value(x, ar, key)).join(ar ? '، ' : ', ') : '…'
+  const said = VALUES[key]?.[String(v)]
+  if (said) return ar ? said.ar : said.en
+  // A stored instant reads in the reader's clock, never as «2026-12-28T20:44:36+00:00».
+  if (typeof v === 'string' && ISO_INSTANT.test(v)) return fmtDateTime(v)
 
   return String(v)
 }
@@ -192,9 +236,9 @@ export function changePairs(before: Record<string, unknown> | null, after: Recor
   return keys.flatMap((k) => {
     const had = k in b && b[k] !== null && b[k] !== undefined
     const has = k in a
-    if (had && has && value(b[k], ar) === value(a[k], ar)) return []
+    if (had && has && value(b[k], ar, k) === value(a[k], ar, k)) return []
     const label = KEYS[k] ? (ar ? KEYS[k].ar : KEYS[k].en) : k
-    const text = had && has ? `${value(b[k], ar)} → ${value(a[k], ar)}` : value(has ? a[k] : b[k], ar)
+    const text = had && has ? `${value(b[k], ar, k)} → ${value(a[k], ar, k)}` : value(has ? a[k] : b[k], ar, k)
 
     return [{ key: k, label, text }]
   })

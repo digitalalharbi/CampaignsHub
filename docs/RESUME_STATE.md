@@ -4,6 +4,33 @@
 - **Built (ADMIN-ANNUAL-REVENUE-001):** one rule for the overview, revenue and money streams, so an annual amount counts as a twelfth of itself each month. IMPLEMENTED_NOT_VERIFIED. This is a finance figure, so it ships in its own PR.
 - **Local evidence:** phpunit `PlatformBillingTest`, `PlatformOverviewTest`, `AdminComplimentaryAccessTest` 43. The two new cases fail on main.
 
+# CURRENT STATE — 2026-12-28 — the mail ledger in words and in the reader's clock, on `feat/admin-console-batch8`
+
+- **#2043** (admin batches 5–7, head `926aecbae`) in CI; **#2044** waits for it (its WebKit reds are the credits race #2043 fixes).
+- **Read on Production 15:50 Riyadh (/admin/email, read only):** ledger times were UTC cut to 16 characters, messages their codes, `no_delivery` under its sentence. **Built:** ADMIN-MAIL-LEDGER-WORDS-001; TIME-READER-CLOCK-001 (fourteen screens printed UTC as local time; a guard now refuses it). IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** vitest `EmailOperationsPage.test.tsx` 20, the touched suites 1,684 and the new guard, `tsc -b`.
+
+# CURRENT STATE — 2026-12-28 — the Meta app pages in words, on `feat/admin-console-batch7`
+
+- **#2043** (settings boards, scheduled work, portal notes, the save race) and **#2044** (one monthly revenue rule, ADMIN-ANNUAL-REVENUE-001) in CI.
+- **Read on Production 15:12 Riyadh (meta-saas, read only):** steps «ok», a raw ISO time, permissions in one string, the app «live». **Built:** ADMIN-META-PAGE-WORDS-001; ADMIN-CONSOLE-INTROS-001 (cutover and operator details); ADMIN-PLAN-FEATURES-BOARD-001; ADMIN-ALERT-STATUS-WORDS-001; ADMIN-NOTIF-KEYS-001; ADMIN-AUDIT-WORDS-001. IMPLEMENTED_NOT_VERIFIED. All folded into #2043.
+- **Local evidence:** vitest admin pages (new cases for Meta steps and app, plan matrix, alert status words, notification keys), styles and voice guards, `tsc -b`.
+
+# CURRENT STATE — 2026-12-28 — system settings as boards; the scheduled work list reaches the console, on `feat/admin-console-batch6`
+
+- **#2043** (`feat/admin-console-batch5b`): its one red shard was `registration-decision.spec.ts:131` on WebKit — direct entry provisions a workspace and the spec waited 5 s where the waiver step above it already waits 30 s. Same wait given (`e7499824f`); CI running.
+- **Found on Production 14:15 Riyadh:** «المهام المجدولة» answered an empty list (ADMIN-SCHEDULED-WORK-WEB-001), fixed; locally «ملاحظات البوابات» stayed a skeleton with no workspace (ADMIN-PORTAL-NOTES-001), now the approved notes read-only.
+- **Built:** ADMIN-SETTINGS-BOARDS-001, ADMIN-SCHEDULED-BOARD-001, ADMIN-PERMISSIONS-WORDS-001. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** vitest admin, settings, taxonomy, styles, lib 1,014 and app/components; e2e chromium `admin-settings-save`, `registration-verification-policy`, `simplification-portals` 33; phpunit scheduled work, platform access, route names, approved surfaces 33. Every tab rendered at 1470 and 390 px with no sideways scroll.
+- **Still the Owner's:** SMARTCODE projects cap (60, set by mistake; 50?); closing «الفواتير» and «الاشتراك» for SMARTCODE.
+
+# CURRENT STATE — 2026-12-28 — a save's answer no longer eats the next reason; the rest of the console in Arabic words, on `feat/admin-console-batch5b`
+
+- **#2042 merged `d9fae5d38` (Owner, 09:19 UTC, webkit 1/5 red and shards still running; logged in `CHANGE_MANAGEMENT.md` §5), deployed (run 52264834831).**
+- **Found by that red shard:** `admin-settings-save.spec.ts:197` and `:307` — the answer to one save cleared the reason, or reset the allowance, chosen for the next. **Built:** ADMIN-SAVE-RACE-001 (fail-first unit tests for both).
+- **Also here:** ADMIN-FX-BOARD-001, ADMIN-PROVIDER-REVIEW-BOARD-001, ADMIN-CONSOLE-WORDS-002. All IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** `tsc -b`; vitest admin 265; Chromium `admin-settings-save` + `launch-readiness` 22, `payment-gateway-console` + `simplification-portals` 21. WebKit not installed here.
+
 # CURRENT STATE — 2026-12-28 — the console's remaining pages without gaps or code names, on `feat/admin-catalogue-pages` (#2042)
 
 - **#2042 CI on `3c7898212`:** red only on firefox shard 4/5 — first `registration-decision.spec.ts:90`, then on its one rerun `project-lifecycle.spec.ts:50` (a project «is not listed»), both outside this diff; webkit 4/5 `pwa-install.spec.ts:128` on the first run. Not rerun again.

@@ -15,6 +15,9 @@ import { useUi } from '@/stores/ui'
 import { days as countedDays } from '@/lib/counted'
 import { FAILURE_WORDS, stageWords, SUPPRESSION_WORDS, type StageWords } from '@/features/settings/deliveryWords'
 import { mailTemplateLabel } from '@/features/settings/mailTemplateLabels'
+import { TYPE_LABELS } from '@/features/settings/messageLabels'
+import { deliveryName } from '@/features/settings/deliveryWords'
+import { fmtDateTime } from '@/lib/datetime'
 import { toApiError } from '@/lib/api/client'
 import { Num } from '@/components/ui/Num'
 
@@ -207,15 +210,15 @@ export function EmailOperationsPage() {
               <tbody>
                 {ledger.data.deliveries.map((row: EmailDelivery) => (
                   <tr key={`${row.source}-${row.id}`} className="border-b border-border align-top last:border-0">
-                    <td className="p-3 text-xs text-text-primary"><Num>{row.at.slice(0, 16).replace('T', ' ')}</Num></td>
+                    <td className="p-3 text-xs text-text-primary" title={row.at}><Num>{fmtDateTime(row.at)}</Num></td>
                     <td className="p-3">
-                      <div className="text-text-primary">
-                        {row.is_test ? (ar ? 'رسالة اختبار' : 'Test message') : row.kind.startsWith('now_') ? `${row.kind.slice(4)} · ${ar ? 'عند الطلب' : 'on demand'}` : row.kind}
+                      {/* ADMIN-MAIL-LEDGER-WORDS-001 — the message, its family and its language in words; codes one hover away. */}
+                      <div className="text-text-primary" data-testid={`mail-kind-${row.source}-${row.id}`} title={row.kind}>
+                        {row.is_test ? (ar ? 'رسالة اختبار' : 'Test message') : row.kind.startsWith('now_') ? `${kindName(row.kind.slice(4), ar)} · ${ar ? 'عند الطلب' : 'on demand'}` : kindName(row.kind, ar)}
                       </div>
-                      <div className="text-xs text-text-muted">
-                        {row.source === 'digest' ? (ar ? 'ملخص' : 'digest') : row.template}
-                        {row.locale ? ` · ${row.locale}` : ''}
-                        {row.transport ? ` · ${row.transport}` : ''}
+                      <div className="text-xs text-text-muted" title={[row.template, row.transport].filter(Boolean).join(' · ')}>
+                        {row.source === 'digest' ? (ar ? 'ملخص' : 'Digest') : row.template ? mailTemplateLabel(row.template, ar) : '—'}
+                        {row.locale ? ` · ${row.locale === 'ar' ? (ar ? 'عربي' : 'Arabic') : row.locale === 'en' ? (ar ? 'إنجليزي' : 'English') : row.locale}` : ''}
                       </div>
                     </td>
                     <td className="p-3 text-xs text-text-primary"><Num>{row.recipient ?? '—'}</Num></td>
@@ -269,6 +272,14 @@ export function EmailOperationsPage() {
  * Why the row stands where it stands (§17.4.6): the named reason and its fix first, the transport's own
  * redacted words under it, the next try if one is waiting, and the evidence when somebody confirmed receipt.
  */
+const CODE = /^[a-z][a-z0-9_.]*$/
+
+/** A message's name: the settings vocabulary first, then the ledger's own; an unknown code reads «رسالة». */
+const kindName = (kind: string, ar: boolean): string => {
+  const w = TYPE_LABELS[kind] ?? TYPE_LABELS[kind.replace(/_digest$/, '')] ?? TYPE_LABELS[`${kind}_digest`]
+  return w ? (ar ? w.ar : w.en) : deliveryName({ kind }, ar)
+}
+
 function RowReason({ row, ar }: { row: EmailDelivery; ar: boolean }) {
   const pick = (w?: { ar: string; en: string }) => (w ? (ar ? w.ar : w.en) : null)
   const named = pick(row.failure_code ? (FAILURE_WORDS[row.failure_code] ?? FAILURE_WORDS.unknown) : undefined)
@@ -278,10 +289,11 @@ function RowReason({ row, ar }: { row: EmailDelivery; ar: boolean }) {
 
   return (
     <>
-      {named && <div>{named}</div>}
-      {row.reason && <div className="text-text-muted" dir="auto">{row.reason}</div>}
+      {named && <div title={row.reason ?? undefined}>{named}</div>}
+      {/* A bare code beside its sentence («no_delivery») stays in the title; a written reason shows. */}
+      {row.reason && !(named && CODE.test(row.reason)) && <div className="text-text-muted" dir="auto">{row.reason}</div>}
       {row.next_attempt_at && (
-        <div className="text-text-muted">{ar ? 'المحاولة التالية: ' : 'Next try: '}<Num>{row.next_attempt_at.slice(0, 16).replace('T', ' ')}</Num></div>
+        <div className="text-text-muted">{ar ? 'المحاولة التالية: ' : 'Next try: '}<Num>{fmtDateTime(row.next_attempt_at)}</Num></div>
       )}
       {row.evidence && <div className="text-success" dir="auto">{row.evidence}</div>}
     </>
@@ -354,7 +366,7 @@ function MailSettingsCard({ transport, ar, test: target }: { transport: EmailLed
         <Row label={ar ? 'آخر قبول من الخادم' : 'Last accepted'} value={when(transport.last_success_at)} />
         <Row
           label={ar ? 'آخر فشل' : 'Last failure'}
-          value={transport.last_failure ? `${when(transport.last_failure.at)} · ${transport.last_failure.kind} — ${(() => { const f = transport.last_failure?.failure_code ? FAILURE_WORDS[transport.last_failure.failure_code] : undefined; return f ? (ar ? f.ar : f.en) : (transport.last_failure?.error ?? '') })()}` : (ar ? 'لا يوجد' : 'None')}
+          value={transport.last_failure ? `${when(transport.last_failure.at)} · ${kindName(transport.last_failure.kind, ar)} — ${(() => { const f = transport.last_failure?.failure_code ? FAILURE_WORDS[transport.last_failure.failure_code] : undefined; return f ? (ar ? f.ar : f.en) : (transport.last_failure?.error ?? '') })()}` : (ar ? 'لا يوجد' : 'None')}
         />
       </dl>
       <div className="flex min-w-0 flex-col items-start gap-3">

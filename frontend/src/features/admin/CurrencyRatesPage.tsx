@@ -15,6 +15,7 @@ import { toApiError } from '@/lib/api/client'
 import { formatConversion, rateKindLabel, type RateKind } from '@/lib/money/fx'
 import { useUi } from '@/stores/ui'
 import { ChoiceSelect } from '@/components/ui/Select'
+import { fmtDateTime } from '@/lib/datetime'
 
 /**
  * FX-ENGINE-001 — every exchange rate is managed here (Owner order). Compact and visual: status chips, short labels, no prose.
@@ -36,7 +37,7 @@ const COPY = {
     pegged: 'مثبّت', save: 'حفظ', saving: 'جارٍ الحفظ…', saved: 'حُفظ', ratesTitle: 'الأسعار المسجّلة', history: 'السجل',
     preview: 'حاسبة', amount: 'المبلغ', calc: 'احسب', recompute: 'إعادة حساب الأرقام المحوّلة', dry: 'معاينة', apply: 'تطبيق',
     changed: 'تغيّر', released: 'تحرّر', becameWithheld: 'حُجب', unchanged: 'بدون تغيير', budgets: 'ميزانيات', before: 'قبل', after: 'بعد',
-    workspaces: 'عملة العرض لكل مساحة', platformDefault: 'افتراضي المنصة', guard: 'الحارس اليومي', guardOk: 'سليم', guardBad: 'أرقام تجاوزت التحويل',
+    workspaces: 'عملة العرض لكل مساحة', platformDefault: 'افتراضي المنصة', guard: 'الحارس اليومي', guardOk: 'سليم', guardBad: 'أرقام تجاوزت التحويل', guardNone: 'لم يُفحص بعد',
     by: 'بواسطة', version: 'نسخة', shadowed: 'مُتجاوَز',
   },
   en: {
@@ -51,7 +52,7 @@ const COPY = {
     pegged: 'Pegged', save: 'Save', saving: 'Saving…', saved: 'Saved', ratesTitle: 'Rates on file', history: 'History',
     preview: 'Calculator', amount: 'Amount', calc: 'Calculate', recompute: 'Recompute converted figures', dry: 'Preview', apply: 'Apply',
     changed: 'Changed', released: 'Released', becameWithheld: 'Withheld', unchanged: 'Unchanged', budgets: 'Budgets', before: 'Before', after: 'After',
-    workspaces: 'Display currency per workspace', platformDefault: 'Platform default', guard: 'Daily guard', guardOk: 'Clean', guardBad: 'Figures bypassed conversion',
+    workspaces: 'Display currency per workspace', platformDefault: 'Platform default', guard: 'Daily guard', guardOk: 'Clean', guardBad: 'Figures bypassed conversion', guardNone: 'Not checked yet',
     by: 'by', version: 'v', shadowed: 'shadowed',
   },
 } as const
@@ -60,6 +61,13 @@ type T = (typeof COPY)['ar'] | (typeof COPY)['en']
 
 const card = 'rounded-2xl border border-border bg-surface p-4'
 const h2 = 'flex items-center gap-2 font-heading text-sm font-bold text-text-primary'
+
+/** ADMIN-FX-BOARD-001 — the feed's own name, said in Arabic when it is a source the product knows. */
+function sourceName(label: string | null | undefined, ar: boolean): string | null {
+  if (!label) return null
+  if (ar && /European Central Bank/i.test(label)) return 'البنك المركزي الأوروبي — الأسعار المرجعية للصرف'
+  return label
+}
 
 export function CurrencyRatesPage() {
   const ar = useUi((s) => s.locale) === 'ar'
@@ -123,7 +131,7 @@ export function CurrencyRatesPage() {
         <section data-testid="fx-feed-state" className={`${card} ${ready ? '' : 'bg-[var(--warning-background)]'}`}>
           <h2 className={h2}><Coins size={16} aria-hidden /> {t.feedTitle}</h2>
           <p className={`mt-1 text-sm font-semibold ${ready ? 'text-text-primary' : 'text-warning'}`}>
-            {ready ? (feed.label ?? t.ready) : feed.state === 'driver_not_configured' ? t.unusable : t.awaiting}
+            {ready ? (sourceName(feed.label, ar) ?? t.ready) : feed.state === 'driver_not_configured' ? t.unusable : t.awaiting}
           </p>
           {!ready && <p className="text-xs text-text-secondary">{t.awaitingWhy}</p>}
           <dl className="mt-2 grid grid-cols-2 gap-2 text-xs">
@@ -232,7 +240,7 @@ function GuardCard({ t, guard }: { t: T; guard: { ok: boolean; stored_without_ra
   return (
     <section className={card} data-testid="fx-guard">
       <h2 className={h2}><CheckCircle2 size={16} aria-hidden /> {t.guard}</h2>
-      {guard === null ? <p className="mt-2 text-xs text-text-secondary">—</p> : (
+      {guard === null ? <p data-testid="fx-guard-none" className="mt-2 text-xs text-text-secondary">{t.guardNone}</p> : (
         <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
           <Badge tone={guard.ok ? 'success' : 'danger'}>{guard.ok ? t.guardOk : t.guardBad}</Badge>
           {!guard.ok && <Num>{guard.stored_without_rate + guard.unit_unknown_but_converted}</Num>}
@@ -261,7 +269,7 @@ function RateRow({ r, t, ar }: { r: { base: string; quote: string; rate: number;
         <ol className="mt-1 grid gap-0.5 border-s-2 border-border ps-2" data-testid="fx-history">
           {h.data.versions.map((v) => (
             <li key={v.id} className="text-text-secondary"><Num className="tnum">
-              {t.version}{v.version} · <Num>{`${v.previous_rate ?? '—'} → ${v.rate}`}</Num> · {v.rate_date} · {v.kind}{v.outcome === 'shadowed' ? ` · ${t.shadowed}` : ''}{v.recorded_by ? ` · ${v.recorded_by}` : ''} · {v.recorded_at.slice(0, 16).replace('T', ' ')}
+              {t.version}{v.version} · <Num>{`${v.previous_rate ?? '—'} → ${v.rate}`}</Num> · {v.rate_date} · {v.kind}{v.outcome === 'shadowed' ? ` · ${t.shadowed}` : ''}{v.recorded_by ? ` · ${v.recorded_by}` : ''} · {fmtDateTime(v.recorded_at)}
             </Num></li>
           ))}
         </ol>
@@ -278,12 +286,12 @@ function PreviewCard({ t, ar }: { t: T; ar: boolean }) {
   return (
     <section className={card}>
       <h2 className={h2}><Calculator size={16} aria-hidden /> {t.preview}</h2>
-      <form className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4" data-testid="fx-preview" onSubmit={(e) => { e.preventDefault(); run.mutate() }}>
+      <form className="mt-2 grid grid-cols-2 gap-2 [&>*]:min-w-0" data-testid="fx-preview" onSubmit={(e) => { e.preventDefault(); run.mutate() }}>
         <Field label={t.amount} value={p.amount} onChange={(v) => setP({ ...p, amount: v })} testId="fx-preview-amount" inputMode="decimal" />
         <Field label={t.from} value={p.from} onChange={(v) => setP({ ...p, from: v })} testId="fx-preview-from" />
         <Field label={t.to} value={p.to} onChange={(v) => setP({ ...p, to: v })} testId="fx-preview-to" />
         <label className="text-xs font-semibold text-text-secondary">{t.date}<DateField value={p.date} onChange={(v) => setP({ ...p, date: v })} data-testid="fx-preview-date" /></label>
-        <div className="col-span-2 flex flex-wrap items-center gap-2 sm:col-span-4">
+        <div className="col-span-2 flex flex-wrap items-center gap-2">
           <Button type="submit" size="sm" disabled={run.isPending} data-testid="fx-preview-run">{t.calc}</Button>
           {out && run.data && (
             <span data-testid="fx-preview-result" className="flex flex-wrap items-center gap-2 text-xs">

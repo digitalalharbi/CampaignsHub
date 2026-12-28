@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { InfoTip } from '@/components/fit/InfoTip'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { AlertTriangle, CheckCircle2, KeyRound, RefreshCw, ShieldAlert } from 'lucide-react'
 import {
@@ -13,6 +14,7 @@ import { toApiError } from '@/lib/api/client'
 import { useUi } from '@/stores/ui'
 import { useReasonGate } from './ReasonedSave'
 import { Num } from '@/components/ui/Num'
+import { fmtDateTime } from '@/lib/datetime'
 
 /**
  * `/admin/cutover` — is it safe to retire the legacy client-portal engine yet? (PORTAL-AUTH-001)
@@ -77,15 +79,17 @@ export function CutoverPage() {
   return (
     <div className="w-full">
       <header className="mb-5 flex flex-wrap items-start justify-between gap-3">
-        <div>
+        {/* ADMIN-CONSOLE-INTROS-001 — the page's sentence behind «i». */}
+        <div className="flex items-center gap-1">
           <h1 className="font-heading text-3xl font-extrabold tracking-tight text-text-primary">
             {ar ? 'جاهزية انتقال بوابة العملاء' : 'Client-portal cutover readiness'}
           </h1>
-          <p className="mt-1 text-sm text-text-secondary">
-            {ar
+          <InfoTip
+            label={ar ? 'عن هذه الصفحة' : 'About this page'}
+            text={ar
               ? 'المحركان يعملان معًا. لا يُلغى القديم إلا بعد أن تصبح الشروط الثلاثة صفرًا.'
               : 'Both engines are running. The old one is not retired until all three conditions are zero.'}
-          </p>
+          />
         </div>
         <Button variant="secondary" disabled={readiness.isFetching} onClick={() => void readiness.refetch()}>
           <RefreshCw size={15} className={readiness.isFetching ? 'animate-spin' : ''} />
@@ -159,7 +163,7 @@ export function CutoverPage() {
           hint={ar ? 'أصحابها بلا كلمة مرور' : 'their holders have no password'}
         />
         <Condition
-          label={ar ? 'اختلافات Parity' : 'Parity disagreements'}
+          label={ar ? 'اختلافات المطابقة' : 'Parity disagreements'}
           value={d.parity.mismatched}
           hint={ar ? `من ${d.parity.checked} تم فحصهم` : `of ${d.parity.checked} checked`}
         />
@@ -169,7 +173,7 @@ export function CutoverPage() {
       <p className="mb-5 text-xs text-text-muted">
         {ar ? 'آخر فحص: ' : 'Last checked: '}
         <Num className="tnum">
-          {d.last_checked_at ? d.last_checked_at.slice(0, 19).replace('T', ' ') : (ar ? 'لم يُنفَّذ' : 'never')}
+          {d.last_checked_at ? fmtDateTime(d.last_checked_at) : (ar ? 'لم يُنفَّذ' : 'never')}
         </Num>
       </p>
 
@@ -230,14 +234,15 @@ export function CutoverPage() {
       )}
 
       <section className="rounded-2xl border border-border bg-surface p-5">
-        <h2 className="font-heading text-lg font-extrabold text-text-primary">
+        <h2 className="flex items-center gap-1 font-heading text-lg font-extrabold text-text-primary">
           {ar ? 'تعارضات الهوية' : 'Identity conflicts'}
+          <InfoTip
+            label={ar ? 'تعارضات الهوية' : 'Identity conflicts'}
+            text={ar
+              ? 'كل صف شخص رفض الترحيل تخمين هويته. الاختيار الخاطئ يمنح موظفًا رؤية عميل أو العكس — لذلك لا توجد معالجة جماعية.'
+              : 'Each row is someone the migration refused to guess at. Choosing wrong gives an employee a client’s view, or the reverse — so there is no bulk resolve.'}
+          />
         </h2>
-        <p className="mt-1 text-sm text-text-secondary">
-          {ar
-            ? 'كل صف شخص رفض الترحيل تخمين هويته. الاختيار الخاطئ يمنح موظفًا رؤية عميل أو العكس — لذلك لا توجد معالجة جماعية.'
-            : 'Each row is someone the migration refused to guess at. Choosing wrong gives an employee a client’s view, or the reverse — so there is no bulk resolve.'}
-        </p>
 
         {conflicts.isPending && <Skeleton className="mt-4 h-24" />}
 

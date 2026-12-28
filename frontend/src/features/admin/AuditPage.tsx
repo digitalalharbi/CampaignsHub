@@ -154,9 +154,11 @@ function Row({ run, ar, now }: { run: Run; ar: boolean; now: Date }) {
           */}
           <span data-testid={`audit-time-${e.id}`} className="shrink-0 text-xs text-text-muted">
             {when ?? '—'}
+            {/* A separator, not a margin: the figure's own left to right isolate puts a start margin on the wrong side in Arabic. */}
+            {e.created_at && <span aria-hidden className="mx-1">·</span>}
             {e.created_at && (
-              <Num className="tnum ms-1.5 text-text-secondary">
-                {run.count > 1 && run.entries[run.count - 1].created_at ? `${clock(run.entries[run.count - 1].created_at)} – ` : ''}{clock(e.created_at)}
+              <Num className="tnum text-text-secondary">
+                {span(run, e.created_at)}
               </Num>
             )}
           </span>
@@ -201,6 +203,14 @@ const clock = (iso: string | null) => {
   const today = new Date().toLocaleDateString('en-CA')
 
   return full.startsWith(today) ? full.slice(today.length + 1) : full
+}
+
+/** A folded run's first and last time; once when both fall in the same minute. */
+const span = (run: Run, newest: string | null) => {
+  const last = clock(newest)
+  const first = run.count > 1 ? clock(run.entries[run.count - 1].created_at) : ''
+
+  return first !== '' && first !== last ? `${first} – ${last}` : last
 }
 
 /** A folded run shows each key once, with its distinct values — «الأداة: analytics_store، analytics_site، …». */

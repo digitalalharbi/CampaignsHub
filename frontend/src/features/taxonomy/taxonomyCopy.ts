@@ -170,3 +170,30 @@ export function scopeLabel(scope: TaxonomyScope, c: Copy): string {
 export function fieldTypeLabel(type: TaxonomyDefinition['field_type'], c: Copy): string {
   return c[`type_${type}` as const]
 }
+
+/**
+ * ADMIN-SETTINGS-BOARDS-001 — the module a definition belongs to, in words. The list's group headings printed the stored
+ * module key («ALERTS», «PAID_MEDIA») on an Arabic page. A module this file does not know keeps its key.
+ */
+const MODULES: Record<string, { ar: string; en: string }> = {
+  requests: { ar: 'الطلبات', en: 'Requests' },
+  campaigns: { ar: 'الحملات', en: 'Campaigns' },
+  clients: { ar: 'العملاء', en: 'Clients' },
+  paid_media: { ar: 'الإعلانات المدفوعة', en: 'Paid media' },
+  analytics: { ar: 'التحليلات', en: 'Analytics' },
+  alerts: { ar: 'التنبيهات', en: 'Alerts' },
+  tracking: { ar: 'التتبع', en: 'Tracking' },
+  reports: { ar: 'التقارير', en: 'Reports' },
+  reporting: { ar: 'التقارير', en: 'Reports' },
+  integration: { ar: 'التكاملات', en: 'Integrations' },
+  integrations: { ar: 'التكاملات', en: 'Integrations' },
+  influencer_marketing: { ar: 'التسويق بالمؤثرين', en: 'Influencer marketing' },
+  custom: { ar: 'مخصصة', en: 'Custom' },
+  consulting: { ar: 'الاستشارات', en: 'Consulting' },
+  projects: { ar: 'المشاريع', en: 'Projects' },
+  files: { ar: 'الملفات', en: 'Files' },
+}
+
+export function moduleLabel(module: string, locale: Locale): string {
+  return MODULES[module]?.[locale] ?? module
+}

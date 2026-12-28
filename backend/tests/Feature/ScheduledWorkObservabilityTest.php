@@ -15,9 +15,12 @@ use Illuminate\Console\Events\ScheduledTaskSkipped;
 use Illuminate\Console\Events\ScheduledTaskStarting;
 use Illuminate\Console\Scheduling\CacheEventMutex;
 use Illuminate\Console\Scheduling\Event as ScheduledEvent;
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Contracts\Cache\Factory;
+use Illuminate\Contracts\Console\Kernel as ConsoleKernel;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Facade;
 use RuntimeException;
 use Tests\TestCase;
 
@@ -266,6 +269,31 @@ final class ScheduledWorkObservabilityTest extends TestCase
 
         $this->assertSame('observed', $row['state']);
         $this->assertTrue($row['overdue'], 'a command last seen nine days ago was not called overdue');
+    }
+
+    /**
+     * ADMIN-SCHEDULED-WORK-WEB-001 — a web request lists what the console schedules.
+     *
+     * Production 2026-12-28: «المهام المجدولة» read 0 on every count while the scheduler ran sixty commands. The schedule
+     * is defined in routes/console.php, and only the console kernel reads that file; a web request resolved an empty
+     * Schedule, so the board said «nothing is scheduled». Here the process is put back where a web request starts: a
+     * fresh, empty Schedule and a console kernel that has read nothing.
+     */
+    public function test_a_web_request_lists_the_commands_the_console_schedules(): void
+    {
+        $this->app->instance(Schedule::class, new Schedule);
+        Facade::clearResolvedInstance(Schedule::class);
+        $this->app->forgetInstance(ConsoleKernel::class);
+        Facade::clearResolvedInstance(ConsoleKernel::class);
+
+        $body = $this->actingAs($this->owner(), 'sanctum')
+            ->getJson('/api/v1/admin/scheduled-work')->assertOk()->json('data');
+
+        $commands = array_column($body['scheduled'], 'command');
+        $this->assertContains('alerts:evaluate', $commands);
+        $this->assertContains('reports:dispatch-scheduled', $commands);
+        $this->assertSame(count(array_unique($commands)), count($commands));
+        $this->assertSame(count($commands), $body['summary']['total']);
     }
 
     /** The console counts «cannot see» apart from «failing» — they call for opposite actions. */

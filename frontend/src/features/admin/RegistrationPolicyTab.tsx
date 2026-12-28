@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { AlertTriangle, Loader2 } from 'lucide-react'
+import { AlertTriangle, Loader2, Mail, MailWarning, Send, Smartphone } from 'lucide-react'
 import {
   fetchRegistrationVerificationPolicy, saveRegistrationVerificationPolicy,
   type RegistrationVerificationChannel, type RegistrationVerificationPolicy,
@@ -9,6 +9,9 @@ import { Num } from '@/components/ui/Num'
 import { toApiError } from '@/lib/api/client'
 import { ReasonedSave } from './ReasonedSave'
 import { useUi } from '@/stores/ui'
+import { InfoTip } from '@/components/fit/InfoTip'
+import { KpiMini, KpiStrip } from '@/components/fit/KpiMini'
+import { fmtDateTime } from '@/lib/datetime'
 
 /**
  * The platform's signup-verification switches (SIGNUP-VERIFY-POLICY-001).
@@ -54,6 +57,8 @@ const COPY = {
     audit: 'سجل التغييرات',
     noAudit: 'لم تتغير السياسة بعد: القيم الافتراضية الآمنة سارية.',
     changed: (who: number | null) => `المسؤول رقم ${who ?? '—'}`,
+    turnedOn: 'فعّل', turnedOff: 'أوقف', emailCheck: 'تحقق البريد', mobileCheck: 'تحقق الجوال', limitsChanged: 'عدّل الحدود والتكلفة',
+    sent30: 'رسالة تحقق خلال 30 يومًا', today: 'اليوم',
   },
   en: {
     title: 'Registration & verification policy',
@@ -90,6 +95,8 @@ const COPY = {
     audit: 'Change history',
     noAudit: 'The policy has not been changed: the secure defaults are in force.',
     changed: (who: number | null) => `Administrator #${who ?? '—'}`,
+    turnedOn: 'Turned on', turnedOff: 'Turned off', emailCheck: 'the email check', mobileCheck: 'the phone check', limitsChanged: 'Changed the limits and cost',
+    sent30: 'verification messages, 30 days', today: 'Today',
   },
 } as const
 
@@ -201,10 +208,22 @@ export function RegistrationPolicyTab() {
 
   return (
     <div data-testid="verification-policy" className="flex flex-col gap-5">
-      <header>
-        <h2 className="font-heading text-lg font-extrabold text-text-primary">{c.title}</h2>
-        <p className="mt-1 max-w-3xl text-sm text-text-secondary">{c.intro}</p>
-      </header>
+      {/* ADMIN-SETTINGS-BOARDS-001 — the title and its sentence behind «i»; the counts as a strip. */}
+      <h2 className="flex items-center gap-1 font-heading text-lg font-bold text-text-primary">
+        {c.title}
+        <InfoTip label={c.title} text={c.intro} />
+      </h2>
+
+      <div data-testid="policy-held">
+        <KpiStrip cols={4}>
+          <KpiMini icon={Mail} tone={overview.data.open_applications.at_email_gate > 0 ? 'warning' : 'neutral'} label={`${c.held} · ${c.atEmail}`} value={overview.data.open_applications.at_email_gate} testid="policy-held-email" />
+          <KpiMini icon={Smartphone} tone={overview.data.open_applications.at_mobile_gate > 0 ? 'warning' : 'neutral'} label={`${c.held} · ${c.atMobile}`} value={overview.data.open_applications.at_mobile_gate} testid="policy-held-mobile" />
+          <KpiMini icon={MailWarning} tone={overview.data.unverified_signups_last_24h > 0 ? 'info' : 'neutral'} label={c.unverified} value={overview.data.unverified_signups_last_24h} testid="policy-unverified" />
+          <KpiMini icon={Send} tone="brand" label={c.sent30} testid="policy-sent30"
+            value={overview.data.channels.email.delivered_30d + overview.data.channels.mobile.delivered_30d}
+            hint={overview.data.counted_since ? `${c.since} ${overview.data.counted_since.slice(0, 10)}` : c.noCount} />
+        </KpiStrip>
+      </div>
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <ChannelCard
@@ -217,20 +236,8 @@ export function RegistrationPolicyTab() {
         />
       </div>
 
-      <div className="rounded-2xl border border-border bg-surface p-4 text-sm text-text-secondary">
-        <p data-testid="policy-held">
-          {c.held}: {c.atEmail} <Num>{overview.data.open_applications.at_email_gate}</Num> · {c.atMobile}{' '}
-          <Num>{overview.data.open_applications.at_mobile_gate}</Num>
-        </p>
-        <p className="mt-1">{c.unverified}: <Num>{overview.data.unverified_signups_last_24h}</Num></p>
-        <p className="mt-1 text-xs text-text-muted">
-          {overview.data.counted_since ? <>{c.since} <Num>{overview.data.counted_since.slice(0, 10)}</Num></> : c.noCount}
-        </p>
-      </div>
-
       <section className="rounded-2xl border border-border bg-surface p-4">
-        <h3 className="font-semibold text-text-primary">{c.limits}</h3>
-        <p className="mt-0.5 text-xs text-text-muted">{c.emptyHint} {c.costNote}</p>
+        <h3 className="flex items-center gap-1 font-semibold text-text-primary">{c.limits}<InfoTip label={c.limits} text={`${c.emptyHint} ${c.costNote}`} /></h3>
         <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {field('email_daily_cap', c.emailCap)}
           {field('sms_daily_cap', c.smsCap)}
@@ -264,12 +271,11 @@ export function RegistrationPolicyTab() {
           : (
             <ol data-testid="policy-audit" className="flex flex-col gap-1.5 text-xs text-text-secondary">
               {overview.data.changes.map((entry, i) => (
-                <li key={`${entry.at}-${i}`} className="flex flex-wrap gap-1.5">
-                  <Num>{entry.at?.slice(0, 16).replace('T', ' ')}</Num>
+                <li key={`${entry.at}-${i}`} className="flex flex-wrap items-center gap-1.5 rounded-xl border border-border bg-surface px-3 py-2">
+                  <Num className="text-text-muted">{fmtDateTime(entry.at)}</Num>
                   <span className="font-semibold text-text-primary">{c.changed(entry.user_id)}</span>
-                  <Num>
-                    email {String(entry.before?.email_enabled)} → {String(entry.after?.email_enabled)}, sms {String(entry.before?.mobile_enabled)} → {String(entry.after?.mobile_enabled)}
-                  </Num>
+                  {/* What changed, in words — not «email true → false». */}
+                  <span data-testid="policy-audit-what">{changeWords(entry.before, entry.after, c)}</span>
                   {entry.reason && <span className="text-text-muted">— {entry.reason}</span>}
                 </li>
               ))}
@@ -278,6 +284,18 @@ export function RegistrationPolicyTab() {
       </section>
     </div>
   )
+}
+
+/** «أوقف تحقق الجوال» rather than «sms true → false»; the limits when neither switch moved. */
+function changeWords(before: Partial<RegistrationVerificationPolicy> | null, after: Partial<RegistrationVerificationPolicy> | null, c: Copy): string {
+  const out: string[] = []
+  const moved = (key: 'email_enabled' | 'mobile_enabled', name: string) => {
+    if (after?.[key] !== undefined && before?.[key] !== after[key]) out.push(`${after[key] ? c.turnedOn : c.turnedOff} ${name}`)
+  }
+  moved('email_enabled', c.emailCheck)
+  moved('mobile_enabled', c.mobileCheck)
+
+  return out.length > 0 ? out.join(' · ') : c.limitsChanged
 }
 
 function ChannelCard({
@@ -296,9 +314,9 @@ function ChannelCard({
 
   return (
     <section data-testid={`policy-channel-${testId}`} className="flex min-w-0 flex-col gap-3 rounded-2xl border border-border bg-surface p-4">
-      <label className="flex items-center justify-between gap-3">
-        <span className="min-w-0 font-semibold text-text-primary">{title}</span>
-        <span className="flex shrink-0 items-center gap-2 text-sm text-text-secondary">
+      <div className="flex items-center justify-between gap-3">
+        <span className="flex min-w-0 items-center gap-1 font-semibold text-text-primary">{title}<InfoTip label={title} text={hint} /></span>
+        <label className="flex shrink-0 items-center gap-2 text-sm text-text-secondary">
           {on ? copy.enabled : copy.disabled}
           <input
             type="checkbox"
@@ -307,10 +325,9 @@ function ChannelCard({
             checked={on}
             onChange={(e) => onChange(e.target.checked)}
           />
-        </span>
-      </label>
-      <p className="text-sm text-text-secondary">{hint}</p>
-      <dl className="grid grid-cols-1 gap-1 text-xs text-text-secondary">
+        </label>
+      </div>
+      <dl className="grid grid-cols-2 gap-2 text-xs text-text-secondary [&>div:last-child:nth-child(odd)]:col-span-2 [&>div]:flex-col [&>div]:gap-0.5 [&>div]:rounded-xl [&>div]:bg-surface-secondary [&>div]:px-3 [&>div]:py-2 [&_dd]:font-semibold [&_dd]:text-text-primary">
         <div data-testid={`policy-provider-${testId}`} data-provider={channel.provider} className="flex flex-wrap justify-between gap-2">
           <dt>{copy.provider}</dt>
           <dd className={channel.provider === 'configured' ? '' : 'font-semibold text-danger'}>

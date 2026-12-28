@@ -6,6 +6,7 @@ import { useNarrow } from '../useNarrow'
 import { Alert } from '@/components/ui/Alert'
 import { Skeleton } from '@/components/ui/States'
 import { useUi } from '@/stores/ui'
+import { fmtDateTime } from '@/lib/datetime'
 
 /**
  * TEAM-REACH-001 — «من يصله ماذا» (Owner, 2026-12-02: «مدري وش يوصل لكل مستخدم»).
@@ -147,7 +148,7 @@ function Member({ p, ar }: { p: TeamNotificationPerson; ar: boolean }) {
 
   return (
     <div className="flex min-w-0 items-center gap-2.5" title={[p.email, ...p.projects].filter(Boolean).join(' · ')}>
-      <span className="relative flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand-600/15 text-xs font-bold text-brand-600" title={`${t(state)}${p.last_message?.at ? ` · ${p.last_message.at.slice(0, 16).replace('T', ' ')}` : ''}`}>
+      <span className="relative flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand-600/15 text-xs font-bold text-brand-600" title={`${t(state)}${p.last_message?.at ? ` · ${fmtDateTime(p.last_message.at)}` : ''}`}>
         <span aria-hidden>{initials}</span>
         <span className={`absolute -bottom-0.5 -end-0.5 h-2.5 w-2.5 rounded-full border-2 border-surface ${state.dot}`} aria-hidden />
         <span className="sr-only">{t(state)}</span>

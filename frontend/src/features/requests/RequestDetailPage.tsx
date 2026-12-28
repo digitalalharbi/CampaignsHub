@@ -23,6 +23,7 @@ import { QueryFailure } from '@/components/ui/QueryFailure'
 import { withMark } from '@/lib/money/mark'
 import { ChoiceSelect } from '@/components/ui/Select'
 import { Num } from '@/components/ui/Num'
+import { fmtDateTime } from '@/lib/datetime'
 
 const STATUS_OPTIONS = ['under_review', 'waiting_client', 'qualified', 'approved', 'in_progress', 'completed', 'rejected', 'cancelled']
 const PRIORITY_OPTIONS = ['critical', 'high', 'medium', 'low']
@@ -185,7 +186,7 @@ export function RequestDetailPage() {
             <ol className="space-y-2">
               {d.events.map((e, i) => (
                 <li key={i} className="flex gap-2 text-sm text-text-secondary">
-                  <Num className="tnum text-xs text-text-muted">{e.at?.slice(5, 16).replace('T', ' ')}</Num>
+                  <Num className="tnum text-xs text-text-muted">{e.at ? fmtDateTime(e.at).slice(5) : ''}</Num>
                   <span>{e.message ?? e.type}</span>
                 </li>
               ))}

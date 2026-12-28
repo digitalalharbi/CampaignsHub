@@ -80,12 +80,13 @@ function MeterCard({ m, ar, names }: { m: AdminUsageMeter; ar: boolean; names: R
   const [included, setIncluded] = useState<Record<string, string>>(() => Object.fromEntries(PLANS.map((p) => [p, allowance(m.included_per_plan[p])])))
   const [reason, setReason] = useState('')
   const save = useMutation({
-    mutationFn: () => updateUsageMeter(m.code, {
+    mutationFn: (sent: string) => updateUsageMeter(m.code, {
       ...(ownKey ? {} : { unit_cost: cost === '' ? null : Number(cost), charges_credits: charges }),
       included_per_plan: Object.fromEntries(PLANS.map((p) => [p, included[p] === '' ? null : Number(included[p])])),
-      reason: reason.trim(),
+      reason: sent,
     }),
-    onSuccess: () => { setReason(''); void qc.invalidateQueries({ queryKey: ['admin', 'usage-meters'] }) },
+    /* A reason chosen while the last save was still in flight is the next save's: clear only the one that was sent (ADMIN-SAVE-RACE-001). */
+    onSuccess: (_d, sent) => { setReason((r) => (r.trim() === sent ? '' : r)); void qc.invalidateQueries({ queryKey: ['admin', 'usage-meters'] }) },
   })
   const changed = (!ownKey && (cost !== (m.unit_cost ?? '') || charges !== m.charges_credits))
     || PLANS.some((p) => included[p] !== allowance(m.included_per_plan[p]))
@@ -144,7 +145,7 @@ function MeterCard({ m, ar, names }: { m: AdminUsageMeter; ar: boolean; names: R
 
       <div className="mt-auto">
         <ReasonedSave ar={ar} reason={reason} onReason={setReason} changed={changed} showReason="when-changed" pending={save.isPending}
-          error={save.isError ? toApiError(save.error).message : null} onSave={() => save.mutate()} ready={METER_REASONS}
+          error={save.isError ? toApiError(save.error).message : null} onSave={() => save.mutate(reason.trim())} ready={METER_REASONS}
           reasonTestid={`admin-meter-reason-${m.code}-pick`} reasonInputTestid={`admin-meter-reason-${m.code}`} saveTestid={`admin-meter-save-${m.code}`} />
       </div>
     </li>

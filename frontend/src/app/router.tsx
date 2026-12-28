@@ -642,9 +642,6 @@ export const router = withViewTransition(createBrowserRouter(withErrorBoundary([
             { path: 'plan-migration', element: <PlanMigrationPage /> },
             { path: 'usage', element: <UsageMetersPage /> },
             { path: 'tax', element: <TaxPage /> },
-            { path: 'plan-migration', element: <PlanMigrationPage /> },
-            { path: 'usage', element: <UsageMetersPage /> },
-            { path: 'tax', element: <TaxPage /> },
             { path: 'settings', element: <SystemSettingsPage /> },
             // PAYSET-001 — the gateways. Its own page rather than a tab, because it is the surface an
             // operator opens when money is not moving.

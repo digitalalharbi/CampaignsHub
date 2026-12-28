@@ -70,6 +70,9 @@ describe('the Meta diagnosis panel', () => {
     expect(within(card).getByTestId('meta-diagnosis-code')).toHaveTextContent('subcode 460')
     expect(within(card).getByText(/business_management/)).toBeInTheDocument()
     expect(within(card).getByTestId('meta-diagnosis-raw')).toHaveTextContent('Error validating access token')
+    // ADMIN-META-PAGE-WORDS-001 — the issuing app in words, never «live».
+    expect(within(card).getByTestId('meta-diagnosis-app-c1')).toHaveTextContent('Main app')
+    expect(within(card).getByTestId('meta-diagnosis-app-c1')).not.toHaveTextContent(/^live$/)
   })
 
   it('names expired media on the account with what the renewal could do', async () => {

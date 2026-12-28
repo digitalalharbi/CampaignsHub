@@ -15,6 +15,7 @@ import { useScoreView } from './useScoreView'
 import { creativeKindLabel } from './CreativesPage'
 import { formatMetric, metricLabel } from './metrics'
 import type { CreativeDetail, CreativeInsight } from './api'
+import { fmtDateTime } from '@/lib/datetime'
 
 /**
  * CONTENT-DETAIL-TABS-002 (Owner 2026-11-25, «التوصيات والتفاصيل بحاجة لتحسين، احتاج كل الاجزاء تفاصيل ابداعية») — the
@@ -238,7 +239,7 @@ export function RecordTab({ data, locale }: { data: CreativeDetail; locale: Loca
   const has = <T,>(v: T | null | undefined, label: string): v is T => { if (v === null || v === undefined || v === '') { missing.push(label); return false } return true }
   const ads = (c.ads ?? []).map((a) => a.external_id)
   const date = (v: string | null | undefined) => (v ? v.slice(0, 10) : null)
-  const stamp = (v: string | null | undefined) => (v ? v.slice(0, 16).replace('T', ' ') : null)
+  const stamp = (v: string | null | undefined) => (v ? fmtDateTime(v) : null)
 
   const L = ar
     ? { ad: 'الإعلان', platform: 'المنصة', campaign: 'الحملة', adSet: 'المجموعة', adIds: 'رقم الإعلان', objective: 'الهدف', path: 'المسار التسويقي', kind: 'نوع الإعلان', ai: 'وسائط بالذكاء الاصطناعي', time: 'الخط الزمني', first: 'أول ظهور', active: 'آخر نشاط', sync: 'آخر مزامنة', source: 'آخر تحديث من المصدر', measure: 'القياس', currency: 'العملة', tz: 'المنطقة الزمنية', period: 'الفترة', prev: 'الفترة السابقة', copy: 'نص الإعلان', headline: 'العنوان', body: 'النص', cta: 'زر الإجراء', dest: 'رابط الوجهة', notSent: 'لم ترسل المنصة' }
