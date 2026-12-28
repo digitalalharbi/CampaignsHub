@@ -91,6 +91,9 @@ final class AdminWorkspacesBoardTest extends TestCase
 
     public function test_each_row_names_its_owner_its_size_and_when_it_was_last_used(): void
     {
+        // The clock stands still for this test: the row is compared with «an hour ago», and a second boundary crossed between
+        // writing the member and reading the row made the two differ by one second on CI.
+        $this->freezeSecond();
         $acme = $this->tenant('Acme');
         $this->member($acme, 'owner@acme.test', 'tenant-owner', now()->subDays(2));
         $this->member($acme, 'buyer@acme.test', 'media-buyer', now()->subHour());
