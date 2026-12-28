@@ -1,4 +1,5 @@
 import type { MetaAppRegistryState, MetaAppRole } from './api'
+import { InfoTip } from '@/components/fit/InfoTip'
 import { Num } from '@/components/ui/Num'
 
 /**
@@ -32,8 +33,7 @@ export function MetaSaasRegistry({ registry, ar }: { registry: MetaAppRegistrySt
 
   return (
     <section data-testid="meta-registry" className="rounded-2xl border border-border bg-surface p-5">
-      <h2 className="font-heading text-base font-bold text-text-primary">{c.title}</h2>
-      <p className="mt-1 max-w-3xl text-xs text-text-secondary">{c.note}</p>
+      <h2 className="flex items-center gap-1 font-heading text-base font-bold text-text-primary">{c.title}<InfoTip label={c.title} text={c.note} /></h2>
       {/* Cards at phone width, a plain list everywhere: no horizontal page scroll. */}
       <ul className="mt-3 grid gap-3 md:grid-cols-3">
         {registry.apps.map((app) => (

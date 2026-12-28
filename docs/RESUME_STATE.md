@@ -1,3 +1,9 @@
+# CURRENT STATE — 2026-12-28 — the Meta app pages in words, on `feat/admin-console-batch7`
+
+- **#2043** (settings boards, scheduled work, portal notes, the save race) and **#2044** (one monthly revenue rule, ADMIN-ANNUAL-REVENUE-001) in CI.
+- **Read on Production 15:12 Riyadh (meta-saas, read only):** steps «ok», a raw ISO time, permissions in one string, the app «live». **Built:** ADMIN-META-PAGE-WORDS-001. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** vitest Meta pages 31 (two new assertions), styles and voice guards, `tsc -b`.
+
 # CURRENT STATE — 2026-12-28 — system settings as boards; the scheduled work list reaches the console, on `feat/admin-console-batch6`
 
 - **#2043** (`feat/admin-console-batch5b`): its one red shard was `registration-decision.spec.ts:131` on WebKit — direct entry provisions a workspace and the spec waited 5 s where the waiver step above it already waits 30 s. Same wait given (`e7499824f`); CI running.
