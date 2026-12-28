@@ -10,6 +10,7 @@ import { toApiError } from '@/lib/api/client'
 import { ReasonedSave } from './ReasonedSave'
 import { useUi } from '@/stores/ui'
 import { InfoTip } from '@/components/fit/InfoTip'
+import { fmtDateTime } from '@/lib/datetime'
 
 /**
  * One-time codes at sign-in and recovery (AUTH-CODE-SWITCHES-001, Owner §14).
@@ -237,7 +238,7 @@ export function AuthCodeSwitchesPanel() {
             <ol data-testid="code-switches-audit" className="flex flex-col gap-1.5 text-xs text-text-secondary">
               {changes.map((entry, i) => (
                 <li key={`${entry.at}-${i}`} className="flex flex-wrap items-center gap-1.5 rounded-xl border border-border bg-surface px-3 py-2">
-                  <Num className="text-text-muted">{entry.at?.slice(0, 16).replace('T', ' ')}</Num>
+                  <Num className="text-text-muted">{fmtDateTime(entry.at)}</Num>
                   <span className="font-semibold text-text-primary">{c.who(entry.user_id)}</span>
                   {/* What changed, in words — not «portal_sms_code true → false». */}
                   <span data-testid="code-switches-audit-what">

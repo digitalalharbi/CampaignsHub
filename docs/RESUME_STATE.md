@@ -1,8 +1,8 @@
 # CURRENT STATE — 2026-12-28 — the mail ledger in words and in the reader's clock, on `feat/admin-console-batch8`
 
 - **#2043** (admin batches 5–7, head `926aecbae`) in CI; **#2044** waits for it (its WebKit reds are the credits race #2043 fixes).
-- **Read on Production 15:50 Riyadh (/admin/email, read only):** ledger times were UTC cut to 16 characters, messages their codes, `no_delivery` under its sentence. **Built:** ADMIN-MAIL-LEDGER-WORDS-001. IMPLEMENTED_NOT_VERIFIED.
-- **Local evidence:** vitest `EmailOperationsPage.test.tsx` 20 (two new assertions), settings 169, `tsc -b`.
+- **Read on Production 15:50 Riyadh (/admin/email, read only):** ledger times were UTC cut to 16 characters, messages their codes, `no_delivery` under its sentence. **Built:** ADMIN-MAIL-LEDGER-WORDS-001; TIME-READER-CLOCK-001 (fourteen screens printed UTC as local time; a guard now refuses it). IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** vitest `EmailOperationsPage.test.tsx` 20, the touched suites 1,684 and the new guard, `tsc -b`.
 
 # CURRENT STATE — 2026-12-28 — the Meta app pages in words, on `feat/admin-console-batch7`
 

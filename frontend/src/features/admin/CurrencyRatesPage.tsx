@@ -15,6 +15,7 @@ import { toApiError } from '@/lib/api/client'
 import { formatConversion, rateKindLabel, type RateKind } from '@/lib/money/fx'
 import { useUi } from '@/stores/ui'
 import { ChoiceSelect } from '@/components/ui/Select'
+import { fmtDateTime } from '@/lib/datetime'
 
 /**
  * FX-ENGINE-001 — every exchange rate is managed here (Owner order). Compact and visual: status chips, short labels, no prose.
@@ -268,7 +269,7 @@ function RateRow({ r, t, ar }: { r: { base: string; quote: string; rate: number;
         <ol className="mt-1 grid gap-0.5 border-s-2 border-border ps-2" data-testid="fx-history">
           {h.data.versions.map((v) => (
             <li key={v.id} className="text-text-secondary"><Num className="tnum">
-              {t.version}{v.version} · <Num>{`${v.previous_rate ?? '—'} → ${v.rate}`}</Num> · {v.rate_date} · {v.kind}{v.outcome === 'shadowed' ? ` · ${t.shadowed}` : ''}{v.recorded_by ? ` · ${v.recorded_by}` : ''} · {v.recorded_at.slice(0, 16).replace('T', ' ')}
+              {t.version}{v.version} · <Num>{`${v.previous_rate ?? '—'} → ${v.rate}`}</Num> · {v.rate_date} · {v.kind}{v.outcome === 'shadowed' ? ` · ${t.shadowed}` : ''}{v.recorded_by ? ` · ${v.recorded_by}` : ''} · {fmtDateTime(v.recorded_at)}
             </Num></li>
           ))}
         </ol>

@@ -11,6 +11,7 @@ import { ReasonedSave } from './ReasonedSave'
 import { useUi } from '@/stores/ui'
 import { InfoTip } from '@/components/fit/InfoTip'
 import { KpiMini, KpiStrip } from '@/components/fit/KpiMini'
+import { fmtDateTime } from '@/lib/datetime'
 
 /**
  * The platform's signup-verification switches (SIGNUP-VERIFY-POLICY-001).
@@ -271,7 +272,7 @@ export function RegistrationPolicyTab() {
             <ol data-testid="policy-audit" className="flex flex-col gap-1.5 text-xs text-text-secondary">
               {overview.data.changes.map((entry, i) => (
                 <li key={`${entry.at}-${i}`} className="flex flex-wrap items-center gap-1.5 rounded-xl border border-border bg-surface px-3 py-2">
-                  <Num className="text-text-muted">{entry.at?.slice(0, 16).replace('T', ' ')}</Num>
+                  <Num className="text-text-muted">{fmtDateTime(entry.at)}</Num>
                   <span className="font-semibold text-text-primary">{c.changed(entry.user_id)}</span>
                   {/* What changed, in words — not «email true → false». */}
                   <span data-testid="policy-audit-what">{changeWords(entry.before, entry.after, c)}</span>

@@ -17,6 +17,7 @@ import { useClientSpacePath } from './clientSpace'
 import { usePortalGuard } from './usePortalGuard'
 import { PortalAudience } from './PortalAudience'
 import { withMark } from '@/lib/money/mark'
+import { fmtDateTime } from '@/lib/datetime'
 
 /**
  * CP-DASH-001 — the client's portfolio: a few figures that matter, then compact summaries.
@@ -138,7 +139,7 @@ function Body({ data, t, ar, spaceTo, range, onRange, refreshing }: { data: Port
         </div>
         <p className="w-full text-xs text-text-muted">
           {t.period(data.period.days)}
-          {data.freshness.last_sync_at && <> · {t.synced} <Num>{new Date(data.freshness.last_sync_at).toISOString().slice(0, 16).replace('T', ' ')}</Num></>}
+          {data.freshness.last_sync_at && <> · {t.synced} <Num>{fmtDateTime(data.freshness.last_sync_at)}</Num></>}
           {data.freshness.state && data.freshness.state !== 'fresh' && <> · <span className="text-warning">{t.stale}</span></>}
         </p>
       </div>

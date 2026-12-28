@@ -14,6 +14,7 @@ import { toApiError } from '@/lib/api/client'
 import { useUi } from '@/stores/ui'
 import { useReasonGate } from './ReasonedSave'
 import { Num } from '@/components/ui/Num'
+import { fmtDateTime } from '@/lib/datetime'
 
 /**
  * `/admin/cutover` — is it safe to retire the legacy client-portal engine yet? (PORTAL-AUTH-001)
@@ -172,7 +173,7 @@ export function CutoverPage() {
       <p className="mb-5 text-xs text-text-muted">
         {ar ? 'آخر فحص: ' : 'Last checked: '}
         <Num className="tnum">
-          {d.last_checked_at ? d.last_checked_at.slice(0, 19).replace('T', ' ') : (ar ? 'لم يُنفَّذ' : 'never')}
+          {d.last_checked_at ? fmtDateTime(d.last_checked_at) : (ar ? 'لم يُنفَّذ' : 'never')}
         </Num>
       </p>
 
