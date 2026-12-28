@@ -1,3 +1,5 @@
+import { SYSTEM_ROLE_LABELS } from '@/features/settings/roleLabels'
+
 /**
  * Human names for the codes the platform stores (ADMIN-100).
  *
@@ -61,9 +63,32 @@ function look(table: Record<string, Label>, code: string, ar: boolean): string {
   return hit ? (ar ? hit.ar : hit.en) : titleCase(code)
 }
 
+/** ADMIN-CODES-ON-SCREEN-001 — a membership's own state; «suspended» was printed as the column value. */
+const MEMBERSHIP_STATES: Record<string, Label> = {
+  active: { ar: 'نشطة', en: 'Active' },
+  pending: { ar: 'بانتظار القبول', en: 'Awaiting acceptance' },
+  invited: { ar: 'مدعو', en: 'Invited' },
+  suspended: { ar: 'العضوية موقوفة', en: 'Membership suspended' },
+  inactive: { ar: 'غير نشطة', en: 'Inactive' },
+  removed: { ar: 'أُزيلت', en: 'Removed' },
+}
+
 export const accountTypeLabel = (code: string, ar: boolean) => look(ACCOUNT_TYPES, code, ar)
 export const accountStateLabel = (code: string, ar: boolean) => look(ACCOUNT_STATES, code, ar)
 export const subscriptionStateLabel = (code: string, ar: boolean) => look(SUBSCRIPTION_STATES, code, ar)
+export const membershipStateLabel = (code: string, ar: boolean) => look(MEMBERSHIP_STATES, code, ar)
+
+export type RoleName = { slug: string; name: string; label?: { ar: string; en: string } }
+
+/** The workspace's own name for a role (its label, or the product's name for a ready-made one); the slug only when nothing else is known. */
+export function roleWord(slug: string, roles: RoleName[], ar: boolean): string {
+  const role = roles.find((r) => r.slug === slug)
+  if (role?.label) return ar ? role.label.ar : role.label.en
+  const preset = SYSTEM_ROLE_LABELS[slug]
+  if (preset) return ar ? preset.ar : preset.en
+
+  return role?.name ?? slug
+}
 
 /**
  * Plan names come from the database, so there is no table to look them up in.

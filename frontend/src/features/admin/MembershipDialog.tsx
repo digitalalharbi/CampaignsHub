@@ -7,6 +7,8 @@ import { toApiError } from '@/lib/api/client'
 import { useReasonGate } from './ReasonedSave'
 import { ReasonPicker } from './ReasonPicker'
 import { ChoiceSelect } from '@/components/ui/Select'
+import { Num } from '@/components/ui/Num'
+import { membershipStateLabel, roleWord } from './labels'
 
 /**
  * SUPERADMIN-MEMBERS-001 — one person's place in one workspace: their role here, a suspension here, or leaving here.
@@ -63,7 +65,11 @@ export function MembershipDialog({ tenantId, person, roles, ar, onClose }: {
           { when: makingOwner && !confirmOwner, message: ar ? 'أكّد جعله مالكًا أولًا.' : 'Confirm making them an owner first.' },
         ])
       }}>
-        <p className="text-xs text-text-muted" dir="ltr">{person.email} · {(person.roles ?? []).join(', ') || '—'} · {person.status}</p>
+        <p data-testid="membership-who" className="text-xs text-text-muted">
+          {person.email && <Num>{person.email}</Num>}
+          <span aria-hidden> · </span>{(person.roles ?? []).map((r) => roleWord(r, roles, ar)).join('، ') || '—'}
+          <span aria-hidden> · </span><span title={person.status}>{membershipStateLabel(person.status, ar)}</span>
+        </p>
         <fieldset className="flex flex-col gap-2">
           <legend className="mb-1 text-xs font-semibold text-text-secondary">{ar ? 'الإجراء' : 'Action'}</legend>
           {choices.map((c) => (
@@ -98,7 +104,7 @@ export function MembershipDialog({ tenantId, person, roles, ar, onClose }: {
         {act.data && (
           <p data-testid="membership-result" className="rounded-xl bg-surface-secondary p-3 text-xs font-semibold text-[var(--positive-foreground)]">
             {act.data.member.member
-              ? (ar ? `تم. الأدوار: ${act.data.member.roles.join(', ') || '—'} · ${act.data.member.status}` : `Done. Roles: ${act.data.member.roles.join(', ') || '—'} · ${act.data.member.status}`)
+              ? `${ar ? 'تم. الأدوار:' : 'Done. Roles:'} ${act.data.member.roles.map((r) => roleWord(r, roles, ar)).join(ar ? '، ' : ', ') || '—'}${act.data.member.status ? ` · ${membershipStateLabel(act.data.member.status, ar)}` : ''}`
               : (ar ? 'تم. لم يعد عضوًا في هذه المساحة.' : 'Done. No longer a member of this workspace.')}
           </p>
         )}

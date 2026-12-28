@@ -165,11 +165,11 @@ describe('PlatformWorkspacesPage', () => {
       tenant: { ...tenant(), is_default_portal: false },
       people: [
         { user_id: '1', user_uuid: 'u1', mfa_enabled: true, name: 'Sara', email: 'sara@acme.test', portal: 'agency', role: 'member', roles: ['tenant-owner'], status: 'active' },
-        { user_id: '2', user_uuid: 'u2', mfa_enabled: false, name: 'Omar', email: 'omar@acme.test', portal: 'agency', role: 'member', roles: ['finance'], status: 'active' },
+        { user_id: '2', user_uuid: 'u2', mfa_enabled: false, name: 'Omar', email: 'omar@acme.test', portal: 'agency', role: 'member', roles: ['finance'], status: 'suspended' },
       ],
       client_workspaces: 2,
       available_roles: [{ slug: 'finance', name: 'Finance', label: { ar: 'الحسابات', en: 'Accounts team' } }],
-      pending_invitations: [],
+      pending_invitations: [{ id: 'i1', email: 'new@acme.test', role: 'finance', delivery_status: 'sent', expires_at: null }],
     })
     renderWithProviders(<PlatformWorkspacesPage />, { locale: 'en' })
 
@@ -185,6 +185,10 @@ describe('PlatformWorkspacesPage', () => {
     expect(people).toHaveTextContent('Agency manager')
     expect(people).toHaveTextContent('Accounts team')
     expect(people).not.toHaveTextContent('tenant-owner')
+    // ADMIN-CODES-ON-SCREEN-001 — a membership's state and an invitation's role in words, the codes in the title only.
+    expect(screen.getByTestId('person-status-u2')).toHaveTextContent('Membership suspended')
+    expect(screen.getByTestId('person-status-u2')).toHaveAttribute('title', 'suspended')
+    expect(screen.getByTestId('invitation-role-i1')).toHaveTextContent('Accounts team')
     expect(people).toHaveTextContent('Agency')
     fireEvent.click(screen.getByTestId('workspace-parts-limits'))
     expect(screen.getByTestId('tenant-limits')).toBeInTheDocument()
