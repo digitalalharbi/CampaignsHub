@@ -271,20 +271,27 @@ function Allowance({ plans, ar, onDone }: { plans: PlanRow[]; ar: boolean; onDon
   const tx = (a: string, e: string) => (ar ? a : e)
   const [draft, setDraft] = useState<Record<string, string>>({})
   /*
-   * ADMIN-SAVE-RACE-001 — a fresh read replaces only the plans the person has not touched since the last read: a number typed
-   * while the last save was still coming back is theirs, not overwritten by the answer to the save before it.
+   * ADMIN-SAVE-RACE-001 — a fresh read replaces only the plans the person has not typed in since: a number typed while the last
+   * save was still coming back is theirs, not overwritten by the answer to the save before it. «Typed in» is tracked, not guessed
+   * by comparing with the last read: typing the old number back (123 saved, then 30 typed again) equals the last read and was
+   * still overwritten with 123 (WebKit, `admin-settings-save.spec.ts:307`).
    */
-  const synced = useRef<Record<string, string>>({})
+  const touched = useRef(new Set<string>())
+  const latest = useRef(draft)
+  latest.current = draft
   useEffect(() => {
     const fresh = Object.fromEntries(plans.map((p) => [p.code, p.messages === null ? '' : String(p.messages)]))
-    setDraft((d) => Object.fromEntries(Object.entries(fresh).map(([k, v]) => [k, k in d && d[k] !== synced.current[k] ? d[k] : v])))
-    synced.current = fresh
+    setDraft((d) => Object.fromEntries(Object.entries(fresh).map(([k, v]) => [k, touched.current.has(k) && k in d ? d[k] : v])))
   }, [plans])
   const save = useMutation({
-    mutationFn: () => putData<AiSettings>(`${API}/allowance`, {
-      plans: Object.fromEntries(Object.entries(draft).map(([k, v]) => [k, v.trim() === '' ? null : Number(v)])),
+    mutationFn: (sent: Record<string, string>) => putData<AiSettings>(`${API}/allowance`, {
+      plans: Object.fromEntries(Object.entries(sent).map(([k, v]) => [k, v.trim() === '' ? null : Number(v)])),
     }),
-    onSuccess: onDone,
+    onSuccess: (data, sent) => {
+      // A plan still showing what was sent is settled; one typed in since stays the person's.
+      for (const [k, v] of Object.entries(sent)) if (latest.current[k] === v) touched.current.delete(k)
+      onDone(data)
+    },
   })
 
   return (
@@ -302,7 +309,7 @@ function Allowance({ plans, ar, onDone }: { plans: PlanRow[]; ar: boolean; onDon
               min={0}
               inputMode="numeric"
               value={draft[p.code] ?? ''}
-              onChange={(e) => setDraft((s) => ({ ...s, [p.code]: e.target.value }))}
+              onChange={(e) => { touched.current.add(p.code); setDraft((s) => ({ ...s, [p.code]: e.target.value })) }}
               dir="ltr"
               className="tnum rounded-lg border border-border bg-surface-secondary px-2.5 py-1.5 text-sm text-text-primary"
               data-testid={`ai-allowance-${p.code}`}
@@ -311,7 +318,7 @@ function Allowance({ plans, ar, onDone }: { plans: PlanRow[]; ar: boolean; onDon
         ))}
       </div>
       <div className="mt-3 flex items-center gap-2">
-        <Button size="sm" onClick={() => save.mutate()} disabled={save.isPending} data-testid="ai-allowance-save">{tx('حفظ الحدود', 'Save limits')}</Button>
+        <Button size="sm" onClick={() => save.mutate(draft)} disabled={save.isPending} data-testid="ai-allowance-save">{tx('حفظ الحدود', 'Save limits')}</Button>
         {save.isSuccess && <span className="text-xs text-success">{tx('تم الحفظ', 'Saved')}</span>}
         {save.isError && <span role="alert" className="text-xs text-danger">{tx('تعذّر الحفظ.', 'Could not save.')}</span>}
       </div>
