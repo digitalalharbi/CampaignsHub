@@ -1,9 +1,9 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { adjustWorkspaceCredits, fetchWorkspaceCredits } from './api'
-import { Button } from '@/components/ui/Button'
 import { Num } from '@/components/ui/Num'
 import { toApiError } from '@/lib/api/client'
+import { ReasonedSave } from './ReasonedSave'
 import { fmtDateTime } from '@/lib/datetime'
 
 const newKey = () => (typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : `k-${Date.now()}-${Math.random().toString(36).slice(2)}`)
@@ -13,6 +13,12 @@ const newKey = () => (typeof crypto !== 'undefined' && 'randomUUID' in crypto ? 
  * hand adjustment (add, or take back without going below zero). Each adjustment carries a reason, is audited, and is sent with a
  * key minted once per form so a double click adds once. Nothing here collects money.
  */
+const CREDIT_REASONS = [
+  { ar: 'رصيد تعويضي', en: 'Goodwill credit' },
+  { ar: 'شحن مدفوع', en: 'Paid top-up' },
+  { ar: 'تصحيح خصم', en: 'Correcting a charge' },
+]
+
 export function TenantCreditsPanel({ tenantId, ar }: { tenantId: string; ar: boolean }) {
   const qc = useQueryClient()
   const key = ['admin', 'tenant-credits', tenantId]
@@ -24,7 +30,7 @@ export function TenantCreditsPanel({ tenantId, ar }: { tenantId: string; ar: boo
     mutationFn: () => adjustWorkspaceCredits(tenantId, Number(amount), reason.trim(), idem),
     onSuccess: () => { setAmount(''); setReason(''); setIdem(newKey()); void qc.invalidateQueries({ queryKey: key }) },
   })
-  const valid = amount !== '' && amount !== '-' && Number(amount) !== 0 && !Number.isNaN(Number(amount)) && reason.trim().length >= 5
+  const amountOk = amount !== '' && amount !== '-' && Number(amount) !== 0 && !Number.isNaN(Number(amount))
 
   return (
     <section data-testid="tenant-credits" className="mt-5">
@@ -70,18 +76,17 @@ export function TenantCreditsPanel({ tenantId, ar }: { tenantId: string; ar: boo
           )}
         </>
       )}
-      <div className="mt-2 flex flex-wrap items-center gap-2">
+      <div className="mt-2 flex flex-col gap-2">
         <input data-testid="tenant-credits-amount" inputMode="decimal" dir="ltr" value={amount}
           onChange={(e) => setAmount(e.target.value.replace(/[^\d.-]/g, ''))}
           aria-label={ar ? 'المبلغ (سالب للاسترجاع)' : 'Amount (negative to take back)'} placeholder={ar ? 'مثال 50 أو -10' : 'e.g. 50 or -10'}
-          className="h-9 w-28 rounded-lg border border-border bg-surface px-2 text-sm" />
-        <input data-testid="tenant-credits-reason" value={reason} onChange={(e) => setReason(e.target.value)} placeholder={ar ? 'السبب' : 'Reason'}
-          className="h-9 min-w-0 flex-1 rounded-lg border border-border bg-surface px-2 text-sm" />
-        <Button data-testid="tenant-credits-submit" size="sm" variant="secondary" disabled={!valid || adjust.isPending} onClick={() => adjust.mutate()}>
-          {ar ? 'تعديل الرصيد' : 'Adjust balance'}
-        </Button>
+          className="h-9 w-32 rounded-lg border border-border bg-surface px-2 text-sm" />
+        <ReasonedSave ar={ar} reason={reason} onReason={setReason} pending={adjust.isPending} variant="secondary"
+          error={adjust.isError ? toApiError(adjust.error).message : null} onSave={() => adjust.mutate()} ready={CREDIT_REASONS}
+          label={ar ? 'تعديل الرصيد' : 'Adjust balance'} reasonTestid="tenant-credits-reason-pick" reasonInputTestid="tenant-credits-reason"
+          saveTestid="tenant-credits-submit"
+          blockers={[{ when: !amountOk, message: ar ? 'اكتب مبلغًا غير الصفر (سالب للاسترجاع).' : 'Type an amount other than zero (negative to take back).' }]} />
       </div>
-      {adjust.isError && <p className="mt-1 text-xs font-semibold text-danger">{toApiError(adjust.error).message}</p>}
     </section>
   )
 }

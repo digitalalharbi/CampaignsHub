@@ -37,7 +37,9 @@ describe('UsageMetersPage', () => {
     fireEvent.change(screen.getByTestId('admin-meter-cost-sms_verifications'), { target: { value: '0.25' } })
     fireEvent.click(screen.getByTestId('admin-meter-charges-sms_verifications'))
     fireEvent.change(screen.getByTestId('admin-meter-included-sms_verifications-team'), { target: { value: '100' } })
-    expect(screen.getByTestId('admin-meter-save-sms_verifications')).toBeDisabled()
+    fireEvent.click(screen.getByTestId('admin-meter-save-sms_verifications'))
+    expect(screen.getByTestId('admin-meter-reason-sms_verifications-pick-missing')).toBeInTheDocument()
+    expect(updateUsageMeter).not.toHaveBeenCalled()
     fireEvent.change(screen.getByTestId('admin-meter-reason-sms_verifications'), { target: { value: 'Twilio KSA rate' } })
     fireEvent.click(screen.getByTestId('admin-meter-save-sms_verifications'))
 
@@ -56,7 +58,9 @@ describe('UsageMetersPage', () => {
     expect(await screen.findByTestId('tenant-credits-balance')).toHaveTextContent('20.00 SAR')
     expect(screen.getByTestId('tenant-credits-meter-ai_tokens_own_key')).toHaveTextContent(/customer's key/i)
     fireEvent.change(screen.getByTestId('tenant-credits-amount'), { target: { value: '10' } })
-    expect(screen.getByTestId('tenant-credits-submit')).toBeDisabled()
+    fireEvent.click(screen.getByTestId('tenant-credits-submit'))
+    expect(screen.getByTestId('tenant-credits-reason-pick-missing')).toBeInTheDocument()
+    expect(adjustWorkspaceCredits).not.toHaveBeenCalled()
     fireEvent.change(screen.getByTestId('tenant-credits-reason'), { target: { value: 'Support goodwill' } })
     fireEvent.click(screen.getByTestId('tenant-credits-submit'))
 

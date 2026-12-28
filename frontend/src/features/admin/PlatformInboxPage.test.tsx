@@ -58,7 +58,9 @@ describe('PlatformInboxPage', () => {
     expect(fetchInboxItem).toHaveBeenCalledWith('contact', message.id)
 
     const send = screen.getByTestId('inbox-reply-send')
-    expect(send).toBeDisabled()
+    fireEvent.click(send)
+    expect(screen.getByTestId('inbox-reply-empty')).toBeInTheDocument()
+    expect(replyToInboxItem).not.toHaveBeenCalled()
     fireEvent.change(screen.getByTestId('inbox-reply'), { target: { value: '  The Team plan.  ' } })
     vi.mocked(fetchInboxItem).mockResolvedValue({
       row: { ...message, status: 'answered', read_at: '2026-11-12T10:00:00Z' },

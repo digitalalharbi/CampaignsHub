@@ -1,9 +1,9 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { fetchUsageMeters, updateUsageMeter, type AdminUsageMeter } from './api'
-import { Button } from '@/components/ui/Button'
 import { ErrorState, Skeleton } from '@/components/ui/States'
 import { toApiError } from '@/lib/api/client'
+import { ReasonedSave } from './ReasonedSave'
 import { useUi } from '@/stores/ui'
 
 /** The plans a monthly allowance can be set for — the current catalogue. */
@@ -39,12 +39,22 @@ export function UsageMetersPage() {
   )
 }
 
+/** An allowance nobody set is empty, never the word «null». */
+const allowance = (v: number | null | undefined) => (v === undefined || v === null ? '' : String(v))
+
+const METER_REASONS = [
+  { ar: 'تكلفة المزوّد تغيّرت', en: 'The provider’s cost changed' },
+  { ar: 'حصة الخطة تغيّرت', en: 'The plan’s allowance changed' },
+  { ar: 'بدء الخصم من الرصيد', en: 'Starting to charge credits' },
+  { ar: 'تصحيح إعداد', en: 'Correcting a setting' },
+]
+
 function MeterRow({ m, ar }: { m: AdminUsageMeter; ar: boolean }) {
   const qc = useQueryClient()
   const ownKey = m.funded_by === 'customer'
   const [cost, setCost] = useState(m.unit_cost ?? '')
   const [charges, setCharges] = useState(m.charges_credits)
-  const [included, setIncluded] = useState<Record<string, string>>(() => Object.fromEntries(PLANS.map((p) => [p, m.included_per_plan[p] === undefined ? '' : String(m.included_per_plan[p])])))
+  const [included, setIncluded] = useState<Record<string, string>>(() => Object.fromEntries(PLANS.map((p) => [p, allowance(m.included_per_plan[p])])))
   const [reason, setReason] = useState('')
   const save = useMutation({
     mutationFn: () => updateUsageMeter(m.code, {
@@ -54,6 +64,8 @@ function MeterRow({ m, ar }: { m: AdminUsageMeter; ar: boolean }) {
     }),
     onSuccess: () => { setReason(''); void qc.invalidateQueries({ queryKey: ['admin', 'usage-meters'] }) },
   })
+  const changed = (!ownKey && (cost !== (m.unit_cost ?? '') || charges !== m.charges_credits))
+    || PLANS.some((p) => included[p] !== allowance(m.included_per_plan[p]))
 
   return (
     <li data-testid={`admin-meter-${m.code}`} className="grid gap-2 rounded-xl border border-border bg-surface px-4 py-3">
@@ -89,14 +101,9 @@ function MeterRow({ m, ar }: { m: AdminUsageMeter; ar: boolean }) {
           </label>
         ))}
       </div>
-      <div className="flex flex-wrap items-center gap-2">
-        <input data-testid={`admin-meter-reason-${m.code}`} value={reason} onChange={(e) => setReason(e.target.value)} placeholder={ar ? 'السبب' : 'Reason'}
-          className="h-9 min-w-0 flex-1 rounded-lg border border-border bg-surface px-2 text-sm" />
-        <Button data-testid={`admin-meter-save-${m.code}`} size="sm" disabled={reason.trim().length < 5 || save.isPending} onClick={() => save.mutate()}>
-          {ar ? 'حفظ' : 'Save'}
-        </Button>
-      </div>
-      {save.isError && <p className="text-xs font-semibold text-danger">{toApiError(save.error).message}</p>}
+      <ReasonedSave ar={ar} reason={reason} onReason={setReason} changed={changed} showReason="when-changed" pending={save.isPending}
+        error={save.isError ? toApiError(save.error).message : null} onSave={() => save.mutate()} ready={METER_REASONS}
+        reasonTestid={`admin-meter-reason-${m.code}-pick`} reasonInputTestid={`admin-meter-reason-${m.code}`} saveTestid={`admin-meter-save-${m.code}`} />
     </li>
   )
 }

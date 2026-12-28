@@ -26,7 +26,9 @@ export function PlatformFeaturesPage() {
   const list = useQuery({ queryKey: ['admin', 'capabilities'], queryFn: fetchPlatformCapabilities })
   const change = useMutation({
     mutationFn: ({ module, disabled, reason }: { module: string; disabled: boolean; reason: string }) => setPlatformCapability(module, disabled, reason),
-    onSuccess: () => void qc.invalidateQueries({ queryKey: ['admin', 'capabilities'] }),
+    // ADMIN-SETTINGS-WALK-001 — the server's answer is drawn at once. Waiting for a refetch left the old «إيقاف للجميع» on the row
+    // for a moment, and a second press in that moment switched the feature off again instead of back on.
+    onSuccess: (next) => { qc.setQueryData(['admin', 'capabilities'], next); void qc.invalidateQueries({ queryKey: ['admin', 'plan-capabilities'] }) },
   })
 
   const toggle = async (module: string, disabled: boolean) => {

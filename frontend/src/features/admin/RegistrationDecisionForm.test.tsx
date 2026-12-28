@@ -42,6 +42,17 @@ const render = (r = registration(), locale: 'ar' | 'en' = 'en') => {
 }
 
 /** SIGNUP-DECISION-001 — the decision is read before it is taken, and a waiver is confirmed apart from everything else. */
+/**
+ * ADMIN-SAVE-NEVER-SILENT-001 — «decide» is pressable at every step; a press before the preview, the reason or the yes names the
+ * missing step and sends nothing.
+ */
+function refused(why?: RegExp | 'reason') {
+  fireEvent.click(screen.getByTestId('decision-submit'))
+  expect(decideRegistration).not.toHaveBeenCalled()
+  if (why === 'reason') expect(screen.getByTestId('decision-reason-pick-missing')).toBeInTheDocument()
+  else if (why) expect(screen.getByTestId('decision-blocked')).toHaveTextContent(why)
+}
+
 describe('RegistrationDecisionForm', () => {
   beforeEach(() => {
     vi.clearAllMocks()
@@ -87,16 +98,15 @@ describe('RegistrationDecisionForm', () => {
     fireEvent.click(screen.getByTestId('decision-approve_complimentary'))
     expect(screen.getByTestId('decision-hint')).toHaveTextContent(/no payment gateway is needed/)
     fireEvent.change(screen.getByTestId('decision-reason'), { target: { value: 'The owner\'s own workspace' } })
-    expect(screen.getByTestId('decision-submit')).toBeDisabled()
+    refused(/Show the preview first/)
 
     fireEvent.click(screen.getByTestId('decision-preview'))
     expect(await screen.findByTestId('preview-open-ended')).toHaveTextContent('No end date')
     expect(screen.queryByTestId('preview-no-provider')).not.toBeInTheDocument()
     expect(screen.queryByTestId('preview-renewal-on')).not.toBeInTheDocument()
-    expect(screen.getByTestId('decision-submit')).toBeDisabled()
+    refused(/Confirm the decision in the preview first/)
 
     fireEvent.click(screen.getByTestId('decision-confirm-complimentary'))
-    expect(screen.getByTestId('decision-submit')).toBeEnabled()
     fireEvent.click(screen.getByTestId('decision-submit'))
 
     await waitFor(() => expect(onDecided).toHaveBeenCalled())
@@ -127,19 +137,18 @@ describe('RegistrationDecisionForm', () => {
     render()
 
     fireEvent.click(screen.getByTestId('decision-approve_waiver'))
-    expect(screen.getByTestId('decision-submit')).toBeDisabled()
+    refused('reason')
 
     fireEvent.click(screen.getByTestId('decision-preview'))
     expect(await screen.findByTestId('preview-waived')).toHaveTextContent('990.00 SAR')
     expect(screen.getByTestId('preview-due')).toHaveTextContent('0.00 SAR')
     expect(screen.getByTestId('preview-renewal-on')).toHaveTextContent('2027-11-03')
-    expect(screen.getByTestId('decision-submit')).toBeDisabled()
+    refused('reason')
 
     fireEvent.change(screen.getByTestId('decision-reason'), { target: { value: 'Pilot customer, owner agreed' } })
-    expect(screen.getByTestId('decision-submit')).toBeDisabled()
+    refused(/Confirm the decision in the preview first/)
 
     fireEvent.click(screen.getByTestId('decision-confirm-waiver'))
-    expect(screen.getByTestId('decision-submit')).toBeEnabled()
     fireEvent.click(screen.getByTestId('decision-submit'))
 
     await waitFor(() => expect(decideRegistration).toHaveBeenCalled())
@@ -159,7 +168,7 @@ describe('RegistrationDecisionForm', () => {
     fireEvent.click(screen.getByTestId('decision-approve_discount'))
 
     await waitFor(() => expect(screen.queryByTestId('decision-preview-panel')).not.toBeInTheDocument())
-    expect(screen.getByTestId('decision-submit')).toBeDisabled()
+    refused()
   })
 
   it('says plainly when no payment provider is configured', async () => {
@@ -218,7 +227,8 @@ describe('RegistrationDecisionForm', () => {
     }))
 
     expect(screen.getByTestId('decision-awaiting-finance')).toHaveTextContent('BANK-77')
-    expect(screen.getByTestId('decision-verify')).toBeDisabled()
+    fireEvent.click(screen.getByTestId('decision-verify'))
+    expect(screen.getByTestId('decision-verify-missing')).toBeInTheDocument()
     fireEvent.change(screen.getByTestId('decision-verify-reason'), { target: { value: 'Matched on the statement' } })
     fireEvent.click(screen.getByTestId('decision-verify'))
 

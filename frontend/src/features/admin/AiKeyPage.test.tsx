@@ -34,12 +34,16 @@ describe('AiKeyPage', () => {
     for (const p of ['anthropic', 'openai', 'gemini', 'kimi', 'openrouter']) expect(screen.getByTestId(`ai-key-${p}`)).toBeInTheDocument()
     expect(screen.queryByTestId('ai-key-model-anthropic')).not.toBeInTheDocument()
 
-    // A stored key with no model cannot be switched on: the model is not in the code.
-    expect(within(deepseek).getByRole('switch')).toBeDisabled()
+    // A stored key with no model cannot be switched on: the model is not in the code. The switch says so and sends nothing.
+    fireEvent.click(within(deepseek).getByRole('switch'))
+    expect(within(deepseek).getByTestId('ai-key-note-deepseek')).toHaveTextContent('اكتب اسم النموذج واحفظه أولًا.')
+    expect(putData).not.toHaveBeenCalled()
     const model = within(deepseek).getByTestId('ai-key-model-deepseek')
     expect(model).toHaveAttribute('placeholder', 'اسم النموذج · deepseek-flash')
     fireEvent.change(model, { target: { value: 'deepseek flash; x' } })
-    expect(within(deepseek).getByTestId('ai-key-save-deepseek')).toBeDisabled()
+    fireEvent.click(within(deepseek).getByTestId('ai-key-save-deepseek'))
+    expect(within(deepseek).getByTestId('ai-key-note-deepseek')).toHaveTextContent('اسم النموذج غير صالح.')
+    expect(putData).not.toHaveBeenCalled()
     fireEvent.change(model, { target: { value: 'deepseek-flash' } })
     fireEvent.click(within(deepseek).getByTestId('ai-key-save-deepseek'))
 
@@ -61,7 +65,8 @@ describe('AiKeyPage', () => {
     // Only the own server takes an address and a generated key.
     expect(screen.queryByTestId('ai-key-address-gemini')).not.toBeInTheDocument()
     expect(screen.queryByTestId('ai-key-generate-gemini')).not.toBeInTheDocument()
-    expect(within(own).getByTestId('ai-key-test-self_hosted')).toBeDisabled()
+    fireEvent.click(within(own).getByTestId('ai-key-test-self_hosted'))
+    expect(within(own).getByTestId('ai-key-note-self_hosted')).toHaveTextContent('احفظ المفتاح أولًا ثم اختبره.')
 
     // SECRET-FIELD-AUTOFILL-001 — the browser's saved sign-in is never filled into the address or the key.
     expect(within(own).getByTestId('ai-key-address-self_hosted')).toHaveAttribute('autocomplete', 'off')

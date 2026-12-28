@@ -1,10 +1,10 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { fetchAddons, updateAddon, type AdminAddon } from './api'
-import { Button } from '@/components/ui/Button'
 import { ErrorState, Skeleton } from '@/components/ui/States'
 import { toApiError } from '@/lib/api/client'
 import { useUi } from '@/stores/ui'
+import { ReasonedSave } from './ReasonedSave'
 import { ChoiceSelect } from '@/components/ui/Select'
 
 /**
@@ -37,6 +37,13 @@ export function AddonsPage() {
   )
 }
 
+const ADDON_REASONS = [
+  { ar: 'تسعير جديد', en: 'New pricing' },
+  { ar: 'جاهزة للبيع', en: 'Ready to sell' },
+  { ar: 'إيقاف مؤقت للبيع', en: 'Paused from sale' },
+  { ar: 'تصحيح إعداد', en: 'Correcting a setting' },
+]
+
 function AddonRow({ a, ar }: { a: AdminAddon; ar: boolean }) {
   const qc = useQueryClient()
   const [price, setPrice] = useState(a.price_monthly ?? '')
@@ -65,12 +72,9 @@ function AddonRow({ a, ar }: { a: AdminAddon; ar: boolean }) {
         <option value="coming_soon">{ar ? 'قريبًا' : 'Coming soon'}</option>
         <option value="available">{ar ? 'متاحة للبيع' : 'On sale'}</option>
       </ChoiceSelect>
-      <input data-testid={`admin-addon-reason-${a.code}`} value={reason} onChange={(e) => setReason(e.target.value)} placeholder={ar ? 'السبب' : 'Reason'}
-        className="h-9 w-44 min-w-0 rounded-lg border border-border bg-surface px-2 text-sm" />
-      <Button data-testid={`admin-addon-save-${a.code}`} size="sm" disabled={!changed || reason.trim().length < 5 || save.isPending} onClick={() => save.mutate()}>
-        {ar ? 'حفظ' : 'Save'}
-      </Button>
-      {save.isError && <p className="w-full text-xs font-semibold text-danger">{toApiError(save.error).message}</p>}
+      <ReasonedSave ar={ar} reason={reason} onReason={setReason} changed={changed} showReason="when-changed" pending={save.isPending}
+        error={save.isError ? toApiError(save.error).message : null} onSave={() => save.mutate()} ready={ADDON_REASONS}
+        reasonTestid={`admin-addon-reason-${a.code}-pick`} reasonInputTestid={`admin-addon-reason-${a.code}`} saveTestid={`admin-addon-save-${a.code}`} />
     </li>
   )
 }

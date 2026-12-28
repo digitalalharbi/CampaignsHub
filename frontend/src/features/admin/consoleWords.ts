@@ -20,6 +20,7 @@ const EXACT: Record<string, Words> = {
   'platform.tenant.owner_invitation_reissued': { ar: 'إعادة إصدار دعوة المالك', en: 'Owner invitation reissued' },
   'platform.tenant.limit_set': { ar: 'تعديل حدّ مساحة', en: 'Workspace limit set' },
   'platform.tenant.capability_set': { ar: 'تعديل خاصية مساحة', en: 'Workspace feature set' },
+  'platform.tenant.sections_set': { ar: 'فتح أو إغلاق أقسام مساحة', en: 'Workspace sections opened or closed' },
   'platform.tenant.addon_granted': { ar: 'منح إضافة لمساحة', en: 'Add-on granted' },
   'platform.member.added': { ar: 'إضافة عضو', en: 'Member added' },
   'platform.member.invitation_reissued': { ar: 'إعادة إصدار دعوة عضو', en: 'Member invitation reissued' },
@@ -209,7 +210,7 @@ export function fold(entries: AuditEntry[]): Run[] {
   const runs: Run[] = []
   for (const e of entries) {
     const last = runs[runs.length - 1]
-    if (last && !e.reason && !last.first.reason && last.first.action === e.action && last.first.user_id === e.user_id && last.first.tenant_id === e.tenant_id) {
+    if (last && !e.reason && !last.first.reason && last.first.action === e.action && last.first.user_id === e.user_id && last.first.tenant_id === e.tenant_id && (last.first.via ?? null) === (e.via ?? null)) {
       last.count += 1
       last.entries.push(e)
     } else {

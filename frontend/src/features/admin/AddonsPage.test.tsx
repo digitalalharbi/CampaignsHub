@@ -23,10 +23,14 @@ describe('AddonsPage', () => {
     renderWithProviders(<AddonsPage />, { locale: 'en' })
 
     const save = await screen.findByTestId('admin-addon-save-ai_intelligence')
-    expect(save).toBeDisabled()
+    // ADMIN-SAVE-NEVER-SILENT-001 — pressable, and a press with nothing changed says so and sends nothing.
+    fireEvent.click(save)
+    expect(screen.getByTestId('admin-addon-save-ai_intelligence-nochange')).toBeInTheDocument()
     fireEvent.change(screen.getByTestId('admin-addon-price-ai_intelligence'), { target: { value: '249' } })
     fireEvent.change(screen.getByTestId('admin-addon-readiness-ai_intelligence'), { target: { value: 'available' } })
-    expect(save).toBeDisabled()
+    fireEvent.click(save)
+    expect(screen.getByTestId('admin-addon-reason-ai_intelligence-pick-missing')).toBeInTheDocument()
+    expect(updateAddon).not.toHaveBeenCalled()
     fireEvent.change(screen.getByTestId('admin-addon-reason-ai_intelligence'), { target: { value: 'Priced after cost measurement' } })
     fireEvent.click(save)
 

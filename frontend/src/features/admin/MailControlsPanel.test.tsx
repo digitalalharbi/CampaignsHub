@@ -35,7 +35,8 @@ describe('MailControlsPanel', () => {
 
     fireEvent.click(await screen.findByTestId('mail-controls-all-off'))
     for (const group of api.MAIL_GROUPS) expect(screen.getByTestId(`mail-switch-${group}`)).not.toBeChecked()
-    expect(screen.getByTestId('mail-controls-save')).toBeDisabled()
+    fireEvent.click(screen.getByTestId('mail-controls-save'))
+    expect(screen.getByTestId('mail-controls-reason-pick-missing')).toBeInTheDocument()
 
     fireEvent.change(screen.getByTestId('mail-controls-reason'), { target: { value: 'Testing phase' } })
     fireEvent.click(screen.getByTestId('mail-controls-save'))

@@ -13,6 +13,8 @@ import { Button } from '@/components/ui/Button'
 import { Modal } from '@/components/ui/Modal'
 import { toApiError } from '@/lib/api/client'
 import { useUi } from '@/stores/ui'
+import { useReasonGate } from './ReasonedSave'
+import { ReasonPicker } from './ReasonPicker'
 import { Num } from '@/components/ui/Num'
 
 /**
@@ -269,6 +271,12 @@ function ProviderRow({ provider, ar, copy, onConfigure }: {
   )
 }
 
+const PROVIDER_OFF_REASONS = [
+  { ar: 'خلل عند المزوّد', en: 'A fault at the provider' },
+  { ar: 'تدوير المفاتيح', en: 'Rotating the keys' },
+  { ar: 'إيقاف مؤقت', en: 'A temporary pause' },
+]
+
 function ProviderDialog({ provider, ar, copy, onClose }: {
   provider: IntegrationProvider
   ar: boolean
@@ -295,6 +303,9 @@ function ProviderDialog({ provider, ar, copy, onClose }: {
     mutationFn: () => setIntegrationProviderEnabled(provider.key, !provider.enabled, reason || undefined),
     onSuccess: () => { setReason(''); void refresh() },
   })
+  // Switching a provider OFF records why; switching it on needs nothing. The switch is never grey for want of a reason.
+  const offGate = useReasonGate(reason, 3)
+  const testGate = useReasonGate('ready', 0)
   const forget = useMutation({
     mutationFn: (key: string) => forgetIntegrationCredential(provider.key, key),
     onSuccess: refresh,
@@ -488,27 +499,18 @@ function ProviderDialog({ provider, ar, copy, onClose }: {
             data-testid={`provider-test-run-${provider.key}`}
             size="sm"
             variant="secondary"
-            disabled={test.isPending || provider.missing.length > 0}
-            onClick={() => test.mutate()}
+            disabled={test.isPending}
+            onClick={() => testGate.run(() => test.mutate(), [{ when: provider.missing.length > 0, message: ar ? `أكمل أولًا: ${provider.missing.join(' · ')}` : `Fill in first: ${provider.missing.join(' · ')}` }])}
           >
             <ShieldCheck size={14} /> {test.isPending ? copy.testing : copy.test}
           </Button>
 
           <div className="ms-auto flex flex-wrap items-center gap-2">
-            {provider.enabled && (
-              <input
-                data-testid={`provider-disable-reason-${provider.key}`}
-                value={reason}
-                onChange={(e) => setReason(e.target.value)}
-                placeholder={copy.disableReason}
-                className="w-40 rounded-xl border border-border bg-surface px-2.5 py-1.5 text-xs text-text-primary"
-              />
-            )}
             <button
               type="button"
               data-testid={`provider-toggle-${provider.key}`}
-              disabled={toggle.isPending || (provider.enabled && reason.trim().length < 3)}
-              onClick={() => toggle.mutate()}
+              disabled={toggle.isPending}
+              onClick={() => (provider.enabled ? offGate.run(() => toggle.mutate()) : toggle.mutate())}
               className="flex items-center gap-1.5 rounded-xl border border-border px-3 py-1.5 text-xs font-semibold text-text-secondary hover:text-text-primary disabled:opacity-50"
             >
               {provider.enabled ? <PauseCircle size={14} /> : <PlayCircle size={14} />}
@@ -516,6 +518,11 @@ function ProviderDialog({ provider, ar, copy, onClose }: {
             </button>
           </div>
         </footer>
+        {testGate.blocked && <p data-testid={`provider-test-blocked-${provider.key}`} className="text-xs font-semibold text-warning">{testGate.blocked}</p>}
+        {provider.enabled && (
+          <ReasonPicker value={reason} onChange={setReason} ar={ar} missing={offGate.missing} min={3} testid={`provider-disable-reason-${provider.key}-pick`}
+            inputTestid={`provider-disable-reason-${provider.key}`} ready={PROVIDER_OFF_REASONS} />
+        )}
         {provider.enabled && <p className="text-[11px] text-text-muted">{copy.disableHint}</p>}
       </div>
     </Modal>

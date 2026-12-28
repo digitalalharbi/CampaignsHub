@@ -144,7 +144,9 @@ describe('PlatformWorkspacesPage', () => {
 
     fireEvent.click(await screen.findByTestId('tenant-reactivate-acme'))
     expect(setTenantStatus).not.toHaveBeenCalled()
-    expect(screen.getByTestId('tenant-status-confirm')).toBeDisabled()
+    fireEvent.click(screen.getByTestId('tenant-status-confirm'))
+    expect(screen.getByTestId('tenant-status-reason-pick-missing')).toBeInTheDocument()
+    expect(setTenantStatus).not.toHaveBeenCalled()
     fireEvent.change(screen.getByTestId('tenant-status-reason'), { target: { value: 'The dispute is settled' } })
     fireEvent.click(screen.getByTestId('tenant-status-confirm'))
     await waitFor(() => expect(setTenantStatus).toHaveBeenCalledWith('t-acme', 'active', 'The dispute is settled'))

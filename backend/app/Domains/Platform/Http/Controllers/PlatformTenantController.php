@@ -316,6 +316,13 @@ final class PlatformTenantController extends Controller
 
         $entries = collect($page->items());
         $users = User::query()->whereIn('id', $entries->pluck('user_id')->filter()->unique())->pluck('name', 'id');
+        /*
+         * ADMIN-AUDIT-003 — which connector made a call. Owner 2026-12-28 read calls «قبل دقائق» he believed were yesterday's: the times
+         * were right, but the row could not say who was calling. The token's own name says it («mcp:ChatGPT», «mcp:Claude»); a token
+         * already cleared falls back to the caller's user agent. One query over the page, never per row.
+         */
+        $tokenIds = $entries->map(fn (AuditLog $l) => (string) (((array) $l->after)['token_id'] ?? ''))->filter()->unique()->values();
+        $tokenNames = $tokenIds->isEmpty() ? collect() : DB::table('personal_access_tokens')->whereIn('id', $tokenIds->all())->pluck('name', 'id');
         $tenants = Tenant::query()->whereIn('id', $entries->pluck('tenant_id')->filter()->unique())->pluck('name', 'id');
 
         return ApiResponse::success([
@@ -332,6 +339,7 @@ final class PlatformTenantController extends Controller
                 'before' => $l->before,
                 'after' => $l->after,
                 'reason' => $l->reason,
+                'via' => self::via($tokenNames[((array) $l->after)['token_id'] ?? ''] ?? null, $l->user_agent),
                 // PLATFORM-OWNER-ACCESS-001 — recorded for the platform only; the workspace's own trail does not show it.
                 'platform_only' => (bool) $l->platform_only,
                 'created_at' => $l->created_at?->toIso8601String(),
@@ -339,6 +347,21 @@ final class PlatformTenantController extends Controller
             'categories' => array_keys(self::CATEGORIES),
             'meta' => ['total' => $page->total(), 'page' => $page->currentPage(), 'per_page' => $page->perPage()],
         ], 'Audit trail.');
+    }
+
+    /** The connector a call came through: its token's name without the `mcp:` prefix, else what its user agent names, else null. */
+    private static function via(?string $tokenName, ?string $userAgent): ?string
+    {
+        if (is_string($tokenName) && str_starts_with($tokenName, 'mcp:') && trim(substr($tokenName, 4)) !== '') {
+            return trim(substr($tokenName, 4));
+        }
+        $agent = strtolower((string) $userAgent);
+
+        return match (true) {
+            str_contains($agent, 'openai') || str_contains($agent, 'chatgpt') => 'ChatGPT',
+            str_contains($agent, 'claude') || str_contains($agent, 'anthropic') => 'Claude',
+            default => null,
+        };
     }
 
     /** The later of two moments, either of which may be missing; null only when both are. */

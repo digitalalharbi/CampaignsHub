@@ -18,21 +18,24 @@ test.describe('the plan catalogue is the owner’s to price', () => {
     await page.goto('/admin/billing')
     await switchToEnglish(page)
 
+    // ADMIN-PLANS-002: the card reads the plan; its terms open in one window.
+    await page.getByTestId('plan-edit-solo').click()
     const annual = page.getByTestId('plan-price-annual-solo')
     await expect(annual).toBeVisible()
     const original = await annual.inputValue()
 
-    // Save is inert until something changed — an owner opening the screen cannot fill the audit log
-    // with a save that changed nothing.
-    await expect(page.getByTestId('plan-save-solo')).toBeDisabled()
+    // Save is pressable and says why nothing was sent — no save that changed nothing reaches the log.
+    await page.getByTestId('plan-save-solo').click()
+    await expect(page.getByTestId('plan-nochange-solo')).toBeVisible()
 
     await annual.fill('950.00')
 
-    // A change is not saveable until it is explained — the reason goes on the audit entry.
-    await expect(page.getByTestId('plan-save-solo')).toBeDisabled()
-    await page.getByTestId('plan-reason-solo').fill('Introductory annual price for the quarter.')
-    await expect(page.getByTestId('plan-save-solo')).toBeEnabled()
+    // A change is not sent until it is explained — the reason goes on the audit entry.
     await page.getByTestId('plan-save-solo').click()
+    await expect(page.getByTestId('plan-reason-solo-missing')).toBeVisible()
+    await page.getByTestId('plan-reason-solo-text').fill('Introductory annual price for the quarter.')
+    await page.getByTestId('plan-save-solo').click()
+    await expect(page.getByTestId('plan-editor')).toBeHidden()
 
     // The figure a visitor is quoted is the figure the owner just set — one catalogue, not two.
     await expect.poll(async () => {
@@ -43,8 +46,9 @@ test.describe('the plan catalogue is the owner’s to price', () => {
 
     // Put it back, so the rest of the suite sees the catalogue it expects.
     await page.reload()
+    await page.getByTestId('plan-edit-solo').click()
     await page.getByTestId('plan-price-annual-solo').fill(original)
-    await page.getByTestId('plan-reason-solo').fill('Reverting the introductory price.')
+    await page.getByTestId('plan-reason-solo-text').fill('Reverting the introductory price.')
     await page.getByTestId('plan-save-solo').click()
     await expect.poll(async () => {
       const res = await page.request.get('/api/v1/plans')
@@ -132,7 +136,8 @@ test.describe('an exception is granted to one account, and taken back', () => {
     // Revoking states its own reason — a different decision from the grant, so not the grant's.
     await row.getByRole('button', { name: /Revoke|إلغاء المنحة/ }).click()
     const id = (await row.getAttribute('data-testid'))!.replace('grant-', '')
-    await expect(page.getByTestId(`grant-revoke-${id}`)).toBeDisabled()
+    await page.getByTestId(`grant-revoke-${id}`).click()
+    await expect(page.getByTestId(`grant-revoke-reason-${id}-pick-missing`)).toBeVisible()
 
     await page.getByTestId(`grant-revoke-reason-${id}`).fill('The pilot ended and was not renewed.')
     await page.getByTestId(`grant-revoke-${id}`).click()

@@ -69,6 +69,24 @@ describe('AuditPage (ADMIN-AUDIT-002)', () => {
     expect(screen.getByTestId('audit-category-connector')).toHaveAttribute('aria-pressed', 'true')
   })
 
+  it('names the connector a call came through and gives its clock time (ADMIN-AUDIT-003)', async () => {
+    vi.mocked(fetchAudit).mockResolvedValue({
+      entries: [
+        entry({ via: 'ChatGPT', created_at: '2026-12-26T09:15:00+00:00' }),
+        entry({ via: 'Claude', created_at: '2026-12-26T09:10:00+00:00' }),
+      ],
+      categories: [],
+      meta: { total: 2, per_page: 50 },
+    })
+    renderWithProviders(<AuditPage />)
+
+    const list = await screen.findByTestId('audit-entries')
+    expect(within(list).getAllByRole('listitem')).toHaveLength(2)
+    expect(list).toHaveTextContent('via ChatGPT')
+    expect(list).toHaveTextContent('via Claude')
+    expect(list).toHaveTextContent('2026-12-26')
+  })
+
   it('never folds a row that carries a reason, nor two people or two workspaces', () => {
     const runs = fold([
       entry({ action: 'user.login' }),

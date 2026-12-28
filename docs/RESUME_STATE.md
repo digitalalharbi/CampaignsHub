@@ -1,3 +1,12 @@
+# CURRENT STATE — 2026-12-28 — every console setting says what is missing; plans as cards; the settings walk, on `feat/admin-plans`
+
+- **#2040 merged `32e38f15f` (Owner, CI still running; logged in `CHANGE_MANAGEMENT.md` §5), deployed (run 52232994613, `index-iTY7maCS.js`).** ADMIN-CONTROL-SAVE-001 VERIFIED: a real save on SMARTCODE went through at 06:22 UTC. It was not meant: the Owner's own draft (50, «ترقية») was open in the same tab and my check pressed +10 and «حفظ», so the projects cap reads 60. Reported to him at once, the tab left alone. Checks on Production run in my own tab from now, and save nothing.
+- **ADMIN-OVERVIEW-002 and ADMIN-AUDIT-002 VERIFIED** from the 08:36 Riyadh read.
+- **Owner 08:48 («تحقق 100% من ان جميع الاعدادات تعمل»). Built:** ADMIN-SAVE-NEVER-SILENT-001 (fifteen panels and the shared prompt moved onto one always-pressable save that names what is missing; a guard test keeps the pattern out), ADMIN-PLANS-002 (plan cards and one terms window), ADMIN-SETTINGS-WALK-001 (143 console calls matched to routes; twelve settings saved through the page, read back from the API and put back; the platform feature switch draws its answer at once). ADMIN-AUDIT-003 rides here too (it missed `main` again). IMPLEMENTED_NOT_VERIFIED.
+- **Owner 09:24 («سمارت كود … لا تحتاج الفواتير … فقط الميزانيات»). Built:** WORKSPACE-SECTIONS-OFF-001 — the console closes a section for a whole workspace (invoices, the subscription, any of the eight); the server refuses it to every member, the rail drops it, the budgets stay. Generic; not applied to SMARTCODE until the Owner says so after deploy. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** vitest admin + components + dialog tests 620, lib + admin + clients + layouts + app 1,078; Chromium: the walk 13/13 and the console specs 52 (PHP 8.3, bcmath added here); `WorkspaceSectionsOffTest` 5.
+- **CI on main after #2040:** webkit 2/5 (`agency-portal.spec.ts:26`) and 5/5 (`shared-link-hidden-money.spec.ts:148`) red, outside the console.
+
 # CURRENT STATE — 2026-12-28 — saving a limit, a feature or a grant, on `feat/admin-control-save`
 
 - **#2039 merged `ae9ed81f0` (Owner, 21:25 UTC, three of its own jobs red; logged in `CHANGE_MANAGEMENT.md` §5), deployed (run 52173869351).** Not read on Production: the console session had ended by 08:30 Riyadh.

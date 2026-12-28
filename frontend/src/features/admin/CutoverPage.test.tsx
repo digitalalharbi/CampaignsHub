@@ -127,7 +127,9 @@ describe('CutoverPage', () => {
     fireEvent.click(await screen.findByRole('button', { name: /Same person/ }))
 
     const submit = await screen.findByRole('button', { name: /Link and grant/ })
-    expect(submit).toBeDisabled()
+    fireEvent.click(submit)
+    expect(screen.getByTestId('cutover-note-missing')).toBeInTheDocument()
+    expect(resolvePortalConflict).not.toHaveBeenCalled()
 
     fireEvent.change(screen.getByLabelText(/Reason/), { target: { value: 'Confirmed by phone.' } })
     fireEvent.click(submit)

@@ -11,6 +11,7 @@ import { Modal } from '@/components/ui/Modal'
 import { ErrorState, Skeleton } from '@/components/ui/States'
 import { toApiError } from '@/lib/api/client'
 import { useUi } from '@/stores/ui'
+import { useReasonGate } from './ReasonedSave'
 import { Num } from '@/components/ui/Num'
 
 /**
@@ -40,6 +41,7 @@ export function CutoverPage() {
   const qc = useQueryClient()
   const [resolving, setResolving] = useState<PortalConflict | null>(null)
   const [note, setNote] = useState('')
+  const noteGate = useReasonGate(note, 1)
 
   const readiness = useQuery({ queryKey: ['admin', 'cutover'], queryFn: fetchCutoverReadiness })
   const conflicts = useQuery({ queryKey: ['admin', 'portal-conflicts'], queryFn: () => fetchPortalConflicts(true) })
@@ -301,13 +303,19 @@ export function CutoverPage() {
             className="mt-1.5 w-full rounded-xl border border-border bg-surface px-3.5 py-2.5 text-sm outline-none focus:border-brand-500"
           />
 
+          {noteGate.missing && (
+            <p data-testid="cutover-note-missing" className="mt-1 text-xs font-semibold text-danger">
+              {ar ? 'اكتب كيف تأكدت أنه نفس الشخص.' : 'Write how you confirmed it is the same person.'}
+            </p>
+          )}
           <div className="mt-4 flex justify-end gap-2">
             <Button variant="ghost" onClick={() => { setResolving(null); setNote('') }}>
               {ar ? 'إلغاء' : 'Cancel'}
             </Button>
             <Button
-              disabled={note.trim() === '' || resolve.isPending}
-              onClick={() => resolve.mutate({ id: resolving.id, resolution: 'link', why: note.trim() })}
+              data-testid="cutover-link-submit"
+              disabled={resolve.isPending}
+              onClick={() => noteGate.run(() => resolve.mutate({ id: resolving.id, resolution: 'link', why: note.trim() }))}
             >
               {ar ? 'ربط ومنح العضوية' : 'Link and grant'}
             </Button>

@@ -6,6 +6,8 @@ import { Button } from '@/components/ui/Button'
 import { DateField } from '@/components/ui/DateField'
 import { Num } from '@/components/ui/Num'
 import { toApiError } from '@/lib/api/client'
+import { useReasonGate } from './ReasonedSave'
+import { ReasonPicker } from './ReasonPicker'
 import { ChoiceSelect } from '@/components/ui/Select'
 
 /**
@@ -32,6 +34,13 @@ function offered(sub: TenantSubscriptionState | null): TenantSubscriptionAction[
   if (sub.status === 'canceled') return ['activate', 'complimentary']
   return ['extend', 'activate', 'complimentary', 'change_plan', 'end']
 }
+
+const SUBSCRIPTION_REASONS = [
+  { ar: 'اتفاق مع العميل', en: 'Agreed with the customer' },
+  { ar: 'تمديد مؤقت', en: 'Temporary extension' },
+  { ar: 'شريك أو تجربة', en: 'A partner or a trial' },
+  { ar: 'تصحيح إعداد', en: 'Correcting a setting' },
+]
 
 export function TenantSubscriptionPanel({ tenantId, ar }: { tenantId: string; ar: boolean }) {
   const client = useQueryClient()
@@ -66,11 +75,13 @@ export function TenantSubscriptionPanel({ tenantId, ar }: { tenantId: string; ar
   const needsDate = action === 'activate' || action === 'extend' || action === 'convert_paid' || action === 'convert_discount'
   const needsPlan = action === 'change_plan' || (sub === null && (action === 'activate' || action === 'complimentary'))
   const dateLabel = action === 'extend' || action === 'activate' ? (ar ? 'ساري حتى' : 'Valid until') : (ar ? 'تاريخ طلب الدفع' : 'Payment is asked for on')
-  const ready = action !== null && reason.trim().length >= 5
-    && (!needsDate || date !== '')
-    && (!needsPlan || plan !== '')
-    && (action !== 'convert_discount' || (Number(percent) >= 1 && Number(percent) <= 99))
-    && (action !== 'complimentary' || confirmed)
+  const gate = useReasonGate(reason)
+  const blockers = [
+    { when: needsPlan && plan === '', message: ar ? 'اختر الباقة.' : 'Choose the plan.' },
+    { when: needsDate && date === '', message: ar ? 'اختر التاريخ.' : 'Choose the date.' },
+    { when: action === 'convert_discount' && !(Number(percent) >= 1 && Number(percent) <= 99), message: ar ? 'نسبة الخصم من 1 إلى 99.' : 'The discount is 1 to 99 per cent.' },
+    { when: action === 'complimentary' && !confirmed, message: ar ? 'أكّد منح الدخول دون دفع أولًا.' : 'Confirm the entry with no payment first.' },
+  ]
   const inputClass = 'h-9 w-full min-w-0 rounded-lg border border-border bg-surface px-3 text-sm text-text-primary'
   const labelClass = 'flex min-w-0 flex-col gap-1 text-xs font-semibold text-text-secondary'
 
@@ -105,7 +116,7 @@ export function TenantSubscriptionPanel({ tenantId, ar }: { tenantId: string; ar
           </div>
 
           {action && (
-            <form data-testid="subscription-form" className="flex flex-col gap-2" onSubmit={(e) => { e.preventDefault(); if (ready) act.mutate() }}>
+            <form data-testid="subscription-form" className="flex flex-col gap-2" onSubmit={(e) => { e.preventDefault(); gate.run(() => act.mutate(), blockers) }}>
               <p data-testid="subscription-hint" className="text-xs text-text-secondary">{ar ? COPY[action].hintAr : COPY[action].hintEn}</p>
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                 {(needsPlan || action !== 'extend') && action !== 'end' && (
@@ -141,12 +152,11 @@ export function TenantSubscriptionPanel({ tenantId, ar }: { tenantId: string; ar
                   <span className="min-w-0">{ar ? 'أؤكد منح دخول مباشر دون دفع وبلا تاريخ انتهاء. هذا ليس دفعًا ولا تُصدر له فاتورة.' : 'I confirm direct entry with no payment and no end date. This is not a payment and no invoice is issued.'}</span>
                 </label>
               )}
-              <label className={labelClass}>{ar ? 'السبب (يُسجَّل في سجل تدقيق المساحة)' : 'Reason (recorded in the workspace’s audit trail)'}
-                <input data-testid="subscription-reason" value={reason} onChange={(e) => setReason(e.target.value)} className={inputClass} />
-              </label>
+              <ReasonPicker value={reason} onChange={setReason} ar={ar} missing={gate.missing} testid="subscription-reason-pick" inputTestid="subscription-reason" ready={SUBSCRIPTION_REASONS} />
+              {gate.blocked && <p data-testid="subscription-blocked" className="text-xs font-semibold text-warning">{gate.blocked}</p>}
               {act.isError && <p data-testid="subscription-error" className="text-xs font-semibold text-danger">{toApiError(act.error).message}</p>}
               <div>
-                <Button data-testid="subscription-submit" type="submit" size="sm" variant={action === 'end' ? 'danger' : 'primary'} disabled={!ready || act.isPending}>{ar ? 'تنفيذ' : 'Apply'}</Button>
+                <Button data-testid="subscription-submit" type="submit" size="sm" variant={action === 'end' ? 'danger' : 'primary'} disabled={act.isPending}>{ar ? 'تنفيذ' : 'Apply'}</Button>
               </div>
             </form>
           )}

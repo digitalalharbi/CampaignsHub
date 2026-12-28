@@ -147,8 +147,9 @@ describe('RegistrationsPage', () => {
     fireEvent.click(await screen.findByTestId('registration-row'))
     fireEvent.click(await screen.findByTestId('registration-gate-requires_approval'))
 
-    // DIALOG-001 — the in-app dialog refuses an empty reason; cancelling abandons the change.
-    expect(await screen.findByTestId('dialog-confirm')).toBeDisabled()
+    // DIALOG-001 — the in-app dialog refuses an empty reason and says so; cancelling abandons the change.
+    fireEvent.click(await screen.findByTestId('dialog-confirm'))
+    expect(screen.getByTestId('dialog-missing')).toBeInTheDocument()
     fireEvent.click(screen.getByTestId('dialog-cancel'))
     await waitFor(() => expect(screen.queryByTestId('dialog-body')).toBeNull())
     expect(updateRegistrationTerms).not.toHaveBeenCalled()

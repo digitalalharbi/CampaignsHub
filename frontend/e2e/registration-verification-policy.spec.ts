@@ -51,10 +51,13 @@ test.describe('registration and verification policy', () => {
     await page.getByTestId('policy-switch-email').uncheck()
     await page.getByTestId('policy-switch-mobile').uncheck()
     await expect(page.getByTestId('policy-risk')).toBeVisible()
-    await expect(page.getByTestId('policy-save')).toBeDisabled()
+    // ADMIN-SAVE-NEVER-SILENT-001 — each missing step is named on a press, and nothing is saved until all are met.
+    await page.getByTestId('policy-save').click()
+    await expect(page.getByTestId('policy-reason-pick-missing')).toBeVisible()
 
     await page.getByTestId('policy-reason').fill('E2E: cost control walk')
-    await expect(page.getByTestId('policy-save')).toBeDisabled()
+    await page.getByTestId('policy-save').click()
+    await expect(page.getByTestId('policy-save-blocked')).toBeVisible()
     await page.getByTestId('policy-confirm').check()
     await page.getByTestId('policy-save').click()
 

@@ -307,6 +307,9 @@ function RecomputeCard({ t, onDone }: { t: T; onDone: () => void }) {
   const [r, setR] = useState({ from: '', to: '' })
   const run = useMutation({ mutationFn: (apply: boolean) => recomputeConverted({ ...r, apply }), onSuccess: (d) => { if (d.applied) onDone() } })
   const s = run.data
+  // ADMIN-SAVE-NEVER-SILENT-001: both buttons stay pressable; a press out of order says which step comes first.
+  const [note, setNote] = useState<string | null>(null)
+  const ar = t === COPY.ar
 
   return (
     <section className={card}>
@@ -314,9 +317,10 @@ function RecomputeCard({ t, onDone }: { t: T; onDone: () => void }) {
       <div className="mt-2 flex flex-wrap items-end gap-2" data-testid="fx-recompute">
         <label className="text-xs font-semibold text-text-secondary">{t.start}<DateField value={r.from} onChange={(v) => setR({ ...r, from: v })} aria-label={`${t.recompute} · ${t.start}`} /></label>
         <label className="text-xs font-semibold text-text-secondary">{t.end}<DateField value={r.to} onChange={(v) => setR({ ...r, to: v })} aria-label={`${t.recompute} · ${t.end}`} /></label>
-        <Button size="sm" variant="secondary" disabled={run.isPending || !r.from || !r.to} onClick={() => run.mutate(false)} data-testid="fx-recompute-dry">{t.dry}</Button>
-        <Button size="sm" disabled={run.isPending || !s || s.applied} onClick={() => run.mutate(true)} data-testid="fx-recompute-apply">{t.apply}</Button>
+        <Button size="sm" variant="secondary" disabled={run.isPending} onClick={() => { if (!r.from || !r.to) return setNote(ar ? 'اختر تاريخ البداية والنهاية أولًا.' : 'Choose the start and end dates first.'); setNote(null); run.mutate(false) }} data-testid="fx-recompute-dry">{t.dry}</Button>
+        <Button size="sm" disabled={run.isPending} onClick={() => { if (!s) return setNote(ar ? 'اضغط «معاينة» أولًا لترى ما سيتغيّر.' : 'Press «Preview» first to see what changes.'); if (s.applied) return setNote(ar ? 'طُبّقت هذه المعاينة بالفعل.' : 'This preview is already applied.'); setNote(null); run.mutate(true) }} data-testid="fx-recompute-apply">{t.apply}</Button>
         {run.isError && <span className="text-xs text-danger">{toApiError(run.error).message}</span>}
+        {note && <span data-testid="fx-recompute-note" role="status" className="w-full text-xs font-semibold text-warning">{note}</span>}
       </div>
       {s && (
         <div className="mt-2 grid gap-2 text-xs" data-testid="fx-recompute-summary">

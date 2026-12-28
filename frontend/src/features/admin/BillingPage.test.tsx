@@ -65,34 +65,56 @@ describe('BillingPage', () => {
    * system works — a subscription captures `unit_amount` when it is assigned and every renewal reads
    * that column, so the catalogue governs quotes and the subscription governs bills.
    */
-  it('explains that a price change reaches new subscribers only', async () => {
+  it('explains, in the editor, that a price change reaches new subscribers only', async () => {
     renderWithProviders(<BillingPage />, { route: '/admin/billing', locale: 'en' })
 
-    await waitFor(() => expect(screen.getByTestId('plan-growth')).toBeInTheDocument())
-    expect(screen.getByText(/leaves existing subscribers untouched/)).toBeInTheDocument()
-    expect(screen.getByText(/applies to NEW subscribers only/)).toBeInTheDocument()
+    fireEvent.click(await screen.findByTestId('plan-edit-growth'))
+    expect(screen.getByText(/A new price reaches new subscribers only; every existing subscription keeps its own/)).toBeInTheDocument()
     expect(screen.queryByText(/price is not editable here/)).not.toBeInTheDocument()
   })
 
+  /**
+   * ADMIN-PLANS-002 — the card READS the plan; its terms change in one window.
+   *
+   * The card shows the price, the offer, subscribers, every cap and what the plan includes without
+   * a single input, so the owner can compare plans side by side; an empty cap reads «unlimited».
+   */
+  it('shows each plan as a card that reads, and opens its terms in one window', async () => {
+    vi.mocked(fetchPlans).mockResolvedValue({ plans: [plan({ limits: { clients: 5 }, features: { reports: true }, trial_days: 30, trial_fee: '9.00' })] })
+    renderWithProviders(<BillingPage />, { route: '/admin/billing', locale: 'en' })
+
+    const card = await screen.findByTestId('plan-growth')
+    expect(card.querySelector('input:not([role=switch])')).toBeNull()
+    expect(screen.getByTestId('plan-caps-growth')).toHaveTextContent('Clients5')
+    expect(screen.getByTestId('plan-caps-growth')).toHaveTextContent('Projects∞')
+    expect(card).toHaveTextContent('30-day offer at 9 SAR')
+
+    fireEvent.click(screen.getByTestId('plan-edit-growth'))
+    expect(screen.getByTestId('plan-editor')).toBeInTheDocument()
+    expect(screen.getByTestId('plan-parts-price')).toHaveAttribute('aria-selected', 'true')
+  })
+
   /** Both prices are editable, and an empty annual field withdraws the plan from the yearly term. */
-  it('offers the monthly and annual price, and saves only a real change with a reason', async () => {
+  it('offers the monthly and annual price, and says what is missing instead of greying save', async () => {
     vi.mocked(updatePlan).mockResolvedValue({ plan: { id: 'p1', code: 'growth', name: 'Growth' } } as never)
     renderWithProviders(<BillingPage />, { route: '/admin/billing', locale: 'en' })
 
-    await waitFor(() => expect(screen.getByTestId('plan-prices-growth')).toBeInTheDocument())
+    fireEvent.click(await screen.findByTestId('plan-edit-growth'))
 
-    // Nothing has changed, so there is nothing to save — an owner opening the page cannot fill the
-    // audit log with a save that changed nothing, and there is no reason field to fill in either.
-    expect(screen.getByTestId('plan-save-growth')).toBeDisabled()
-    expect(screen.queryByTestId('plan-reason-growth')).not.toBeInTheDocument()
+    // ADMIN-CONTROL-SAVE-001 applied to plans: «حفظ» is pressable and says why nothing was sent.
+    expect(screen.getByTestId('plan-save-growth')).not.toBeDisabled()
+    fireEvent.click(screen.getByTestId('plan-save-growth'))
+    expect(screen.getByTestId('plan-nochange-growth')).toBeInTheDocument()
+    expect(updatePlan).not.toHaveBeenCalled()
 
     fireEvent.change(screen.getByTestId('plan-price-annual-growth'), { target: { value: '' } })
+    fireEvent.click(screen.getByTestId('plan-save-growth'))
+    // A change without an explanation is still not sent: a commercial decision nobody wrote a
+    // reason for is one nobody can defend later. The page says so.
+    expect(screen.getByTestId('plan-reason-growth-missing')).toBeInTheDocument()
+    expect(updatePlan).not.toHaveBeenCalled()
 
-    // A change without an explanation is still not saveable: a commercial decision nobody wrote a
-    // reason for is one nobody can defend later.
-    expect(screen.getByTestId('plan-save-growth')).toBeDisabled()
-    fireEvent.change(screen.getByTestId('plan-reason-growth'), { target: { value: 'Withdrawn from the annual term for Q4.' } })
-
+    fireEvent.change(screen.getByTestId('plan-reason-growth-text'), { target: { value: 'Withdrawn from the annual term for Q4.' } })
     fireEvent.click(screen.getByTestId('plan-save-growth'))
 
     // An empty annual field is null, not zero: withdrawn from the term, not sold for nothing.
@@ -115,18 +137,33 @@ describe('BillingPage', () => {
     }))
   })
 
+  /** A ready reason is one press, so the usual change needs no typing. */
+  it('takes a ready reason for a plan change', async () => {
+    vi.mocked(updatePlan).mockResolvedValue({ plan: plan() })
+    renderWithProviders(<BillingPage />, { route: '/admin/billing', locale: 'en' })
+
+    fireEvent.click(await screen.findByTestId('plan-edit-growth'))
+    fireEvent.change(screen.getByTestId('plan-price-monthly-growth'), { target: { value: '350.00' } })
+    fireEvent.click(screen.getByText('New pricing for new subscribers'))
+    fireEvent.click(screen.getByTestId('plan-save-growth'))
+
+    await waitFor(() => expect(updatePlan).toHaveBeenCalled())
+    expect(vi.mocked(updatePlan).mock.calls[0][1]).toMatchObject({ price_monthly: '350.00', reason: 'New pricing for new subscribers' })
+  })
+
   /** What a plan INCLUDES is data the owner edits, not a paragraph somebody rewrites. */
   it('turns a plan’s services on and off', async () => {
     vi.mocked(updatePlan).mockResolvedValue({ plan: { id: 'p1', code: 'growth', name: 'Growth' } } as never)
     vi.mocked(fetchPlans).mockResolvedValue({ plans: [plan({ features: { campaign_tracking: true, reports: false } })] })
     renderWithProviders(<BillingPage />, { route: '/admin/billing', locale: 'en' })
 
-    await waitFor(() => expect(screen.getByTestId('plan-feature-growth-reports')).toBeInTheDocument())
+    fireEvent.click(await screen.findByTestId('plan-edit-growth'))
+    fireEvent.click(screen.getByTestId('plan-parts-services'))
     expect(screen.getByTestId('plan-feature-growth-campaign_tracking')).toBeChecked()
     expect(screen.getByTestId('plan-feature-growth-reports')).not.toBeChecked()
 
     fireEvent.click(screen.getByTestId('plan-feature-growth-reports'))
-    fireEvent.change(screen.getByTestId('plan-reason-growth'), { target: { value: 'Reports are included from this month.' } })
+    fireEvent.change(screen.getByTestId('plan-reason-growth-text'), { target: { value: 'Reports are included from this month.' } })
     fireEvent.click(screen.getByTestId('plan-save-growth'))
 
     await waitFor(() => expect(updatePlan).toHaveBeenCalled())
@@ -172,13 +209,13 @@ describe('BillingPage', () => {
     vi.mocked(updatePlan).mockResolvedValue({ plan: plan() })
     renderWithProviders(<BillingPage />, { route: '/admin/billing', locale: 'en' })
 
-    await waitFor(() => expect(screen.getByTestId('plan-intro-fee-growth')).toBeInTheDocument())
-
+    fireEvent.click(await screen.findByTestId('plan-edit-growth'))
     fireEvent.change(screen.getByTestId('plan-intro-fee-growth'), { target: { value: '9.00' } })
     fireEvent.change(screen.getByTestId('plan-intro-days-growth'), { target: { value: '30' } })
     fireEvent.change(screen.getByTestId('plan-commitment-growth'), { target: { value: '3' } })
+    fireEvent.click(screen.getByTestId('plan-parts-caps'))
     fireEvent.change(screen.getByTestId('plan-limit-growth-clients'), { target: { value: '5' } })
-    fireEvent.change(screen.getByTestId('plan-reason-growth'), { target: { value: 'Launch offer on Growth.' } })
+    fireEvent.change(screen.getByTestId('plan-reason-growth-text'), { target: { value: 'Launch offer on Growth.' } })
     fireEvent.click(screen.getByTestId('plan-save-growth'))
 
     await waitFor(() => expect(updatePlan).toHaveBeenCalled())

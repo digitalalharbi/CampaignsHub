@@ -5,9 +5,9 @@ import {
   fetchAuthCodeSwitches, saveAuthCodeSwitches,
   type AuthCodeChannel, type AuthCodeSwitchKey,
 } from './api'
-import { Button } from '@/components/ui/Button'
 import { Num } from '@/components/ui/Num'
 import { toApiError } from '@/lib/api/client'
+import { ReasonedSave } from './ReasonedSave'
 import { useUi } from '@/stores/ui'
 
 /**
@@ -101,6 +101,12 @@ const ALL_SWITCHES = GROUPS.flatMap((group) => group.switches)
 
 type Draft = Record<AuthCodeSwitchKey, boolean>
 
+const SECURITY_REASONS = [
+  { ar: 'تكلفة الرسائل', en: 'Message cost' },
+  { ar: 'خلل عند المزوّد', en: 'A fault at the provider' },
+  { ar: 'إعادة التشغيل بعد الإصلاح', en: 'Back on after the fix' },
+]
+
 export function AuthCodeSwitchesPanel() {
   const ar = useUi((s) => s.locale) === 'ar'
   const c = COPY[ar ? 'ar' : 'en']
@@ -146,7 +152,6 @@ export function AuthCodeSwitchesPanel() {
   const { channels, limits, lockout, changes, portal_code_on_login: doorOpen } = overview.data
   const turningOff = ALL_SWITCHES.some((name) => saved[name] && !draft[name])
   const changed = ALL_SWITCHES.some((name) => saved[name] !== draft[name])
-  const blocked = !changed || reason.trim().length < 5 || (turningOff && !confirmed)
 
   return (
     <div data-testid="code-switches" className="mt-8 flex flex-col gap-5 border-t border-border pt-6">
@@ -206,21 +211,10 @@ export function AuthCodeSwitchesPanel() {
         </div>
       )}
 
-      <div className="flex flex-col gap-2">
-        <label className="flex flex-col gap-1 text-xs font-semibold text-text-secondary">
-          {c.reason}
-          <input
-            data-testid="code-switches-reason"
-            value={reason}
-            onChange={(e) => setReason(e.target.value)}
-            className="h-10 rounded-xl border border-border bg-surface px-3 text-sm text-text-primary"
-          />
-        </label>
-        <div>
-          <Button data-testid="code-switches-save" onClick={() => save.mutate()} loading={save.isPending} disabled={blocked} size="sm">{c.save}</Button>
-        </div>
-        {error && <p data-testid="code-switches-save-error" className="rounded-xl bg-[var(--negative-background)] px-3.5 py-2.5 text-sm text-danger">{error}</p>}
-      </div>
+      <ReasonedSave ar={ar} reason={reason} onReason={setReason} changed={changed} pending={save.isPending} error={error} label={c.save}
+        onSave={() => save.mutate()} ready={SECURITY_REASONS} reasonTestid="code-switches-reason-pick" reasonInputTestid="code-switches-reason"
+        saveTestid="code-switches-save"
+        blockers={[{ when: turningOff && !confirmed, message: ar ? 'أكّد أولًا أنك تعرف ما يعنيه إيقاف هذا المسار.' : 'Confirm first that you know what turning this route off means.' }]} />
 
       <section>
         <h3 className="mb-2 font-semibold text-text-primary">{c.audit}</h3>

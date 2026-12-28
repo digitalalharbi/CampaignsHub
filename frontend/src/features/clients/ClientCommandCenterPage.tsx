@@ -24,6 +24,7 @@ import { TabDelivery } from './delivery/TabDelivery'
 import { TabPortal } from './portal/TabPortal'
 import { TabContentApprovals } from './portal/TabContentApprovals'
 import { useAuth } from '@/stores/auth'
+import { useSectionAllowed } from '@/lib/accessSections'
 import { TabMessages } from './TabMessages'
 import { TabActivity } from './TabActivity'
 import { TabAnalytics } from './TabAnalytics'
@@ -163,6 +164,8 @@ function ClientCommandCenter({ clientId, chosenTab, setTab }: { clientId: string
   const [editing, setEditing] = useState(false)
   // CLIENT-CONTENT-APPROVAL-001 — read before any early return: hooks run in the same order every render.
   const canContent = useAuth((s) => s.hasPermission('content.view'))
+  // WORKSPACE-SECTIONS-OFF-001 — the client's invoices tab follows the invoices section: closed for the member or the whole workspace.
+  const invoicesOpen = useSectionAllowed()('/billing')
   const query = useQuery({ queryKey: ['app', 'client', clientId], queryFn: () => getClient(clientId) })
   /* CLIENT-UNIT-001 — a client's second project is what brings the «المشاريع» switch into view. */
   const addProject = useMutation({ mutationFn: (name: string) => createProject({ client_workspace_id: clientId, name }) })
@@ -215,7 +218,7 @@ function ClientCommandCenter({ clientId, chosenTab, setTab }: { clientId: string
     ...(d.can.view_reports ? [{ key: 'reports' as Tab, label: t('tab_reports') }] : []),
     { key: 'requests', label: t('tab_requests'), count: d.overview?.open_requests ?? 0 },
     ...(d.can.view_reports ? [{ key: 'delivery' as Tab, label: lang === 'ar' ? 'الجدولة الدورية' : 'Periodic delivery' }] : []),
-    { key: 'billing' as Tab, label: lang === 'ar' ? 'الاشتراكات' : 'Billing' },
+    ...(invoicesOpen ? [{ key: 'billing' as Tab, label: lang === 'ar' ? 'الاشتراكات' : 'Billing' }] : []),
     { key: 'messages' as Tab, label: lang === 'ar' ? 'المحادثات' : 'Conversations' },
     ...(canContent ? [{ key: 'approvals' as Tab, label: lang === 'ar' ? 'للاعتماد' : 'Approvals' }] : []),
     ...(d.can.manage_settings || d.can.manage_team ? [{ key: 'portal' as Tab, label: lang === 'ar' ? 'بوابة العميل' : 'Client portal' }] : []),
@@ -329,7 +332,7 @@ function ClientCommandCenter({ clientId, chosenTab, setTab }: { clientId: string
 
           {tab === 'reports' && d.can.view_reports && <TabReports d={d} />}
 
-          {tab === 'billing' && <TabBilling clientId={d.id} canManage={d.can.manage_settings} />}
+          {tab === 'billing' && invoicesOpen && <TabBilling clientId={d.id} canManage={d.can.manage_settings} />}
           {tab === 'delivery' && d.can.view_reports && <TabDelivery clientId={d.id} projects={d.projects} />}
           {tab === 'approvals' && canContent && <TabContentApprovals d={d} />}
           {tab === 'portal' && <TabPortal d={d} />}

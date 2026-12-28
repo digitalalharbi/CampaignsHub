@@ -35,7 +35,9 @@ describe('TaxPage', () => {
     expect(screen.getByTestId('tax-review-summary')).toHaveTextContent('Checked 12 · need review 1')
 
     fireEvent.change(screen.getByTestId('tax-basis-2'), { target: { value: 'inclusive' } })
-    expect(screen.getByTestId('tax-save-2')).toBeDisabled()
+    fireEvent.click(screen.getByTestId('tax-save-2'))
+    expect(screen.getByTestId('tax-reason-2-pick-missing')).toBeInTheDocument()
+    expect(updateTaxEdition).not.toHaveBeenCalled()
     fireEvent.change(screen.getByTestId('tax-reason-2'), { target: { value: 'Show all-in prices' } })
     fireEvent.click(screen.getByTestId('tax-save-2'))
     await waitFor(() => expect(updateTaxEdition).toHaveBeenCalledWith('v2', { tax_treatment: 'basic_15', prices_include_vat: true, reason: 'Show all-in prices' }))

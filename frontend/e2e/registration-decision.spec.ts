@@ -50,12 +50,15 @@ test.describe('registration decision', () => {
 
     // The waiver: previewed, justified, confirmed.
     await page.getByTestId('decision-approve_waiver').check()
-    await expect(page.getByTestId('decision-submit')).toBeDisabled()
+    // ADMIN-SAVE-NEVER-SILENT-001 — a press before the reason names it and sends nothing.
+    await page.getByTestId('decision-submit').click()
+    await expect(page.getByTestId('decision-reason-pick-missing')).toBeVisible()
     await page.getByTestId('decision-preview').click()
     await expect(page.getByTestId('preview-waived')).toBeVisible()
     await expect(page.getByTestId('preview-creates')).toBeVisible()
     await page.getByTestId('decision-reason').fill('E2E: pilot agreed with the owner')
-    await expect(page.getByTestId('decision-submit')).toBeDisabled()
+    await page.getByTestId('decision-submit').click()
+    await expect(page.getByTestId('decision-blocked')).toBeVisible()
     await page.getByTestId('decision-confirm-waiver').check()
     await page.getByTestId('decision-submit').click()
     // The decision provisions a workspace on the server; CI logged that POST at 5 s. Wait for its outcome, not 5 s.
@@ -121,7 +124,8 @@ test.describe('registration decision', () => {
     await page.getByTestId('decision-preview').click()
     await expect(page.getByTestId('preview-open-ended')).toBeVisible()
     await page.getByTestId('decision-reason').fill('E2E: a partner workspace, agreed by the owner')
-    await expect(page.getByTestId('decision-submit')).toBeDisabled()
+    await page.getByTestId('decision-submit').click()
+    await expect(page.getByTestId('decision-blocked')).toBeVisible()
     await page.getByTestId('decision-confirm-complimentary').check()
     await page.getByTestId('decision-submit').click()
     await expect(page.getByTestId('registration-detail')).toHaveAttribute('data-state', 'active')

@@ -91,13 +91,14 @@ describe('RegistrationPolicyTab', () => {
 
     fireEvent.click(await screen.findByTestId('policy-switch-email'))
     expect(screen.getByTestId('policy-risk')).toBeInTheDocument()
-    expect(screen.getByTestId('policy-save')).toBeDisabled()
+    fireEvent.click(screen.getByTestId('policy-save'))
+    expect(screen.getByTestId('policy-reason-pick-missing')).toBeInTheDocument()
 
     fireEvent.change(screen.getByTestId('policy-reason'), { target: { value: 'SMTP cost review' } })
-    expect(screen.getByTestId('policy-save')).toBeDisabled()
+    fireEvent.click(screen.getByTestId('policy-save'))
+    expect(screen.getByTestId('policy-save-blocked')).toBeInTheDocument()
 
     fireEvent.click(screen.getByTestId('policy-confirm'))
-    expect(screen.getByTestId('policy-save')).toBeEnabled()
 
     fireEvent.click(screen.getByTestId('policy-save'))
 

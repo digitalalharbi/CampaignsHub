@@ -15,6 +15,7 @@ import { Labelled, TabBody, TextBox, fieldCls } from '@/features/notifications/w
 import { Activity, MailX, Send, UserMinus, MousePointerClick } from 'lucide-react'
 import { PRIORITIES, type Priority } from '@/lib/notifications'
 import { ChoiceSelect } from '@/components/ui/Select'
+import { useUi } from '@/stores/ui'
 import { Num } from '@/components/ui/Num'
 
 const TABS = ['catalog', 'templates', 'plans', 'footprint', 'stats'] as const
@@ -77,8 +78,11 @@ function Catalog({ data, ar }: { data: AdminData; ar: boolean }) {
 
 function Texts({ data, keys }: { data: AdminData; keys: string[] }) {
   const { t } = useWords()
+  const ar = useUi((u) => u.locale) === 'ar'
   const act = useAdminActions()
   const [drafts, setDrafts] = useState<Record<string, string>>({})
+  // ADMIN-SAVE-NEVER-SILENT-001: a press on text that is not valid JSON says so instead of a grey button.
+  const [broken, setBroken] = useState<string | null>(null)
   const current = (k: string) => drafts[k] ?? JSON.stringify(data.texts[k]?.value ?? {}, null, 2)
 
   return (
@@ -93,7 +97,8 @@ function Texts({ data, keys }: { data: AdminData; keys: string[] }) {
             <section key={k} className="space-y-2 rounded-xl border border-border bg-surface p-3">
               <h3 className="text-sm font-bold">{k === 'phrasing.dictionary' ? t('aPhrasing') : k === 'disclaimer.default' ? t('aDefaultDisclaimer') : t('aTemplatesFor', { type: type?.key ?? k })}</h3>
               <textarea dir="ltr" rows={6} aria-label={k} data-testid={`text-${k}`} className={`${fieldCls} h-auto py-2 font-mono text-xs`} value={current(k)} onChange={(e) => setDrafts({ ...drafts, [k]: e.target.value })} />
-              <Button size="sm" disabled={!valid} loading={act.text.isPending} data-testid={`save-${k}`} onClick={() => act.text.mutate({ key: k, value: JSON.parse(current(k)) })}>{t('save')}</Button>
+              {broken === k && !valid && <p data-testid={`invalid-${k}`} className="text-xs font-semibold text-danger">{ar ? 'النص ليس JSON صالحًا: راجع الأقواس والفواصل.' : 'This is not valid JSON: check the brackets and commas.'}</p>}
+              <Button size="sm" loading={act.text.isPending} data-testid={`save-${k}`} onClick={() => { if (!valid) { setBroken(k); return } setBroken(null); act.text.mutate({ key: k, value: JSON.parse(current(k)) }) }}>{t('save')}</Button>
             </section>
           )
         })}

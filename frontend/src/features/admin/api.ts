@@ -113,6 +113,8 @@ export interface AuditEntry {
   before: Record<string, unknown> | null
   after: Record<string, unknown> | null
   reason: string | null
+  /** ADMIN-AUDIT-003 — the connector a call came through («ChatGPT», «Claude»), when its token or user agent says. */
+  via?: string | null
   created_at: string | null
 }
 
@@ -132,6 +134,17 @@ export function fetchTenantLimits(tenantId: string): Promise<{ limits: TenantLim
 
 export function setTenantLimit(tenantId: string, metric: string, body: { mode: 'cap' | 'unlimited' | 'inherit'; limit?: number; expires_at?: string | null; reason: string }): Promise<{ limits: TenantLimit[] }> {
   return putData(`/admin/tenants/${tenantId}/limits/${metric}`, body)
+}
+
+/** WORKSPACE-SECTIONS-OFF-001 — a section the platform opens or closes for one whole workspace. */
+export interface TenantSection { key: string; ar: string; en: string; open: boolean }
+
+export function fetchTenantSections(tenantId: string): Promise<{ sections: TenantSection[] }> {
+  return getData(`/admin/tenants/${tenantId}/sections`)
+}
+
+export function setTenantSections(tenantId: string, off: string[], reason: string): Promise<{ sections: TenantSection[] }> {
+  return putData(`/admin/tenants/${tenantId}/sections`, { off, reason })
 }
 
 export function fetchOverview(): Promise<PlatformOverview> {

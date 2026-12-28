@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Tenancy\Middleware;
 
+use App\Domains\Access\Support\WorkspaceSections;
 use App\Domains\Agents\Http\Middleware\ConfineMcpTokens;
 use App\Domains\Identity\Support\WorkspaceIdleTimeout;
 use App\Domains\Identity\Support\WorkspaceTwoStep;
@@ -45,6 +46,8 @@ final class ResolveMembership
 
     public function handle(Request $request, Closure $next): Response
     {
+        // WORKSPACE-SECTIONS-OFF-001 — the closed sections are read once per request, never carried into the next one.
+        WorkspaceSections::forget();
         $user = $request->user();
 
         if ($user === null) {

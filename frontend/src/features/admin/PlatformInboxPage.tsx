@@ -175,6 +175,8 @@ function Detail({ queue, id, ar, t, onClose }: { queue: InboxQueue; id: string; 
   const qc = useQueryClient()
   const detail = useQuery({ queryKey: ['admin', 'inbox-item', queue, id], queryFn: () => fetchInboxItem(queue, id) })
   const [body, setBody] = useState('')
+  const [noChange, setNoChange] = useState(false)
+  const [replyShort, setReplyShort] = useState(false)
   const [status, setStatus] = useState<string | null>(null)
 
   const refreshLists = () => {
@@ -235,21 +237,23 @@ function Detail({ queue, id, ar, t, onClose }: { queue: InboxQueue; id: string; 
                 {INBOX_STATUSES[queue].map((s) => <option key={s} value={s}>{statusWord(s, ar)}</option>)}
               </ChoiceSelect>
             </label>
-            <Button size="sm" data-testid="inbox-status-save" disabled={statusValue === r.status || move.isPending} onClick={() => move.mutate(statusValue)}>{t.save}</Button>
+            <Button size="sm" data-testid="inbox-status-save" disabled={move.isPending} onClick={() => { if (statusValue === r.status) { setNoChange(true); return } setNoChange(false); move.mutate(statusValue) }}>{t.save}</Button>
           </div>
+          {noChange && statusValue === r.status && <p data-testid="inbox-status-nochange" className="mt-1 text-xs font-semibold text-warning">{ar ? 'اختر حالة جديدة أولًا.' : 'Choose a new status first.'}</p>}
           {move.isError && <p role="alert" className="mt-1 text-xs font-semibold text-danger">{toApiError(move.error).message}</p>}
 
           {queue !== 'data' && (
-            <form className="mt-5" onSubmit={(e) => { e.preventDefault(); if (body.trim().length >= 2) reply.mutate() }}>
+            <form className="mt-5" onSubmit={(e) => { e.preventDefault(); if (body.trim().length >= 2) { setReplyShort(false); reply.mutate() } else setReplyShort(true) }}>
               <label htmlFor="inbox-reply" className="block text-xs font-semibold text-text-muted">{t.reply}</label>
               <textarea id="inbox-reply" data-testid="inbox-reply" value={body} onChange={(e) => setBody(e.target.value)} rows={4} maxLength={5000} dir="auto"
                 className="mt-1 w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm text-text-primary" />
               <div className="mt-2 flex items-center justify-between gap-3">
                 <span className="text-xs text-text-muted">{t.replyHint}</span>
-                <Button type="submit" size="sm" data-testid="inbox-reply-send" disabled={body.trim().length < 2 || reply.isPending}>
+                <Button type="submit" size="sm" data-testid="inbox-reply-send" disabled={reply.isPending}>
                   <Send size={14} aria-hidden /> {t.send}
                 </Button>
               </div>
+              {replyShort && body.trim().length < 2 && <p data-testid="inbox-reply-empty" className="mt-1 text-xs font-semibold text-danger">{ar ? 'اكتب الرد أولًا.' : 'Write the reply first.'}</p>}
               {reply.isSuccess && <p role="status" className="mt-1 text-xs font-semibold text-success">{t.sent}</p>}
               {reply.isError && <p role="alert" className="mt-1 text-xs font-semibold text-danger">{toApiError(reply.error).message}</p>}
             </form>

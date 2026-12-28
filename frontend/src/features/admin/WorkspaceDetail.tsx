@@ -8,6 +8,7 @@ import { accountTypeLabel, planLabel } from './labels'
 import { AccountGrantsPanel } from './AccountGrants'
 import { TenantCapabilitiesPanel } from './TenantCapabilitiesPanel'
 import { TenantLimitsPanel } from './TenantLimitsPanel'
+import { TenantSectionsPanel } from './TenantSectionsPanel'
 import { TenantSubscriptionPanel } from './TenantSubscriptionPanel'
 import { AddTenantMember, PendingInvitations } from './TenantPeoplePanel'
 import { TenantAddonsPanel } from './TenantAddonsPanel'
@@ -104,6 +105,8 @@ export function WorkspaceDetail({ id, onClose, ar }: { id: string; onClose: () =
                 <TenantLimitsPanel tenantId={id} ar={ar} />
                 {/* SUPERADMIN-FEATURES-001 — this workspace's own switch per capability. */}
                 <TenantCapabilitiesPanel tenantId={id} ar={ar} />
+                {/* WORKSPACE-SECTIONS-OFF-001 — the sections everyone in this workspace sees, closed or open as one. */}
+                <TenantSectionsPanel tenantId={id} ar={ar} />
               </>
             )}
             {part === 'addons' && (

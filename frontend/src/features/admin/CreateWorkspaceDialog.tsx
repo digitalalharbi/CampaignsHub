@@ -26,6 +26,7 @@ export function CreateWorkspaceDialog({ open, onClose, ar }: { open: boolean; on
   const [email, setEmail] = useState('')
   const [plan, setPlan] = useState('')
   const [modules, setModules] = useState<string[]>(['paid_media', 'influencer_marketing'])
+  const [noModule, setNoModule] = useState(false)
 
   const plans = useQuery({ queryKey: ['admin', 'plans'], queryFn: fetchPlans, enabled: open })
   const create = useMutation({
@@ -65,7 +66,7 @@ export function CreateWorkspaceDialog({ open, onClose, ar }: { open: boolean; on
           <div className="flex justify-end"><Button size="sm" onClick={close}>{ar ? 'تم' : 'Done'}</Button></div>
         </div>
       ) : (
-        <form data-testid="create-workspace-form" className="flex flex-col gap-3" onSubmit={(e) => { e.preventDefault(); create.mutate() }}>
+        <form data-testid="create-workspace-form" className="flex flex-col gap-3" onSubmit={(e) => { e.preventDefault(); if (modules.length === 0) { setNoModule(true); return } setNoModule(false); create.mutate() }}>
           <label className="flex flex-col gap-1 text-xs font-semibold text-text-secondary">
             {ar ? 'اسم الشركة' : 'Company name'}
             <input data-testid="cw-company" required minLength={2} value={company} onChange={(e) => setCompany(e.target.value)} className={field} />
@@ -96,10 +97,11 @@ export function CreateWorkspaceDialog({ open, onClose, ar }: { open: boolean; on
               </label>
             ))}
           </fieldset>
+          {noModule && modules.length === 0 && <p data-testid="cw-no-module" className="text-xs font-semibold text-danger">{ar ? 'اختر وحدة واحدة على الأقل.' : 'Choose at least one module.'}</p>}
           {create.isError && <p data-testid="create-workspace-error" className="text-xs font-semibold text-danger">{toApiError(create.error).message}</p>}
           <div className="flex justify-end gap-2">
             <Button type="button" size="sm" variant="secondary" onClick={close}>{ar ? 'إلغاء' : 'Cancel'}</Button>
-            <Button data-testid="cw-submit" type="submit" size="sm" disabled={create.isPending || modules.length === 0}>
+            <Button data-testid="cw-submit" type="submit" size="sm" disabled={create.isPending}>
               {create.isPending ? (ar ? 'جارٍ الإنشاء…' : 'Creating…') : (ar ? 'إنشاء ودعوة المالك' : 'Create and invite the owner')}
             </Button>
           </div>

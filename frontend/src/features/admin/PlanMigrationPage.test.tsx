@@ -57,7 +57,9 @@ describe('PlanMigrationPage', () => {
     const submit = screen.getByTestId('migration-submit-legacy-co')
     fireEvent.change(screen.getByTestId('migration-reason-legacy-co'), { target: { value: 'Catalogue 2026-11 move' } })
     fireEvent.change(screen.getByTestId('migration-confirm-legacy-co'), { target: { value: 'legacy' } })
-    expect(submit).toBeDisabled()
+    fireEvent.click(submit)
+    expect(screen.getByTestId('migration-blocked-legacy-co')).toHaveTextContent('Type legacy-co in the confirmation box.')
+    expect(schedulePlanMigration).not.toHaveBeenCalled()
     fireEvent.change(screen.getByTestId('migration-confirm-legacy-co'), { target: { value: 'legacy-co' } })
     fireEvent.click(submit)
 
@@ -72,7 +74,9 @@ describe('PlanMigrationPage', () => {
     fireEvent.click(await screen.findByTestId('migration-select-legacy-co'))
     const bar = screen.getByTestId('migration-bulk')
     fireEvent.change(within(bar).getByTestId('migration-bulk-reason'), { target: { value: 'Catalogue move' } })
-    expect(within(bar).getByTestId('migration-bulk-submit')).toBeDisabled()
+    fireEvent.click(within(bar).getByTestId('migration-bulk-submit'))
+    expect(within(bar).getByTestId('migration-bulk-blocked')).toHaveTextContent('Type MOVE 1 in the confirmation box.')
+    expect(bulkPlanMigration).not.toHaveBeenCalled()
     fireEvent.change(within(bar).getByTestId('migration-bulk-confirm'), { target: { value: 'MOVE 1' } })
     fireEvent.click(within(bar).getByTestId('migration-bulk-submit'))
 

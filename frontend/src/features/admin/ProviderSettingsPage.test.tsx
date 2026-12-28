@@ -17,7 +17,7 @@ vi.mock('./api', async (orig) => {
 })
 
 import {
-  fetchIntegrationProviders, saveIntegrationProvider, setIntegrationProviderEnabled,
+  fetchIntegrationProviders, saveIntegrationProvider, setIntegrationProviderEnabled, testIntegrationProvider,
 } from './api'
 
 const provider = (over: Partial<IntegrationProvider> = {}): IntegrationProvider => ({
@@ -144,7 +144,9 @@ describe('ProviderSettingsPage', () => {
     renderWithProviders(<ProviderSettingsPage />)
     fireEvent.click(await screen.findByTestId('provider-configure-google'))
 
-    expect(screen.getByTestId('provider-test-run-google')).toBeDisabled()
+    fireEvent.click(screen.getByTestId('provider-test-run-google'))
+    expect(screen.getByTestId('provider-test-blocked-google')).toBeInTheDocument()
+    expect(testIntegrationProvider).not.toHaveBeenCalled()
   })
 
   /**
@@ -192,7 +194,9 @@ describe('ProviderSettingsPage', () => {
     renderWithProviders(<ProviderSettingsPage />)
     fireEvent.click(await screen.findByTestId('provider-configure-google'))
 
-    expect(screen.getByTestId('provider-toggle-google')).toBeDisabled()
+    fireEvent.click(screen.getByTestId('provider-toggle-google'))
+    expect(screen.getByTestId('provider-disable-reason-google-pick-missing')).toBeInTheDocument()
+    expect(setIntegrationProviderEnabled).not.toHaveBeenCalled()
 
     fireEvent.change(screen.getByTestId('provider-disable-reason-google'), {
       target: { value: 'Rotating the app registration.' },

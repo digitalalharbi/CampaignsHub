@@ -113,6 +113,25 @@ function KeyRow({ row, ar, onDone }: { row: ProviderRow; ar: boolean; onDone: (d
     ...(addressChanged ? { base_url: address.trim() === '' ? null : address.trim() } : {}),
   }
   const canSwitchOn = row.configured && (row.needs_model !== true || (row.model ?? '') !== '')
+  // ADMIN-SAVE-NEVER-SILENT-001 — a key one letter short used to leave «حفظ» grey with no word; now a press names what is wrong.
+  const [note, setNote] = useState<string | null>(null)
+  const pressSave = () => {
+    if (secret.trim() !== '' && !secretReady) return setNote(tx('المفتاح قصير: ألصقه كاملًا (20 حرفًا على الأقل).', 'The key is too short: paste all of it (at least 20 characters).'))
+    if (row.needs_model === true && named !== '' && !MODEL_NAME.test(named)) return setNote(tx('اسم النموذج غير صالح.', 'The model name is not valid.'))
+    if (Object.keys(body).length === 0) return setNote(tx('لا تغيير لحفظه بعد.', 'Nothing has changed yet.'))
+    setNote(null)
+    save.mutate(body)
+  }
+  const pressTest = () => {
+    if (!row.configured) return setNote(tx('احفظ المفتاح أولًا ثم اختبره.', 'Save the key first, then test it.'))
+    setNote(null)
+    test.mutate()
+  }
+  const pressSwitch = (on: boolean) => {
+    if (on && !canSwitchOn) return setNote(row.configured ? tx('اكتب اسم النموذج واحفظه أولًا.', 'Type the model name and save it first.') : tx('احفظ المفتاح أولًا.', 'Save the key first.'))
+    setNote(null)
+    save.mutate({ enabled: on })
+  }
   const field = 'min-w-0 rounded-lg border border-border bg-surface-secondary px-2.5 py-1.5 text-sm'
 
   return (
@@ -168,19 +187,20 @@ function KeyRow({ row, ar, onDone }: { row: ProviderRow; ar: boolean; onDone: (d
           data-testid={`ai-key-model-${row.provider}`}
         />
       )}
-      <Button size="sm" disabled={Object.keys(body).length === 0 || save.isPending} onClick={() => save.mutate(body)} data-testid={`ai-key-save-${row.provider}`}>
+      <Button size="sm" disabled={save.isPending} onClick={pressSave} data-testid={`ai-key-save-${row.provider}`}>
         {tx('حفظ', 'Save')}
       </Button>
-      <Button size="sm" variant="secondary" disabled={!row.configured || test.isPending} onClick={() => test.mutate()} data-testid={`ai-key-test-${row.provider}`}>
+      <Button size="sm" variant="secondary" disabled={test.isPending} onClick={pressTest} data-testid={`ai-key-test-${row.provider}`}>
         {tx('اختبار', 'Test')}
       </Button>
       <Switch
         checked={row.enabled}
-        disabled={(!row.enabled && !canSwitchOn) || save.isPending}
-        onCheckedChange={(on: boolean) => save.mutate({ enabled: on })}
+        disabled={save.isPending}
+        onCheckedChange={pressSwitch}
         label={tx('مفعّل', 'Enabled')}
         testId={`ai-key-enabled-${row.provider}`}
       />
+      {note && <span data-testid={`ai-key-note-${row.provider}`} role="status" className="w-full text-xs font-semibold text-warning">{note}</span>}
       {generated && <Generated value={generated} ar={ar} testId={`ai-key-generated-${row.provider}`} />}
       {test.data && <ProbeResult probe={test.data} ar={ar} onPick={setModel} testId={`ai-key-probe-${row.provider}`} />}
       {test.isError && <span role="alert" className="w-full text-xs text-danger">{tx('تعذّر الاختبار.', 'Could not test.')}</span>}
