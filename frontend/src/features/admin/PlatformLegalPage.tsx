@@ -77,7 +77,7 @@ export function PlatformLegalPage() {
   const group = (title: string, fields: { key: string; label: string; type?: string; hint?: string }[]) => (
     <section className="rounded-2xl border border-border bg-surface p-5">
       <h2 className="text-base font-bold text-text-primary">{title}</h2>
-      <div className="mt-4 grid gap-4 sm:grid-cols-2">
+      <div className="mt-4 grid gap-4 sm:grid-cols-2 [&>*]:min-w-0 sm:[&>*:last-child:nth-child(odd)]:col-span-2">
         {fields.map((f) => (
           <TextInput
             key={f.key}

@@ -159,7 +159,7 @@ export function CutoverPage() {
           hint={ar ? 'أصحابها بلا كلمة مرور' : 'their holders have no password'}
         />
         <Condition
-          label={ar ? 'اختلافات Parity' : 'Parity disagreements'}
+          label={ar ? 'اختلافات المطابقة' : 'Parity disagreements'}
           value={d.parity.mismatched}
           hint={ar ? `من ${d.parity.checked} تم فحصهم` : `of ${d.parity.checked} checked`}
         />
