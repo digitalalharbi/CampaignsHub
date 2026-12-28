@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { AUTH, choose, switchToEnglish } from './helpers'
+import { AUTH, switchToEnglish } from './helpers'
 
 /**
  * ADMIN-SETTINGS-WALK-001 — every console setting saves, and what it saved is what the server now holds.
@@ -224,14 +224,14 @@ test.describe('the catalogue: plans, add-ons, usage and tax', () => {
     const n = first.number
     const flip = (inclusive: boolean) => (inclusive ? 'exclusive' : 'inclusive')
 
-    await choose(page.getByTestId(`tax-basis-${n}`), flip(first.prices_include_vat))
+    await page.getByTestId(`tax-basis-${n}-${flip(first.prices_include_vat)}`).click()
     await page.getByTestId(`tax-save-${n}`).click()
     await expect(page.getByTestId(`tax-reason-${n}-pick-missing`)).toBeVisible()
     await page.getByTestId(`tax-reason-${n}-pick-ready`).first().click()
     await page.getByTestId(`tax-save-${n}`).click()
     await expect.poll(async () => (await editions()).find((e) => e.number === n)?.prices_include_vat).toBe(!first.prices_include_vat)
 
-    await choose(page.getByTestId(`tax-basis-${n}`), first.prices_include_vat ? 'inclusive' : 'exclusive')
+    await page.getByTestId(`tax-basis-${n}-${first.prices_include_vat ? 'inclusive' : 'exclusive'}`).click()
     await page.getByTestId(`tax-reason-${n}-pick-ready`).last().click()
     await page.getByTestId(`tax-save-${n}`).click()
     await expect.poll(async () => (await editions()).find((e) => e.number === n)?.prices_include_vat).toBe(first.prices_include_vat)

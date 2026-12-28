@@ -8,7 +8,6 @@ import {
   listPublicPages, publishPublicPage, revertPublicPageDraft, savePublicPageDraft,
   type PageContent, type PageSection, type PublicPageKey, type PublicPageRow,
 } from './publicPagesApi'
-import { Num } from '@/components/ui/Num'
 
 const COPY = {
   ar: {
@@ -43,6 +42,18 @@ const COPY = {
   },
 }
 
+/** ADMIN-SITE-SECTION-NAMES-001 — each part of a page is named in the reader's language; the stored key stays on hover. */
+const SECTION_NAMES: Record<string, { ar: string; en: string }> = {
+  hero: { ar: 'الواجهة الأولى', en: 'Hero' },
+  portals: { ar: 'البوابات', en: 'Portals' },
+  services: { ar: 'الخدمات', en: 'Services' },
+  steps: { ar: 'الخطوات', en: 'Steps' },
+  features: { ar: 'المزايا', en: 'Features' },
+  platforms: { ar: 'المنصات', en: 'Platforms' },
+  reports: { ar: 'التقارير', en: 'Reports' },
+  highlights: { ar: 'أبرز النقاط', en: 'Highlights' },
+  footer: { ar: 'التذييل', en: 'Footer' },
+}
 const isSection = (v: unknown): v is PageSection => typeof v === 'object' && v !== null && !Array.isArray(v)
 
 /** Sections sorted by their `order`, so the editor list matches what the public page renders. */
@@ -170,7 +181,9 @@ export function PublicPagesSettingsPage() {
               <section key={key} className={`flex flex-col gap-3 rounded-2xl border border-border bg-surface p-4 ${s.enabled === false ? 'opacity-70' : ''}`}>
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
-                    <Num className="font-mono text-xs font-semibold text-brand-600">{key}</Num>
+                    <span className="text-sm font-bold text-text-primary" title={key} data-testid={`site-section-name-${key}`}>
+                      {SECTION_NAMES[key] ? SECTION_NAMES[key][locale] : key}
+                    </span>
                     {s.enabled === false && (
                       <span className="rounded-full bg-surface-hover px-2 py-0.5 text-[11px] font-semibold text-text-muted">{c.hidden}</span>
                     )}
@@ -187,7 +200,7 @@ export function PublicPagesSettingsPage() {
                   </div>
                 </div>
 
-                <div className="grid gap-3 sm:grid-cols-2">
+                <div className="grid gap-3 sm:grid-cols-2 [&>*]:min-w-0 sm:[&>*:last-child:nth-child(odd)]:col-span-2">
                   {'eyebrow' in s && <Text label={c.fieldEyebrow} value={String(s.eyebrow ?? '')} onChange={(v) => patchSection(key, { eyebrow: v })} />}
                   {'title' in s && <Text label={c.fieldTitle} value={String(s.title ?? '')} onChange={(v) => patchSection(key, { title: v })} />}
                   {'subtitle' in s && <Text label={c.fieldSubtitle} value={String(s.subtitle ?? '')} onChange={(v) => patchSection(key, { subtitle: v })} />}
@@ -229,7 +242,7 @@ export function PublicPagesSettingsPage() {
             <div className="flex flex-col gap-3">
               {orderedSections(draft).filter(([, s]) => s.enabled !== false).map(([key, s]) => (
                 <div key={key} className="rounded-xl border border-border p-3">
-                  <Num className="font-mono text-[10px] text-text-muted">{key}</Num>
+                  <span className="text-xs text-text-muted" title={key}>{SECTION_NAMES[key] ? SECTION_NAMES[key][locale] : key}</span>
                   {s.eyebrow ? <div className="text-[11px] font-semibold text-brand-600">{String(s.eyebrow)}</div> : null}
                   {s.title ? <div className="text-base font-bold text-text-primary">{String(s.title)}</div> : null}
                   {s.subtitle ? <div className="text-sm text-text-secondary">{String(s.subtitle)}</div> : null}

@@ -127,8 +127,8 @@ export function EmailOperationsPage() {
           <MailSettingsCard transport={ledger.data.transport} ar={ar} test={testTarget} />
           {ledger.data.reach && <ReachStrip reach={ledger.data.reach} ar={ar} />}
 
-          {/* Counted over the whole window, not the page. */}
-          <div className="flex flex-wrap gap-3">
+          {/* Counted over the whole window, not the page. Each tile grows to share the row (ADMIN-EMAIL-BOARD-001). */}
+          <div className="flex flex-wrap gap-3 [&>div]:min-w-[8rem] [&>div]:flex-1">
             {Object.entries(ledger.data.by_state).map(([state, n]) => (
               <div key={state} className="rounded-xl border border-border bg-surface px-4 py-3">
                 <div className={`text-lg font-bold ${word(state).tone}`}>{n}</div>

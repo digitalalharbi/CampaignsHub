@@ -12,6 +12,7 @@ import { accountStateLabel, planLabel } from './labels'
 import { Button } from '@/components/ui/Button'
 import { TextInput } from '@/components/ui/form'
 import { toApiError } from '@/lib/api/client'
+import { InfoTip } from '@/components/fit/InfoTip'
 import { useUi } from '@/stores/ui'
 import { Num } from '@/components/ui/Num'
 import { fmtDateTime } from '@/lib/datetime'
@@ -48,7 +49,6 @@ const COPY = {
     notRequiredEmail: 'البريد غير مؤكد: لا تطلبه سياسة هذا الطلب', notRequiredMobile: 'الجوال غير مؤكد: لا تطلبه سياسة هذا الطلب',
     defer: 'تأجيل القرار',
     reevaluate: 'إعادة تقييم التحقق', reevaluateHint: 'يطبق سياسة التحقق الحالية على هذا الطلب فقط. لا يغيّر الدفع أو الاعتماد ولا يؤكد شيئًا.',
-    selectOne: 'اختر طلبًا لعرض تفاصيله.',
     pendingEmail: 'البريد لم يتأكد بعد', pendingMobile: 'الجوال لم يتأكد بعد',
     stuckAt: 'متوقف عند', stageEmail: 'تأكيد البريد', stageMobile: 'تأكيد الجوال', since: 'منذ', sends: 'مرات الإرسال', lastOutcome: 'آخر نتيجة',
     resend: 'أعد الإرسال', resendHint: 'يرسل رمزًا جديدًا لصاحب الطلب. ما يأكّد شي ولا يفتح حساب.', resent: 'انطلب الإرسال',
@@ -74,7 +74,6 @@ const COPY = {
     notRequiredEmail: 'Email unverified: not required for this application', notRequiredMobile: 'Mobile unverified: not required for this application',
     defer: 'Defer',
     reevaluate: 'Re-evaluate verification', reevaluateHint: 'Applies the current verification policy to this application only. It changes no payment or approval, and proves nothing.',
-    selectOne: 'Select an application to see its detail.',
     pendingEmail: 'Email not confirmed yet', pendingMobile: 'Mobile not confirmed yet',
     stuckAt: 'Held at', stageEmail: 'Email confirmation', stageMobile: 'Mobile confirmation', since: 'Since', sends: 'Sends', lastOutcome: 'Last outcome',
     resend: 'Resend', resendHint: 'Sends the applicant a fresh code. It confirms nothing and opens no account.', resent: 'Resend requested',
@@ -121,8 +120,10 @@ export function RegistrationsPage() {
   return (
     <div data-testid="admin-registrations" className="flex flex-col gap-5">
       <header>
-        <h1 className="font-heading text-2xl font-extrabold text-text-primary">{c.title}</h1>
-        <p className="mt-1 max-w-2xl text-sm text-text-secondary">{c.subtitle}</p>
+        <h1 className="flex items-center gap-2 font-heading text-3xl font-extrabold tracking-tight text-text-primary">
+          {c.title}
+          <InfoTip text={c.subtitle} label={ar ? 'عن الصفحة' : 'About this page'} />
+        </h1>
       </header>
 
       <div className="flex flex-wrap items-center gap-3">
@@ -159,7 +160,8 @@ export function RegistrationsPage() {
         </div>
       )}
 
-      <div className="grid gap-4 lg:grid-cols-[1.2fr_1fr]">
+      {/* ADMIN-NO-EMPTY-COLUMN-001 — the detail column exists only once an application is chosen. */}
+      <div className={`grid gap-4 ${selected ? 'lg:grid-cols-[1.2fr_1fr]' : ''}`}>
         <div className="overflow-x-auto rounded-2xl border border-border bg-surface">
           <table className="w-full min-w-[36rem] text-sm">
             <thead className="border-b border-border text-start text-xs text-text-muted">
@@ -209,9 +211,7 @@ export function RegistrationsPage() {
           </table>
         </div>
 
-        {selected
-          ? <RegistrationDetail key={selected} id={selected} ar={ar} copy={c} onChanged={() => void queryClient.invalidateQueries({ queryKey: ['admin', 'registrations'] })} />
-          : <p className="rounded-2xl border border-border bg-surface p-6 text-sm text-text-secondary">{c.selectOne}</p>}
+        {selected && <RegistrationDetail key={selected} id={selected} ar={ar} copy={c} onChanged={() => void queryClient.invalidateQueries({ queryKey: ['admin', 'registrations'] })} />}
       </div>
     </div>
   )

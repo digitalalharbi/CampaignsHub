@@ -29,7 +29,7 @@ final class EnforceSectionAccess
 
         // WORKSPACE-SECTIONS-OFF-001 — a section the platform closed for the whole workspace is refused to every member of it.
         $closed = WorkspaceSections::forRoute($route);
-        if ($closed !== null && $tenantId !== null && ! ($user?->is_platform_admin ?? false) && in_array($closed, WorkspaceSections::off($tenantId), true)) {
+        if ($closed !== null && $tenantId !== null && ! ($user->is_platform_admin ?? false) && in_array($closed, WorkspaceSections::off($tenantId), true)) {
             abort(403, 'This section is closed for this workspace.');
         }
 

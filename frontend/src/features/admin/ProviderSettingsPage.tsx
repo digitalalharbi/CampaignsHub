@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
-  AlertTriangle, CheckCircle2, Circle, Copy, ExternalLink, Loader2, PauseCircle, PlayCircle, ShieldCheck, Trash2,
+  AlertTriangle, CheckCircle2, Circle, Copy, ExternalLink, Loader2, PauseCircle, PlayCircle, Plug, ShieldCheck, Trash2,
 } from 'lucide-react'
 import {
   fetchIntegrationProviders, forgetIntegrationCredential, saveIntegrationProvider,
@@ -16,6 +16,9 @@ import { useUi } from '@/stores/ui'
 import { useReasonGate } from './ReasonedSave'
 import { ReasonPicker } from './ReasonPicker'
 import { Num } from '@/components/ui/Num'
+import { InfoTip } from '@/components/fit/InfoTip'
+import { KpiMini, KpiStrip } from '@/components/fit/KpiMini'
+import { ProviderMark } from '@/components/ProviderMark'
 
 /**
  * PROVCFG-001 — the platform operator's provider configuration.
@@ -167,24 +170,26 @@ export function ProviderSettingsPage() {
   return (
     <div data-testid="admin-provider-settings" className="flex flex-col gap-5">
       <header>
-        <h1 className="font-heading text-2xl font-extrabold text-text-primary">{c.title}</h1>
-        <p className="mt-1 max-w-3xl text-sm text-text-secondary">{c.subtitle}</p>
+        <h1 className="flex items-center gap-2 font-heading text-3xl font-extrabold tracking-tight text-text-primary">
+          {c.title}
+          <InfoTip testid="providers-tip" text={c.subtitle} />
+        </h1>
         {/* META-CANDIDATE-001 — the isolated second Meta app lives on its own page. */}
         <Link data-testid="meta-candidate-link" to="/admin/settings/integrations/meta-candidate" className="mt-2 inline-block text-sm font-semibold text-brand-700 underline">
           {ar ? 'تطبيق ميتا المرشّح (اختبار Facebook Login for Business)' : 'Candidate Meta app (Facebook Login for Business test)'}
         </Link>
       </header>
 
-      <dl className="grid grid-cols-3 gap-3">
-        <Stat label={c.total} value={query.data.summary.total} />
-        <Stat label={c.ready} value={query.data.summary.connectable} />
-        <Stat label={c.attention} value={query.data.summary.needs_attention} tone={query.data.summary.needs_attention > 0} />
-      </dl>
+      <KpiStrip cols={3} testid="providers-strip">
+        <KpiMini icon={Plug} tone="brand" label={c.total} value={<Num className="tnum">{query.data.summary.total}</Num>} />
+        <KpiMini icon={CheckCircle2} tone="success" label={c.ready} value={<Num className="tnum">{query.data.summary.connectable}</Num>} />
+        <KpiMini icon={AlertTriangle} tone={query.data.summary.needs_attention > 0 ? 'danger' : 'neutral'} label={c.attention} value={<Num className="tnum">{query.data.summary.needs_attention}</Num>} />
+      </KpiStrip>
 
       {groups.map((group) => (
         <section key={group.kind} className="flex flex-col gap-2">
           <h2 className="text-xs font-bold uppercase tracking-wide text-text-muted">{group.label}</h2>
-          <ul className="grid gap-2.5 lg:grid-cols-2">
+          <ul className="grid grid-cols-1 gap-2.5 lg:grid-cols-2 [&>*]:min-w-0 lg:[&>*:last-child:nth-child(odd)]:col-span-2">
             {group.items.map((p) => (
               <li key={p.key}>
                 <ProviderRow provider={p} ar={ar} copy={c} onConfigure={() => setOpen(p.key)} />
@@ -197,15 +202,6 @@ export function ProviderSettingsPage() {
       {active && (
         <ProviderDialog provider={active} ar={ar} copy={c} onClose={() => setOpen(null)} />
       )}
-    </div>
-  )
-}
-
-function Stat({ label, value, tone = false }: { label: string; value: number; tone?: boolean }) {
-  return (
-    <div className="rounded-2xl border border-border bg-surface p-3">
-      <dt className="text-xs font-semibold text-text-muted">{label}</dt>
-      <dd className={`mt-0.5 font-heading text-2xl font-extrabold ${tone ? 'text-danger' : 'text-text-primary'}`}>{value}</dd>
     </div>
   )
 }
@@ -224,7 +220,8 @@ function ProviderRow({ provider, ar, copy, onConfigure }: {
       className="flex h-full flex-col gap-2 rounded-2xl border border-border bg-surface p-4"
     >
       <div className="flex flex-wrap items-center gap-2">
-        <span className="text-sm font-bold text-text-primary">{ar ? provider.label_ar : provider.label}</span>
+        <ProviderMark provider={provider.key} size={32} />
+        <span className="min-w-0 truncate text-sm font-bold text-text-primary">{ar ? provider.label_ar : provider.label}</span>
         {!provider.enabled && (
           <span className="rounded-lg bg-surface-secondary px-2 py-0.5 text-[11px] font-semibold text-text-muted">
             {copy.disabled}
