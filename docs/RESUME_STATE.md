@@ -3,6 +3,11 @@
 - **Found on Production 15:00 Riyadh:** one subscription at SAR 17,990 a year read «SAR 17,990 شهريًا» in «مسارات المال» and «SAR 1,799» in «الإيراد».
 - **Built (ADMIN-ANNUAL-REVENUE-001):** one rule for the overview, revenue and money streams, so an annual amount counts as a twelfth of itself each month. IMPLEMENTED_NOT_VERIFIED. This is a finance figure, so it ships in its own PR.
 - **Local evidence:** phpunit `PlatformBillingTest`, `PlatformOverviewTest`, `AdminComplimentaryAccessTest` 43. The two new cases fail on main.
+# CURRENT STATE — 2026-12-28 — new X posts show their picture again, on `fix/x-new-post-pictures`
+
+- **Owner 19:41 (Ettifaq link):** X content does not show. Read on Production: 8 X posts carry our stored cover; the 3 posts of the 28 Dec campaign carry none. The Ads API answers `cards/all` empty (probe run 52339728192) and X's public embed read now answers 403.
+- **Built (X-POST-PICTURE-001):** the picture from the Ads API's `tweet_previews`; X's own embedded post as the cover and in the viewer while no picture is held. IMPLEMENTED_NOT_VERIFIED.
+- **After deploy:** run `production-structure-sync.yml` with `provider=x`, then read the link.
 
 # CURRENT STATE — 2026-12-28 — the mail ledger in words and in the reader's clock, on `feat/admin-console-batch8`
 

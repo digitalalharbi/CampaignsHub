@@ -1,5 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { AdPoster } from './AdPoster'
+import type { CreativePreview } from './api'
 import { PlatformEmbed } from './PlatformEmbed'
 import { CreativeVideoPlayer } from './CreativeVideoPlayer'
 import { embedSource, withAutoplay } from './embedSource'
@@ -60,5 +62,51 @@ describe('MEDIA-FILM-FRESH-001 — a film that will not play is never left as a 
 
     expect(screen.queryByTestId('platform-embed')).toBeNull()
     expect(screen.queryByTestId('video-player-failed')).toBeNull()
+  })
+})
+
+describe('X-POST-EMBED-001 — an X post X gives no picture for is drawn by X itself', () => {
+  const POST = 'https://platform.twitter.com/embed/Tweet.html?id=2137319646659584201'
+  const preview = {
+    state: 'unavailable', kind: 'other', image_url: null, video_url: null, thumbnail_url: null, embed_url: POST,
+    text: { headline: 'Tweet 2137319646659584201', body: 'احجز مكانك وخلك على الموعد!' },
+  } as unknown as CreativePreview
+  const width = (px: number) => vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(px)
+  afterEach(() => vi.restoreAllMocks())
+
+  it('is an address the server may name, and a look-alike is not', () => {
+    expect(embedSource(POST)).toBe(POST)
+    expect(embedSource('https://platform.twitter.com.evil.example/embed/Tweet.html?id=1')).toBeNull()
+  })
+
+  it('opens whole in the viewer, with no autoplay and no play button', () => {
+    render(<PlatformEmbed src={POST} />)
+    const src = new URL(screen.getByTestId('platform-embed').getAttribute('src') as string)
+    expect(src.searchParams.get('id')).toBe('2137319646659584201')
+    expect(src.searchParams.get('dnt')).toBe('true')
+    expect(src.searchParams.has('autoplay')).toBe(false)
+  })
+
+  it('is the card cover, over the ad words, shown once X has answered', () => {
+    width(275)
+    render(<AdPoster preview={preview} name="Tweet" provider="x" forClient testid="p" />)
+    const frame = screen.getByTestId('x-post-tile')
+    expect(frame.className).toContain('opacity-0')
+    expect(frame.style.transform).toBe('scale(0.5)')
+    expect(screen.getByText('احجز مكانك وخلك على الموعد!')).toBeInTheDocument()
+
+    fireEvent.load(frame)
+    expect(frame.className).toContain('opacity-100')
+  })
+
+  it('leaves a small list thumbnail and a post with no address on their words', () => {
+    width(48)
+    const { unmount } = render(<AdPoster preview={preview} name="Tweet" provider="x" />)
+    expect(screen.queryByTestId('x-post-tile')).toBeNull()
+    unmount()
+
+    width(275)
+    render(<AdPoster preview={{ ...preview, embed_url: null }} name="Tweet" provider="x" />)
+    expect(screen.queryByTestId('x-post-tile')).toBeNull()
   })
 })

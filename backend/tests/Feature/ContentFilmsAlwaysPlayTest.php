@@ -107,6 +107,30 @@ final class ContentFilmsAlwaysPlayTest extends TestCase
         $this->assertNull($p->preview($forged)['embed_url'], 'only an id of the platform\'s own shape');
     }
 
+    /** X-POST-EMBED-001 — X's own embedded post stands in only while we hold no picture of it. */
+    public function test_an_x_post_with_no_picture_names_x_own_embedded_post(): void
+    {
+        $x = fn (string $id, array $over = []): ExternalCreative => $this->creative('x', ['format' => 'text_card', 'external_creative_id' => $id, 'body' => 'احجز مكانك', ...$over]);
+        $p = app(CreativePresenter::class);
+
+        $this->assertSame('https://platform.twitter.com/embed/Tweet.html?id=2137319646659584201', $p->preview($x('2137319646659584201'))['embed_url']);
+        $this->assertNull($p->preview($x('2137319646659584202', ['cover_path' => 'ab/c.jpg']))['embed_url'], 'our copy is the picture');
+        $this->assertNull($p->preview($x('2137319646659584203', ['thumbnail_url' => 'https://pbs.twimg.com/card_img/1/a.jpg']))['embed_url']);
+        $this->assertNull($p->preview($x('2137319646659584204', ['raw' => ['media_reason' => 'x_tweet_not_returned']]))['embed_url'], 'usually deleted');
+        $this->assertNull($p->preview($x('21"><script>'))['embed_url']);
+    }
+
+    public function test_a_client_link_that_hides_the_ad_copy_is_not_given_the_embedded_post(): void
+    {
+        $preview = ['state' => 'unavailable', 'embed_url' => 'https://platform.twitter.com/embed/Tweet.html?id=2137319646659584201'];
+        $film = ['state' => 'available', 'embed_url' => 'https://www.tiktok.com/player/v1/1'];
+        $hidden = CreativeVisibility::fromArray(['creatives' => true, 'ad_copy' => false]);
+
+        $this->assertNull(ContentCopy::preview($preview, $hidden)['embed_url']);
+        $this->assertSame($film['embed_url'], ContentCopy::preview($film, $hidden)['embed_url']);
+        $this->assertSame($preview['embed_url'], ContentCopy::preview($preview, CreativeVisibility::fromArray(['creatives' => true, 'ad_copy' => true]))['embed_url']);
+    }
+
     public function test_a_client_link_with_video_off_carries_no_film_from_anywhere(): void
     {
         $row = ['preview' => ['state' => 'available', 'video_url' => '/api/v1/media/films/x', 'embed_url' => 'https://www.tiktok.com/player/v1/1', 'watch_url' => 'https://fb.me/x']];

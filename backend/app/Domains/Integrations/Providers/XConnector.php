@@ -44,6 +44,15 @@ final class XConnector extends ApiAdvertisingConnector implements ReportsCreativ
     /** A runaway-cursor guard: 50 pages of 200 is 10,000 entities of one kind in one ad account. */
     private const MAX_PAGES = 50;
 
+    /** `GET accounts/:account_id/tweet_previews` takes up to 200 ids; its bodies are large, so fewer are asked at a time. */
+    private const PREVIEWS_PER_CALL = 50;
+
+    /** A preview's unpacked payload is a few kilobytes; anything near this is not one. */
+    private const MAX_PREVIEW_BYTES = 2_000_000;
+
+    /** X-PREVIEW-PICTURE-001 — X refused the public embed read in this pass, so the remaining posts are not asked for one by one. */
+    private bool $embedRefused = false;
+
     protected function platform(): string
     {
         return 'x';
@@ -281,6 +290,14 @@ final class XConnector extends ApiAdvertisingConnector implements ReportsCreativ
             $found,
         )))));
 
+        $faceless = [];
+        foreach ($found as $id => $t) {
+            if ($t['_still'] === null && is_string($t['_card_uri']) && ($cards[$t['_card_uri']]['still'] ?? null) === null) {
+                $faceless[] = (string) $id;
+            }
+        }
+        $previews = $this->previewPictures($tokens, $adAccountId, $faceless);
+
         $out = [];
         foreach ($found as $id => $t) {
             $id = (string) $id; // a numeric tweet id becomes an int array key in PHP
@@ -293,6 +310,11 @@ final class XConnector extends ApiAdvertisingConnector implements ReportsCreativ
             // 2026-11-21, Ettifaq: 9 card_uris, data: [] even with include_legacy_cards). Owner decision: take the
             // picture from X's public embed read, and keep the text card when that read gives nothing.
             $source = null;
+            // X-PREVIEW-PICTURE-001 — the Ads API's own preview of the post comes before the public read.
+            if ($still === null && isset($previews[$id])) {
+                [$still, $isFilm] = $previews[$id];
+                $source = 'x_ads_preview';
+            }
             if ($still === null && is_string($t['_card_uri']) && (bool) config('ad_platforms.platforms.x.embed_fallback', true)) {
                 $embed = $this->embedPicture($id);
                 if ($embed !== null) {
@@ -577,6 +599,72 @@ final class XConnector extends ApiAdvertisingConnector implements ReportsCreativ
     }
 
     /**
+     * X-PREVIEW-PICTURE-001 — the picture of a card post, from the Ads API's own preview of it.
+     *
+     * Production 2026-12-28 (Ettifaq): the Ads API still answers `cards/all` empty for the composer's cards, and the public embed
+     * read that stood in for it now answers 403 «Forbidden», so every post created since then had no picture. The Ads API documents
+     * `GET accounts/:account_id/tweet_previews` (docs.x.com/x-ads-api/creatives/reference, «Tweet Previews»): the same host and
+     * signing as every other call here, one iframe per post, whose `data` parameter is the post packed as base64 + gzip.
+     * The picture is read from there. Only a card, post or film still on `pbs.twimg.com` is taken, never an avatar; a refusal or an
+     * unknown shape gives nothing and the post falls to the next source.
+     *
+     * @param  list<string>  $tweetIds
+     * @return array<string, array{0: string, 1: bool}> keyed by tweet id: [still, is_film]
+     */
+    private function previewPictures(OAuthTokens $tokens, string $adAccountId, array $tweetIds): array
+    {
+        $out = [];
+
+        foreach (array_chunk($tweetIds, self::PREVIEWS_PER_CALL) as $chunk) {
+            try {
+                $body = $this->read($this->api($tokens)->get($this->url("accounts/{$adAccountId}/tweet_previews"), [
+                    'tweet_ids' => implode(',', $chunk),
+                    'tweet_type' => 'PUBLISHED',
+                ]), 'tweet previews');
+            } catch (\Throwable) {
+                continue;
+            }
+
+            foreach ((array) ($body['data'] ?? []) as $row) {
+                if (! is_array($row) || ! is_scalar($row['tweet_id'] ?? null) || ! is_string($row['preview'] ?? null)) {
+                    continue;
+                }
+                $picture = self::pictureInPreview($row['preview']);
+                if ($picture !== null) {
+                    $out[(string) $row['tweet_id']] = $picture;
+                }
+            }
+        }
+
+        return $out;
+    }
+
+    /** @return array{0: string, 1: bool}|null [still, is_film] */
+    private static function pictureInPreview(string $iframe): ?array
+    {
+        $iframe = html_entity_decode($iframe, ENT_QUOTES | ENT_HTML5);
+        if (preg_match('/[?&]data=([^&"\'\s>]+)/', $iframe, $m) !== 1) {
+            return null;
+        }
+
+        // rawurldecode, not urldecode: a bare «+» is a base64 character here, not a space.
+        $packed = base64_decode(strtr(rawurldecode($m[1]), '-_', '+/'), true);
+        $text = $packed === false ? false : @gzdecode($packed, self::MAX_PREVIEW_BYTES);
+        if (! is_string($text)) {
+            return null;
+        }
+
+        $text = str_replace(['\\/', '\\u0026', '&amp;'], ['/', '&', '&'], $text);
+        $film = '(?:amplify_video_thumb|ext_tw_video_thumb|tweet_video_thumb)';
+        if (preg_match('#https?://pbs\.twimg\.com/(?:card_img|media|'.$film.')/[A-Za-z0-9_\-./]+(?:\?[A-Za-z0-9_\-=&]+)?#', $text, $m) !== 1) {
+            return null;
+        }
+        $still = self::twimgHttps($m[0]);
+
+        return $still === null ? null : [$still, preg_match('#/'.$film.'/#', $still) === 1];
+    }
+
+    /**
      * X-CARD-IMAGE-FALLBACK-001 — a promoted tweet's picture from X's public embed read (the endpoint X's own embedded
      * tweets load), for tweets whose card the Ads API does not return. No credential is sent. Only an https still on
      * X's own image hosts is accepted; any failure, refusal or unknown shape answers null and the text card stays.
@@ -585,7 +673,7 @@ final class XConnector extends ApiAdvertisingConnector implements ReportsCreativ
      */
     private function embedPicture(string $tweetId): ?array
     {
-        if (preg_match('/^\d{5,25}$/', $tweetId) !== 1) {
+        if ($this->embedRefused || preg_match('/^\d{5,25}$/', $tweetId) !== 1) {
             return null;
         }
 
@@ -593,6 +681,11 @@ final class XConnector extends ApiAdvertisingConnector implements ReportsCreativ
             $response = Http::timeout(6)->acceptJson()
                 ->get('https://cdn.syndication.twimg.com/tweet-result', ['id' => $tweetId, 'lang' => 'en', 'token' => self::embedToken($tweetId)]);
         } catch (\Throwable) {
+            return null;
+        }
+        if (in_array($response->status(), [401, 403], true)) {
+            $this->embedRefused = true;
+
             return null;
         }
         if (! $response->successful() || ! is_array($body = $response->json())) {

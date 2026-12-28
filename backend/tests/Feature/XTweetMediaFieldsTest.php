@@ -43,15 +43,21 @@ final class XTweetMediaFieldsTest extends TestCase
      * @param  list<array<string, mixed>>  $tweets
      * @param  list<array<string, mixed>>  $cards
      * @param  array<string, mixed>|null  $library
-     * @param  (callable(string): array<string, mixed>)|null  $embed  the public embed read's answer; null = 404
+     * @param  (callable(string): (array<string, mixed>|null))|null  $embed  the public embed read's answer; an answer of null = 403, no callable = 404
+     * @param  list<array<string, mixed>>|null  $previews  the Ads API's tweet previews; null = refused
      * @return array<string, array<string, mixed>>
      */
-    private function creatives(array $tweets, array $cards = [], ?array $library = null, ?callable $embed = null): array
+    private function creatives(array $tweets, array $cards = [], ?array $library = null, ?callable $embed = null, ?array $previews = null): array
     {
-        Http::fake(function (Request $r) use ($tweets, $cards, $library, $embed) {
+        Http::fake(function (Request $r) use ($tweets, $cards, $library, $embed, $previews) {
             $u = $r->url();
             if (str_contains($u, 'cdn.syndication.twimg.com')) {
-                return $embed === null ? Http::response('', 404) : Http::response($embed($u));
+                $answer = $embed === null ? null : $embed($u);
+
+                return $embed === null ? Http::response('', 404) : ($answer === null ? Http::response(['error' => 'Forbidden.'], 403) : Http::response($answer));
+            }
+            if (str_contains($u, '/tweet_previews')) {
+                return $previews === null ? Http::response(['errors' => [['code' => 'FORBIDDEN']]], 403) : Http::response(['data' => $previews]);
             }
             if (str_contains($u, '/promoted_tweets')) {
                 return Http::response(['data' => array_map(static fn (array $t) => ['id' => 'pt'.$t['id_str'], 'tweet_id' => $t['id_str'], 'line_item_id' => 'li1', 'entity_status' => 'ACTIVE'], $tweets)]);
@@ -203,6 +209,70 @@ final class XTweetMediaFieldsTest extends TestCase
 
         $this->assertSame('text_card', $c['41']['format']);
         $this->assertArrayNotHasKey('thumbnail_url', $c['41']);
+    }
+
+    /** One entry as the Ads API answers it: an iframe whose `data` is the post, gzip + base64. */
+    private function previewOf(string $id, string $payload): array
+    {
+        return ['tweet_id' => $id, 'preview' => "<iframe class='tweet-preview' src='https://ton.twimg.com/ads-manager/tweet-preview/index.html?data=".base64_encode((string) gzencode($payload))."'>"];
+    }
+
+    /**
+     * X-PREVIEW-PICTURE-001 — Production 2026-12-28, Ettifaq: `cards/all` answers empty and the public embed read answers 403, so
+     * the posts created that day had no picture. The Ads API's own preview of the post carries it.
+     */
+    public function test_a_card_picture_comes_from_the_ads_api_preview_before_the_public_read(): void
+    {
+        $embedAsked = 0;
+        $c = $this->creatives(
+            [['id_str' => '2137319646659584201', 'full_text' => 'احجز مكانك', 'card_uri' => 'card://2137319643979165696']],
+            embed: function () use (&$embedAsked) {
+                $embedAsked++;
+
+                return [];
+            },
+            previews: [$this->previewOf('2137319646659584201', (string) json_encode([
+                'user' => ['profile_image_url_https' => 'https://pbs.twimg.com/profile_images/1/avatar.jpg'],
+                'card' => ['image' => 'https://pbs.twimg.com/card_img/2137319643979165696/new?format=jpg&name=large'],
+            ]))],
+        );
+
+        $this->assertSame('image', $c['2137319646659584201']['format']);
+        $this->assertSame('https://pbs.twimg.com/card_img/2137319643979165696/new?format=jpg&name=large', $c['2137319646659584201']['thumbnail_url'] ?? null);
+        $this->assertSame('x_ads_preview', $c['2137319646659584201']['raw']['media_source'] ?? null);
+        $this->assertSame(0, $embedAsked);
+    }
+
+    public function test_a_preview_with_a_film_frame_is_a_film_and_a_broken_or_avatar_only_one_gives_nothing(): void
+    {
+        $tweet = static fn (string $id): array => ['id_str' => $id, 'full_text' => 'نص', 'card_uri' => "card://{$id}"];
+        $c = $this->creatives([$tweet('61'), $tweet('62'), $tweet('63')], previews: [
+            $this->previewOf('61', '{"poster":"https://pbs.twimg.com/amplify_video_thumb/61/img/p.jpg"}'),
+            $this->previewOf('62', '{"avatar":"https://pbs.twimg.com/profile_images/62/a.jpg","x":"https://evil.example/media/a.jpg"}'),
+            ['tweet_id' => '63', 'preview' => "<iframe src='https://ton.twimg.com/x?data=not-packed'>"],
+        ]);
+
+        $this->assertSame('video', $c['61']['format']);
+        $this->assertSame('https://pbs.twimg.com/amplify_video_thumb/61/img/p.jpg', $c['61']['thumbnail_url'] ?? null);
+        $this->assertArrayNotHasKey('asset_url', $c['61']);
+        foreach (['62', '63'] as $id) {
+            $this->assertSame('text_card', $c[$id]['format']);
+            $this->assertArrayNotHasKey('thumbnail_url', $c[$id]);
+        }
+    }
+
+    public function test_a_refused_public_read_is_not_repeated_for_every_post(): void
+    {
+        $asked = 0;
+        $tweet = static fn (string $id): array => ['id_str' => $id, 'full_text' => 'نص', 'card_uri' => "card://{$id}"];
+        $c = $this->creatives([$tweet('71111'), $tweet('72222')], embed: function () use (&$asked) {
+            $asked++;
+
+            return null;
+        });
+
+        $this->assertSame(1, $asked);
+        $this->assertSame('text_card', $c['72222']['format']);
     }
 
     private function bound(): ApiAdvertisingConnector
