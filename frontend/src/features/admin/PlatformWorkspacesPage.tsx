@@ -6,7 +6,7 @@ import {
   Settings2, ShieldCheck, ShieldOff, Sparkles, Unplug, Users, type LucideIcon,
 } from 'lucide-react'
 import { enterWorkspaceAsOwner, fetchTenants, setTenantStatus, type PlatformTenant, type WorkspaceSort } from './api'
-import { accountTypeLabel, planLabel } from './labels'
+import { accountTypeLabel, workspacePlanLabel } from './labels'
 import { WorkspaceDetail } from './WorkspaceDetail'
 import { SupportAccessDialog } from './SupportAccessDialog'
 import { CreateWorkspaceDialog } from './CreateWorkspaceDialog'
@@ -218,8 +218,9 @@ function Tile({ id, icon: Icon, label, n, pressed, onClick, tone = 'brand', visu
         <span className="min-w-0 flex-1">
           <span className="tnum block text-xl font-extrabold leading-tight text-text-primary">{n === undefined ? '—' : n.toLocaleString('en-US')}</span>
           <span className="block truncate text-xs text-text-muted">{label}</span>
+          {/* Under the label, never beside it: beside it, the bar took the label's width and «كل المساحات» read «كل ا…». */}
+          {visual && <span className="mt-1 flex">{visual}</span>}
         </span>
-        {visual && <span className="hidden shrink-0 sm:flex">{visual}</span>}
       </button>
     </li>
   )
@@ -228,7 +229,7 @@ function Tile({ id, icon: Icon, label, n, pressed, onClick, tone = 'brand', visu
 /** How much of the platform is active, as one bar. */
 function ShareBar({ part, whole, title }: { part: number; whole: number; title: string }) {
   return (
-    <span className="flex h-2 w-14 overflow-hidden rounded-full bg-danger-soft" title={title} data-testid="ws-active-bar">
+    <span className="flex h-1.5 w-full max-w-24 overflow-hidden rounded-full bg-danger-soft" title={title} data-testid="ws-active-bar">
       <span className="bg-success" style={{ width: `${(part / whole) * 100}%` }} />
     </span>
   )
@@ -272,7 +273,7 @@ function WorkspaceRow({ t, ar, now, entering, busy, onOpen, onEnter, onSupport, 
 
       <span className="flex min-w-0 flex-wrap items-center gap-1.5 text-2xs">
         <Chip>{accountTypeLabel(t.account_type ?? 'unset', ar)}</Chip>
-        <Chip>{planLabel(t.subscription_plan ?? 'none', ar)}</Chip>
+        <Chip>{workspacePlanLabel(t, ar)}</Chip>
         {suspended && <Chip tone="danger" testid={`ws-state-${t.slug}`}>{ar ? 'موقوفة' : 'Suspended'}</Chip>}
         {!t.onboarding_completed && <Chip tone="warning">{ar ? 'إعداد غير مكتمل' : 'Setup not finished'}</Chip>}
       </span>

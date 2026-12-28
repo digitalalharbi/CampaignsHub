@@ -79,6 +79,21 @@ final class PlatformEmailOperationsTest extends TestCase
     }
 
     /** The billing mail has its own table and was missing from «is mail working?». */
+    /** TIME-DB-OFFSET-001 — the database's own text («2026-12-28 23:33:00+00») read «—» in every browser; every row carries ISO 8601. */
+    public function test_every_ledger_row_carries_its_time_as_an_iso_instant(): void
+    {
+        $this->delivery(['recipient' => 'iso@example.com', 'created_at' => '2026-12-28 23:33:00+00', 'sent_at' => null]);
+        $this->digest(['status' => 'sent', 'sent_at' => '2026-12-28 22:10:00+00', 'kind' => 'alert']);
+
+        $rows = collect($this->actingAs($this->owner, 'sanctum')->getJson('/api/v1/admin/email/deliveries')->assertOk()->json('data.deliveries'));
+
+        foreach ($rows as $row) {
+            $this->assertMatchesRegularExpression('/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}[+-]\d{2}:\d{2}$/', (string) $row['at'], 'Every row\'s time is ISO 8601 with a colon in its offset.');
+        }
+        $this->assertSame('2026-12-28T23:33:00+00:00', $rows->firstWhere('recipient', 'iso@example.com')['at']);
+        $this->assertSame('alerts', $rows->firstWhere('source', 'digest')['template']);
+    }
+
     public function test_subscription_mail_is_in_the_ledger(): void
     {
         DB::table('subscription_notifications')->insert([

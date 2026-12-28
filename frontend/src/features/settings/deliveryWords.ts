@@ -50,6 +50,8 @@ export const FAILURE_WORDS: Record<string, { ar: string; en: string }> = {
  */
 const KIND_WORDS: Record<string, { ar: string; en: string }> = {
   alert_event: { ar: 'تنبيه', en: 'Alert' },
+  // ADMIN-MAIL-LEDGER-WORDS-002 — the digest ledger names an alert digest «alert».
+  alert: { ar: 'تنبيه', en: 'Alert' },
   spend_summary: { ar: 'ملخص الإنفاق', en: 'Spend summary' },
   scheduled_report: { ar: 'تقرير مجدول', en: 'Scheduled report' },
   daily: { ar: 'الملخص اليومي', en: 'Daily summary' },

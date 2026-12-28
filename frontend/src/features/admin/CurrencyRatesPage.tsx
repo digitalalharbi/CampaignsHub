@@ -263,7 +263,7 @@ function RateRow({ r, t, ar }: { r: { base: string; quote: string; rate: number;
         {r.kind && <Badge tone={r.kind === 'pegged' ? 'info' : 'neutral'}>{rateKindLabel(r.kind as RateKind, ar)}</Badge>}
         <Num className="tnum text-text-secondary">{r.rate_date}{r.effective_to ? ` → ${r.effective_to}` : ''}</Num>
         {r.source && <span data-testid={`fx-source-${r.base}-${r.quote}`} title={r.source} className="text-text-secondary"><Num>{rateSourceWord(r.source, ar)}</Num></span>}
-        {r.version && r.version > 1 && <span className="text-text-secondary">{t.version}<Num>{r.version}</Num></span>}
+        {r.version && r.version > 1 && <span className="text-text-secondary">{t.version} <Num>{r.version}</Num></span>}
         {r.note && <span className="truncate text-text-secondary" dir="auto">{r.note}</span>}
         <Button size="sm" variant="ghost" className="ms-auto" onClick={() => setOpen((o) => !o)} data-testid={`fx-history-${r.base}-${r.quote}`}><History size={12} aria-hidden /> {t.history}</Button>
       </div>
@@ -271,7 +271,7 @@ function RateRow({ r, t, ar }: { r: { base: string; quote: string; rate: number;
         <ol className="mt-1 grid gap-0.5 border-s-2 border-border ps-2" data-testid="fx-history">
           {h.data.versions.map((v) => (
             <li key={v.id} className="text-text-secondary"><Num className="tnum">
-              {t.version}{v.version} · <Num>{`${v.previous_rate ?? '—'} → ${v.rate}`}</Num> · {v.rate_date} · {rateKindLabel(v.kind as RateKind, ar)}{v.outcome === 'shadowed' ? ` · ${t.shadowed}` : ''}{v.recorded_by ? ` · ${v.recorded_by}` : ''} · {fmtDateTime(v.recorded_at)}
+              {t.version} <Num>{v.version}</Num> · <Num>{`${v.previous_rate ?? '—'} → ${v.rate}`}</Num> · {v.rate_date} · {rateKindLabel(v.kind as RateKind, ar)}{v.outcome === 'shadowed' ? ` · ${t.shadowed}` : ''}{v.recorded_by ? ` · ${v.recorded_by}` : ''} · {fmtDateTime(v.recorded_at)}
             </Num></li>
           ))}
         </ol>

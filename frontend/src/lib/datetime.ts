@@ -22,7 +22,14 @@
 export function parseDate(value: string | number | Date): Date {
   if (typeof value !== 'string') return new Date(value)
 
-  return new Date(value.trim().replace(/^(\d{4}-\d{2}-\d{2})\s+(\d{2}:\d{2})/, '$1T$2'))
+  return new Date(
+    value
+      .trim()
+      .replace(/^(\d{4}-\d{2}-\d{2})\s+(\d{2}:\d{2})/, '$1T$2')
+      // TIME-DB-OFFSET-001 — PostgreSQL writes a stored instant as «2026-12-28 23:33:00+00» (or «+0300»). Every browser
+      // refuses an offset of two or four digits without a colon, so every time read straight from the database read «—».
+      .replace(/(T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?)([+-])(\d{2})(\d{2})?$/, (_m, time: string, sign: string, hh: string, mm?: string) => `${time}${sign}${hh}:${mm ?? '00'}`),
+  )
 }
 
 /** `YYYY-MM-DD` (Gregorian, Latin digits) or `—` for empty/invalid. */

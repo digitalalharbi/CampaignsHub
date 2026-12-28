@@ -1,5 +1,6 @@
 import { canonicalPlatform } from '@/lib/platforms'
 import { days as countedDays, hours as countedHours, minutes as countedMinutes } from '@/lib/counted'
+import { parseDate } from '@/lib/datetime'
 
 /**
  * INTEG-CONTROL-001 — the integrations control centre's decisions, with no screen in them.
@@ -80,7 +81,7 @@ export function buildIssues(accounts: SourceAccount[], connectionNotConnected: R
  */
 export function relativeTime(iso: string | null | undefined, now: Date, ar: boolean): string | null {
   if (!iso) return null
-  const then = new Date(iso.trim().replace(/^(\d{4}-\d{2}-\d{2})\s+(\d{2}:\d{2})/, '$1T$2'))
+  const then = parseDate(iso)
   if (Number.isNaN(then.getTime())) return null
 
   const sec = Math.round((now.getTime() - then.getTime()) / 1000)
@@ -95,6 +96,29 @@ export function relativeTime(iso: string | null | undefined, now: Date, ar: bool
 
   const day = Math.floor(hour / 24)
   return ar ? `قبل ${since(day, 'يوم', 'يومين', countedDays)}` : `${day}d ago`
+}
+
+/**
+ * TIME-COUNTED-001 — the same words looking forward: «بعد دقيقتين», «بعد ساعة», «بعد يومين», never «بعد 2 دقيقتان» or
+ * «بعد 1 ساعة». A time already passed is due now.
+ */
+export function relativeUntil(iso: string | null | undefined, now: Date, ar: boolean): string | null {
+  if (!iso) return null
+  const then = parseDate(iso)
+  if (Number.isNaN(then.getTime())) return null
+
+  const sec = Math.round((then.getTime() - now.getTime()) / 1000)
+  if (sec <= 0) return ar ? 'الآن' : 'due now'
+  if (sec < 60) return ar ? 'خلال أقل من دقيقة' : 'in under a minute'
+
+  const min = Math.round(sec / 60)
+  if (min < 60) return ar ? `بعد ${since(min, 'دقيقة', 'دقيقتين', countedMinutes)}` : `in ${min}m`
+
+  const hour = Math.round(min / 60)
+  if (hour < 48) return ar ? `بعد ${since(hour, 'ساعة', 'ساعتين', countedHours)}` : `in ${hour}h`
+
+  const day = Math.round(hour / 24)
+  return ar ? `بعد ${since(day, 'يوم', 'يومين', countedDays)}` : `in ${day}d`
 }
 
 /**

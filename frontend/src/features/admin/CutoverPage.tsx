@@ -12,6 +12,7 @@ import { Modal } from '@/components/ui/Modal'
 import { ErrorState, Skeleton } from '@/components/ui/States'
 import { toApiError } from '@/lib/api/client'
 import { useUi } from '@/stores/ui'
+import { workspaces } from '@/lib/counted'
 import { useReasonGate } from './ReasonedSave'
 import { Num } from '@/components/ui/Num'
 import { fmtDateTime, fmtDay } from '@/lib/datetime'
@@ -291,7 +292,7 @@ export function CutoverPage() {
             <AlertTriangle size={17} className="mt-0.5 shrink-0 text-warning" aria-hidden />
             <span className="text-text-primary">
               {ar
-                ? `سيحصل هذا الحساب على عضوية بوابة العملاء لـ${resolving.client_ids.length} مساحة، إضافة إلى ما يملكه الآن. لا يُلغى شيء.`
+                ? `سيحصل هذا الحساب على عضوية بوابة العملاء لـ${workspaces(resolving.client_ids.length, 'ar')}، إضافة إلى ما يملكه الآن. لا يُلغى شيء.`
                 : `This account gains a client-portal membership for ${resolving.client_ids.length} space(s), on top of what it already holds. Nothing is removed.`}
             </span>
           </div>

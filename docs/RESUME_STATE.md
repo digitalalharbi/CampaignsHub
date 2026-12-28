@@ -1,3 +1,10 @@
+# CURRENT STATE — 2026-12-29 — the console read on Production; its times, counts, plans and audit values in words, on `fix/admin-console-words-times`
+
+- **#2044 and #2046 deployed.** Read 02:33–02:38 Riyadh in a browser of mine after the Owner signed in himself as the platform owner (read only, nothing pressed): revenue SAR 1,499.17 on every surface (ADMIN-ANNUAL-REVENUE-001 VERIFIED); roles, invitation roles, rate sources and kinds, plan codes in words (ADMIN-CODES-ON-SCREEN-001 VERIFIED).
+- **Found in that read and built here:** the mail ledger's times all «—» (the database's «+00» offset, TIME-DB-OFFSET-001); «قبل 2 دقيقتان», «1 رسائل», «التزام 3 شهر», «4 اشتراك قائم» (TIME-COUNTED-001); SMARTCODE's plan read «Salla subscribed», 4 active subscriptions against 1 counted with no reason, «كل ا…» (ADMIN-PLAN-WORDS-001); audit values raw (ADMIN-AUDIT-WORDS-002); layouts raw in the mail ledger (ADMIN-MAIL-LEDGER-WORDS-002). All IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** vitest lib, styles, admin, app 998 and the touched suites; `tsc -b`; oxlint; the two new backend cases and the ledger guards (the one red is `Dom\HTMLDocument`, PHP 8.4 only).
+- **Waiting on the Owner, untouched:** SMARTCODE's projects cap back from 60 to 50; closing its «الفواتير» and «الاشتراك وفواتيره» sections.
+
 # CURRENT STATE — 2026-12-28 — the console says states, roles and rate sources in words, on `feat/admin-console-codes`
 
 - **#2044 merged `b91ece8c3` (auto-merge, all checks green after one WebKit rerun), deployed (run 52372820756).** Not read in the console: Chrome is signed in as the agency, not the platform owner.

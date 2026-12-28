@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/Button'
 import { ErrorState, Skeleton } from '@/components/ui/States'
 import { toApiError } from '@/lib/api/client'
 import { useUi } from '@/stores/ui'
+import { workspaces } from '@/lib/counted'
 import { promptDialog } from '@/stores/dialogs'
 import { Num } from '@/components/ui/Num'
 import { InfoTip } from '@/components/fit/InfoTip'
@@ -110,7 +111,7 @@ function PlanModules({ ar }: { ar: boolean }) {
   const toggle = async (plan: { id: string; name: string; workspaces: number }, module: string, enabled: boolean) => {
     const reason = await promptDialog({
       title: ar ? 'سبب التغيير' : 'Reason for the change',
-      body: ar ? `يؤثر على ${plan.workspaces} مساحة عمل على خطة ${plan.name}.` : `Affects ${plan.workspaces} workspaces on ${plan.name}.`,
+      body: ar ? `يؤثر على ${workspaces(plan.workspaces, 'ar')} على خطة ${plan.name}.` : `Affects ${workspaces(plan.workspaces, 'en')} on ${plan.name}.`,
       label: ar ? 'يُسجَّل في سجل التدقيق' : 'Recorded in the audit trail',
       minLength: 5,
     })
@@ -154,7 +155,7 @@ function PlanModules({ ar }: { ar: boolean }) {
                         {data.data.plans.map((p) => (
                           <th key={p.id} className={`px-2 py-2 text-center font-semibold ${p.workspaces === 0 ? 'opacity-60' : ''}`}>
                             <span className="block text-text-primary">{(ar ? p.name_ar : null) ?? p.name}</span>
-                            <span className="mt-0.5 inline-block rounded-full bg-surface px-1.5 font-normal"><Num>{p.workspaces}</Num> {ar ? 'مساحة' : (p.workspaces === 1 ? 'workspace' : 'workspaces')}</span>
+                            <span className="mt-0.5 inline-block rounded-full bg-surface px-1.5 font-normal"><Num>{workspaces(p.workspaces, ar ? 'ar' : 'en')}</Num></span>
                           </th>
                         ))}
                       </tr>

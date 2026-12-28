@@ -167,3 +167,35 @@ export function reports(n: number, locale: Locale): string {
 export function pages(n: number, locale: Locale): string {
   return locale === 'ar' ? countedAr(n, { one: 'صفحة', two: 'صفحتان', few: 'صفحات', many: 'صفحة' }) : countedEn(n, 'page', 'pages')
 }
+
+/** «4 اشتراكات» · «1 subscription» — TIME-COUNTED-001: the console's subscription counts. */
+export function subscriptions(n: number, locale: Locale): string {
+  return locale === 'ar' ? countedAr(n, { one: 'اشتراك', two: 'اشتراكان', few: 'اشتراكات', many: 'اشتراكًا' }) : countedEn(n, 'subscription', 'subscriptions')
+}
+
+/** «3 مساحات» · «11 مساحة» · «1 workspace» — the console's workspace counts. */
+export function workspaces(n: number, locale: Locale): string {
+  return locale === 'ar' ? countedAr(n, { one: 'مساحة', two: 'مساحتان', few: 'مساحات', many: 'مساحة' }) : countedEn(n, 'workspace', 'workspaces')
+}
+
+/** «21 عضوية» · «1 membership». */
+export function memberships(n: number, locale: Locale): string {
+  return locale === 'ar' ? countedAr(n, { one: 'عضوية', two: 'عضويتان', few: 'عضويات', many: 'عضوية' }) : countedEn(n, 'membership', 'memberships')
+}
+
+/** «3 طلبات مفتوحة» · «1 open request» — the noun and its adjective agree with the count. */
+export function openRequests(n: number, locale: Locale): string {
+  return locale === 'ar'
+    ? countedAr(n, { one: 'طلب مفتوح', two: 'طلبان مفتوحان', few: 'طلبات مفتوحة', many: 'طلبًا مفتوحًا' })
+    : countedEn(n, 'open request', 'open requests')
+}
+
+/** «3 أشهر» · «1 month» — a commitment's length. */
+export function months(n: number, locale: Locale): string {
+  return locale === 'ar' ? countedAr(n, { one: 'شهر', two: 'شهران', few: 'أشهر', many: 'شهرًا' }) : countedEn(n, 'month', 'months')
+}
+
+/** «3 مقاعد» · «1 seat». */
+export function seats(n: number, locale: Locale): string {
+  return locale === 'ar' ? countedAr(n, { one: 'مقعد', two: 'مقعدان', few: 'مقاعد', many: 'مقعدًا' }) : countedEn(n, 'seat', 'seats')
+}

@@ -14,6 +14,7 @@ import { InfoTip } from '@/components/fit/InfoTip'
 import { KpiMini, KpiStrip } from '@/components/fit/KpiMini'
 import { initialOf, toneOf } from '@/features/settings/access/people'
 import { subscriptionStateLabel } from './labels'
+import { seats, subscriptions } from '@/lib/counted'
 import { PillTabs } from '@/features/notifications/workspace/ui'
 import { PlansTab } from './PlanBoard'
 
@@ -131,13 +132,20 @@ function SubscriptionsTab({ ar }: { ar: boolean }) {
                     <span className="block truncate text-sm font-bold text-text-primary" title={s.tenant_name ?? undefined}>{s.tenant_name ?? '—'}</span>
                     <span className="mt-0.5 block truncate text-xs text-text-muted">
                       {s.plan ?? (ar ? 'خطة محذوفة' : 'Removed plan')}
-                      {s.seats !== null && <Num className="tnum"> · {s.seats} {ar ? 'مقعد' : 'seats'}</Num>}
+                      {s.seats !== null && <Num className="tnum"> · {seats(s.seats, ar ? 'ar' : 'en')}</Num>}
                     </span>
                   </span>
                   <span className="flex shrink-0 flex-col items-end gap-1">
                     <span data-testid={`subscription-state-${s.id}`} className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${STATE_TONE[s.status] ?? 'bg-surface-secondary text-text-muted'}`}>
                       {subscriptionStateLabel(s.status, ar)}
                     </span>
+                    {/* ADMIN-PLAN-WORDS-001 — four read «نشط» while the value counted one: the other three are complimentary. */}
+                    {s.commercial_basis === 'complimentary' && (
+                      <span data-testid={`subscription-complimentary-${s.id}`} className="rounded-full bg-info/15 px-2.5 py-0.5 text-xs font-semibold text-info"
+                        title={ar ? 'لا يُحصَّل عنه شيء، فلا يُحتسب في القيمة الملتزم بها.' : 'Nothing is charged for it, so the committed value leaves it out.'}>
+                        {ar ? 'مجاني' : 'Complimentary'}
+                      </span>
+                    )}
                     {s.current_period_end && (
                       <span className="text-xs text-text-muted">
                         {ar ? 'نهاية الفترة' : 'Period ends'} <Num className="tnum">{s.current_period_end}</Num>
@@ -188,7 +196,7 @@ function RevenueTab({ ar }: { ar: boolean }) {
               testid={`committed-${row.currency}`}
               label={ar ? 'شهريًا (ملتزَم به)' : 'per month (committed)'}
               value={money(row.monthly, row.currency)}
-              hint={ar ? `${row.subscriptions} اشتراك نشط` : `${row.subscriptions} active subscriptions`}
+              hint={ar ? `اشتراكات مدفوعة محتسبة: ${row.subscriptions} — المجانية لا تُحتسب` : `${subscriptions(row.subscriptions, 'en')} counted — complimentary ones are not`}
             />
           ))}
         </StatGrid>

@@ -98,8 +98,31 @@ export function roleWord(slug: string, roles: RoleName[], ar: boolean): string {
  */
 export function planLabel(code: string, ar: boolean): string {
   if (code === 'none') return ar ? 'بلا خطة' : 'No plan'
+  // ADMIN-PLAN-WORDS-001 — the codes a workspace is registered under, which are not catalogue plans: «Salla subscribed» read as a plan.
+  const stored = STORED_PLAN_CODES[code]
+  if (stored) return ar ? stored.ar : stored.en
+  if (code.startsWith('zid-')) return ar ? 'عبر زد' : 'Through Zid'
 
   return titleCase(code)
+}
+
+const STORED_PLAN_CODES: Record<string, Label> = {
+  trial: { ar: 'تجربة', en: 'Trial' },
+  'salla-trial': { ar: 'تجربة عبر سلة', en: 'Trial through Salla' },
+  'salla-subscribed': { ar: 'اشتراك عبر سلة', en: 'Subscribed through Salla' },
+  'zid-subscribed': { ar: 'اشتراك عبر زد', en: 'Subscribed through Zid' },
+}
+
+/**
+ * ADMIN-PLAN-WORDS-001 — a workspace's plan as the reader names it: the subscription's own plan in the reader's language, else the
+ * code it registered under in words. A complimentary subscription says so, because nothing is ever charged for it.
+ */
+export function workspacePlanLabel(t: { subscription_plan: string | null; plan?: { code: string | null; name: string | null; name_ar: string | null; complimentary: boolean } | null }, ar: boolean): string {
+  const p = t.plan
+  const name = p ? ((ar ? p.name_ar : null) || p.name || (p.code ? planLabel(p.code, ar) : null)) : null
+  const base = name ?? planLabel(t.subscription_plan ?? 'none', ar)
+
+  return p?.complimentary ? `${base} · ${ar ? 'مجاني' : 'Complimentary'}` : base
 }
 
 /** The attention rows the overview returns, in the reader's language. */
@@ -113,6 +136,24 @@ export const ATTENTION_LABELS: Record<string, Label> = {
   tenants_suspended: { ar: 'مساحات موقوفة', en: 'Suspended workspaces' },
   users_without_membership: { ar: 'مستخدمون بلا مساحة عمل', en: 'People with no workspace' },
   connections_need_reconnect: { ar: 'حسابات إعلانية تحتاج إعادة ربط', en: 'Ad accounts needing reconnection' },
+}
+
+/** TIME-COUNTED-001 — the same rows when there is exactly one: «1 رسائل غير مقروءة» reads as a mistake beside its badge. */
+const ATTENTION_ONE: Record<string, Label> = {
+  registrations_pending: { ar: 'طلب تسجيل بانتظار المراجعة', en: 'Registration awaiting review' },
+  registrations_unverified: { ar: 'تسجيل متوقف عند التحقق', en: 'Registration stuck at verification' },
+  platform_inbox_unread: { ar: 'رسالة غير مقروءة في الوارد', en: 'Unread in the inbox' },
+  service_requests_new: { ar: 'طلب خدمة بدون مسؤول', en: 'Service request with no owner' },
+  subscriptions_past_due: { ar: 'اشتراك متأخر السداد', en: 'Subscription past due' },
+  tenants_suspended: { ar: 'مساحة موقوفة', en: 'Suspended workspace' },
+  users_without_membership: { ar: 'مستخدم بلا مساحة عمل', en: 'Person with no workspace' },
+  connections_need_reconnect: { ar: 'حساب إعلاني يحتاج إعادة ربط', en: 'Ad account needing reconnection' },
+}
+
+export function attentionLabel(key: string, count: number, ar: boolean): string {
+  const w = (count === 1 ? ATTENTION_ONE[key] : undefined) ?? ATTENTION_LABELS[key]
+
+  return w ? (ar ? w.ar : w.en) : key
 }
 
 /**

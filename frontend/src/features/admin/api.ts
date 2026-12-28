@@ -65,6 +65,8 @@ export interface PlatformTenant {
   status: string
   account_type: string | null
   subscription_plan: string | null
+  /** ADMIN-PLAN-WORDS-001 — the plan the workspace's subscription is on; null when it has no subscription. */
+  plan?: { code: string | null; name: string | null; name_ar: string | null; complimentary: boolean } | null
   onboarding_completed: boolean
   people: number
   client_workspaces: number
@@ -233,6 +235,8 @@ export interface PlatformSubscription {
   status: string
   seats: number | null
   current_period_end: string | null
+  /** `complimentary` — nothing is ever charged for it, so the committed value leaves it out. */
+  commercial_basis?: string | null
 }
 
 export interface PlatformRevenue {
