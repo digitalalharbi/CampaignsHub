@@ -32,7 +32,8 @@ export function ReachStrip({ reach, ar }: { reach: Reach; ar: boolean }) {
   return (
     <section data-testid="mail-reach" aria-label={ar ? 'الوصول' : 'Reach'} className="space-y-3">
       <h2 className="text-sm font-bold text-text-primary">{ar ? 'الوصول' : 'Reach'}</h2>
-      <div className="flex flex-wrap gap-3">
+      {/* ADMIN-EMAIL-BOARD-001 — four tiles across the width, never four small boxes with a gap beside them. */}
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 [&>*]:min-w-0">
         {tile('reach-members', reach.members, ar ? 'الأعضاء' : 'Members', 'text-text-primary')}
         {tile('reach-verified', reach.verified, ar ? 'بريد مؤكَّد' : 'Verified', 'text-text-primary')}
         {tile('reach-enrolled', reach.enrolled, ar ? 'مسجَّلون' : 'Enrolled', gap > 0 ? 'text-warning' : 'text-success')}

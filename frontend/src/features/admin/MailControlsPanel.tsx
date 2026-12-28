@@ -4,6 +4,7 @@ import { BellOff, Loader2, Lock } from 'lucide-react'
 import { fetchMailControls, saveMailControls, MAIL_GROUPS, type MailGroup } from './api'
 import { Button } from '@/components/ui/Button'
 import { Num } from '@/components/ui/Num'
+import { InfoTip } from '@/components/fit/InfoTip'
 import { toApiError } from '@/lib/api/client'
 import { ReasonedSave } from './ReasonedSave'
 import { useUi } from '@/stores/ui'
@@ -118,8 +119,7 @@ export function MailControlsPanel() {
     <section data-testid="mail-controls" className="flex flex-col gap-4 rounded-2xl border border-border bg-surface p-4 sm:p-5">
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <h2 className="flex items-center gap-2 font-heading text-lg font-extrabold text-text-primary"><BellOff size={18} />{c.title}</h2>
-          <p className="mt-1 max-w-2xl text-sm text-text-secondary">{c.intro}</p>
+          <h2 className="flex items-center gap-2 font-heading text-lg font-extrabold text-text-primary"><BellOff size={18} />{c.title}<InfoTip text={c.intro} label={ar ? 'عن التحكم بالإيميلات' : 'About email control'} /></h2>
         </div>
         <div className="flex shrink-0 gap-2">
           <Button data-testid="mail-controls-all-off" size="sm" variant="secondary" onClick={() => setAll(false)}>{c.allOff}</Button>
@@ -127,7 +127,8 @@ export function MailControlsPanel() {
         </div>
       </header>
 
-      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3">
+      {/* ADMIN-EMAIL-BOARD-001 — two columns at every width above a phone; an odd last card takes the row. */}
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 [&>*]:min-w-0 sm:[&>*:last-child:nth-child(odd)]:col-span-2">
         <div data-testid="mail-group-account" className="flex min-w-0 items-center justify-between gap-3 rounded-xl border border-border bg-surface-secondary px-3 py-2.5">
           <div className="min-w-0">
             <p className="font-semibold text-text-primary">{c.locked[0]}</p>

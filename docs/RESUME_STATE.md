@@ -1,3 +1,10 @@
+# CURRENT STATE — 2026-12-28 — the console's remaining pages without gaps or code names, on `feat/admin-catalogue-pages` (#2042)
+
+- **#2042 CI on `3c7898212`:** red only on firefox shard 4/5 — first `registration-decision.spec.ts:90`, then on its one rerun `project-lifecycle.spec.ts:50` (a project «is not listed»), both outside this diff; webkit 4/5 `pwa-install.spec.ts:128` on the first run. Not rerun again.
+- **Added to the same PR (compatible, low risk):** ADMIN-NO-EMPTY-COLUMN-001 (registrations, requests, inbox), ADMIN-AI-KEYS-002, ADMIN-EMAIL-BOARD-001, ADMIN-SITE-SECTION-NAMES-001, ADMIN-SUBSCRIPTIONS-BOARD-001. All IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** `tsc -b`; vitest admin + settings + styles + lib 986; Chromium 53 across the six specs that open these pages, plus 0 px sideways at 375 px on six pages.
+- **Waiting on the Owner:** SMARTCODE's projects cap reads 60 after my mistaken save (his draft was 50); whether to close «الفواتير» and «الاشتراك وفواتيره» for SMARTCODE.
+
 # CURRENT STATE — 2026-12-28 — the console's catalogue pages as boards; PHPStan and #2041's early merge, on `feat/admin-catalogue-pages`
 
 - **#2041 merged `73dc68eae` (Owner, 06:59 UTC, before CI ran; logged in `CHANGE_MANAGEMENT.md` §5).** Its static check went red on PHPStan in `EnforceSectionAccess.php`; the fix rides here. Deploy run 52243952581 failed on an SSH dial timeout and was re-run.

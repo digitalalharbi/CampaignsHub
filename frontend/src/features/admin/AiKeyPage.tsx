@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Bot, Check, Copy, KeyRound, Server } from 'lucide-react'
+import { Bot, Check, Copy, KeyRound, MessagesSquare, Server } from 'lucide-react'
 import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
 import { ErrorState, Skeleton } from '@/components/ui/States'
@@ -9,6 +9,9 @@ import { getData, postData, putData, toApiError } from '@/lib/api/client'
 import { useUi } from '@/stores/ui'
 import { plainFieldProps, secretFieldProps } from '@/lib/secretField'
 import { Num } from '@/components/ui/Num'
+import { InfoTip } from '@/components/fit/InfoTip'
+import { KpiMini, KpiStrip } from '@/components/fit/KpiMini'
+import { initialOf, toneOf } from '@/features/settings/access/people'
 
 type ProviderKey = 'self_hosted' | 'anthropic' | 'openai' | 'gemini' | 'deepseek' | 'kimi' | 'openrouter'
 interface ProviderRow {
@@ -56,23 +59,26 @@ export function AiKeyPage() {
   const d = q.data
 
   return (
-    <div className="space-y-3" data-testid="admin-ai">
+    <div className="space-y-4" data-testid="admin-ai">
       <header className="flex flex-wrap items-center gap-2">
-        <h1 className="me-auto font-heading text-2xl font-bold text-text-primary">{tx('مفتاح AI', 'AI key')}</h1>
-        <Badge tone={d.active_provider ? 'success' : 'warning'} data-testid="ai-active">
-          {d.active_provider ? `${tx('المفعّل', 'Active')}: ${providerName(d.active_provider, ar)}` : tx('لا يوجد مفتاح مفعّل', 'No active key')}
-        </Badge>
-        <Badge tone="info" data-testid="ai-month">
-          {tx('هذا الشهر', 'This month')}: <Num className="tnum">{d.this_month.messages.toLocaleString('en-US')}</Num> {tx('رسالة', 'messages')}
-        </Badge>
+        <h1 className="me-auto flex items-center gap-2 font-heading text-3xl font-extrabold tracking-tight text-text-primary">
+          {tx('مفتاح AI', 'AI key')}
+          <InfoTip label={tx('عن الصفحة', 'About this page')} text={tx('يُستخدم لأي مساحة عمل ليس لها مفتاح خاص. يُحفظ مشفّرًا، ولا يظهر بعد الحفظ إلا آخر 4 أحرف.', 'Used by any workspace without its own key. Stored encrypted; only the last 4 characters show after saving.')} />
+        </h1>
       </header>
 
-      <section className="rounded-xl border border-border bg-surface p-3" data-testid="ai-keys">
-        <h2 className="mb-2 flex items-center gap-1.5 text-sm font-bold text-text-primary"><KeyRound size={16} aria-hidden /> {tx('مفتاح المنصة', 'Platform key')}</h2>
-        <p className="mb-3 text-xs text-text-secondary">
-          {tx('يُستخدم لأي مساحة عمل ليس لها مفتاح خاص. يُحفظ مشفّرًا، ولا يظهر بعد الحفظ إلا آخر 4 أحرف.', 'Used by any workspace without its own key. Stored encrypted; only the last 4 characters show after saving.')}
-        </p>
-        <ul className="flex flex-col gap-2">
+      {/* ADMIN-AI-KEYS-002 — the state first, as tiles; each provider a card with its key, model and switch. */}
+      <KpiStrip cols={3} testid="ai-strip">
+        <KpiMini icon={Bot} tone={d.active_provider ? 'success' : 'warning'} testid="ai-active"
+          label={tx('المفعّل', 'Active')} value={d.active_provider ? providerName(d.active_provider, ar) : tx('لا يوجد', 'None')} />
+        <KpiMini icon={KeyRound} tone="brand" label={tx('مفاتيح محفوظة', 'Keys stored')}
+          value={<Num className="tnum">{d.providers.filter((p) => p.configured).length} / {d.providers.length}</Num>} />
+        <KpiMini icon={MessagesSquare} tone="info" testid="ai-month" label={tx('رسائل هذا الشهر', 'Messages this month')}
+          value={<Num className="tnum">{d.this_month.messages.toLocaleString('en-US')}</Num>} />
+      </KpiStrip>
+
+      <section data-testid="ai-keys">
+        <ul className="grid grid-cols-1 gap-3 md:grid-cols-2 [&>*]:min-w-0 md:[&>*:last-child:nth-child(odd)]:col-span-2">
           {d.providers.map((p) => <KeyRow key={p.provider} row={p} ar={ar} onDone={done} />)}
         </ul>
       </section>
@@ -135,11 +141,30 @@ function KeyRow({ row, ar, onDone }: { row: ProviderRow; ar: boolean; onDone: (d
   const field = 'min-w-0 rounded-lg border border-border bg-surface-secondary px-2.5 py-1.5 text-sm'
 
   return (
-    <li className="flex flex-wrap items-center gap-2 rounded-lg border border-border px-3 py-2" data-testid={`ai-key-${row.provider}`}>
-      <span className="flex w-40 shrink-0 items-center gap-1.5 text-sm font-semibold text-text-primary">
-        {row.needs_address && <Server size={14} aria-hidden className="text-text-muted" />}{name}
-      </span>
-      <Num className="w-24 shrink-0 text-xs text-text-muted">{row.key ?? tx('غير محفوظ', 'Not stored')}</Num>
+    <li className={`flex flex-col gap-3 rounded-2xl border bg-surface p-4 ${row.enabled ? 'border-[var(--positive-foreground)]/40' : 'border-border'}`} data-testid={`ai-key-${row.provider}`}>
+      <div className="flex items-start gap-3">
+        <span aria-hidden className={`flex size-10 shrink-0 items-center justify-center rounded-xl text-sm font-extrabold ${toneOf(row.provider)}`}>
+          {row.needs_address ? <Server size={17} /> : initialOf(name)}
+        </span>
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-sm font-bold text-text-primary" title={name}>{name}</p>
+          <p className="mt-0.5 flex flex-wrap items-center gap-1.5">
+            <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${row.enabled ? 'bg-[var(--positive-background)] text-[var(--positive-foreground)]' : row.configured ? 'bg-brand-gold/15 text-brand-gold' : 'bg-surface-secondary text-text-muted'}`}>
+              {row.enabled ? tx('مفعّل', 'Enabled') : row.configured ? tx('محفوظ · غير مفعّل', 'Stored · off') : tx('غير محفوظ', 'Not stored')}
+            </span>
+            {row.key && <Num className="text-xs text-text-muted">{row.key}</Num>}
+            {row.model && <Num className="truncate text-xs text-text-muted" title={row.model}>{row.model}</Num>}
+          </p>
+        </div>
+        <Switch
+          checked={row.enabled}
+          disabled={save.isPending}
+          onCheckedChange={pressSwitch}
+          label={tx('مفعّل', 'Enabled')}
+          testId={`ai-key-enabled-${row.provider}`}
+        />
+      </div>
+      <div className="flex flex-col gap-2">
       {row.needs_address && (
         <input
           type="url"
@@ -151,10 +176,11 @@ function KeyRow({ row, ar, onDone }: { row: ProviderRow; ar: boolean; onDone: (d
           aria-label={`${name} — ${tx('العنوان', 'address')}`}
           dir="ltr"
           maxLength={300}
-          className={`w-52 ${field}`}
+          className={`w-full ${field}`}
           data-testid={`ai-key-address-${row.provider}`}
         />
       )}
+      <div className="flex gap-2">
       <input
         type="password"
         {...secretFieldProps(`ai_${row.provider}_key_ref`)}
@@ -172,6 +198,7 @@ function KeyRow({ row, ar, onDone }: { row: ProviderRow; ar: boolean; onDone: (d
           {tx('توليد مفتاح', 'Generate key')}
         </Button>
       )}
+      </div>
       {row.needs_model && (
         <input
           type="text"
@@ -183,23 +210,19 @@ function KeyRow({ row, ar, onDone }: { row: ProviderRow; ar: boolean; onDone: (d
           aria-label={`${name} — ${tx('اسم النموذج', 'model name')}`}
           dir="ltr"
           maxLength={120}
-          className={`w-40 ${field}`}
+          className={`w-full ${field}`}
           data-testid={`ai-key-model-${row.provider}`}
         />
       )}
+      </div>
+      <div className="mt-auto flex flex-wrap items-center justify-end gap-2 border-t border-border pt-3">
       <Button size="sm" disabled={save.isPending} onClick={pressSave} data-testid={`ai-key-save-${row.provider}`}>
         {tx('حفظ', 'Save')}
       </Button>
       <Button size="sm" variant="secondary" disabled={test.isPending} onClick={pressTest} data-testid={`ai-key-test-${row.provider}`}>
         {tx('اختبار', 'Test')}
       </Button>
-      <Switch
-        checked={row.enabled}
-        disabled={save.isPending}
-        onCheckedChange={pressSwitch}
-        label={tx('مفعّل', 'Enabled')}
-        testId={`ai-key-enabled-${row.provider}`}
-      />
+      </div>
       {note && <span data-testid={`ai-key-note-${row.provider}`} role="status" className="w-full text-xs font-semibold text-warning">{note}</span>}
       {generated && <Generated value={generated} ar={ar} testId={`ai-key-generated-${row.provider}`} />}
       {test.data && <ProbeResult probe={test.data} ar={ar} onPick={setModel} testId={`ai-key-probe-${row.provider}`} />}
@@ -256,11 +279,11 @@ function Allowance({ plans, ar, onDone }: { plans: PlanRow[]; ar: boolean; onDon
   })
 
   return (
-    <section className="rounded-xl border border-border bg-surface p-3" data-testid="ai-allowance">
-      <h2 className="mb-2 flex items-center gap-1.5 text-sm font-bold text-text-primary"><Bot size={16} aria-hidden /> {tx('حد الاستخدام', 'Usage limit')}</h2>
-      <p className="mb-3 text-xs text-text-secondary">
-        {tx('عدد ردود المساعد الشهرية لكل مستخدم على مفتاح المنصة، حسب الباقة. اتركه فارغًا بدون حد.', 'Monthly assistant replies per person on the platform key, by plan. Leave empty for no limit.')}
-      </p>
+    <section className="rounded-2xl border border-border bg-surface p-4" data-testid="ai-allowance">
+      <h2 className="mb-3 flex items-center gap-1.5 text-sm font-bold text-text-primary">
+        <Bot size={16} aria-hidden /> {tx('حد الاستخدام', 'Usage limit')}
+        <InfoTip label={tx('عن حد الاستخدام', 'About the usage limit')} text={tx('عدد ردود المساعد الشهرية لكل مستخدم على مفتاح المنصة، حسب الباقة. اتركه فارغًا بدون حد.', 'Monthly assistant replies per person on the platform key, by plan. Leave empty for no limit.')} />
+      </h2>
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
         {plans.map((p) => (
           <label key={p.code} className="flex flex-col gap-1 text-xs font-semibold text-text-secondary">

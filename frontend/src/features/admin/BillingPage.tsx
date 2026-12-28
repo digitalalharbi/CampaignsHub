@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { CreditCard, GitBranch, Info, Layers, Users } from 'lucide-react'
+import { AlertTriangle, CheckCircle2, Clock, CreditCard, GitBranch, Info, Layers, Users } from 'lucide-react'
 import {
   fetchRevenue, fetchRevenueStreams, fetchSubscriptions,
   type PlatformSubscription, type RevenueStream,
@@ -11,6 +11,9 @@ import { useUi } from '@/stores/ui'
 import { QueryFailure } from '@/components/ui/QueryFailure'
 import { Num } from '@/components/ui/Num'
 import { InfoTip } from '@/components/fit/InfoTip'
+import { KpiMini, KpiStrip } from '@/components/fit/KpiMini'
+import { initialOf, toneOf } from '@/features/settings/access/people'
+import { subscriptionStateLabel } from './labels'
 import { PillTabs } from '@/features/notifications/workspace/ui'
 import { PlansTab } from './PlanBoard'
 
@@ -29,6 +32,15 @@ import { PlansTab } from './PlanBoard'
 type TabKey = 'plans' | 'subscriptions' | 'revenue' | 'streams'
 
 const money = (amount: string, currency: string) => `${Number(amount).toLocaleString('en-US')} ${currency}`
+
+/** A subscription's state as a coloured chip: green runs, blue is on trial, amber owes, grey has ended. */
+const STATE_TONE: Record<string, string> = {
+  active: 'bg-[var(--positive-background)] text-[var(--positive-foreground)]',
+  trialing: 'bg-info/15 text-info',
+  past_due: 'bg-brand-gold/15 text-brand-gold',
+  unpaid: 'bg-brand-gold/15 text-brand-gold',
+  paused: 'bg-surface-secondary text-text-secondary',
+}
 
 export function BillingPage() {
   const ar = useUi((s) => s.locale) === 'ar'
@@ -97,31 +109,47 @@ function SubscriptionsTab({ ar }: { ar: boolean }) {
         </p>
       )}
 
-      {subs.data && subs.data.subscriptions.length > 0 && (
-        <ul data-testid="subscription-list" className="grid gap-2">
-          {subs.data.subscriptions.map((s: PlatformSubscription) => (
-            <li key={s.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-surface px-4 py-3">
-              <span className="min-w-0">
-                <span className="block text-sm font-bold text-text-primary">{s.tenant_name ?? '—'}</span>
-                <span className="mt-0.5 block text-xs text-text-muted">
-                  {s.plan ?? (ar ? 'خطة محذوفة' : 'Removed plan')}
-                  {s.seats !== null && <Num className="tnum"> · {s.seats} {ar ? 'مقعد' : 'seats'}</Num>}
-                </span>
-              </span>
-              <span className="flex items-center gap-2.5">
-                {s.current_period_end && (
-                  <Num className="tnum text-xs text-text-muted">{s.current_period_end}</Num>
-                )}
-                <span className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${
-                  s.status === 'active' ? 'bg-success/15 text-success' : 'bg-surface-secondary text-text-muted'
-                }`}>
-                  {s.status}
-                </span>
-              </span>
-            </li>
-          ))}
-        </ul>
-      )}
+      {subs.data && subs.data.subscriptions.length > 0 && (() => {
+        const list = subs.data.subscriptions
+        const count = (states: string[]) => list.filter((x) => states.includes(x.status)).length
+        return (
+          <>
+            {/* ADMIN-SUBSCRIPTIONS-BOARD-001 — the shape of what is shown first, then each workspace as a card that says its state in words. */}
+            <KpiStrip cols={4} testid="subscriptions-strip">
+              <KpiMini icon={Users} tone="brand" label={ar ? 'المعروض' : 'Shown'} value={<Num className="tnum">{list.length}</Num>} />
+              <KpiMini icon={CheckCircle2} tone="success" label={ar ? 'نشط' : 'Active'} value={<Num className="tnum">{count(['active'])}</Num>} />
+              <KpiMini icon={Clock} tone="info" label={ar ? 'تجربة' : 'Trial'} value={<Num className="tnum">{count(['trialing'])}</Num>} />
+              <KpiMini icon={AlertTriangle} tone={count(['past_due', 'unpaid']) > 0 ? 'warning' : 'neutral'} label={ar ? 'متأخر السداد' : 'Past due'} value={<Num className="tnum">{count(['past_due', 'unpaid'])}</Num>} />
+            </KpiStrip>
+            <ul data-testid="subscription-list" className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-2 [&>*]:min-w-0 md:[&>*:last-child:nth-child(odd)]:col-span-2">
+              {list.map((s: PlatformSubscription) => (
+                <li key={s.id} data-testid={`subscription-${s.id}`} className="flex items-center gap-3 rounded-2xl border border-border bg-surface p-4">
+                  <span aria-hidden className={`flex size-10 shrink-0 items-center justify-center rounded-xl text-sm font-extrabold ${toneOf(s.tenant_name ?? s.id)}`}>
+                    {initialOf(s.tenant_name ?? '—')}
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm font-bold text-text-primary" title={s.tenant_name ?? undefined}>{s.tenant_name ?? '—'}</span>
+                    <span className="mt-0.5 block truncate text-xs text-text-muted">
+                      {s.plan ?? (ar ? 'خطة محذوفة' : 'Removed plan')}
+                      {s.seats !== null && <Num className="tnum"> · {s.seats} {ar ? 'مقعد' : 'seats'}</Num>}
+                    </span>
+                  </span>
+                  <span className="flex shrink-0 flex-col items-end gap-1">
+                    <span data-testid={`subscription-state-${s.id}`} className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${STATE_TONE[s.status] ?? 'bg-surface-secondary text-text-muted'}`}>
+                      {subscriptionStateLabel(s.status, ar)}
+                    </span>
+                    {s.current_period_end && (
+                      <span className="text-xs text-text-muted">
+                        {ar ? 'نهاية الفترة' : 'Period ends'} <Num className="tnum">{s.current_period_end}</Num>
+                      </span>
+                    )}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </>
+        )
+      })()}
     </>
   )
 }
@@ -214,7 +242,7 @@ function StreamsTab({ ar }: { ar: boolean }) {
       name: { ar: 'فواتير الوكالة لعملائها', en: 'Agency → client invoices' },
       direction: { ar: 'العملاء ← الوكالة', en: 'clients → agency' },
       note: {
-        ar: 'وكالة تُصدر فواتير لعملائها. هذا المال مِلك المساحة ولا يُحتسب إيرادًا للمنصة أبدًا؛ وعمود client_workspace_id في الفواتير غير قابل للفراغ، وهو ما يجعل هذا الفصل قابلًا للتحقق لا مجرد وعد.',
+        ar: 'وكالة تُصدر فواتير لعملائها. هذا المال مِلك المساحة ولا يُحتسب إيرادًا للمنصة أبدًا، وكل فاتورة مربوطة إلزاميًا بعميلها، فالفصل قابل للتحقق لا مجرد وعد.',
         en: 'An agency invoicing its own clients. This money is the workspace’s and is never counted as platform revenue; `invoices.client_workspace_id` is NOT NULL, which makes that checkable rather than a promise.',
       },
     },
@@ -230,7 +258,7 @@ function StreamsTab({ ar }: { ar: boolean }) {
       name: { ar: 'مستحقات صنّاع المحتوى', en: 'Creator payouts' },
       direction: { ar: 'المنصة ← صنّاع المحتوى', en: 'platform → creators' },
       note: {
-        ar: 'لا يوجد سجل مستحقات، ونظام المؤثرين وUGC معطَّل خلف influencers_ugc_enabled=false. يُعرض كغير منفَّذ لا كصفر: الصفر يعني أنه لا شيء مستحق، وهذا ما لم يقسه النظام أصلًا.',
+        ar: 'لا يوجد سجل مستحقات، ونظام المؤثرين وUGC موقوف. يُعرض كغير منفَّذ لا كصفر: الصفر يعني أنه لا شيء مستحق، وهذا ما لم يقسه النظام أصلًا.',
         en: 'No payout ledger exists, and the influencer/UGC sub-system is withdrawn behind `influencers_ugc_enabled=false`. Reported as not implemented rather than as zero: a zero would claim nothing is owed, and that is not something this system has measured.',
       },
     },
