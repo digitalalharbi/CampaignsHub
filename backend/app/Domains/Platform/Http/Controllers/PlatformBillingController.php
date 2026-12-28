@@ -8,6 +8,7 @@ use App\Domains\Accounts\Models\RegistrationDecision;
 use App\Domains\Audit\Models\AuditLog;
 use App\Domains\Subscriptions\Models\Subscription;
 use App\Domains\Subscriptions\Models\SubscriptionPlan;
+use App\Domains\Subscriptions\Services\CommittedMonthly;
 use App\Domains\Tenancy\Context\TenantContext;
 use App\Domains\Tenancy\Models\Tenant;
 use App\Http\Controllers\Controller;
@@ -270,8 +271,9 @@ final class PlatformBillingController extends Controller
                 'currency' => $currency,
                 // Per currency, never one blended figure — a total across currencies looks
                 // authoritative and means nothing.
+                // ADMIN-ANNUAL-REVENUE-001 — the agreed amount, a twelfth of a year a month; the plan's price only without one.
                 'monthly' => number_format(
-                    $rows->sum(fn (Subscription $s) => (float) $s->plan->price_monthly),
+                    $rows->sum(fn (Subscription $s) => CommittedMonthly::of($s->billing_interval, $s->unit_amount, $s->plan->price_monthly, $s->plan->price_annual)),
                     2, '.', ''
                 ),
                 'subscriptions' => $rows->count(),
@@ -349,9 +351,7 @@ final class PlatformBillingController extends Controller
             ->groupBy(fn (Subscription $s) => (string) ($s->currency ?? 'SAR'))
             ->map(fn ($group, $currency) => [
                 'currency' => (string) $currency,
-                'monthly' => round($group->sum(fn (Subscription $s) => $s->billing_interval === 'yearly'
-                    ? ((float) $s->unit_amount) / 12
-                    : (float) $s->unit_amount), 2),
+                'monthly' => round($group->sum(fn (Subscription $s) => CommittedMonthly::of($s->billing_interval, $s->unit_amount)), 2),
                 'subscriptions' => $group->count(),
             ])
             ->values()

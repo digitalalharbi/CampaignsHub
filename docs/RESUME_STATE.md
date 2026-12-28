@@ -1,3 +1,9 @@
+# CURRENT STATE — 2026-12-28 — one monthly value for the console's revenue, on `fix/admin-annual-revenue`
+
+- **Found on Production 15:00 Riyadh:** one subscription at SAR 17,990 a year read «SAR 17,990 شهريًا» in «مسارات المال» and «SAR 1,799» in «الإيراد».
+- **Built (ADMIN-ANNUAL-REVENUE-001):** one rule for the overview, revenue and money streams, so an annual amount counts as a twelfth of itself each month. IMPLEMENTED_NOT_VERIFIED. This is a finance figure, so it ships in its own PR.
+- **Local evidence:** phpunit `PlatformBillingTest`, `PlatformOverviewTest`, `AdminComplimentaryAccessTest` 43. The two new cases fail on main.
+
 # CURRENT STATE — 2026-12-28 — the console's remaining pages without gaps or code names, on `feat/admin-catalogue-pages` (#2042)
 
 - **#2042 CI on `3c7898212`:** red only on firefox shard 4/5 — first `registration-decision.spec.ts:90`, then on its one rerun `project-lifecycle.spec.ts:50` (a project «is not listed»), both outside this diff; webkit 4/5 `pwa-install.spec.ts:128` on the first run. Not rerun again.

@@ -181,6 +181,52 @@ final class PlatformBillingTest extends TestCase
         $this->assertSame('not_implemented', $data['collection_status']);
     }
 
+    /**
+     * ADMIN-ANNUAL-REVENUE-001 — an annual subscription is a twelfth of its year a month, on every surface.
+     *
+     * Production 2026-12-28: «مسارات المال» read «SAR 17,990 شهريًا · 1 اشتراك» and «الإيراد» read «SAR 1,799» for the same one
+     * subscription, 17,990 a year. The stream and the overview tested `billing_interval === 'yearly'`, a word nothing in the
+     * product writes (it writes `annual`), so the whole year counted as one month; the revenue tab priced every subscription
+     * at its plan's monthly list price, whatever was agreed and however often it is billed.
+     */
+    public function test_an_annual_subscription_counts_a_twelfth_of_its_year_on_every_surface(): void
+    {
+        $plan = SubscriptionPlan::create([
+            'code' => 'agency', 'name' => 'Agency', 'price_monthly' => 1799, 'price_annual' => 17990,
+            'currency' => 'SAR', 'is_active' => true,
+        ]);
+        Subscription::create([
+            'tenant_id' => $this->tenant('Annual Co')->id, 'plan_id' => $plan->id, 'status' => 'active', 'seats' => 1,
+            'billing_interval' => 'annual', 'unit_amount' => 17990, 'currency' => 'SAR',
+        ]);
+        $owner = $this->owner();
+
+        $revenue = collect($this->actingAs($owner, 'sanctum')->getJson('/api/v1/admin/revenue')->assertOk()->json('data.committed_monthly'));
+        $streams = collect($this->actingAs($owner, 'sanctum')->getJson('/api/v1/admin/revenue-streams')->assertOk()->json('data.streams'));
+        $overview = collect($this->actingAs($owner, 'sanctum')->getJson('/api/v1/admin/overview')->assertOk()->json('data.subscriptions.committed_monthly'));
+
+        $this->assertSame('1499.17', $revenue->firstWhere('currency', 'SAR')['monthly']);
+        $this->assertEqualsWithDelta(1499.17, $streams->firstWhere('key', 'platform_subscriptions')['amounts'][0]['monthly'], 0.001);
+        $this->assertEqualsWithDelta(1499.17, $overview->firstWhere('currency', 'SAR')['monthly'], 0.001);
+    }
+
+    /** With no agreed amount an annual subscription falls back to the plan's annual price, a twelfth of it a month. */
+    public function test_an_annual_subscription_with_no_agreed_amount_uses_the_plan_s_annual_price(): void
+    {
+        $plan = SubscriptionPlan::create([
+            'code' => 'team', 'name' => 'Team', 'price_monthly' => 699, 'price_annual' => 6990,
+            'currency' => 'SAR', 'is_active' => true,
+        ]);
+        Subscription::create([
+            'tenant_id' => $this->tenant('Plan Priced Co')->id, 'plan_id' => $plan->id, 'status' => 'active', 'seats' => 1,
+            'billing_interval' => 'annual',
+        ]);
+
+        $revenue = collect($this->actingAs($this->owner(), 'sanctum')->getJson('/api/v1/admin/revenue')->assertOk()->json('data.committed_monthly'));
+
+        $this->assertSame('582.50', $revenue->firstWhere('currency', 'SAR')['monthly']);
+    }
+
     /** A cancelled subscription is not committed value — it is a customer who left. */
     public function test_only_active_subscriptions_count_towards_committed_value(): void
     {

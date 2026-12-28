@@ -15,6 +15,7 @@ use App\Domains\Legal\Models\ContactMessage;
 use App\Domains\Legal\Models\DataRequest;
 use App\Domains\Legal\Models\SupportTicket;
 use App\Domains\Requests\Models\ExternalRequest;
+use App\Domains\Subscriptions\Services\CommittedMonthly;
 use App\Domains\Tenancy\Context\TenantContext;
 use App\Domains\Tenancy\Models\Membership;
 use App\Domains\Tenancy\Models\Tenant;
@@ -153,9 +154,8 @@ final class PlatformOverviewController extends Controller
                 'currency' => (string) $currency,
                 // Annual terms are normalised to a monthly figure so the total is comparable. The
                 // money is not collected monthly and this does not claim it is.
-                'monthly' => round($group->sum(fn ($r) => $r->billing_interval === 'yearly'
-                    ? ((float) ($r->unit_amount ?? 0)) / 12
-                    : (float) ($r->unit_amount ?? 0)), 2),
+                // ADMIN-ANNUAL-REVENUE-001 — one definition with «الإيراد» and «مسارات المال» (it tested `yearly`, never written).
+                'monthly' => round($group->sum(fn ($r) => CommittedMonthly::of($r->billing_interval, $r->unit_amount ?? 0)), 2),
                 'subscriptions' => $group->count(),
             ])
             ->values()->all();
