@@ -113,6 +113,10 @@ describe('the email operations console', () => {
     expect(await screen.findByText('sara@example.com')).toBeInTheDocument()
     expect(screen.getByText('omar@example.com')).toBeInTheDocument()
     expect(screen.getByText('SMTP 550 mailbox unavailable')).toBeInTheDocument()
+    // ADMIN-MAIL-LEDGER-WORDS-001 — each message by its name, its code one hover away.
+    expect(screen.getByTestId('mail-kind-transactional-1')).toHaveAttribute('title', 'password_reset')
+    expect(screen.getByTestId('mail-kind-transactional-1')).not.toHaveTextContent('password_reset')
+    expect(screen.getByTestId('mail-kind-digest-2')).not.toHaveTextContent(/^daily$/)
   })
 
   /** The gallery renders fixtures in a frame that can run nothing. */
@@ -146,7 +150,9 @@ describe('the mail settings card', () => {
 
     const card = await screen.findByTestId('mail-settings')
     expect(card).toHaveTextContent('no-reply@campaignshub.io')
-    expect(card).toHaveTextContent('password_reset')
+    // ADMIN-MAIL-LEDGER-WORDS-001 — the message by its name, not its code.
+    expect(card).toHaveTextContent('إعادة تعيين كلمة المرور')
+    expect(card).not.toHaveTextContent('password_reset')
 
     fireEvent.click(screen.getByTestId('mail-test-send'))
     await waitFor(() => expect(sendTestEmail).toHaveBeenCalledWith('ar', 'self'))
