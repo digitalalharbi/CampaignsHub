@@ -39,3 +39,15 @@ describe('consoleActionLabel (ADMIN-AUDIT-WORDS-002)', () => {
     expect(consoleActionLabel('agents.proposal.executed', true)).toBe('تنفيذ طلب تغيير')
   })
 })
+
+describe('changePairs (ADMIN-AUDIT-WORDS-003)', () => {
+  it('says a change sent to an ad platform in words', () => {
+    const said = Object.fromEntries(changePairs(null, { level: 'ad_set', action: 'budget', provider: 'snapchat', account: 'Acme Self Service' }, true).map((p) => [p.label, p.text]))
+
+    expect(consoleActionLabel('campaign.provider_write', true)).toBe('تغيير على منصة الإعلانات')
+    expect(said['المستوى']).toBe('مجموعة')
+    expect(said['الإجراء']).toBe('الميزانية')
+    expect(said['المنصة']).not.toBe('snapchat')
+    expect(said['الحساب الإعلاني']).toBe('Acme Self Service')
+  })
+})

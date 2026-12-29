@@ -1,3 +1,9 @@
+# CURRENT STATE — 2026-12-29 — the console's words read on Production; the last raw rows in words, on `fix/admin-console-words-2`
+
+- **#2047 merged `fd18311b5` (all 37 checks green, merged through the GitHub page), deployed (run 52417728376).** Read 06:58 UTC with the platform owner signed in, read only. VERIFIED: TIME-DB-OFFSET-001 (the mail ledger's times), TIME-COUNTED-001, ADMIN-PLAN-WORDS-001 (SMARTCODE «Agency», «مجاني» marks), ADMIN-AUDIT-WORDS-002 and ADMIN-MAIL-LEDGER-WORDS-002.
+- **Built here, from that same read:** ADMIN-AUDIT-WORDS-003, which words the platform-write audit rows, the plan cards' subscriber counts and the overview's invoice note. It is IMPLEMENTED_NOT_VERIFIED.
+- **Waiting on the Owner, untouched:** whether SMARTCODE's projects cap goes back from 60 to 50, and whether its «الفواتير» and «الاشتراك وفواتيره» sections close.
+
 # CURRENT STATE — 2026-12-29 — the console read on Production; its times, counts, plans and audit values in words, on `fix/admin-console-words-times`
 
 - **#2044 and #2046 deployed.** Read 02:33–02:38 Riyadh in a browser of mine after the Owner signed in himself as the platform owner (read only, nothing pressed): revenue SAR 1,499.17 on every surface (ADMIN-ANNUAL-REVENUE-001 VERIFIED); roles, invitation roles, rate sources and kinds, plan codes in words (ADMIN-CODES-ON-SCREEN-001 VERIFIED).
