@@ -83,3 +83,18 @@ describe('TIME-READER-CLOCK-001 — a stored day in the reader\'s calendar', () 
     expect(fmtDay('')).toBe('—')
   })
 })
+
+describe('TIME-DB-OFFSET-001 — an instant written the way PostgreSQL writes it', () => {
+  it('reads a two- or four-digit offset with no colon, and fractions of a second', () => {
+    expect(parseDate('2026-12-28 23:33:00+00').toISOString()).toBe('2026-12-28T23:33:00.000Z')
+    expect(parseDate('2026-12-28 23:33:00.123456+00').toISOString()).toBe('2026-12-28T23:33:00.123Z')
+    expect(parseDate('2026-12-28 23:33:00+0300').toISOString()).toBe('2026-12-28T20:33:00.000Z')
+    expect(parseDate('2026-12-28 23:33:00-05').toISOString()).toBe('2026-12-29T04:33:00.000Z')
+    expect(fmtDateTime('2026-12-28 23:33:00+00')).not.toBe('—')
+  })
+
+  it('leaves a bare date and an ISO offset alone', () => {
+    expect(parseDate('2026-12-28T23:33:00+00:00').toISOString()).toBe('2026-12-28T23:33:00.000Z')
+    expect(fmtDay('2026-12-28')).toBe('2026-12-28')
+  })
+})

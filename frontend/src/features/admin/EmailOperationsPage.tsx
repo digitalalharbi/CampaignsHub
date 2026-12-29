@@ -217,7 +217,7 @@ export function EmailOperationsPage() {
                         {row.is_test ? (ar ? 'رسالة اختبار' : 'Test message') : row.kind.startsWith('now_') ? `${kindName(row.kind.slice(4), ar)} · ${ar ? 'عند الطلب' : 'on demand'}` : kindName(row.kind, ar)}
                       </div>
                       <div className="text-xs text-text-muted" title={[row.template, row.transport].filter(Boolean).join(' · ')}>
-                        {row.source === 'digest' ? (ar ? 'ملخص' : 'Digest') : row.template ? mailTemplateLabel(row.template, ar) : '—'}
+                        {row.template ? templateName(row.template, row.source, ar) : '—'}
                         {row.locale ? ` · ${row.locale === 'ar' ? (ar ? 'عربي' : 'Arabic') : row.locale === 'en' ? (ar ? 'إنجليزي' : 'English') : row.locale}` : ''}
                       </div>
                     </td>
@@ -273,6 +273,33 @@ export function EmailOperationsPage() {
  * redacted words under it, the next try if one is waiting, and the evidence when somebody confirmed receipt.
  */
 const CODE = /^[a-z][a-z0-9_.]*$/
+
+/**
+ * ADMIN-MAIL-LEDGER-WORDS-002 — the layout a ledger row was sent in, in words. The ledger stores the layout's key
+ * («mail.security», «credential.sign_in_code»), not a gallery key, so the gallery's names alone read the bare key.
+ */
+const LEDGER_TEMPLATES: Record<string, { ar: string; en: string }> = {
+  'mail.security': { ar: 'قالب الأمان', en: 'Security layout' },
+  'mail.operational': { ar: 'قالب الإشعارات', en: 'Notification layout' },
+  'mail.credential': { ar: 'قالب الحساب والرموز', en: 'Account and codes layout' },
+  'mail.invitation': { ar: 'قالب الدعوة', en: 'Invitation layout' },
+  'mail.report-summary': { ar: 'ملخص التقرير', en: 'Report summary' },
+  'mail.scheduled-report': { ar: 'التقرير المجدول', en: 'Scheduled report' },
+  'mail.platform-reply': { ar: 'رد المنصة', en: 'Platform reply' },
+  'credential.sign_in_code': { ar: 'رمز تسجيل الدخول', en: 'Sign-in code' },
+  'credential.email_verification': { ar: 'تأكيد البريد الإلكتروني', en: 'Email verification' },
+  'notification.test': { ar: 'إشعار تجريبي', en: 'Test notification' },
+  alerts: { ar: 'التنبيهات', en: 'Alerts' },
+  digest: { ar: 'الملخص', en: 'Digest' },
+}
+
+const templateName = (template: string, source: string, ar: boolean): string => {
+  const w = LEDGER_TEMPLATES[template]
+  if (w) return ar ? w.ar : w.en
+  if (source === 'digest') return ar ? 'الملخص' : 'Digest'
+
+  return mailTemplateLabel(template, ar)
+}
 
 /** A message's name: the settings vocabulary first, then the ledger's own; an unknown code reads «رسالة». */
 const kindName = (kind: string, ar: boolean): string => {
@@ -356,7 +383,8 @@ function MailSettingsCard({ transport, ar, test: target }: { transport: EmailLed
     mutationFn: () => sendTestEmail(ar ? 'ar' : 'en', target.target),
     onSuccess: () => { void qc.invalidateQueries({ queryKey: ['admin', 'email'] }) },
   })
-  const when = (iso?: string | null) => (iso ? new Date(iso).toLocaleString(ar ? 'ar-SA-u-nu-latn' : 'en-GB') : (ar ? 'لم يحدث بعد' : 'Never'))
+  // TIME-READER-CLOCK-001 — the console's one date form, in the reader's clock.
+  const when = (iso?: string | null) => (iso ? fmtDateTime(iso) : (ar ? 'لم يحدث بعد' : 'Never'))
 
   return (
     <section data-testid="mail-settings" className="grid gap-4 rounded-2xl border border-border bg-surface p-5 md:grid-cols-2">

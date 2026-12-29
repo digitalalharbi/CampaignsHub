@@ -6,7 +6,7 @@ import { ErrorState, Skeleton } from '@/components/ui/States'
 import { Switch } from '@/components/ui/Switch'
 import { toApiError } from '@/lib/api/client'
 import { Num } from '@/components/ui/Num'
-import { days } from '@/lib/counted'
+import { days, months } from '@/lib/counted'
 import { DetailPanel } from '@/components/fit/DetailPanel'
 import { PillTabs } from '@/features/notifications/workspace/ui'
 import { initialOf, toneOf } from '@/features/settings/access/people'
@@ -151,7 +151,7 @@ function PlanCard({ plan: p, ar, busy, onEdit, onToggle }: {
         )}
         {p.minimum_commitment_months > 0 && (
           <span className="rounded-full bg-surface-secondary px-2 py-0.5 text-[11px] font-semibold text-text-secondary">
-            <Num>{ar ? `التزام ${p.minimum_commitment_months} شهر` : `${p.minimum_commitment_months}-month commitment`}</Num>
+            <Num>{ar ? `التزام ${months(p.minimum_commitment_months, 'ar')}` : `${p.minimum_commitment_months}-month commitment`}</Num>
           </span>
         )}
       </div>

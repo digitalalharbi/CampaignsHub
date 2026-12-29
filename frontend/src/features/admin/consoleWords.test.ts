@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { changePairs } from './consoleWords'
+import { changePairs, consoleActionLabel } from './consoleWords'
 
 describe('changePairs (ADMIN-AUDIT-WORDS-001)', () => {
   it('says a visit’s request, its mode, its end and its expiry in words', () => {
@@ -18,5 +18,24 @@ describe('changePairs (ADMIN-AUDIT-WORDS-001)', () => {
   it('keeps a value with no known word as stored', () => {
     const [pair] = changePairs({ status: 'weird' }, { status: 'active' }, false)
     expect(pair.text).toBe('weird → Active')
+  })
+})
+
+describe('changePairs (ADMIN-AUDIT-WORDS-002)', () => {
+  it('says an agent\'s change request and a sign-in method in words', () => {
+    const said = Object.fromEntries(changePairs(null, { agent: 'budget_guard', action: 'pause', status: 'pending', count: 11 }, true).map((p) => [p.label, p.text]))
+
+    expect(said['الوكيل']).toBe('حارس الميزانية')
+    expect(said['الإجراء']).toBe('إيقاف')
+    expect(said['الحالة']).toBe('بانتظار القرار')
+    expect(said['العدد']).toBe('11')
+    expect(Object.fromEntries(changePairs(null, { method: 'totp' }, true).map((p) => [p.label, p.text]))['الطريقة']).toBe('تطبيق المصادقة')
+  })
+})
+
+describe('consoleActionLabel (ADMIN-AUDIT-WORDS-002)', () => {
+  it('names an agent change request, not the family «الوكلاء»', () => {
+    expect(consoleActionLabel('agents.proposal.created', true)).toBe('طلب تغيير من وكيل')
+    expect(consoleActionLabel('agents.proposal.executed', true)).toBe('تنفيذ طلب تغيير')
   })
 })

@@ -1,5 +1,6 @@
 import { Badge } from '@/components/ui/Badge'
 import type { EmailLedger } from './api'
+import { fmtDay } from '@/lib/datetime'
 
 /**
  * «الوصول» — how far the notification system actually reaches, answered from the product — NOTIFICATION-ENROLMENT-001.
@@ -19,8 +20,8 @@ const KINDS: { key: 'daily' | 'weekly' | 'monthly'; ar: string; en: string }[] =
 
 export function ReachStrip({ reach, ar }: { reach: Reach; ar: boolean }) {
   const gap = reach.verified - reach.enrolled
-  // Gregorian and Latin digits: `ar-SA` alone is the Hijri calendar, which is not the date in the ledger.
-  const day = (iso: string) => new Date(iso).toLocaleDateString(ar ? 'ar-SA-u-nu-latn-ca-gregory' : 'en-GB', { day: '2-digit', month: '2-digit', year: 'numeric' })
+  // The reader's calendar day, Gregorian and Latin digits, in the console's one date form (TIME-READER-CLOCK-001).
+  const day = (iso: string) => fmtDay(iso)
 
   const tile = (testId: string, n: number, label: string, tone: string) => (
     <div key={testId} data-testid={testId} className="rounded-xl border border-border bg-surface px-4 py-3">

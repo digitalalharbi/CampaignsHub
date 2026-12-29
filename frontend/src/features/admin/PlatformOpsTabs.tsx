@@ -8,7 +8,7 @@ import {
 import { fetchIntegrations, fetchPermissions, fetchScheduledWork, fetchStatus, type ScheduledWorkRow } from './api'
 import { ErrorState, Skeleton } from '@/components/ui/States'
 import { useUi } from '@/stores/ui'
-import { days as countedDays, hours as countedHours, minutes as countedMinutes } from '@/lib/counted'
+import { relativeTime, relativeUntil } from '@/features/projects/integrationsControl'
 import { Num } from '@/components/ui/Num'
 import { KpiMini, KpiStrip, type KpiTone } from '@/components/fit/KpiMini'
 import { InfoTip } from '@/components/fit/InfoTip'
@@ -314,7 +314,6 @@ const AREA_ICON: Record<ScheduledArea, LucideIcon> = {
  */
 export function ScheduledWorkTab() {
   const ar = useUi((s) => s.locale) === 'ar'
-  const locale = ar ? 'ar' : 'en'
   const [area, setArea] = useState<'all' | ScheduledArea>('all')
   const query = useQuery({
     queryKey: ['admin', 'scheduled-work'],
@@ -353,28 +352,10 @@ export function ScheduledWorkTab() {
     .sort((a, b) => rank(a) - rank(b) || commandName(a.command, ar).localeCompare(commandName(b.command, ar)))
 
   /* «In 3 hours», not «0 3 * * *»: the question somebody opening this page at 03:40 is actually asking. */
-  const untilNext = (iso: string | null): string | null => {
-    if (iso === null) return null
-    const ms = Date.parse(iso) - Date.now()
-    if (Number.isNaN(ms)) return null
-    if (ms <= 0) return ar ? 'الآن' : 'due now'
-    const mins = Math.round(ms / 60_000)
-    if (mins < 60) return ar ? `بعد ${countedMinutes(mins, locale)}` : `in ${mins}m`
-    const hrs = Math.round(mins / 60)
-    if (hrs < 48) return ar ? `بعد ${countedHours(hrs, locale)}` : `in ${hrs}h`
-    return ar ? `بعد ${countedDays(Math.round(hrs / 24), locale)}` : `in ${Math.round(hrs / 24)}d`
-  }
+  // TIME-COUNTED-001 — one set of words for «ago» and «in», counted the Arabic way («قبل دقيقتين», «بعد يومين»).
+  const untilNext = (iso: string | null): string | null => relativeUntil(iso, new Date(), ar)
 
-  const ago = (iso: string | null): string => {
-    if (iso === null) return ar ? 'لم يُرصد' : 'never seen'
-    const ms = Date.now() - Date.parse(iso)
-    if (Number.isNaN(ms)) return '—'
-    const mins = Math.round(ms / 60_000)
-    if (mins < 60) return ar ? `قبل ${countedMinutes(mins, locale)}` : `${mins}m ago`
-    const hrs = Math.round(mins / 60)
-    if (hrs < 48) return ar ? `قبل ${countedHours(hrs, locale)}` : `${hrs}h ago`
-    return ar ? `قبل ${countedDays(Math.round(hrs / 24), locale)}` : `${Math.round(hrs / 24)}d ago`
-  }
+  const ago = (iso: string | null): string => (iso === null ? (ar ? 'لم يُرصد' : 'never seen') : (relativeTime(iso, new Date(), ar) ?? '—'))
 
   const areas = (Object.keys(AREA_WORDS) as ScheduledArea[]).filter((a) => (counts[a] ?? 0) > 0)
 

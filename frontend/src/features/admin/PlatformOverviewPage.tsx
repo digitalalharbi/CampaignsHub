@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { AlertTriangle, ArrowLeft, ArrowRight, Bell, Building2, CheckCircle2, CreditCard, History, Info, Link2Off, LogIn, Plus, Receipt, Settings2, ShieldCheck, ToggleRight, Users, Wallet } from 'lucide-react'
 import { fetchOverview, type PlatformOverview } from './api'
-import { ATTENTION_LABELS, accountTypeLabel, planLabel, subscriptionStateLabel } from './labels'
+import { accountTypeLabel, attentionLabel, planLabel, subscriptionStateLabel } from './labels'
 import { ChartCard, MetricLineChart, RankingBarChart } from '@/features/analytics/charts'
 import { StatCard, StatGrid } from '@/components/ui/StatCard'
 import { ErrorState, Skeleton } from '@/components/ui/States'
@@ -13,6 +13,7 @@ import { Num } from '@/components/ui/Num'
 import { InfoTip } from '@/components/fit/InfoTip'
 import { PillTabs } from '@/features/notifications/workspace/ui'
 import { relativeTime } from '@/features/projects/integrationsControl'
+import { memberships, openRequests, subscriptions, workspaces } from '@/lib/counted'
 import { ProviderMark } from '@/components/ProviderMark'
 import { consoleActionLabel, isVisit } from './consoleWords'
 
@@ -119,7 +120,7 @@ export function PlatformOverviewPage() {
           label={ar ? 'قيمة الاشتراكات شهريًا' : 'Committed monthly'}
           display={primary ? `${num(primary.monthly)} ${primary.currency}` : '—'}
           hint={primary
-            ? (ar ? `${num(primary.subscriptions)} اشتراك · قيمة ملتزم بها` : `${num(primary.subscriptions)} subscriptions · committed`)
+            ? (ar ? `${subscriptions(primary.subscriptions, 'ar')} · قيمة ملتزم بها` : `${subscriptions(primary.subscriptions, 'en')} · committed`)
             : (ar ? 'لا اشتراكات نشطة' : 'No active subscriptions')}
         />
         <Metric
@@ -131,12 +132,12 @@ export function PlatformOverviewPage() {
         <Metric
           to="/admin/workspaces?sort=active" icon={Users} tone="success"
           label={ar ? 'المستخدمون' : 'People'} display={num(d.people.users)}
-          hint={ar ? `${num(d.people.memberships)} عضوية` : `${num(d.people.memberships)} memberships`}
+          hint={memberships(d.people.memberships, ar ? 'ar' : 'en')}
         />
         <Metric
           to="/admin/workspaces" icon={ShieldCheck} tone="warning"
           label={ar ? 'مساحات العملاء' : 'Client workspaces'} display={num(d.workload.client_workspaces)}
-          hint={ar ? `${num(d.workload.open_requests)} طلب مفتوح` : `${num(d.workload.open_requests)} open requests`}
+          hint={openRequests(d.workload.open_requests, ar ? 'ar' : 'en')}
         />
       </StatGrid>
 
@@ -193,7 +194,7 @@ export function PlatformOverviewPage() {
                   >
                     <Num className={`tnum flex size-10 shrink-0 items-center justify-center rounded-xl text-base font-extrabold ${tone}`}>{num(row.count)}</Num>
                     <span className="min-w-0 flex-1 text-sm font-semibold leading-snug text-text-primary">
-                      {ar ? ATTENTION_LABELS[row.key]?.ar ?? row.key : ATTENTION_LABELS[row.key]?.en ?? row.key}
+                      {attentionLabel(row.key, row.count, ar)}
                     </span>
                     <Arrow size={15} className="shrink-0 text-text-muted transition-transform group-hover:-translate-x-0.5 rtl:group-hover:translate-x-0.5" aria-hidden />
                   </Link>
@@ -254,6 +255,9 @@ export function PlatformOverviewPage() {
 
 const SHARE_TONES = ['bg-brand-500', 'bg-brand-gold', 'bg-info', 'bg-danger', 'bg-success', 'bg-text-muted']
 
+/** The counted noun without its numeral, for a figure drawn large beside its word. */
+const nounOf = (counted: string): string => counted.replace(/^\S+\s/, '')
+
 /**
  * ADMIN-OVERVIEW-002 — a share of a whole as one bar and a legend, instead of a bar chart with one bar on it: the
  * subscriptions' states read as parts of all subscriptions, each with its count and its share.
@@ -265,7 +269,8 @@ function ShareBoard({ rows, ar, testid }: { rows: Array<{ label: string; count: 
     <div data-testid={testid} className="flex flex-col gap-3">
       <div className="flex items-baseline gap-2">
         <Num className="tnum font-heading text-xl font-bold text-text-primary">{num(total)}</Num>
-        <span className="text-xs text-text-muted">{ar ? 'اشتراكًا' : 'subscriptions'}</span>
+        {/* TIME-COUNTED-001 — the word agrees with the figure: «1 اشتراك», «4 اشتراكات», never «1 اشتراكًا». */}
+        <span className="text-xs text-text-muted">{nounOf(subscriptions(total, ar ? 'ar' : 'en'))}</span>
       </div>
       <div className="flex h-3 w-full overflow-hidden rounded-full bg-surface-secondary" aria-hidden>
         {rows.map((r, i) => <span key={r.label} className={SHARE_TONES[i % SHARE_TONES.length]} style={{ width: `${total ? (r.count / total) * 100 : 0}%` }} />)}
@@ -460,7 +465,7 @@ function Operations({ ops, ar }: { ops: PlatformOverview['operations']; ar: bool
           </p>
         ) : (
           <div className="flex flex-1 items-center gap-4 px-1">
-            <SeverityRing by={alerts.by_severity} total={alerts.open} label={ar ? `في ${num(alerts.tenants)} مساحة` : `in ${num(alerts.tenants)} workspaces`} />
+            <SeverityRing by={alerts.by_severity} total={alerts.open} label={ar ? (alerts.tenants === 1 ? 'في مساحة واحدة' : alerts.tenants === 2 ? 'في مساحتين' : `في ${workspaces(alerts.tenants, 'ar')}`) : `in ${workspaces(alerts.tenants, 'en')}`} />
             <dl className="grid min-w-0 flex-1 gap-1.5">
               {SEVERITIES.map(({ key, ar: la, en, dot, text }) => (
                 <div key={key} data-testid={`console-alerts-${key}`} className="flex items-center gap-2 rounded-lg bg-surface-secondary/60 px-2.5 py-1.5 text-xs">

@@ -4,7 +4,7 @@ import { Boxes, CreditCard, Gauge, Info, ShieldCheck, Users } from 'lucide-react
 import { fetchTenant, reissueOwnerInvitation, type TenantPerson } from './api'
 import { UserAccessDialog } from './UserAccessDialog'
 import { MembershipDialog } from './MembershipDialog'
-import { accountTypeLabel, membershipStateLabel, planLabel, roleWord, type RoleName } from './labels'
+import { accountTypeLabel, membershipStateLabel, roleWord, workspacePlanLabel, type RoleName } from './labels'
 import { AccountGrantsPanel } from './AccountGrants'
 import { TenantCapabilitiesPanel } from './TenantCapabilitiesPanel'
 import { TenantLimitsPanel } from './TenantLimitsPanel'
@@ -55,7 +55,7 @@ export function WorkspaceDetail({ id, onClose, ar }: { id: string; onClose: () =
           <dl data-testid="workspace-facts" className="grid grid-cols-2 gap-2 sm:grid-cols-4">
             <Fact label={ar ? 'الحالة' : 'Status'} value={t.status === 'suspended' ? (ar ? 'موقوفة' : 'Suspended') : t.status === 'active' ? (ar ? 'نشطة' : 'Active') : t.status} />
             <Fact label={ar ? 'النوع' : 'Account type'} value={accountTypeLabel(t.account_type ?? 'unset', ar)} />
-            <Fact label={ar ? 'الخطة' : 'Plan'} value={planLabel(t.subscription_plan ?? 'none', ar)} />
+            <Fact label={ar ? 'الخطة' : 'Plan'} value={workspacePlanLabel(t, ar)} />
             <Fact label={ar ? 'مساحات العملاء' : 'Client workspaces'} value={(detail.data?.client_workspaces ?? 0).toLocaleString('en-US')} />
           </dl>
 

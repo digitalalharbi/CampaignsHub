@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { hours } from '@/lib/counted'
-import { buildIssues, latestSuccess, relativeTime, sourceKind, type SourceAccount } from './integrationsControl'
+import { buildIssues, latestSuccess, relativeTime, relativeUntil, sourceKind, type SourceAccount } from './integrationsControl'
 
 const acc = (over: Partial<SourceAccount>): SourceAccount => ({
   id: 'a', provider: 'meta', account_type: 'ad_account', name: 'A', external_id: '1', last_synced_at: null, ...over,
@@ -70,5 +70,23 @@ describe('syncableIssues', () => {
     const { syncableIssues } = await import('./integrationsControl')
     const issue = (accountId: string, action: 'sync' | 'relink' | 'details') => ({ accountId, provider: 'meta', name: accountId, health: 'x', weight: 1, action, ar: '', en: '' })
     expect(syncableIssues([issue('a', 'sync'), issue('b', 'relink'), issue('c', 'details'), issue('d', 'sync')]).map((i) => i.accountId)).toEqual(['a', 'd'])
+  })
+})
+
+describe('TIME-COUNTED-001 — «ago» and «in» counted the Arabic way', () => {
+  const now = new Date('2026-12-29T00:00:00Z')
+  const at = (ms: number) => new Date(now.getTime() + ms).toISOString()
+
+  it('says two minutes, an hour and two days in words, never «2 دقيقتان» or «1 ساعة»', () => {
+    expect(relativeTime(at(-2 * 60_000), now, true)).toBe('قبل دقيقتين')
+    expect(relativeUntil(at(2 * 60_000), now, true)).toBe('بعد دقيقتين')
+    expect(relativeUntil(at(60 * 60_000), now, true)).toBe('بعد ساعة')
+    expect(relativeUntil(at(2 * 86_400_000), now, true)).toBe('بعد يومين')
+    expect(relativeUntil(at(3 * 60_000), now, true)).toBe('بعد 3 دقائق')
+  })
+
+  it('reads a time already due as now, and the database\'s own offset form', () => {
+    expect(relativeUntil(at(-5000), now, true)).toBe('الآن')
+    expect(relativeTime('2026-12-28 23:58:00+00', now, true)).toBe('قبل دقيقتين')
   })
 })

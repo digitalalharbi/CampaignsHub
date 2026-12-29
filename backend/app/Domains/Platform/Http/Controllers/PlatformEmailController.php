@@ -392,7 +392,7 @@ final class PlatformEmailController extends Controller
             ->map(static fn (object $r): array => [
                 'id' => (string) $r->id,
                 'source' => 'transactional',
-                'at' => (string) ($r->sent_at ?? $r->created_at),
+                'at' => self::instant($r->sent_at ?? $r->created_at),
                 'kind' => (string) $r->kind,
                 'template' => (string) $r->template,
                 // A test is the admin's own address in a list other admins read. The audit trail masks it too.
@@ -437,7 +437,7 @@ final class PlatformEmailController extends Controller
             ->map(static fn (object $r): array => [
                 'id' => (string) $r->id,
                 'source' => 'digest',
-                'at' => (string) ($r->sent_at ?? $r->created_at),
+                'at' => self::instant($r->sent_at ?? $r->created_at),
                 'kind' => (string) $r->kind,
                 // The digest ledger has no template column: what it renders is decided by its kind.
                 'template' => (string) $r->kind === 'alert' ? 'alerts' : 'digest',
@@ -481,7 +481,7 @@ final class PlatformEmailController extends Controller
             ->map(static fn (object $r): array => [
                 'id' => (string) $r->id,
                 'source' => 'subscription',
-                'at' => (string) ($r->sent_at ?? $r->created_at),
+                'at' => self::instant($r->sent_at ?? $r->created_at),
                 'kind' => (string) $r->event,
                 'template' => 'mail.operational',
                 'recipient' => (string) $r->to_email,
@@ -501,6 +501,15 @@ final class PlatformEmailController extends Controller
      *
      * @return array<string, mixed>
      */
+    /**
+     * TIME-DB-OFFSET-001 — a ledger row's time as ISO 8601. The query builder hands back the database's own text
+     * («2026-12-28 23:33:00+00»), which no browser parses, so every row of the ledger read «—».
+     */
+    private static function instant(mixed $value): string
+    {
+        return Carbon::parse((string) $value)->toIso8601String();
+    }
+
     private static function stage(object $r): array
     {
         return [
@@ -508,7 +517,7 @@ final class PlatformEmailController extends Controller
             'suppression_reason' => MailDeliveryState::suppressionReason((string) $r->status),
             'failure_code' => $r->failure_code,
             'evidence' => $r->delivery_evidence,
-            'next_attempt_at' => $r->next_attempt_at ?? null,
+            'next_attempt_at' => isset($r->next_attempt_at) ? self::instant($r->next_attempt_at) : null,
             'provider_message_id' => $r->provider_message_id,
         ];
     }

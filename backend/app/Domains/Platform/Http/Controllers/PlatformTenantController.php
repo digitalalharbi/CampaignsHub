@@ -9,9 +9,11 @@ use App\Domains\Audit\Models\AuditLog;
 use App\Domains\ClientWorkspaces\Models\ClientWorkspace;
 use App\Domains\Integrations\Models\ProjectIntegrationBinding;
 use App\Domains\Projects\Models\Project;
+use App\Domains\Subscriptions\Models\Subscription;
 use App\Domains\Tenancy\Context\TenantContext;
 use App\Domains\Tenancy\Models\Membership;
 use App\Domains\Tenancy\Models\Tenant;
+use App\Domains\Tenancy\Scopes\TenantScope;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Support\ApiResponse;
@@ -98,6 +100,9 @@ final class PlatformTenantController extends Controller
             ->selectRaw('tenant_id, max(last_used_at) as at')->groupBy('tenant_id')->pluck('at', 'tenant_id');
         $lastSignIn = DB::table('audit_logs')->whereIn('tenant_id', $ids)->where('action', 'user.login')
             ->selectRaw('tenant_id, max(created_at) as at')->groupBy('tenant_id')->pluck('at', 'tenant_id');
+        // ADMIN-PLAN-WORDS-001 — the plan a workspace is actually on, from its subscription. The tenant column keeps the code it was
+        // registered under («salla-subscribed», «trial») and read as the plan even after the owner moved the workspace to another.
+        $plans = Subscription::query()->withoutGlobalScope(TenantScope::class)->with('plan')->whereIn('tenant_id', $ids)->get()->keyBy('tenant_id');
         $owners = DB::table('role_user')
             ->join('roles', 'roles.id', '=', 'role_user.role_id')
             ->join('users', 'users.id', '=', 'role_user.user_id')
@@ -114,6 +119,7 @@ final class PlatformTenantController extends Controller
                 'status' => $t->status,
                 'account_type' => $t->account_type,
                 'subscription_plan' => $t->subscription_plan,
+                'plan' => self::planOf($plans[$t->getKey()] ?? null),
                 'onboarding_completed' => $t->onboarding_completed_at !== null,
                 'people' => (int) ($people[$t->getKey()] ?? 0),
                 'client_workspaces' => (int) ($clients[$t->getKey()] ?? 0),
@@ -129,6 +135,25 @@ final class PlatformTenantController extends Controller
                 'counts' => $this->counts(),
             ],
         ], 'Tenants.');
+    }
+
+    /**
+     * ADMIN-PLAN-WORDS-001 — the subscription's plan, by its own names, and whether nothing is ever charged for it.
+     *
+     * @return array{code: ?string, name: ?string, name_ar: ?string, complimentary: bool}|null
+     */
+    private static function planOf(?Subscription $subscription): ?array
+    {
+        if ($subscription === null) {
+            return null;
+        }
+
+        return [
+            'code' => $subscription->plan?->code,
+            'name' => $subscription->plan?->name,
+            'name_ar' => $subscription->plan?->name_ar,
+            'complimentary' => $subscription->isComplimentary(),
+        ];
     }
 
     /**
@@ -229,6 +254,7 @@ final class PlatformTenantController extends Controller
                 'status' => $model->status,
                 'account_type' => $model->account_type,
                 'subscription_plan' => $model->subscription_plan,
+                'plan' => self::planOf(Subscription::query()->withoutGlobalScope(TenantScope::class)->with('plan')->where('tenant_id', $model->getKey())->first()),
                 'onboarding_completed' => $model->onboarding_completed_at !== null,
                 'is_default_portal' => (bool) $model->is_default_portal,
                 'created_at' => $model->created_at?->toIso8601String(),

@@ -119,6 +119,31 @@ describe('the email operations console', () => {
     expect(screen.getByTestId('mail-kind-digest-2')).not.toHaveTextContent(/^daily$/)
   })
 
+  it('reads the database\'s own time form, and names a stored layout and an alert digest in words (ADMIN-MAIL-LEDGER-WORDS-002)', async () => {
+    open({
+      deliveries: [
+        {
+          id: '7', source: 'transactional', at: '2026-12-28 23:33:00+00', kind: 'security_sign_in',
+          template: 'mail.security', recipient: 'pa@example.com', tenant_name: null, locale: 'ar',
+          status: 'sent', state: 'accepted', transport: 'smtp', attempts: 1, reason: null,
+        },
+        {
+          id: '8', source: 'digest', at: '2026-12-28T23:00:00+00:00', kind: 'alert',
+          template: 'alerts', recipient: 'omar@example.com', tenant_name: 'Acme', locale: null,
+          status: 'sent', state: 'accepted', transport: null, attempts: 1, reason: null,
+        },
+      ],
+    })
+
+    const row = (await screen.findByText('pa@example.com')).closest('tr') as HTMLElement
+    expect(row).not.toHaveTextContent('—2026')
+    expect(row.querySelector('td')).not.toHaveTextContent(/^—$/)
+    expect(row).toHaveTextContent('قالب الأمان')
+    expect(row).not.toHaveTextContent('mail.security ·')
+    expect(screen.getByTestId('mail-kind-digest-8')).toHaveTextContent('تنبيه')
+    expect((screen.getByText('omar@example.com').closest('tr') as HTMLElement)).toHaveTextContent('التنبيهات')
+  })
+
   /** The gallery renders fixtures in a frame that can run nothing. */
   it('renders a preview inside a sandboxed frame', async () => {
     const { container } = open()

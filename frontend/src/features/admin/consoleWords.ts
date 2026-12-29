@@ -13,6 +13,14 @@ type Words = { ar: string; en: string }
 
 const EXACT: Record<string, Words> = {
   'support.request': { ar: 'طلب دخول لمساحة', en: 'Workspace visit requested' },
+  // ADMIN-AUDIT-WORDS-002 — an agent's change request and what became of it, never the family word «الوكلاء» alone.
+  'agents.proposal.created': { ar: 'طلب تغيير من وكيل', en: 'Agent change requested' },
+  'agents.proposal.blocked': { ar: 'طلب تغيير أوقفته قاعدة', en: 'Agent change blocked by a rule' },
+  'agents.proposal.amended': { ar: 'تعديل طلب تغيير', en: 'Change request amended' },
+  'agents.proposal.rejected': { ar: 'رفض طلب تغيير', en: 'Change request rejected' },
+  'agents.proposal.executed': { ar: 'تنفيذ طلب تغيير', en: 'Change request executed' },
+  'agents.proposal.mismatch': { ar: 'المنصة لم تُظهر التغيير كما طُلب', en: 'The platform did not show the change as asked' },
+  'agents.proposal.decided_on_whatsapp': { ar: 'قرار طلب تغيير عبر واتساب', en: 'Change request decided on WhatsApp' },
   'support.session.started': { ar: 'بدء دخول لمساحة', en: 'Workspace visit started' },
   'support.session.ended': { ar: 'إنهاء دخول لمساحة', en: 'Workspace visit ended' },
   'support.refused': { ar: 'رُفض دخول لمساحة', en: 'Workspace visit refused' },
@@ -171,6 +179,14 @@ const KEYS: Record<string, Words> = {
   path: { ar: 'الصفحات', en: 'Pages' },
   ip: { ar: 'عنوان الجهاز', en: 'Device address' },
   ended_reason: { ar: 'سبب الإنهاء', en: 'Why it ended' },
+  // ADMIN-AUDIT-WORDS-002 — the rest of the keys the console's own rows carry.
+  count: { ar: 'العدد', en: 'Count' },
+  agent: { ar: 'الوكيل', en: 'Agent' },
+  action: { ar: 'الإجراء', en: 'Action' },
+  decision: { ar: 'القرار', en: 'Decision' },
+  daily_budget: { ar: 'الميزانية اليومية', en: 'Daily budget' },
+  expected: { ar: 'المطلوب', en: 'Expected' },
+  observed: { ar: 'ما ظهر على المنصة', en: 'Seen on the platform' },
 }
 
 /** ADMIN-AUDIT-WORDS-001 — a stored value said in words where the key has a known set; anything else as stored. */
@@ -182,6 +198,38 @@ const VALUES: Record<string, Record<string, Words>> = {
     PUT: { ar: 'تعديل', en: 'Change' },
     PATCH: { ar: 'تعديل', en: 'Change' },
     DELETE: { ar: 'حذف', en: 'Delete' },
+    // The second step of a sign-in shares the key.
+    totp: { ar: 'تطبيق المصادقة', en: 'Authenticator app' },
+    email: { ar: 'رمز بالبريد', en: 'Email code' },
+    sms: { ar: 'رسالة نصية', en: 'Text message' },
+    whatsapp: { ar: 'واتساب', en: 'WhatsApp' },
+    recovery: { ar: 'رمز احتياطي', en: 'Recovery code' },
+  },
+  agent: {
+    budget_guard: { ar: 'حارس الميزانية', en: 'Budget guard' },
+    rules: { ar: 'قواعد الأتمتة', en: 'Automation rules' },
+    assistant: { ar: 'المساعد', en: 'Assistant' },
+    rebalance: { ar: 'إعادة التوزيع', en: 'Rebalance' },
+    restore: { ar: 'الاسترجاع', en: 'Restore' },
+  },
+  action: {
+    pause: { ar: 'إيقاف', en: 'Pause' },
+    resume: { ar: 'تشغيل', en: 'Resume' },
+    set_daily_budget: { ar: 'تعديل الميزانية اليومية', en: 'Change daily budget' },
+    set_lifetime_budget: { ar: 'تعديل الميزانية الإجمالية', en: 'Change lifetime budget' },
+    set_spend_limit: { ar: 'تعديل حد الإنفاق', en: 'Change spend limit' },
+    rename: { ar: 'إعادة تسمية', en: 'Rename' },
+    set_bid_strategy: { ar: 'تعديل استراتيجية المزايدة', en: 'Change bid strategy' },
+    set_schedule: { ar: 'تعديل الجدولة', en: 'Change schedule' },
+    set_targeting: { ar: 'تعديل الاستهداف', en: 'Change targeting' },
+    set_placements: { ar: 'تعديل مواضع الظهور', en: 'Change placements' },
+    set_creative: { ar: 'ربط محتوى', en: 'Attach creative' },
+    create_ad_set: { ar: 'إنشاء مجموعة', en: 'Create ad group' },
+    create_ad: { ar: 'إنشاء إعلان', en: 'Create ad' },
+  },
+  decision: {
+    approve: { ar: 'اعتماد', en: 'Approve' },
+    reject: { ar: 'رفض', en: 'Reject' },
   },
   mode: {
     full: { ar: 'دخول كامل', en: 'Full access' },
@@ -203,6 +251,15 @@ const VALUES: Record<string, Record<string, Words>> = {
     cancelled: { ar: 'ملغاة', en: 'Cancelled' },
     canceled: { ar: 'ملغاة', en: 'Cancelled' },
     expired: { ar: 'منتهية', en: 'Expired' },
+    // An agent's change request.
+    pending: { ar: 'بانتظار القرار', en: 'Waiting' },
+    approved: { ar: 'معتمد', en: 'Approved' },
+    executing: { ar: 'قيد التنفيذ', en: 'Executing' },
+    executed: { ar: 'نُفّذ', en: 'Executed' },
+    failed: { ar: 'تعذّر التنفيذ', en: 'Failed' },
+    rejected: { ar: 'مرفوض', en: 'Rejected' },
+    blocked: { ar: 'أوقفته قاعدة', en: 'Blocked' },
+    superseded: { ar: 'حلّ محله طلب أحدث', en: 'Superseded' },
   },
 }
 

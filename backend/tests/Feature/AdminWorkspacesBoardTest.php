@@ -13,9 +13,12 @@ use App\Domains\Integrations\OAuth\OAuthTokens;
 use App\Domains\Integrations\OAuth\PlatformCredentials;
 use App\Domains\Integrations\OAuth\TokenVault;
 use App\Domains\Projects\Models\Project;
+use App\Domains\Subscriptions\Models\Subscription;
+use App\Domains\Subscriptions\Models\SubscriptionPlan;
 use App\Domains\Tenancy\Context\TenantContext;
 use App\Domains\Tenancy\Models\Membership;
 use App\Domains\Tenancy\Models\Tenant;
+use App\Domains\Tenancy\Scopes\TenantScope;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
@@ -117,6 +120,29 @@ final class AdminWorkspacesBoardTest extends TestCase
         $this->assertNull($empty['owner']);
         $this->assertNull($empty['last_active_at'], 'Never used reads as nothing, never as a date.');
         $this->assertSame(0, $empty['projects']);
+    }
+
+    /**
+     * ADMIN-PLAN-WORDS-001 — the plan a workspace is on is its subscription's plan. The tenant column kept «salla-subscribed» and the
+     * board read it as the plan after the owner had moved the workspace to Agency.
+     */
+    public function test_each_row_names_the_plan_of_its_subscription_and_whether_it_is_complimentary(): void
+    {
+        $acme = $this->tenant('Acme', ['subscription_plan' => 'salla-subscribed']);
+        $plan = SubscriptionPlan::query()->create(['code' => 'agency-test', 'name' => 'Agency', 'name_ar' => 'الوكالة', 'price_monthly' => 100, 'currency' => 'SAR', 'is_active' => true]);
+        Subscription::query()->withoutGlobalScope(TenantScope::class)->create(['tenant_id' => $acme->id, 'plan_id' => $plan->id, 'status' => 'active'])
+            ->forceFill(['commercial_basis' => 'complimentary'])->save();
+        $bare = $this->tenant('Bare');
+
+        $admin = $this->admin();
+        $tenants = $this->actingAs($admin, 'sanctum')->getJson('/api/v1/admin/tenants')->assertOk()->json('data.tenants');
+
+        $this->assertSame(['code' => 'agency-test', 'name' => 'Agency', 'name_ar' => 'الوكالة', 'complimentary' => true], $this->rowOf($tenants, $acme)['plan']);
+        $this->assertSame('salla-subscribed', $this->rowOf($tenants, $acme)['subscription_plan']);
+        $this->assertNull($this->rowOf($tenants, $bare)['plan']);
+
+        $detail = $this->actingAs($admin, 'sanctum')->getJson('/api/v1/admin/tenants/'.$acme->id)->assertOk()->json('data.tenant');
+        $this->assertSame('الوكالة', $detail['plan']['name_ar']);
     }
 
     public function test_ad_accounts_are_the_distinct_advertising_accounts_linked_and_active(): void

@@ -158,7 +158,9 @@ function EditionCard({ e, ar, treatments }: { e: TaxEdition; ar: boolean; treatm
             </span>
           </p>
           <p className="text-xs text-text-muted">
-            {ar ? `${e.subscriptions_keeping_their_terms} اشتراك قائم يحتفظ بشروطه` : `${e.subscriptions_keeping_their_terms} existing subscriptions keep their terms`}
+            {e.subscriptions_keeping_their_terms === 0
+              ? (ar ? 'لا اشتراك قائم على هذا الإصدار' : 'No existing subscription on this edition')
+              : ar ? `اشتراكات قائمة تحتفظ بشروطها: ${e.subscriptions_keeping_their_terms}` : `${e.subscriptions_keeping_their_terms === 1 ? '1 existing subscription keeps its terms' : `${e.subscriptions_keeping_their_terms} existing subscriptions keep their terms`}`}
           </p>
         </div>
       </div>
