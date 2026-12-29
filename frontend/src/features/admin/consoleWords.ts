@@ -1,4 +1,5 @@
 import { fmtDateTime } from '@/lib/datetime'
+import { providerLabel } from '@/features/campaigns/labels'
 import type { AuditEntry } from './api'
 
 /**
@@ -14,6 +15,8 @@ type Words = { ar: string; en: string }
 const EXACT: Record<string, Words> = {
   'support.request': { ar: 'طلب دخول لمساحة', en: 'Workspace visit requested' },
   // ADMIN-AUDIT-WORDS-002 — an agent's change request and what became of it, never the family word «الوكلاء» alone.
+  // ADMIN-AUDIT-WORDS-003 — a change sent to an ad platform reads as that, not as the family word «حملة».
+  'campaign.provider_write': { ar: 'تغيير على منصة الإعلانات', en: 'Change sent to the ad platform' },
   'agents.proposal.created': { ar: 'طلب تغيير من وكيل', en: 'Agent change requested' },
   'agents.proposal.blocked': { ar: 'طلب تغيير أوقفته قاعدة', en: 'Agent change blocked by a rule' },
   'agents.proposal.amended': { ar: 'تعديل طلب تغيير', en: 'Change request amended' },
@@ -187,6 +190,9 @@ const KEYS: Record<string, Words> = {
   daily_budget: { ar: 'الميزانية اليومية', en: 'Daily budget' },
   expected: { ar: 'المطلوب', en: 'Expected' },
   observed: { ar: 'ما ظهر على المنصة', en: 'Seen on the platform' },
+  level: { ar: 'المستوى', en: 'Level' },
+  account: { ar: 'الحساب الإعلاني', en: 'Ad account' },
+  input: { ar: 'المدخلات', en: 'Input' },
 }
 
 /** ADMIN-AUDIT-WORDS-001 — a stored value said in words where the key has a known set; anything else as stored. */
@@ -226,6 +232,15 @@ const VALUES: Record<string, Record<string, Words>> = {
     set_creative: { ar: 'ربط محتوى', en: 'Attach creative' },
     create_ad_set: { ar: 'إنشاء مجموعة', en: 'Create ad group' },
     create_ad: { ar: 'إنشاء إعلان', en: 'Create ad' },
+    // A platform write names the kind of change.
+    budget: { ar: 'الميزانية', en: 'Budget' },
+    status: { ar: 'الحالة', en: 'Status' },
+  },
+  level: {
+    campaign: { ar: 'حملة', en: 'Campaign' },
+    ad_set: { ar: 'مجموعة', en: 'Ad group' },
+    ad: { ar: 'إعلان', en: 'Ad' },
+    account: { ar: 'حساب', en: 'Account' },
   },
   decision: {
     approve: { ar: 'اعتماد', en: 'Approve' },
@@ -275,6 +290,8 @@ function value(v: unknown, ar: boolean, key = ''): string {
   if (typeof v === 'object') return Array.isArray(v) ? v.map((x) => value(x, ar, key)).join(ar ? '، ' : ', ') : '…'
   const said = VALUES[key]?.[String(v)]
   if (said) return ar ? said.ar : said.en
+  // A platform by the name the product gives it everywhere else.
+  if (key === 'provider' && typeof v === 'string') return providerLabel(v, ar ? 'ar' : 'en')
   // A stored instant reads in the reader's clock, never as «2026-12-28T20:44:36+00:00».
   if (typeof v === 'string' && ISO_INSTANT.test(v)) return fmtDateTime(v)
 

@@ -159,7 +159,8 @@ function PlanCard({ plan: p, ar, busy, onEdit, onToggle }: {
       {/* Active against the total: 40 cancelled subscribers is not 40 customers. */}
       <div>
         <p className="flex items-baseline justify-between text-xs text-text-secondary">
-          <Num className="tnum">{p.subscribers.active} {ar ? 'مشترك نشط' : 'active'} {ar ? 'من' : 'of'} {p.subscribers.total}</Num>
+          {/* TIME-COUNTED-001 — the label first, so no adjective has to agree with the figure («2 مشترك نشط»). */}
+          <Num className="tnum">{ar ? `المشتركون النشطون: ${p.subscribers.active} من ${p.subscribers.total}` : `${p.subscribers.active} active of ${p.subscribers.total}`}</Num>
           <Num className="tnum text-text-muted">{share}%</Num>
         </p>
         <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-surface-secondary" aria-hidden>

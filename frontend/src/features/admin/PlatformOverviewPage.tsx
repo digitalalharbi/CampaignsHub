@@ -245,7 +245,7 @@ export function PlatformOverviewPage() {
         <p className="flex items-center gap-2 text-xs text-text-muted">
           <Receipt size={14} aria-hidden />
           {ar
-            ? `${num(d.workload.unpaid_invoices)} فاتورة غير مسددة عبر المنصة — وهي فوترة الوكالات لعملائها، لا فواتير المنصة.`
+            ? `فواتير غير مسددة عبر المنصة: ${num(d.workload.unpaid_invoices)} — وهي فوترة الوكالات لعملائها، لا فواتير المنصة.`
             : `${num(d.workload.unpaid_invoices)} unpaid invoices across the platform — agency-to-client billing, not the platform’s own.`}
         </p>
       )}
