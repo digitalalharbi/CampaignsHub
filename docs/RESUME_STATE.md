@@ -1,3 +1,9 @@
+# CURRENT STATE — 2026-12-30 — a report's budget and its spend in one currency, on `fix/report-budget-one-currency`
+
+- **Owner 19:56 (Pretty Touch live link):** «حالة الميزانية» printed a dollar spend (290.81) as riyals beside a 10,000 riyal limit, with the share, the bar and the remaining missing.
+- **Cause:** the cap is held in the account's riyals, the stored spend in dollars; the server refused the ratio and the card printed the limit's currency on both figures.
+- **Built (REPORT-BUDGET-ONE-CURRENCY-001):** one currency at the source, each figure with its own unit, the spend and the remaining drawn as lines out of the limit. IMPLEMENTED_NOT_VERIFIED.
+
 # CURRENT STATE — 2026-12-29 — the console's words read on Production; the last raw rows in words, on `fix/admin-console-words-2`
 
 - **#2047 merged `fd18311b5` (all 37 checks green, merged through the GitHub page), deployed (run 52417728376).** Read 06:58 UTC with the platform owner signed in, read only. VERIFIED: TIME-DB-OFFSET-001 (the mail ledger's times), TIME-COUNTED-001, ADMIN-PLAN-WORDS-001 (SMARTCODE «Agency», «مجاني» marks), ADMIN-AUDIT-WORDS-002 and ADMIN-MAIL-LEDGER-WORDS-002.

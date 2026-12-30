@@ -2117,7 +2117,7 @@ final class LiveReportService
         $caps = $engine->platformLifetimeCaps($from, $to, Carbon::now(), $currency);
         $capped = array_column($caps, 'provider');
         $planned = array_values(array_filter(
-            $engine->budgetPacingByProvider($from, $to, Carbon::now()),
+            $engine->budgetPacingByProvider($from, $to, Carbon::now(), oneUnit: 'plan'),
             static fn (array $row): bool => ! in_array((string) ($row['provider'] ?? ''), $capped, true),
         ));
 
