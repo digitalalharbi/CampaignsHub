@@ -488,7 +488,7 @@ final class ReportGenerator
             'funnel_spend' => $adFunnel['spend'],
             // Per PLATFORM, not per campaign — CLIENT-REPORT-ENTITY-BOUNDARY-001. The block answers
             // «is anything about to run out?», which survives the fold; the campaign plan does not.
-            'budget' => $agg->budgetPacingByProvider($from, $to, Carbon::today()),
+            'budget' => $agg->budgetPacingByProvider($from, $to, Carbon::today(), oneUnit: 'spend'),
             /*
              * Spend and results split by marketing path, with Direct and Blended apart
              * (REPORT-OBJECTIVE-001/003).

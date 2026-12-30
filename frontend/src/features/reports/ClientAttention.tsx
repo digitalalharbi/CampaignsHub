@@ -1,7 +1,7 @@
 import { portfolioBudget } from '@/lib/money/portfolioBudget'
 import { ProviderMark } from '@/components/ProviderMark'
 import { Num } from '@/components/ui/Num'
-import { money } from '@/features/analytics/format'
+import { moneyExact } from '@/features/analytics/format'
 import { platformColor } from '@/features/analytics/platformColor'
 import { canonicalPlatform } from '@/lib/platforms'
 import { providerLabel } from '@/features/campaigns/labels'
@@ -80,17 +80,14 @@ export function ClientAttention({
   const name = (r: BudgetRow): string => providerLabel(r.provider ?? '', locale)
 
   /*
-   * The unit these figures are actually in, read from the rows rather than from the report.
+   * REPORT-BUDGET-ONE-CURRENCY-001 — each figure wears the unit the server stated for IT.
    *
-   * A report record carries a currency of its own, and it is not always the one the money was summed
-   * in: rows normalised before the canonical basis changed still describe themselves as they were
-   * stored (MONEY-USD-002), and a column that took the report's word for it would label a client's
-   * money in a currency it is not. Where the rows disagree, no single symbol is true for the column,
-   * so it prints bare — one column cannot be two units, and guessing which is exactly the mislabel
-   * this avoids.
+   * One unit used to be read for the whole block, from the budget alone, and printed on the spend too: a spend of 291 dollars
+   * beside a riyal limit read «SAR 291». The server now states both in one currency; where it could not, the two differ and
+   * each says its own.
    */
-  const units = [...new Set(rows.map((r) => r.budget_currency ?? r.spent_currency ?? currency))]
-  const unit = units.length === 1 ? units[0] : null
+  const limitUnit = (r: BudgetRow) => r.budget_currency ?? r.spent_currency ?? currency
+  const spentUnit = (r: BudgetRow) => r.spent_currency ?? (r.consumed_pct === null ? currency : limitUnit(r))
 
   /*
    * A platform only produces a finding when its pace could actually be computed.
@@ -157,15 +154,14 @@ export function ClientAttention({
         <h3 className="text-base font-bold text-text-primary">{ar ? 'حالة الميزانية' : 'Budget status'}</h3>
         {/*
           BUDGET-PLATFORM-LIFETIME-001 — Owner 2026-12-03: one card per platform — its own lifetime limit, what it spent against it,
-          what remains, the share consumed as a bar and the pace as a coloured pill.
+          what remains and the pace. Owner 2026-12-30: the spend and the remaining each on a line of its own, out of the limit.
         */}
         <ul data-testid="live-budget-platforms" className="mt-3 grid grid-cols-1 gap-3 md:grid-cols-2">
           {rows.map((r) => {
             const used = r.consumed_pct === null ? null : Math.max(0, r.consumed_pct)
-            const width = used === null ? 0 : Math.min(100, Math.round(used * 100))
             const over = used !== null && used > 1
-            const tone = r.pace === null ? 'text-text-secondary bg-surface-secondary' : r.pace > AHEAD ? 'text-warning bg-warning/15' : r.pace < BEHIND ? 'text-info bg-info/15' : 'text-success bg-success/15'
-            const fmt = (v: number | null) => (v === null ? '—' : money(v, unit))
+            const tone = r.pace === null ? '' : r.pace > AHEAD ? 'text-warning bg-warning/15' : r.pace < BEHIND ? 'text-info bg-info/15' : 'text-success bg-success/15'
+            const colour = platformColor(canonicalPlatform(r.provider))
             return (
               <li key={r.provider} data-testid={`live-budget-${r.provider}`} className="flex min-w-0 flex-col gap-3 rounded-2xl border border-border bg-surface p-4">
                 <div className="flex items-center justify-between gap-2">
@@ -173,30 +169,32 @@ export function ClientAttention({
                     <ProviderMark provider={r.provider} size={20} bare />
                     <span className="truncate">{name(r)}</span>
                   </span>
-                  <span className={`tnum shrink-0 rounded-full px-2.5 py-0.5 text-xs font-bold ${tone}`} title={ar ? 'الوتيرة' : 'Pace'}>
-                    {ar ? 'الوتيرة' : 'Pace'} <Num>{r.pace === null ? '—' : `${r.pace.toFixed(2)}×`}</Num>
-                  </span>
+                  {r.pace !== null && (
+                    <span className={`tnum shrink-0 rounded-full px-2.5 py-0.5 text-xs font-bold ${tone}`} title={ar ? 'الوتيرة' : 'Pace'}>
+                      {ar ? 'الوتيرة' : 'Pace'} <Num>{`${r.pace.toFixed(2)}×`}</Num>
+                    </span>
+                  )}
                 </div>
-                <div className="flex items-end justify-between gap-2">
-                  <span className="flex flex-col">
-                    <span className="text-xs text-text-muted">{ar ? 'الإنفاق' : 'Spent'}</span>
-                    <span className="tnum text-xl font-extrabold text-text-primary"><Num>{fmt(r.spent)}</Num></span>
-                  </span>
-                  <span className={`tnum text-xl font-extrabold ${over ? 'text-danger' : 'text-text-primary'}`}><Num>{used === null ? '—' : `${Math.round(used * 100)}%`}</Num></span>
+                <div className="flex items-baseline justify-between gap-2 rounded-lg bg-surface-secondary px-3 py-2">
+                  <span className="text-xs text-text-muted">{r.basis === 'lifetime_cap' ? (ar ? 'حد المنصة' : 'Platform limit') : (ar ? 'الميزانية' : 'Budget')}</span>
+                  <span className="tnum text-lg font-extrabold text-text-primary"><Num>{moneyExact(r.budget, limitUnit(r))}</Num></span>
                 </div>
-                <div className="h-2.5 w-full overflow-hidden rounded-full bg-surface-secondary" aria-hidden>
-                  <div className={`h-full rounded-full transition-[width] duration-500 ${over ? 'bg-danger' : ''}`} style={{ width: `${width}%`, background: over ? undefined : platformColor(canonicalPlatform(r.provider)) }} />
-                </div>
-                <dl className="grid grid-cols-2 gap-2 text-xs">
-                  <div className="rounded-lg bg-surface-secondary px-2.5 py-1.5">
-                    <dt className="text-text-muted">{r.basis === 'lifetime_cap' ? (ar ? 'حد المنصة' : 'Platform limit') : (ar ? 'الميزانية' : 'Budget')}</dt>
-                    <dd className="tnum text-sm font-bold text-text-primary"><Num>{fmt(r.budget)}</Num></dd>
-                  </div>
-                  <div className="rounded-lg bg-surface-secondary px-2.5 py-1.5">
-                    <dt className="text-text-muted">{ar ? 'المتبقي' : 'Remaining'}</dt>
-                    <dd className={`tnum text-sm font-bold ${r.remaining !== null && r.remaining < 0 ? 'text-danger' : 'text-text-primary'}`}><Num>{fmt(r.remaining)}</Num></dd>
-                  </div>
-                </dl>
+                <BudgetLine
+                  id="spent"
+                  label={ar ? 'الإنفاق' : 'Spent'}
+                  amount={moneyExact(r.spent, spentUnit(r))}
+                  share={used}
+                  colour={over ? 'var(--danger)' : colour}
+                  danger={over}
+                />
+                <BudgetLine
+                  id="remaining"
+                  label={ar ? 'المتبقي من الحد' : 'Remaining'}
+                  amount={moneyExact(r.remaining, limitUnit(r))}
+                  share={used === null ? null : 1 - used}
+                  colour="var(--brand-500)"
+                  danger={over}
+                />
               </li>
             )
           })}
@@ -243,5 +241,26 @@ export function ClientAttention({
         )}
       </div>
     </section>
+  )
+}
+
+/** One figure of the limit: its amount, its share of the limit and that share drawn. No share stated means no bar drawn. */
+function BudgetLine({ id, label, amount, share, colour, danger }: { id: string; label: string; amount: string; share: number | null; colour: string; danger: boolean }) {
+  const percent = share === null ? null : Math.round(share * 100)
+  return (
+    <div data-testid={`live-budget-line-${id}`} className="flex flex-col gap-1.5">
+      <div className="flex items-baseline justify-between gap-2">
+        <span className="flex min-w-0 flex-wrap items-baseline gap-x-2">
+          <span className="text-xs text-text-muted">{label}</span>
+          <span className={`tnum text-lg font-extrabold ${danger ? 'text-danger' : 'text-text-primary'}`}><Num>{amount}</Num></span>
+        </span>
+        {percent !== null && <span className={`tnum shrink-0 text-sm font-bold ${danger ? 'text-danger' : 'text-text-secondary'}`}><Num>{`${percent}%`}</Num></span>}
+      </div>
+      {percent !== null && (
+        <div className="h-2.5 w-full overflow-hidden rounded-full bg-surface-secondary" aria-hidden>
+          <div className="h-full rounded-full transition-[width] duration-500" style={{ width: `${Math.min(100, Math.max(0, percent))}%`, background: colour }} />
+        </div>
+      )}
+    </div>
   )
 }

@@ -190,24 +190,58 @@ describe('what a client is told needs attention', () => {
     expect(table, 'the report’s currency labelled figures that are not in it').not.toHaveTextContent(/USD|\$/)
   })
 
-  /** One column cannot be two units, and guessing which is the mislabel this avoids. */
-  it('prints bare figures when the rows disagree on their unit', () => {
+  /** Each card is one platform, so each states its own unit, never the other's. */
+  it('states each platform in its own unit when the rows disagree', () => {
     render(
       <ClientAttention
         payload={payload([
-          row({ provider: 'meta', budget_currency: 'SAR' }),
-          row({ provider: 'snapchat', budget_currency: 'AED' }),
+          row({ provider: 'meta', budget_currency: 'SAR', spent_currency: 'SAR' }),
+          row({ provider: 'snapchat', budget_currency: 'AED', spent_currency: 'AED' }),
         ])}
-        currency="SAR"
+        currency="USD"
         locale="en"
       />,
     )
 
-    const table = screen.getByTestId('live-budget-platforms')
+    expect(screen.getByTestId('live-budget-meta')).toHaveTextContent('ر.س')
+    expect(screen.getByTestId('live-budget-snapchat')).not.toHaveTextContent(/ر\.س|SAR/)
+  })
 
-    expect(table).not.toHaveTextContent(/SAR|ر\.س/)
-    expect(table).not.toHaveTextContent('AED')
-    expect(table, 'the figures themselves must survive').toHaveTextContent('Snapchat')
+  /**
+   * REPORT-BUDGET-ONE-CURRENCY-001 — Owner 2026-12-30: «الانفاق الظاهر بالدولار ومكتوب العملة الريال».
+   */
+  it('never prints a dollar spend under the riyal of its limit', () => {
+    render(
+      <ClientAttention
+        payload={payload([row({ provider: 'snapchat', budget_currency: 'SAR', spent: 290.81, spent_currency: 'USD', remaining: null, consumed_pct: null, pace: null })])}
+        currency="USD"
+        locale="ar"
+      />,
+    )
+
+    const spent = screen.getByTestId('live-budget-line-spent')
+    expect(spent).toHaveTextContent('290.81')
+    expect(spent).not.toHaveTextContent(/ر\.س|SAR/)
+  })
+
+  it('draws the spend and the remaining each as a line out of the limit', () => {
+    render(
+      <ClientAttention
+        payload={payload([row({ provider: 'snapchat', basis: 'lifetime_cap', budget_currency: 'SAR', spent: 1090.53, spent_currency: 'SAR', remaining: 8909.47, consumed_pct: 0.1091, pace: null })])}
+        currency="USD"
+        locale="ar"
+      />,
+    )
+
+    const spent = screen.getByTestId('live-budget-line-spent')
+    const left = screen.getByTestId('live-budget-line-remaining')
+    expect(spent).toHaveTextContent('1,091')
+    expect(spent).toHaveTextContent('11%')
+    expect(left).toHaveTextContent('8,909')
+    expect(left).toHaveTextContent('89%')
+    expect(left.querySelector('[style]')).toHaveStyle({ width: '89%' })
+    expect(screen.getByTestId('live-budget-snapchat')).toHaveTextContent('10,000')
+    expect(screen.getByTestId('live-budget-snapchat')).not.toHaveTextContent('الوتيرة')
   })
 
   /** A platform with no budget set is not a platform at 0% of its plan. */

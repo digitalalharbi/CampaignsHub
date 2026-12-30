@@ -3177,8 +3177,13 @@ final class MetricsAggregator
      * «0.6×» would look comfortably under plan while the unbudgeted half runs. So the ratios are null
      * and `pacing_basis` names which of those it was, exactly as the per-campaign row does. `budget`
      * and `spent` still travel: they are true sums, and the reader can see them.
+     *
+     * `$oneUnit` (REPORT-BUDGET-ONE-CURRENCY-001, the client reports): where a plan and its spend are held in two currencies,
+     * bring them to one through FxEngine so the row paces. `plan` states the spend in the plan's currency (the live link, whose
+     * cards name each figure's own unit); `spend` states the plan in the spend's (a saved report prints every figure in the
+     * report's one currency). Null leaves both as stored, which is what the mail and the analytics rungs read.
      */
-    public function budgetPacingByProvider(Carbon $from, Carbon $to, Carbon $today): array
+    public function budgetPacingByProvider(Carbon $from, Carbon $to, Carbon $today, ?string $oneUnit = null): array
     {
         $periodDays = max(1, $from->diffInDays($to) + 1);
         // BUDGET-PACING-COVERAGE-001 — «elapsed» ends where the measurement ends, when that is earlier than today.
@@ -3210,8 +3215,12 @@ final class MetricsAggregator
         $platformsOf = array_map(fn ($p) => array_values(array_unique($p)), $platformsOf);
 
         $buckets = [];
+        $paced = $this->budgetPacing($from, $to, $today);
+        if ($oneUnit !== null) {
+            $paced = $this->pacedInOneUnit($paced, $platformsOf, $oneUnit === 'plan');
+        }
 
-        foreach ($this->budgetPacing($from, $to, $today) as $row) {
+        foreach ($paced as $row) {
             $platforms = $platformsOf[(string) $row['campaign_id']] ?? [];
             $divisible = count($platforms) === 1;
 
@@ -3320,14 +3329,64 @@ final class MetricsAggregator
     }
 
     /**
+     * REPORT-BUDGET-ONE-CURRENCY-001 — the campaign rows of a platform with the plan and the spend in one currency.
+     *
+     * A platform is converted whole or not at all: converting some of its campaigns would add riyals to dollars inside one
+     * bucket. A campaign on two platforms, or one with no rate, leaves its platforms as they were stored.
+     *
+     * @param  list<array<string, mixed>>  $rows  `budgetPacing()` rows
+     * @param  array<string, list<string>>  $platformsOf
+     * @return list<array<string, mixed>>
+     */
+    private function pacedInOneUnit(array $rows, array $platformsOf, bool $toPlan): array
+    {
+        $fx = $toPlan ? 'spent_fx' : 'budget_fx';
+        $target = $toPlan ? 'budget_currency' : 'spent_currency';
+        $refused = [];
+        $unit = [];
+        foreach ($rows as $row) {
+            $platforms = $platformsOf[(string) $row['campaign_id']] ?? [];
+            // In the spend's unit a campaign with no plan changes nothing: there is no plan to convert.
+            if (! $toPlan && $row['pacing_basis'] === 'no_budget') {
+                continue;
+            }
+            $currency = strtoupper((string) ($row[$target] ?? ''));
+            $stated = $row['pacing_basis'] === 'comparable'
+                || ($row['pacing_basis'] === 'currency_mismatch' && ($row[$fx]['converted_amount'] ?? null) !== null
+                    && strtoupper((string) ($row[$fx]['currency'] ?? '')) === $currency);
+            foreach ($platforms as $provider) {
+                if (count($platforms) !== 1 || ! $stated || $currency === '' || ($unit[$provider] ??= $currency) !== $currency) {
+                    $refused[$provider] = true;
+                }
+            }
+        }
+
+        return array_map(static function (array $row) use ($platformsOf, $refused, $toPlan, $fx, $target): array {
+            $provider = ($platformsOf[(string) $row['campaign_id']] ?? [])[0] ?? null;
+            if ($provider === null || isset($refused[$provider]) || $row['pacing_basis'] !== 'currency_mismatch') {
+                return $row;
+            }
+            $row[$toPlan ? 'spent' : 'budget'] = (float) $row[$fx]['converted_amount'];
+            $row[$toPlan ? 'spent_currency' : 'budget_currency'] = $row[$target];
+            $row['pacing_basis'] = 'comparable';
+
+            return $row;
+        }, $rows);
+    }
+
+    /**
      * BUDGET-PLATFORM-LIFETIME-001 — Owner 2026-12-03: «حالة الميزانية» reads each platform's own lifetime limits.
      *
      * Per platform: the sum of the lifetime caps the platform holds on the campaigns that delivered in the window
      * (`external_campaigns.lifetime_budget`) of the ACTIVE campaigns that delivered in the window, the spend those same
      * campaigns carry inside the report's own window (Owner 2026-12-03: same period, active campaigns), what remains, the share
      * consumed and the pace against the campaigns' own start and end dates. A platform whose delivering campaigns
-     * have no lifetime cap is absent here. A cap in another currency than the spend is refused, never converted
-     * by guess; a campaign with no end date leaves the pace unstated rather than invented.
+     * have no lifetime cap is absent here. A campaign with no end date leaves the pace unstated rather than invented.
+     *
+     * REPORT-BUDGET-ONE-CURRENCY-001 — the cap is held in the ad account's currency and the stored spend is in the reporting
+     * one, so a riyal cap stood beside a dollar spend. The row is stated in ONE unit, the cap's: the platform's own amount
+     * where it was billed in that unit, otherwise the day's spend converted at that day's rate. With no rate the spend keeps
+     * its own unit and its own label, and the ratios are refused.
      *
      * @return list<array<string, mixed>>
      */
@@ -3346,30 +3405,73 @@ final class MetricsAggregator
 
         // Owner 2026-12-03 — only the campaigns running now, and their spend in the SAME window the report reads.
         $capped = DB::table('external_campaigns')
-            ->whereIn('id', $delivered)
-            ->where('lifetime_budget', '>', 0)
-            ->where('status', 'active')
-            ->get(['id', 'provider', 'lifetime_budget', 'currency', 'starts_at', 'ends_at']);
+            ->leftJoin('external_accounts', 'external_accounts.id', '=', 'external_campaigns.external_account_id')
+            ->whereIn('external_campaigns.id', $delivered)
+            ->where('external_campaigns.lifetime_budget', '>', 0)
+            ->where('external_campaigns.status', 'active')
+            ->select(['external_campaigns.id', 'external_campaigns.provider', 'external_campaigns.lifetime_budget', 'external_campaigns.starts_at', 'external_campaigns.ends_at'])
+            // A platform states a cap in its account's currency; a campaign row that names none is read from its account.
+            ->selectRaw("UPPER(COALESCE(NULLIF(external_campaigns.currency, ''), NULLIF(external_accounts.currency, ''))) AS currency")
+            ->get();
 
         if ($capped->isEmpty()) {
             return [];
         }
 
-        $spentBy = $this->base($from, $to)
+        $spendRows = $this->base($from, $to)
             ->whereIn('daily_metrics.external_campaign_id', $capped->pluck('id')->all())
             ->where('metric_key', 'spend')
-            ->groupBy('daily_metrics.external_campaign_id')
-            ->selectRaw('daily_metrics.external_campaign_id AS campaign, COALESCE(SUM(value), 0) AS spent')
-            ->pluck('spent', 'campaign');
+            ->selectRaw('daily_metrics.external_campaign_id AS campaign, daily_metrics.metric_date AS day')
+            ->selectRaw('UPPER(daily_metrics.project_currency) AS unit, UPPER(daily_metrics.original_currency) AS original_unit')
+            ->selectRaw('SUM(daily_metrics.value) AS amount, SUM(daily_metrics.original_amount) AS original')
+            ->selectRaw('COUNT(*) - COUNT(daily_metrics.value) AS without_amount, COUNT(*) - COUNT(daily_metrics.original_amount) AS without_original')
+            ->groupByRaw('1, 2, 3, 4')
+            ->get()
+            ->groupBy('campaign');
 
+        $fx = FxDisplay::forRequest();
         $rows = [];
         foreach ($capped->groupBy('provider') as $provider => $campaigns) {
-            $currencies = $campaigns->pluck('currency')->filter()->unique()->values();
-            $currency = $currencies->count() === 1 ? (string) $currencies->first() : null;
-            $cap = round((float) $campaigns->sum('lifetime_budget'), 2);
-            $spent = round((float) $campaigns->sum(static fn ($c): float => (float) ($spentBy[$c->id] ?? 0)), 2);
+            $units = $campaigns->pluck('currency')->unique()->values();
+            // One unit for the row: the caps' own where they agree, else the reporting one with each cap converted to it.
+            $currency = $units->count() === 1 ? $units->first() : ($spendCurrency === null ? null : strtoupper($spendCurrency));
 
-            $comparable = $currency !== null && ($spendCurrency === null || strcasecmp($currency, $spendCurrency) === 0);
+            $caps = [];
+            foreach ($campaigns as $c) {
+                $caps[(string) $c->id] = $c->currency === $currency
+                    ? (float) $c->lifetime_budget
+                    : ($c->currency === null || $currency === null ? null : ($fx->one((float) $c->lifetime_budget, $c->currency, $today, $currency, 'metrics.lifetime_cap')['converted_amount'] ?? null));
+            }
+            // Caps in units nobody can bring together have no sum, and adding them raw would print one.
+            $cap = in_array(null, $caps, true) && $units->count() > 1 ? null : round((float) $campaigns->sum(static fn ($c): float => $caps[(string) $c->id] ?? (float) $c->lifetime_budget), 2);
+
+            $inUnit = $currency === null ? null : 0.0;
+            $stored = 0.0;
+            $withheld = false;
+            foreach ($campaigns as $c) {
+                foreach ($spendRows[$c->id] ?? [] as $r) {
+                    $stored += (float) $r->amount;
+                    $withheld = $withheld || (int) $r->without_amount > 0;
+                    if ($inUnit === null) {
+                        continue;
+                    }
+                    if ($r->original_unit === $currency && (int) $r->without_original === 0) {
+                        $inUnit += (float) $r->original;
+
+                        continue;
+                    }
+                    $unit = $r->unit ?? $spendCurrency;
+                    $part = (int) $r->without_amount > 0 || $unit === null
+                        ? null
+                        : (strcasecmp($unit, $currency) === 0
+                            ? (float) $r->amount
+                            : ($fx->one((float) $r->amount, $unit, (string) $r->day, $currency, 'metrics.lifetime_cap')['converted_amount'] ?? null));
+                    $inUnit = $part === null ? null : $inUnit + (float) $part;
+                }
+            }
+
+            $comparable = $inUnit !== null && $cap !== null;
+            $spent = $inUnit !== null ? round($inUnit, 2) : ($withheld ? null : round($stored, 2));
 
             // Expected spend to date: each capped campaign's cap × the share of its own run that has elapsed.
             $expected = 0.0;
@@ -3383,7 +3485,7 @@ final class MetricsAggregator
                 $end = Carbon::parse($c->ends_at);
                 $length = max(1, $start->diffInSeconds($end));
                 $elapsed = min(1.0, max(0.0, $start->diffInSeconds($today->copy()->max($start)) / $length));
-                $expected += (float) $c->lifetime_budget * $elapsed;
+                $expected += ($caps[(string) $c->id] ?? 0.0) * $elapsed;
             }
 
             $rows[] = [
@@ -3393,7 +3495,8 @@ final class MetricsAggregator
                 'budget' => $cap,
                 'budget_currency' => $currency,
                 'spent' => $spent,
-                'spent_currency' => $comparable ? ($currency ?? $spendCurrency) : $spendCurrency,
+                'spent_currency' => $inUnit !== null ? $currency : $spendCurrency,
+                'spend_withheld' => $spent === null,
                 'remaining' => $comparable ? round($cap - $spent, 2) : null,
                 'consumed_pct' => $comparable && $cap > 0 ? round($spent / $cap, 4) : null,
                 'pace' => $comparable && $dated && $expected > 0 ? round($spent / $expected, 3) : null,
