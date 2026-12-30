@@ -179,22 +179,24 @@ export function ClientAttention({
                   <span className="text-xs text-text-muted">{r.basis === 'lifetime_cap' ? (ar ? 'حد المنصة' : 'Platform limit') : (ar ? 'الميزانية' : 'Budget')}</span>
                   <span className="tnum text-lg font-extrabold text-text-primary"><Num>{moneyExact(r.budget, limitUnit(r))}</Num></span>
                 </div>
-                <BudgetLine
-                  id="spent"
-                  label={ar ? 'الإنفاق' : 'Spent'}
-                  amount={moneyExact(r.spent, spentUnit(r))}
-                  share={used}
-                  colour={over ? 'var(--danger)' : colour}
-                  danger={over}
-                />
-                <BudgetLine
-                  id="remaining"
-                  label={ar ? 'المتبقي من الحد' : 'Remaining'}
-                  amount={moneyExact(r.remaining, limitUnit(r))}
-                  share={used === null ? null : 1 - used}
-                  colour="var(--brand-500)"
-                  danger={over}
-                />
+                <dl className="flex flex-col gap-3">
+                  <BudgetLine
+                    id="spent"
+                    label={ar ? 'الإنفاق' : 'Spent'}
+                    amount={moneyExact(r.spent, spentUnit(r))}
+                    share={used}
+                    colour={over ? 'var(--danger)' : colour}
+                    danger={over}
+                  />
+                  <BudgetLine
+                    id="remaining"
+                    label={ar ? 'المتبقي من الحد' : 'Remaining'}
+                    amount={moneyExact(r.remaining, limitUnit(r))}
+                    share={used === null ? null : 1 - used}
+                    colour="var(--brand-500)"
+                    danger={over}
+                  />
+                </dl>
               </li>
             )
           })}
@@ -248,19 +250,19 @@ export function ClientAttention({
 function BudgetLine({ id, label, amount, share, colour, danger }: { id: string; label: string; amount: string; share: number | null; colour: string; danger: boolean }) {
   const percent = share === null ? null : Math.round(share * 100)
   return (
-    <div data-testid={`live-budget-line-${id}`} className="flex flex-col gap-1.5">
-      <div className="flex items-baseline justify-between gap-2">
-        <span className="flex min-w-0 flex-wrap items-baseline gap-x-2">
-          <span className="text-xs text-text-muted">{label}</span>
+    <div data-testid={`live-budget-line-${id}`}>
+      <dt className="text-xs text-text-muted">{label}</dt>
+      <dd className="flex flex-col gap-1.5">
+        <span className="flex items-baseline justify-between gap-2">
           <span className={`tnum text-lg font-extrabold ${danger ? 'text-danger' : 'text-text-primary'}`}><Num>{amount}</Num></span>
+          {percent !== null && <span className={`tnum shrink-0 text-sm font-bold ${danger ? 'text-danger' : 'text-text-secondary'}`}><Num>{`${percent}%`}</Num></span>}
         </span>
-        {percent !== null && <span className={`tnum shrink-0 text-sm font-bold ${danger ? 'text-danger' : 'text-text-secondary'}`}><Num>{`${percent}%`}</Num></span>}
-      </div>
-      {percent !== null && (
-        <div className="h-2.5 w-full overflow-hidden rounded-full bg-surface-secondary" aria-hidden>
-          <div className="h-full rounded-full transition-[width] duration-500" style={{ width: `${Math.min(100, Math.max(0, percent))}%`, background: colour }} />
-        </div>
-      )}
+        {percent !== null && (
+          <span className="block h-2.5 w-full overflow-hidden rounded-full bg-surface-secondary" aria-hidden>
+            <span className="block h-full rounded-full transition-[width] duration-500" style={{ width: `${Math.min(100, Math.max(0, percent))}%`, background: colour }} />
+          </span>
+        )}
+      </dd>
     </div>
   )
 }
