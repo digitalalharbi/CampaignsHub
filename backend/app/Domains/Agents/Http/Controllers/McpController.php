@@ -10,6 +10,7 @@ use App\Domains\Agents\Mcp\ActionMcpTools;
 use App\Domains\Agents\Mcp\AgencyMcpTools;
 use App\Domains\Agents\Mcp\AnalyticsMcpTools;
 use App\Domains\Agents\Mcp\BudgetMcpTools;
+use App\Domains\Agents\Mcp\ExportMcpTools;
 use App\Domains\Agents\Mcp\FinanceMcpTools;
 use App\Domains\Agents\Mcp\FollowupMcpTools;
 use App\Domains\Agents\Mcp\GoogleKeywordMcpTools;
@@ -128,7 +129,7 @@ final class McpController extends Controller
 
     private const PLATFORM_INSTRUCTIONS = 'PLATFORM OWNER CONNECTION: this token reaches every workspace on the platform, one at a time. Call list_workspaces first, then pass workspace_id on every other tool call (and project_id where asked). Each call acts inside that workspace as its owner and is recorded in the platform\'s own trail, not the workspace\'s. Read freely. Change campaigns only through propose_change or propose_changes, then decide_proposal or decide_proposals after the person approves those exact changes in this conversation. Launch a new campaign with get_launch_options, draft_launch_plan and, once the person approves the plan and its daily spend, publish_launch_plan. Change a project\'s budget with change_budget: first without confirm_token (a preview that changes nothing), then with it once the person approves. Manage clients, projects and the team with list_clients, list_team and change_workspace, the same way: a preview first, then the confirm_token once the person approves. Manage reports and client links with list_reports, list_report_links, get_report_link, get_report_options and change_report, the same way. Secrets, payments and permanent deletion are not offered here. ';
 
-    public function __construct(private readonly AgentToolbox $toolbox, private readonly ProjectAbilities $abilities, private readonly AnalyticsMcpTools $analytics, private readonly AuditLogger $audit, private readonly ProposalMcpTools $proposalTools, private readonly RuleMcpTools $ruleTools, private readonly LaunchMcpTools $launchTools, private readonly BudgetMcpTools $budgetTools, private readonly WorkspaceMcpTools $workspaceTools, private readonly ReportMcpTools $reportTools, private readonly MandateMcpTools $mandateTools, private readonly RebalanceMcpTools $rebalanceTools, private readonly OptimizationMcpTools $optimizationTools, private readonly SpendCapMcpTools $spendCapTools, private readonly IntegrationMcpTools $integrationTools, private readonly FollowupMcpTools $followupTools, private readonly OperationsMcpTools $operationsTools, private readonly FinanceMcpTools $financeTools, private readonly AgencyMcpTools $agencyTools, private readonly TrackingMcpTools $trackingTools, private readonly GoogleSearchMcpTools $googleSearchTools, private readonly GoogleKeywordMcpTools $googleKeywordTools, private readonly MembershipContext $memberships, private readonly TenantContext $tenants, private readonly SupportAccess $support, private readonly TwoFactorMethods $twoFactor, private readonly WorkMcpTools $workTools, private readonly ActionMcpTools $actionTools) {}
+    public function __construct(private readonly AgentToolbox $toolbox, private readonly ProjectAbilities $abilities, private readonly AnalyticsMcpTools $analytics, private readonly AuditLogger $audit, private readonly ProposalMcpTools $proposalTools, private readonly RuleMcpTools $ruleTools, private readonly LaunchMcpTools $launchTools, private readonly BudgetMcpTools $budgetTools, private readonly WorkspaceMcpTools $workspaceTools, private readonly ReportMcpTools $reportTools, private readonly MandateMcpTools $mandateTools, private readonly RebalanceMcpTools $rebalanceTools, private readonly OptimizationMcpTools $optimizationTools, private readonly SpendCapMcpTools $spendCapTools, private readonly IntegrationMcpTools $integrationTools, private readonly FollowupMcpTools $followupTools, private readonly OperationsMcpTools $operationsTools, private readonly FinanceMcpTools $financeTools, private readonly ExportMcpTools $exportTools, private readonly AgencyMcpTools $agencyTools, private readonly TrackingMcpTools $trackingTools, private readonly GoogleSearchMcpTools $googleSearchTools, private readonly GoogleKeywordMcpTools $googleKeywordTools, private readonly MembershipContext $memberships, private readonly TenantContext $tenants, private readonly SupportAccess $support, private readonly TwoFactorMethods $twoFactor, private readonly WorkMcpTools $workTools, private readonly ActionMcpTools $actionTools) {}
 
     /** GET is not offered: this server sends no stream of its own. */
     public function stream(): Response
@@ -177,7 +178,7 @@ final class McpController extends Controller
                 'protocolVersion' => in_array($params['protocolVersion'] ?? null, self::PROTOCOLS, true) ? $params['protocolVersion'] : self::PROTOCOLS[0],
                 'capabilities' => ['tools' => ['listChanged' => false]],
                 'serverInfo' => ['name' => 'campaignshub', 'title' => 'CampaignsHub', 'version' => '1.0.0+'.$this->offeredVersion($user)],
-                'instructions' => $this->connectionNote($user).(ConfineMcpTokens::isPlatformToken($user) ? self::PLATFORM_INSTRUCTIONS : '').'CampaignsHub: every paid campaign of the person\'s workspace in one place. Call list_projects first, then pass a project_id to the other tools. Figures come from the ad platforms as synced; the analytics_* tools give the same numbers as the Analytics board, each with its source and period (status not_available_yet means the section is not built yet, never a zero). Nothing here changes a campaign by itself — a read-only token has no way to; propose_change, offered only to tokens that were made with it, only queues a proposal; list_proposals shows what waits and what became of each; decide_proposal, offered only to tokens made to decide, approves or rejects ONE proposal as this person and only when the person has asked for that decision in the conversation after seeing the exact change; save_rule and set_rule_enabled, offered only to tokens made to manage rules, create, change and switch automation rules as this person, only after the person has seen the full rule; propose_changes and decide_proposals do the same for several changes at once (a budget spread over campaigns); draft_launch_plan saves a launch plan without sending anything, and publish_launch_plan, offered only to tokens made to decide, sends it to the platforms after the person approved the plan and its spend; change_budget, offered only to tokens made to decide, records a budget change as finance does, always previewed first and recorded only with the preview\'s confirm_token after the person approved it. Answer in the language the person writes in. End every answer that states a figure with the notice that comes with the tool result, as it is.',
+                'instructions' => $this->connectionNote($user).(ConfineMcpTokens::isPlatformToken($user) ? self::PLATFORM_INSTRUCTIONS : '').'CampaignsHub: every paid campaign of the person\'s workspace in one place. Call list_projects first, then pass a project_id to the other tools. Figures come from the ad platforms as synced; the analytics_* tools give the same numbers as the Analytics board, each with its source and period (status not_available_yet means the section is not built yet, never a zero). Nothing here changes a campaign by itself — a read-only token has no way to; propose_change, offered only to tokens that were made with it, only queues a proposal; list_proposals shows what waits and what became of each; decide_proposal, offered only to tokens made to decide, approves or rejects ONE proposal as this person and only when the person has asked for that decision in the conversation after seeing the exact change; save_rule and set_rule_enabled, offered only to tokens made to manage rules, create, change and switch automation rules as this person, only after the person has seen the full rule; propose_changes and decide_proposals do the same for several changes at once (a budget spread over campaigns); draft_launch_plan saves a launch plan without sending anything, and publish_launch_plan, offered only to tokens made to decide, sends it to the platforms after the person approved the plan and its spend; change_budget, offered only to tokens made to decide, records a budget change as finance does, always previewed first and recorded only with the preview\'s confirm_token after the person approved it. get_export_file gives the product\'s own export files (the budgets statements as PDF, Excel or CSV, reports, invoices, tables) as a link: give that file and never rebuild it. Answer in the language the person writes in. End every answer that states a figure with the notice that comes with the tool result, as it is.',
             ]),
             'ping' => $this->result($id, []),
             'tools/list' => $this->result($id, ['tools' => ConfineMcpTokens::isPlatformToken($user) ? $this->platformTools($this->tools($user)) : $this->tools($user)]),
@@ -252,7 +253,7 @@ final class McpController extends Controller
             }
         }
 
-        foreach ([...LaunchMcpTools::specs(), $this->proposeManySpec(), ...BudgetMcpTools::specs(), ...WorkspaceMcpTools::specs(), ...ReportMcpTools::specs(), ...MandateMcpTools::specs(), ...RebalanceMcpTools::specs(), ...SpendCapMcpTools::specs(), ...IntegrationMcpTools::specs(), ...FollowupMcpTools::specs(), ...OperationsMcpTools::specs(), ...FinanceMcpTools::specs(), ...AgencyMcpTools::specs(), ...TrackingMcpTools::specs(), ...GoogleSearchMcpTools::specs(), ...GoogleKeywordMcpTools::specs(), ...OptimizationMcpTools::specs(), ...WorkMcpTools::specs(), ...ActionMcpTools::specs()] as $spec) {
+        foreach ([...LaunchMcpTools::specs(), $this->proposeManySpec(), ...BudgetMcpTools::specs(), ...WorkspaceMcpTools::specs(), ...ReportMcpTools::specs(), ...MandateMcpTools::specs(), ...RebalanceMcpTools::specs(), ...SpendCapMcpTools::specs(), ...IntegrationMcpTools::specs(), ...FollowupMcpTools::specs(), ...OperationsMcpTools::specs(), ...FinanceMcpTools::specs(), ...ExportMcpTools::specs(), ...AgencyMcpTools::specs(), ...TrackingMcpTools::specs(), ...GoogleSearchMcpTools::specs(), ...GoogleKeywordMcpTools::specs(), ...OptimizationMcpTools::specs(), ...WorkMcpTools::specs(), ...ActionMcpTools::specs()] as $spec) {
             if ($this->permits($user, (string) $spec['name'])) {
                 $tools[] = $spec;
             }
@@ -439,7 +440,7 @@ final class McpController extends Controller
 
         // MCP-WORKSPACE-001 / MCP-REPORTS-001 — clients, projects, team, reports and links: listed when the person may do at least one
         // of them on the page.
-        if (MandateMcpTools::handles($tool) || SpendCapMcpTools::handles($tool) || IntegrationMcpTools::handles($tool) || FollowupMcpTools::handles($tool) || OperationsMcpTools::handles($tool) || FinanceMcpTools::handles($tool) || AgencyMcpTools::handles($tool) || TrackingMcpTools::handles($tool) || GoogleSearchMcpTools::handles($tool) || GoogleKeywordMcpTools::handles($tool)) {
+        if (MandateMcpTools::handles($tool) || SpendCapMcpTools::handles($tool) || IntegrationMcpTools::handles($tool) || FollowupMcpTools::handles($tool) || OperationsMcpTools::handles($tool) || FinanceMcpTools::handles($tool) || ExportMcpTools::handles($tool) || AgencyMcpTools::handles($tool) || TrackingMcpTools::handles($tool) || GoogleSearchMcpTools::handles($tool) || GoogleKeywordMcpTools::handles($tool)) {
             // MANDATE-MCP-010 / SPEND-CAPS-MCP-013 — the standing authorisation: listed for a person who may read or manage it on the page.
             // MCP-INTEGRATIONS-001 — what is connected and a sync: listed for a person who may open the integrations page.
             // MCP-FOLLOWUP-001 — the brief and the follow-up tasks: listed for a member who has the notification centre.
@@ -450,6 +451,7 @@ final class McpController extends Controller
                 FollowupMcpTools::handles($tool) => FollowupMcpTools::allows($user, $tool),
                 OperationsMcpTools::handles($tool) => OperationsMcpTools::allows($user, $tool),
                 FinanceMcpTools::handles($tool) => FinanceMcpTools::allows($user, $tool),
+                ExportMcpTools::handles($tool) => ExportMcpTools::allows($user, $tool),
                 AgencyMcpTools::handles($tool) => AgencyMcpTools::allows($user, $tool),
                 TrackingMcpTools::handles($tool) => TrackingMcpTools::allows($user, $tool),
                 GoogleSearchMcpTools::handles($tool) => GoogleSearchMcpTools::allows($user, $tool),
@@ -527,7 +529,7 @@ final class McpController extends Controller
             return $this->text(['projects' => $rows]);
         }
 
-        if ((! in_array($name, [...self::TOOLS, self::PROPOSE_MANY], true) && ! in_array($name, ['get_budget', 'get_budget_breakdown'], true) && ! AnalyticsMcpTools::handles($name) && ! ProposalMcpTools::handles($name) && ! RuleMcpTools::handles($name) && ! LaunchMcpTools::handles($name) && ! BudgetMcpTools::handles($name) && ! WorkspaceMcpTools::handles($name) && ! ReportMcpTools::handles($name) && ! MandateMcpTools::handles($name) && ! RebalanceMcpTools::handles($name) && ! SpendCapMcpTools::handles($name) && ! IntegrationMcpTools::handles($name) && ! FollowupMcpTools::handles($name) && ! OperationsMcpTools::handles($name) && ! FinanceMcpTools::handles($name) && ! AgencyMcpTools::handles($name) && ! TrackingMcpTools::handles($name) && ! GoogleSearchMcpTools::handles($name) && ! GoogleKeywordMcpTools::handles($name) && ! OptimizationMcpTools::handles($name) && ! WorkMcpTools::handles($name) && ! ActionMcpTools::handles($name)) || ! $this->permits($user, $name)) {
+        if ((! in_array($name, [...self::TOOLS, self::PROPOSE_MANY], true) && ! in_array($name, ['get_budget', 'get_budget_breakdown'], true) && ! AnalyticsMcpTools::handles($name) && ! ProposalMcpTools::handles($name) && ! RuleMcpTools::handles($name) && ! LaunchMcpTools::handles($name) && ! BudgetMcpTools::handles($name) && ! WorkspaceMcpTools::handles($name) && ! ReportMcpTools::handles($name) && ! MandateMcpTools::handles($name) && ! RebalanceMcpTools::handles($name) && ! SpendCapMcpTools::handles($name) && ! IntegrationMcpTools::handles($name) && ! FollowupMcpTools::handles($name) && ! OperationsMcpTools::handles($name) && ! FinanceMcpTools::handles($name) && ! ExportMcpTools::handles($name) && ! AgencyMcpTools::handles($name) && ! TrackingMcpTools::handles($name) && ! GoogleSearchMcpTools::handles($name) && ! GoogleKeywordMcpTools::handles($name) && ! OptimizationMcpTools::handles($name) && ! WorkMcpTools::handles($name) && ! ActionMcpTools::handles($name)) || ! $this->permits($user, $name)) {
             return $this->text(['error' => "Unknown tool {$name}."], true);
         }
 
@@ -583,6 +585,12 @@ final class McpController extends Controller
         // MCP-OPERATIONS-001 — the lead pipeline and the weekly delivery, read only, through the pages' own routes.
         if (OperationsMcpTools::handles($name)) {
             $out = $this->operationsTools->run($user, $name, $arguments);
+
+            return $this->text($out, isset($out['error']));
+        }
+        // MCP-EXPORT-001 — the product's own export files, through the page's export routes, as a half-hour link.
+        if (ExportMcpTools::handles($name)) {
+            $out = $this->exportTools->run($user, $name, $arguments);
 
             return $this->text($out, isset($out['error']));
         }
@@ -807,7 +815,7 @@ final class McpController extends Controller
      */
     private function text(array $value, bool $error = false): array
     {
-        $content = [['type' => 'text', 'text' => (string) json_encode($value, JSON_UNESCAPED_UNICODE)]];
+        $content = [['type' => 'text', 'text' => (string) json_encode($value, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)]];
         if (! $error) {
             $content[] = ['type' => 'text', 'text' => self::DISCLAIMER];
         }

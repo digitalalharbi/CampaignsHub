@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Domains\Agents\Http\Controllers\McpFileController;
 use App\Domains\Campaigns\Http\Controllers\CreativeFilmController;
 use App\Domains\Forms\Http\Controllers\PublicLeadFormController;
 use App\Domains\Legal\Http\Controllers\DataDeletionController;
@@ -103,6 +104,10 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
      */
     Route::get('/media/films/{token}', CreativeFilmController::class)
         ->where('token', '[A-Za-z0-9_-]{16,1024}')->middleware('throttle:120,1')->name('media.film');
+
+    // MCP-EXPORT-001 — a file made in a conversation: 64 random characters, 30 minutes, and only while its maker keeps their access.
+    Route::get('/mcp/files/{token}', McpFileController::class)
+        ->where('token', '[A-Za-z0-9]{64}')->middleware('throttle:30,1')->name('mcp.files.show');
 
     // Public, token-gated, expiring report download (the shareable secure link).
     Route::get('/reports/download/{token}', ReportDownloadController::class)->name('reports.download');

@@ -11,6 +11,12 @@
 - **Built (HISTORY-YEAR-001):** long windows go to the history queue in 30-day pieces, a timed-out piece is split, every bound account can be planned at once, and `history:verify` compares each month with the platform. IMPLEMENTED_NOT_VERIFIED.
 - **After deploy:** `production-history-backfill.yml` with `plan-all` from 2026-01-01 (dry, then `apply`), then `verify`; then the yearly links.
 
+# CURRENT STATE — 2027-01-01 — CampaignsHub's own export files from the conversation, on `feat/mcp-export-files`
+
+- **Owner 2027-01-01:** «احتاج من كامبينز هب! من خلال mcp», «التصدير كامل سوا pdf او اكسل او اي صيغة متاحة اخرى», by each member's permissions, checked because it is a financial reference.
+- **Built (MCP-EXPORT-001):** `get_export_file` runs the page's own export route as the person and answers with a 30-minute link; the budgets file comes with a check against the board and the month before. IMPLEMENTED_NOT_VERIFIED.
+- **After deploy:** refresh the connector in Claude and ChatGPT; compare one PDF and one XLSX with the page's own. The figures' two repairs are in the separate `fix/funding-year-history-and-fixed-months`.
+
 # CURRENT STATE — 2026-12-30 — a report's budget and its spend in one currency, on `fix/report-budget-one-currency`
 
 - **Owner 19:56 (Pretty Touch live link):** «حالة الميزانية» printed a dollar spend (290.81) as riyals beside a 10,000 riyal limit, with the share, the bar and the remaining missing.
