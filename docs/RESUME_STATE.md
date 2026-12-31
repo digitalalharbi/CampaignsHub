@@ -1,3 +1,10 @@
+# CURRENT STATE — 2026-12-31 — a whole year of history for every client, read beside the daily sync, on `feat/history-year-and-verify`
+
+- **Owner 14:52 and 14:58:** any period of 2026 for every client, a link over the whole year, figures matching the platforms 100%.
+- **Found on Production (ReSano, over MCP):** a nine-month sync ran on the one queue all clients share, timed out three times and held every sync back; TikTok refuses more than 30 days a read. The history queue existed and no request reached it.
+- **Built (HISTORY-YEAR-001):** long windows go to the history queue in 30-day pieces, a timed-out piece is split, every bound account can be planned at once, and `history:verify` compares each month with the platform. IMPLEMENTED_NOT_VERIFIED.
+- **After deploy:** `production-history-backfill.yml` with `plan-all` from 2026-01-01 (dry, then `apply`), then `verify`; then the yearly links.
+
 # CURRENT STATE — 2026-12-30 — a report's budget and its spend in one currency, on `fix/report-budget-one-currency`
 
 - **Owner 19:56 (Pretty Touch live link):** «حالة الميزانية» printed a dollar spend (290.81) as riyals beside a 10,000 riyal limit, with the share, the bar and the remaining missing.

@@ -7,6 +7,10 @@ name: Production History Backfill
 # (its own niced Horizon worker, so the periodic sync is never delayed); each window then queues the next.
 # `pause`, `resume`, `retry` and `status` are controls and a read: they never fetch anything themselves.
 #
+# HISTORY-YEAR-001 — `plan-all` plans every bound ad account from a day (dry run by default, same `apply` box); `verify` asks the
+# platforms again and compares month by month with what is stored. `verify` reads only, and fails when anything differs or could not
+# be read, so a green run means the whole period agrees.
+#
 # Inputs are VALUES passed to a fixed command; nothing here builds a command from input. Output carries internal ids, dates and
 # counts only — never a name, a url or a token.
 
@@ -14,7 +18,7 @@ on:
   workflow_dispatch:
     inputs:
       action:
-        description: 'plan | pause | resume | retry | status'
+        description: 'plan | pause | resume | retry | status — one account; plan-all | verify — every bound account'
         type: choice
         required: true
         default: plan
@@ -24,18 +28,35 @@ on:
           - pause
           - resume
           - retry
+          - plan-all
+          - verify
       project:
-        description: 'The project (uuid, ours)'
-        required: true
+        description: 'The project (uuid, ours) — required for one account'
+        required: false
+        default: ''
       account:
-        description: 'The bound ad account (uuid, ours)'
-        required: true
+        description: 'The bound ad account (uuid, ours) — required for one account; optional for verify'
+        required: false
+        default: ''
+      from:
+        description: 'plan-all, verify: first day, YYYY-MM-DD'
+        required: false
+        default: ''
+      to:
+        description: 'verify, plan-all with full: last day, YYYY-MM-DD (default yesterday)'
+        required: false
+        default: ''
+      full:
+        description: 'plan-all: read every day of the period again, not only the days before what is stored'
+        type: boolean
+        required: false
+        default: false
       years:
         description: 'plan: how many years back (default from config)'
         required: false
         default: ''
       apply:
-        description: 'plan only — ACTUALLY WRITE the plan and queue it. Unticked: dry run, nothing changes.'
+        description: 'plan, plan-all — ACTUALLY WRITE the plan and queue it. Unticked: dry run, nothing changes.'
         type: boolean
         required: false
         default: false
@@ -47,7 +68,7 @@ concurrency:
 jobs:
   backfill:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 120
     steps:
       - name: History backfill on VPS
         uses: appleboy/ssh-action@v1.2.2
@@ -55,20 +76,45 @@ jobs:
           PROJECT: ${{ inputs.project }}
           ACCOUNT: ${{ inputs.account }}
           YEARS: ${{ inputs.years }}
-          MODE: ${{ inputs.action != 'plan' && format('--{0}', inputs.action) || '' }}
-          APPLY: ${{ inputs.action == 'plan' && inputs.apply && '--apply' || '' }}
+          ACTION: ${{ inputs.action }}
+          FROM_DAY: ${{ inputs.from }}
+          TO_DAY: ${{ inputs.to }}
+          FULL: ${{ inputs.full && '1' || '' }}
+          APPLY: ${{ inputs.apply && '1' || '' }}
         with:
           host: ${{ secrets.VPS_HOST }}
           username: ${{ secrets.VPS_USER }}
           key: ${{ secrets.VPS_SSH_KEY }}
           port: ${{ secrets.VPS_PORT || 22 }}
-          envs: PROJECT,ACCOUNT,YEARS,MODE,APPLY
+          envs: PROJECT,ACCOUNT,YEARS,ACTION,FROM_DAY,TO_DAY,FULL,APPLY
+          command_timeout: 115m
           script: |
             set -Eeuo pipefail
             cd /opt/campaignshub
+            args=()
+            case "${ACTION}" in
+              plan)
+                args=(history:backfill "--project=${PROJECT}" "--account=${ACCOUNT}")
+                if [ -n "${YEARS}" ]; then args+=("--years=${YEARS}"); fi
+                if [ -n "${APPLY}" ]; then args+=(--apply); fi
+                ;;
+              status|pause|resume|retry)
+                args=(history:backfill "--project=${PROJECT}" "--account=${ACCOUNT}" "--${ACTION}")
+                ;;
+              plan-all)
+                args=(history:backfill-all "--from=${FROM_DAY}")
+                if [ -n "${TO_DAY}" ]; then args+=("--to=${TO_DAY}"); fi
+                if [ -n "${FULL}" ]; then args+=(--full); fi
+                if [ -n "${APPLY}" ]; then args+=(--apply); fi
+                ;;
+              verify)
+                args=(history:verify "--from=${FROM_DAY}")
+                if [ -n "${TO_DAY}" ]; then args+=("--to=${TO_DAY}"); fi
+                if [ -n "${ACCOUNT}" ]; then args+=("--account=${ACCOUNT}"); fi
+                ;;
+              *) echo "Unknown action"; exit 1 ;;
+            esac
             docker compose \
               --env-file deploy/backend.production.env \
               -f deploy/docker-compose.production.yml \
-              exec -T backend php artisan history:backfill \
-                --project="${PROJECT}" --account="${ACCOUNT}" \
-                $( [ -n "${YEARS}" ] && echo "--years=${YEARS}" ) ${MODE} ${APPLY}
+              exec -T backend php artisan "${args[@]}"

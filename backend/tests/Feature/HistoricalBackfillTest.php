@@ -14,15 +14,18 @@ use App\Domains\Integrations\OAuth\OAuthTokens;
 use App\Domains\Integrations\OAuth\TokenVault;
 use App\Domains\Integrations\Services\AccountAssignment;
 use App\Domains\Metrics\Jobs\HistoricalBackfillJob;
+use App\Domains\Metrics\Jobs\SyncAccountMetricsJob;
 use App\Domains\Metrics\Models\DailyMetric;
 use App\Domains\Metrics\Models\HistoricalBackfill;
 use App\Domains\Metrics\Models\HistoricalBackfillWindow;
+use App\Domains\Metrics\Models\MetricSyncRun;
 use App\Domains\Metrics\Services\AccountMetricsSyncer;
 use App\Domains\Metrics\Services\HistoricalBackfillPlanner;
 use App\Domains\Projects\Models\Project;
 use App\Domains\Tenancy\Context\TenantContext;
 use App\Domains\Tenancy\Models\Tenant;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Queue\TimeoutExceededException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
@@ -228,5 +231,132 @@ final class HistoricalBackfillTest extends TestCase
     public function test_the_job_runs_on_its_own_queue_never_the_sync_queue(): void
     {
         $this->assertSame('backfill', (new HistoricalBackfillJob('x'))->queue);
+    }
+
+    // ── HISTORY-YEAR-001 — a whole year on request, on the history queue ───────────────────────────
+
+    private function request(string $from, string $to): ?array
+    {
+        return app(HistoricalBackfillPlanner::class)->request($this->account, (string) $this->project->id, Carbon::parse($from), Carbon::parse($to));
+    }
+
+    /** @return list<array{0: string, 1: string}> */
+    private function windows(): array
+    {
+        return HistoricalBackfillWindow::withoutGlobalScopes()->orderBy('window_from')->get()
+            ->map(static fn (HistoricalBackfillWindow $w): array => [$w->window_from->toDateString(), $w->window_to->toDateString()])->all();
+    }
+
+    public function test_a_year_long_sync_leaves_the_sync_queue_for_the_history_queue_in_pieces_of_thirty_days(): void
+    {
+        Queue::fake();
+        // 2026-12-31: TikTok refuses a daily report over 30 days, and nine months of Snapchat held every client's sync back.
+        (new SyncAccountMetricsJob((string) $this->account->id, $this->day(273), $this->day(1), ['manual' => true]))
+            ->handle(app(AccountMetricsSyncer::class), app(TenantContext::class), app(AccountAssignment::class));
+
+        Queue::assertPushedOn('backfill', HistoricalBackfillJob::class);
+        $this->assertDatabaseCount('metric_sync_runs', 0);
+        $windows = $this->windows();
+        $this->assertSame($this->day(273), $windows[0][0]);
+        $this->assertSame($this->day(1), end($windows)[1]);
+        foreach ($windows as $i => [$f, $t]) {
+            $this->assertLessThanOrEqual(30, (int) Carbon::parse($f)->diffInDays(Carbon::parse($t)) + 1);
+            if ($i > 0) {
+                $this->assertSame(Carbon::parse($windows[$i - 1][1])->addDay()->toDateString(), $f, 'no gap and no overlap');
+            }
+        }
+    }
+
+    public function test_the_first_sync_window_is_still_an_ordinary_sync(): void
+    {
+        $this->assertFalse(SyncAccountMetricsJob::isHistory(Carbon::parse($this->day(30)), Carbon::parse($this->day(0))));
+        $this->assertTrue(SyncAccountMetricsJob::isHistory(Carbon::parse($this->day(31)), Carbon::parse($this->day(0))));
+    }
+
+    public function test_a_requested_period_reads_stored_and_settled_days_again_and_records_the_floor(): void
+    {
+        $this->spend(100);
+        $first = $this->request($this->day(40), $this->day(11));
+        $this->assertNotNull($first);
+        HistoricalBackfillWindow::withoutGlobalScopes()->update(['status' => HistoricalBackfillWindow::DONE]);
+        $first['backfill']->forceFill(['status' => 'completed'])->save();
+
+        $again = $this->request($this->day(40), $this->day(11));
+
+        $this->assertNotNull($again);
+        $this->assertTrue($again['dispatch']);
+        $this->assertSame(1, $again['windows'], 'the person named these days, so they are read again');
+        $this->assertSame($this->day(100), app(ProjectHistoryFloor::class)->forProjects([(string) $this->project->id])[(string) $this->project->id]);
+    }
+
+    public function test_a_second_request_joins_the_open_backfill_and_starts_no_second_chain(): void
+    {
+        $first = $this->request($this->day(40), $this->day(11));
+        $second = $this->request($this->day(160), $this->day(131));
+        $same = $this->request($this->day(40), $this->day(11));
+
+        $this->assertNotNull($first);
+        $this->assertNotNull($second);
+        $this->assertNotNull($same);
+        $this->assertTrue($first['dispatch']);
+        $this->assertFalse($second['dispatch']);
+        $this->assertSame((string) $first['backfill']->id, (string) $second['backfill']->id);
+        $this->assertSame([1, 0], [$second['windows'], $same['windows']]);
+        $this->assertSame([[$this->day(160), $this->day(131)], [$this->day(40), $this->day(11)]], $this->windows());
+    }
+
+    public function test_a_settled_window_of_an_open_backfill_is_opened_again_when_its_days_are_asked_for(): void
+    {
+        $asked = $this->request($this->day(40), $this->day(11));
+        $this->assertNotNull($asked);
+        $this->request($this->day(160), $this->day(131));
+        HistoricalBackfillWindow::withoutGlobalScopes()->whereDate('window_from', $this->day(40))->update(['status' => HistoricalBackfillWindow::DONE]);
+
+        $again = $this->request($this->day(40), $this->day(11));
+
+        $this->assertSame(1, $again['windows'] ?? null);
+        $this->assertCount(2, $this->windows());
+        $this->assertSame(2, HistoricalBackfillWindow::withoutGlobalScopes()->where('status', HistoricalBackfillWindow::PENDING)->count());
+    }
+
+    public function test_a_window_that_times_out_is_split_and_the_backfill_goes_on(): void
+    {
+        Queue::fake();
+        $asked = $this->request($this->day(40), $this->day(11));
+        $this->assertNotNull($asked);
+        HistoricalBackfillWindow::withoutGlobalScopes()->update(['status' => HistoricalBackfillWindow::RUNNING]);
+        $asked['backfill']->forceFill(['status' => 'running'])->save();
+
+        (new HistoricalBackfillJob((string) $asked['backfill']->id))->failed(new TimeoutExceededException('timed out'));
+
+        $this->assertSame([[$this->day(40), $this->day(26)], [$this->day(25), $this->day(11)]], $this->windows());
+        $this->assertSame(2, HistoricalBackfillWindow::withoutGlobalScopes()->where('status', HistoricalBackfillWindow::PENDING)->count());
+        Queue::assertPushed(HistoricalBackfillJob::class, 1);
+    }
+
+    public function test_every_bound_account_is_planned_from_a_day_and_a_dry_run_writes_nothing(): void
+    {
+        Queue::fake();
+        $this->spend(20);
+
+        $this->artisan('history:backfill-all', ['--from' => $this->day(100)])->assertSuccessful();
+        $this->assertDatabaseCount('historical_backfills', 0);
+
+        $this->artisan('history:backfill-all', ['--from' => $this->day(100), '--apply' => true])->assertSuccessful();
+        $windows = $this->windows();
+        $this->assertSame([$this->day(100), $this->day(21)], [$windows[0][0], end($windows)[1]]);
+        Queue::assertPushedOn('backfill', HistoricalBackfillJob::class);
+    }
+
+    public function test_metric_runs_left_running_by_a_dead_worker_are_closed(): void
+    {
+        $run = new MetricSyncRun;
+        $run->forceFill(['tenant_id' => $this->tenant->id, 'project_id' => $this->project->id, 'external_account_id' => $this->account->id,
+            'provider' => 'meta', 'status' => 'running', 'window_start' => $this->day(9), 'window_end' => $this->day(1), 'started_at' => now()->subHours(2)])->save();
+
+        $this->artisan('integrations:close-abandoned-runs', ['--apply' => true])->assertSuccessful();
+
+        $this->assertSame('failed', $run->refresh()->status);
+        $this->assertNotNull($run->finished_at);
     }
 }

@@ -11,7 +11,9 @@ use App\Domains\Integrations\Models\ExternalAccount;
 use App\Domains\Integrations\Models\IntegrationCredential;
 use App\Domains\Integrations\Models\ProjectIntegrationBinding;
 use App\Domains\Integrations\Models\ProviderConnection;
+use App\Domains\Metrics\Jobs\HistoricalBackfillJob;
 use App\Domains\Metrics\Jobs\SyncAccountMetricsJob;
+use App\Domains\Metrics\Models\HistoricalBackfillWindow;
 use App\Domains\Projects\Models\Project;
 use App\Domains\Tenancy\Context\TenantContext;
 use App\Domains\Tenancy\Models\Tenant;
@@ -301,12 +303,11 @@ final class AccountInventoryTest extends TestCase
             ->postJson("/api/v1/accounts/{$account->id}/backfill", ['from' => '2026-06-01', 'to' => '2026-06-30'])
             ->assertOk();
 
-        Queue::assertPushed(
-            SyncAccountMetricsJob::class,
-            fn (SyncAccountMetricsJob $job): bool => $job->accountId === (string) $account->id
-                && $job->from === '2026-06-01'
-                && $job->to === '2026-06-30',
-        );
+        // HISTORY-YEAR-001 — on the history queue, never on the one every client's sync waits in.
+        Queue::assertPushedOn('backfill', HistoricalBackfillJob::class);
+        Queue::assertNotPushed(SyncAccountMetricsJob::class);
+        $window = HistoricalBackfillWindow::withoutGlobalScopes()->sole();
+        $this->assertSame(['2026-06-01', '2026-06-30'], [$window->window_from->toDateString(), $window->window_to->toDateString()]);
     }
 
     /**
@@ -334,14 +335,14 @@ final class AccountInventoryTest extends TestCase
         $account = $this->account('snap-1', 'حساب');
         $this->assign($account);
 
-        // 90 days inclusive of both ends — the last window that is allowed.
+        // 366 days inclusive of both ends — the last window that is allowed (a leap year whole).
         $this->actingAs($this->user, 'sanctum')
-            ->postJson("/api/v1/accounts/{$account->id}/backfill", ['from' => '2026-01-01', 'to' => '2026-03-31'])
+            ->postJson("/api/v1/accounts/{$account->id}/backfill", ['from' => '2024-01-01', 'to' => '2024-12-31'])
             ->assertOk();
 
-        // 91.
+        // 367.
         $this->actingAs($this->user, 'sanctum')
-            ->postJson("/api/v1/accounts/{$account->id}/backfill", ['from' => '2026-01-01', 'to' => '2026-04-01'])
+            ->postJson("/api/v1/accounts/{$account->id}/backfill", ['from' => '2024-01-01', 'to' => '2025-01-01'])
             ->assertStatus(422);
     }
 

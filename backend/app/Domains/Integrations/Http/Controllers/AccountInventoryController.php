@@ -7,11 +7,13 @@ namespace App\Domains\Integrations\Http\Controllers;
 use App\Domains\Integrations\Models\ExternalAccount;
 use App\Domains\Integrations\Models\ProjectIntegrationBinding;
 use App\Domains\Integrations\Models\ProviderConnection;
+use App\Domains\Integrations\Services\AccountAssignment;
 use App\Domains\Integrations\Services\AccountHealth;
 use App\Domains\Integrations\Services\AccountLabel;
 use App\Domains\Integrations\Services\IntegrationStatusResolver;
-use App\Domains\Metrics\Jobs\SyncAccountMetricsJob;
+use App\Domains\Metrics\Jobs\HistoricalBackfillJob;
 use App\Domains\Metrics\Models\MetricSyncRun;
+use App\Domains\Metrics\Services\HistoricalBackfillPlanner;
 use App\Domains\Metrics\Services\SyncRunLog;
 use App\Domains\Projects\Access\ProjectCapability;
 use App\Domains\Projects\Access\ReachableProjects;
@@ -80,8 +82,13 @@ final class AccountInventoryController extends Controller
 
     private const RUNS_SHOWN = 50;
 
-    /** §3 — the most history one request may pull, so a backfill cannot quietly become a year. */
-    private const MAX_BACKFILL_DAYS = 90;
+    /**
+     * §3 — the most history one request may pull.
+     *
+     * HISTORY-YEAR-001 (Owner 2026-12-31): a whole year. The cap was 90 days while a request was ONE read on the queue every
+     * client's sync waits in; it is now read in 30-day pieces on the history queue, so its length costs nobody else anything.
+     */
+    private const MAX_BACKFILL_DAYS = 366;
 
     public function __construct(
         private readonly TenantContext $tenant,
@@ -363,19 +370,23 @@ final class AccountInventoryController extends Controller
             );
         }
 
-        SyncAccountMetricsJob::dispatch(
-            (string) $account->id,
-            $from->toDateString(),
-            $to->toDateString(),
-            // Recorded as a backfill so the sync log can say which of the three causes this was.
-            ['source' => 'backfill', 'backfill' => true, 'requested_by' => (string) $request->user()->getKey()],
-        );
+        $projectId = app(AccountAssignment::class)->projectIdFor($account);
+        $asked = $projectId === null ? null : app(HistoricalBackfillPlanner::class)->request($account, $projectId, $from, $to, (int) $request->user()->getKey());
+
+        if ($asked === null) {
+            return ApiResponse::error(__('integrations.backfill_unassigned'), status: 409);
+        }
+        if ($asked['dispatch']) {
+            HistoricalBackfillJob::dispatch((string) $asked['backfill']->id);
+        }
 
         return ApiResponse::success([
             'account_id' => (string) $account->id,
             'from' => $from->toDateString(),
             'to' => $to->toDateString(),
             'queued' => true,
+            'backfill_id' => (string) $asked['backfill']->id,
+            'windows' => $asked['windows'],
         ], __('api.ok'));
     }
 
