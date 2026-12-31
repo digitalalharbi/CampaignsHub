@@ -30,7 +30,7 @@ final class HiddenMoney
         'spend', 'spend_original', 'spend_withheld_rows', 'spend_withheld',
         'cpc', 'cpm', 'cpa', 'cpl', 'cpi', 'cpe', 'cac', 'cost_per_view', 'cost_per_lpv', 'cost_per_result', 'cost_per',
         'funnel_spend', 'blended_cpa', 'roas', 'blended_roas', 'attributed_roas',
-        'spent', 'remaining', 'consumed_pct', 'pace', 'projected_spend', 'daily_average', 'over_under',
+        'spent', 'period_spent', 'remaining', 'consumed_pct', 'pace', 'projected_spend', 'daily_average', 'over_under',
         'excluded_spend', 'includes_non_sales_spend', 'spend_share', 'platform_value',
         // OBJECTIVE-PATHS-001 — the one total of the objective split.
         'total_spend',
