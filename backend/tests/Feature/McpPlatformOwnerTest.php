@@ -243,6 +243,24 @@ final class McpPlatformOwnerTest extends TestCase
         $this->assertSame(0, AuditLog::withoutGlobalScopes()->where('action', 'mcp.tool.called')->where('tenant_id', $this->beta->id)->where('entity_id', 'list_campaigns')->count());
     }
 
+    /** MCP-EXPORT-001 — the owner's file is the named workspace's, and its link closes when the account stops being the platform's. */
+    public function test_an_export_is_made_in_the_workspace_named(): void
+    {
+        $token = (string) $this->connect()['access_token'];
+        $ask = ['file' => 'budgets', 'format' => 'csv', 'month' => 'all'];
+        $this->assertTrue($this->tool($token, 'get_export_file', $ask)['error']);
+        $this->assertTrue($this->tool($token, 'get_export_file', $ask + ['workspace_id' => (string) $this->alpha->id, 'project_id' => (string) $this->betaProject->id])['check']['budgets'] === 0);
+        $out = $this->tool($token, 'get_export_file', $ask + ['workspace_id' => (string) $this->alpha->id]);
+        $this->assertFalse($out['error'], (string) json_encode($out));
+        $path = (string) parse_url($out['download_url'], PHP_URL_PATH);
+        $this->flushHeaders()->get($path)->assertOk();
+        $row = AuditLog::withoutGlobalScopes()->where('action', 'mcp.file_downloaded')->firstOrFail();
+        $this->assertSame((string) $this->alpha->id, (string) $row->tenant_id);
+
+        $this->owner->forceFill(['is_platform_admin' => false])->save();
+        $this->get($path)->assertNotFound();
+    }
+
     /** MCP-WORKSPACE-001 — the owner's client change lands in the workspace the call names, previewed first, and nowhere else. */
     public function test_a_client_made_from_the_conversation_lands_in_the_workspace_named(): void
     {
