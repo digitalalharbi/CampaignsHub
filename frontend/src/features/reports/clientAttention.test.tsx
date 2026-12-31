@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import { ClientAttention } from './ClientAttention'
 import type { LivePayload } from './api'
 
@@ -239,9 +239,44 @@ describe('what a client is told needs attention', () => {
     expect(spent).toHaveTextContent('11%')
     expect(left).toHaveTextContent('8,909')
     expect(left).toHaveTextContent('89%')
-    expect(left.querySelector('[style]')).toHaveStyle({ width: '89%' })
+    expect(screen.getByTestId('live-budget-bar')).toHaveStyle({ width: '11%' })
     expect(screen.getByTestId('live-budget-snapchat')).toHaveTextContent('10,000')
     expect(screen.getByTestId('live-budget-snapchat')).not.toHaveTextContent('الوتيرة')
+  })
+
+  /**
+   * REPORT-BUDGET-PERIOD-SPEND-001 — Owner 2027-01-01, a yearly link: Snapchat spent 44.8K and the card said 402.71.
+   */
+  describe('the spend is the period’s, whatever the limit covers', () => {
+    const year = [
+      row({ provider: 'snapchat', basis: 'lifetime_cap', budget: 439.57, budget_currency: 'USD', spent: 402.71, spent_currency: 'USD', remaining: 36.86, consumed_pct: 0.9161, pace: null, period_spent: 44800.5, period_spent_currency: 'USD' }),
+      row({ provider: 'tiktok', budget: 3619, budget_currency: 'USD', spent: 5152, spent_currency: 'USD', remaining: null, consumed_pct: null, pace: null, pacing_basis: 'no_budget', period_spent: 5152, period_spent_currency: 'USD' }),
+      row({ provider: 'linkedin', basis: 'spend_only', budget: null, spent: 75, remaining: null, consumed_pct: null, pace: null, pacing_basis: 'no_budget', period_spent: 75, period_spent_currency: 'USD' }),
+    ]
+
+    it('leads with the period spend and keeps the active limit apart', () => {
+      render(<ClientAttention payload={payload(year)} currency="USD" locale="ar" />)
+      const snap = within(screen.getByTestId('live-budget-snapchat'))
+
+      expect(snap.getByTestId('live-budget-period-spent')).toHaveTextContent('44,8')
+      expect(snap.getByTestId('live-budget-limit')).toHaveTextContent('حد الحملات النشطة')
+      expect(snap.getByTestId('live-budget-line-spent')).toHaveTextContent('402.71')
+    })
+
+    it('does not set a plan covering some campaigns beside the whole spend', () => {
+      render(<ClientAttention payload={payload(year)} currency="USD" locale="ar" />)
+      const tiktok = screen.getByTestId('live-budget-tiktok')
+
+      expect(tiktok).toHaveTextContent('5,152')
+      expect(tiktok).not.toHaveTextContent('3,619')
+    })
+
+    it('draws a platform that spent with no limit, and claims no plan nobody measured', () => {
+      render(<ClientAttention payload={payload(year)} currency="USD" locale="ar" />)
+
+      expect(screen.getByTestId('live-budget-linkedin')).toHaveTextContent('75')
+      expect(screen.getByTestId('live-attention-clear')).not.toHaveTextContent('ضمن خطة')
+    })
   })
 
   /** A platform with no budget set is not a platform at 0% of its plan. */

@@ -123,6 +123,9 @@ final class PublicSurfaceInventoryTest extends TestCase
         // MCP-OAUTH-001 — «Add custom connector» in Claude or ChatGPT: discovery, self-registration, the hand-off to the
         // consent page and the code/refresh exchange ARE the sign-in, so they answer before anyone is signed in. The one
         // step that grants anything, «سماح» (POST mcp/oauth/approve), stays behind auth:sanctum + tenant.
+        // MCP-EXPORT-001 — a file made in a Claude or ChatGPT conversation: the browser that opens it has no session. 64 random characters
+        // stored hashed, 30 minutes, throttled (30/min), and closed once its maker loses the membership it was made under.
+        'GET api/v1/mcp/files/{token}',
         'GET api/v1/mcp/oauth/authorize',
         'GET api/v1/mcp/oauth/clients/{clientId}',
         'GET api/v1/mcp/oauth/metadata',

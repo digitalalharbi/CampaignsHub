@@ -5,12 +5,24 @@
 - **Built (HISTORY-FLOOR-PROJECT-001, FUNDING-MONTH-RESTATE-001):** the floor is the project's, not one account's; two repair commands, dry run by default, one project a time, audited and reversible, through `production-funding-repair.yml`. IMPLEMENTED_NOT_VERIFIED.
 - **After deploy, before 2027-01-06 (December is fixed then):** floor repair on Karam, month repair 2026-11 on NASEL, each dry run first.
 
+# CURRENT STATE — 2027-01-01 — a report's budget cards state the period's spend, on `fix/report-budget-period-spend`
+
+- **Owner 02:17 (1kcoffee yearly link):** «حالة الميزانية» read 402.71 for Snapchat while the platform spent 44.8K in the period.
+- **Cause:** the card's spend was that of the campaigns running now only (BUDGET-PLATFORM-LIFETIME-002); TikTok and Meta set a plan covering some campaigns beside the whole spend.
+- **Built (REPORT-BUDGET-PERIOD-SPEND-001):** the period spend from the platform table leads each card; the active limit is a box of its own. IMPLEMENTED_NOT_VERIFIED.
+
 # CURRENT STATE — 2026-12-31 — a whole year of history for every client, read beside the daily sync, on `feat/history-year-and-verify`
 
 - **Owner 14:52 and 14:58:** any period of 2026 for every client, a link over the whole year, figures matching the platforms 100%.
 - **Found on Production (ReSano, over MCP):** a nine-month sync ran on the one queue all clients share, timed out three times and held every sync back; TikTok refuses more than 30 days a read. The history queue existed and no request reached it.
 - **Built (HISTORY-YEAR-001):** long windows go to the history queue in 30-day pieces, a timed-out piece is split, every bound account can be planned at once, and `history:verify` compares each month with the platform. IMPLEMENTED_NOT_VERIFIED.
 - **After deploy:** `production-history-backfill.yml` with `plan-all` from 2026-01-01 (dry, then `apply`), then `verify`; then the yearly links.
+
+# CURRENT STATE — 2027-01-01 — CampaignsHub's own export files from the conversation, on `feat/mcp-export-files`
+
+- **Owner 2027-01-01:** «احتاج من كامبينز هب! من خلال mcp», «التصدير كامل سوا pdf او اكسل او اي صيغة متاحة اخرى», by each member's permissions, checked because it is a financial reference.
+- **Built (MCP-EXPORT-001):** `get_export_file` runs the page's own export route as the person and answers with a 30-minute link; the budgets file comes with a check against the board and the month before. IMPLEMENTED_NOT_VERIFIED.
+- **After deploy:** refresh the connector in Claude and ChatGPT; compare one PDF and one XLSX with the page's own. The figures' two repairs are in the separate `fix/funding-year-history-and-fixed-months`.
 
 # CURRENT STATE — 2026-12-30 — a report's budget and its spend in one currency, on `fix/report-budget-one-currency`
 
