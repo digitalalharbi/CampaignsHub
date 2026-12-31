@@ -70,10 +70,12 @@ use App\Domains\Integrations\Measurement\Console\SyncMeasurementCommand;
 use App\Domains\Metrics\Console\AudienceBreakdownProbeCommand;
 use App\Domains\Metrics\Console\FxConversionReportCommand;
 use App\Domains\Metrics\Console\FxMonitorCommand;
+use App\Domains\Metrics\Console\HistoricalBackfillAllCommand;
 use App\Domains\Metrics\Console\HistoricalBackfillCommand;
 use App\Domains\Metrics\Console\ImportCurrencyRatesCommand;
 use App\Domains\Metrics\Console\MoneyCurrencyAuditCommand;
 use App\Domains\Metrics\Console\RenormaliseReportingCurrency;
+use App\Domains\Metrics\Console\VerifyHistoryCommand;
 use App\Domains\Notifications\Console\BackfillBellKind;
 use App\Domains\Notifications\Console\ConfirmMailDelivery;
 use App\Domains\Notifications\Console\EnrolMembers;
@@ -255,6 +257,8 @@ return Application::configure(basePath: dirname(__DIR__))
         ForgetWithdrawnInvitationsCommand::class,
         ResyncWindowCommand::class,
         HistoricalBackfillCommand::class,
+        HistoricalBackfillAllCommand::class,
+        VerifyHistoryCommand::class,
         // Owner defect 95 — read-only: one creative walked from the provider rows to every Content
         // surface, with the divergences named. Calls no provider and writes nothing.
         ReconcileContentMetricsCommand::class,

@@ -10,8 +10,10 @@ use App\Domains\Integrations\Models\ExternalAccount;
 use App\Domains\Integrations\Registry\AdvertisingConnectorRegistry;
 use App\Domains\Integrations\Services\AccountAssignment;
 use App\Domains\Integrations\Services\ManualSyncDebounce;
+use App\Domains\Metrics\Jobs\HistoricalBackfillJob;
 use App\Domains\Metrics\Jobs\SyncAccountMetricsJob;
 use App\Domains\Metrics\Models\MetricSyncRun;
+use App\Domains\Metrics\Services\HistoricalBackfillPlanner;
 use App\Domains\Metrics\Services\SyncRunLog;
 use App\Domains\Tenancy\Context\TenantContext;
 use App\Http\Controllers\Controller;
@@ -37,6 +39,7 @@ final class SyncRunController extends Controller
         private readonly AuditLogger $audit,
         private readonly AccountAssignment $assignment,
         private readonly ManualSyncDebounce $debounce,
+        private readonly HistoricalBackfillPlanner $planner,
     ) {}
 
     /** GET projects/{project}/sync-runs — the sync log for this project's accounts. */
@@ -170,10 +173,20 @@ final class SyncRunController extends Controller
             )->header('Retry-After', (string) $retryAfter);
         }
 
-        SyncAccountMetricsJob::dispatch($account->id, $from->toDateString(), $to->toDateString(), [
-            'triggered_by' => $request->user()->id,
-            'manual' => true,
-        ]);
+        // HISTORY-YEAR-001 — a long window is read in pieces on the history queue, never on the one every client's sync waits in.
+        $history = SyncAccountMetricsJob::isHistory($from, $to)
+            ? $this->planner->request($account, (string) $request->route('project'), $from, $to, (int) $request->user()->getKey())
+            : null;
+        if ($history !== null) {
+            if ($history['dispatch']) {
+                HistoricalBackfillJob::dispatch((string) $history['backfill']->id);
+            }
+        } else {
+            SyncAccountMetricsJob::dispatch($account->id, $from->toDateString(), $to->toDateString(), [
+                'triggered_by' => $request->user()->id,
+                'manual' => true,
+            ]);
+        }
 
         $this->audit->log('metrics.sync_requested', 'external_account', (string) $account->id, after: [
             'window' => [$from->toDateString(), $to->toDateString()],
@@ -185,6 +198,8 @@ final class SyncRunController extends Controller
             'queued' => true,
             'provider' => $account->provider,
             'window' => ['from' => $from->toDateString(), 'to' => $to->toDateString()],
+            // Null for an ordinary sync; otherwise the backfill reading this window and how many pieces it was cut into.
+            'history' => $history === null ? null : ['backfill_id' => (string) $history['backfill']->id, 'windows' => $history['windows']],
             // Told up front, so the UI never promises data a credential-less connector cannot deliver.
             'will_fetch' => $connector !== null && $connector->status() !== ConnectorStatus::AwaitingCredentials,
         ], 'Sync queued.', status: 202);

@@ -16,6 +16,7 @@ use App\Domains\Integrations\OAuth\PlatformCredentials;
 use App\Domains\Integrations\OAuth\TokenVault;
 use App\Domains\Metrics\Models\DailyMetric;
 use App\Domains\Metrics\Services\AccountMetricsSyncer;
+use App\Domains\Metrics\Services\HistoryVerifier;
 use App\Domains\Metrics\Services\MetricsAggregator;
 use App\Domains\Projects\Models\Project;
 use App\Domains\Tenancy\Context\TenantContext;
@@ -121,6 +122,40 @@ final class MetricsSyncPipelineTest extends TestCase
         $spend = DailyMetric::withoutGlobalScopes()->where('metric_key', 'spend')->where('unified_campaign_id', $this->campaign->id)->first();
         $this->assertNotNull($spend, 'the mapped insight must land as a normalized metric');
         $this->assertEquals(100.0, (float) $spend->value);
+    }
+
+    /**
+     * HISTORY-VERIFY-001 — a month is a match only when the platform's answer and the stored figures agree, every row placed.
+     */
+    public function test_the_verifier_matches_what_was_stored_and_names_what_was_not(): void
+    {
+        $account = $this->account('sandbox');
+        foreach (['sbx-cmp-1', 'sbx-cmp-2'] as $id) {
+            ExternalCampaign::create([
+                'tenant_id' => $this->tenant->id, 'project_id' => $this->project->id,
+                'unified_campaign_id' => $this->campaign->id, 'external_account_id' => $account->id,
+                'provider' => 'sandbox', 'external_id' => $id, 'name' => $id, 'status' => 'active',
+            ]);
+        }
+        $from = Carbon::parse('2026-06-01');
+        $to = Carbon::parse('2026-06-02');
+        $verify = fn (): array => app(HistoryVerifier::class)->compare($account, (string) $this->project->id, $from, $to);
+
+        $before = $verify();
+        $this->assertSame('differs', $before['state'], 'spend on the platform and nothing stored is a gap, not a match');
+        $this->assertLessThan(0, $before['metrics']['spend']['difference']);
+
+        app(AccountMetricsSyncer::class)->sync($account, $from, $to);
+        $rows = DailyMetric::withoutGlobalScopes()->count();
+        $after = $verify();
+        $this->assertSame('match', $after['state'], json_encode($after) ?: '');
+        $this->assertSame($rows, DailyMetric::withoutGlobalScopes()->count(), 'the verifier stores nothing');
+
+        DailyMetric::withoutGlobalScopes()->where('metric_key', 'spend')->limit(1)->first()?->delete();
+        $this->assertSame('differs', $verify()['state']);
+
+        ExternalCampaign::withoutGlobalScopes()->where('external_id', 'sbx-cmp-2')->delete();
+        $this->assertSame(1, $verify()['unplaced_rows'], 'a campaign we do not hold is named, never hidden by equal totals');
     }
 
     /**

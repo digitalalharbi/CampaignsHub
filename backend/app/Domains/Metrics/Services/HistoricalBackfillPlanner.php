@@ -145,6 +145,84 @@ final class HistoricalBackfillPlanner
     }
 
     /**
+     * HISTORY-YEAR-001 — a person asked for exactly these days: read them, in pieces the provider accepts, on the history queue.
+     *
+     * Unlike `create()`, settled windows ARE read again: somebody who names a period wants it as the platform reports it today.
+     * When a backfill of the binding is already open, the missing windows join it instead of being refused, so two requests for
+     * two periods are both honoured and the account is still read by one worker at a time.
+     *
+     * @return array{backfill: HistoricalBackfill, windows: int, dispatch: bool}|null null when the account does not feed the project or no day was asked for
+     */
+    public function request(ExternalAccount $account, string $projectId, Carbon $from, Carbon $to, ?int $by = null): ?array
+    {
+        if (! $this->assignment->isActivelyAssignedTo($account, $projectId)) {
+            return null;
+        }
+
+        $plan = $this->preview($account, $projectId, $from, $to->copy()->min(Carbon::today('Asia/Riyadh')));
+        if ($plan === null) {
+            return null;
+        }
+
+        return DB::transaction(function () use ($account, $projectId, $plan, $by): array {
+            // The account row is the lock: two presses at once must not open two backfills of one binding.
+            ExternalAccount::withoutGlobalScopes()->whereKey($account->getKey())->lockForUpdate()->first();
+
+            $open = HistoricalBackfill::withoutGlobalScopes()
+                ->where('external_account_id', $account->getKey())->where('project_id', $projectId)
+                ->whereIn('status', ['pending', 'running', 'paused'])->first();
+
+            $waiting = $open === null ? collect() : HistoricalBackfillWindow::withoutGlobalScopes()->where('backfill_id', $open->id)
+                ->whereIn('status', [HistoricalBackfillWindow::PENDING, HistoricalBackfillWindow::RUNNING])->get(['window_from', 'window_to']);
+            $todo = array_values(array_filter($plan['windows'], static fn (array $w): bool => ! $waiting->contains(
+                static fn (HistoricalBackfillWindow $q): bool => $q->window_from->toDateString() <= $w[0] && $q->window_to->toDateString() >= $w[1],
+            )));
+
+            app(ProjectHistoryFloor::class)->ensure((string) $account->tenant_id, $projectId, $plan['stored_first'] ?? Carbon::today('Asia/Riyadh')->toDateString());
+
+            $wasPaused = $open?->status === 'paused';
+            $backfill = $open ?? HistoricalBackfill::withoutGlobalScopes()->create([
+                'tenant_id' => $account->tenant_id, 'project_id' => $projectId, 'external_account_id' => $account->getKey(),
+                'provider' => $account->provider, 'status' => 'pending', 'horizon_from' => $plan['from'], 'horizon_to' => $plan['to'],
+                'requested_by' => $by, 'meta' => ['stored_first_at_plan' => $plan['stored_first'], 'requested_window' => true],
+            ]);
+            if ($open !== null) {
+                $backfill->forceFill([
+                    'status' => $wasPaused ? 'pending' : $open->status,
+                    'paused_at' => $wasPaused ? null : $open->paused_at,
+                    'horizon_from' => min($open->horizon_from->toDateString(), $plan['from']),
+                    'horizon_to' => max($open->horizon_to->toDateString(), $plan['to']),
+                ])->save();
+            }
+            foreach ($todo as [$f, $t]) {
+                $this->queueWindow($backfill, $f, $t);
+            }
+
+            // An open backfill already has its job on the queue; a second chain would only read the same windows beside it.
+            return ['backfill' => $backfill, 'windows' => count($todo), 'dispatch' => $open === null || $wasPaused];
+        });
+    }
+
+    /**
+     * One backfill holds one window per start day. A settled window that starts there is opened again over the longer of the two
+     * ranges; one being read right now is left alone and the days after it are asked for.
+     */
+    private function queueWindow(HistoricalBackfill $backfill, string $from, string $to): void
+    {
+        $same = HistoricalBackfillWindow::withoutGlobalScopes()->where('backfill_id', $backfill->id)->whereDate('window_from', $from)->first();
+
+        if ($same === null) {
+            HistoricalBackfillWindow::withoutGlobalScopes()->create([
+                'tenant_id' => $backfill->tenant_id, 'backfill_id' => $backfill->id, 'window_from' => $from, 'window_to' => $to,
+            ]);
+        } elseif ($same->status !== HistoricalBackfillWindow::RUNNING) {
+            $same->forceFill(['window_to' => max($to, $same->window_to->toDateString()), 'status' => HistoricalBackfillWindow::PENDING, 'attempts' => 0, 'error' => null, 'finished_at' => null])->save();
+        } elseif ($same->window_to->toDateString() < $to) {
+            $this->queueWindow($backfill, $same->window_to->copy()->addDay()->toDateString(), $to);
+        }
+    }
+
+    /**
      * Coverage of one binding: first and last available day, how much of the asked range was read, and how much the provider
      * could not give. «unavailable» is reported apart and is NEVER counted as read or as zero.
      *

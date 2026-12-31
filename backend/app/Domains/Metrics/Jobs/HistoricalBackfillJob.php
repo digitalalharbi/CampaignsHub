@@ -6,6 +6,7 @@ namespace App\Domains\Metrics\Jobs;
 
 use App\Domains\Integrations\Models\ExternalAccount;
 use App\Domains\Integrations\Services\AccountAssignment;
+use App\Domains\Integrations\Support\ProviderErrorText;
 use App\Domains\Integrations\Support\ProviderRateBudget;
 use App\Domains\Metrics\Enums\SyncRunStatus;
 use App\Domains\Metrics\Models\HistoricalBackfill;
@@ -16,10 +17,13 @@ use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
+use Illuminate\Queue\MaxAttemptsExceededException;
 use Illuminate\Queue\Middleware\WithoutOverlapping;
 use Illuminate\Queue\SerializesModels;
+use Illuminate\Queue\TimeoutExceededException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Throwable;
 
 /**
  * HISTORY-BACKFILL-001 — reads ONE window of a backfill through the ordinary sync, then queues the next.
@@ -37,9 +41,15 @@ final class HistoricalBackfillJob implements ShouldQueue
     use Queueable;
     use SerializesModels;
 
+    /** How long one delivery may hold the backfill: the history worker's own timeout. */
+    private const LOCK_SECONDS = 900;
+
     public int $tries = 8;
 
     public int $maxExceptions = 3;
+
+    /** HISTORY-YEAR-001 — a window that outlives its worker does so again: it is not repeated whole, `failed()` splits it. */
+    public bool $failOnTimeout = true;
 
     public function __construct(public readonly string $backfillId)
     {
@@ -53,7 +63,7 @@ final class HistoricalBackfillJob implements ShouldQueue
      */
     public function middleware(): array
     {
-        return [(new WithoutOverlapping('history-backfill:'.$this->backfillId))->dontRelease()->expireAfter(900)];
+        return [(new WithoutOverlapping('history-backfill:'.$this->backfillId))->dontRelease()->expireAfter(self::LOCK_SECONDS)];
     }
 
     /** @return list<int> */
@@ -141,6 +151,45 @@ final class HistoricalBackfillJob implements ShouldQueue
         }
 
         self::dispatch((string) $backfill->id)->delay(now()->addSeconds(5));
+    }
+
+    /**
+     * HISTORY-YEAR-001 — the queue gave up on this delivery: the plan goes on.
+     *
+     * The window that was being read is split in two when it can be (a busy account's month may not fit a worker's fifteen
+     * minutes) and marked failed when it cannot; then the next window is queued. Without this a killed worker left the backfill
+     * «running» for ever with nobody reading it.
+     */
+    public function failed(?Throwable $exception): void
+    {
+        $backfill = HistoricalBackfill::withoutGlobalScopes()->find($this->backfillId);
+        if ($backfill === null || in_array($backfill->status, ['paused', 'completed', 'cancelled'], true)) {
+            return;
+        }
+
+        $error = mb_substr('The read did not finish: '.(ProviderErrorText::forStorage($exception?->getMessage()) ?? 'the worker stopped it.'), 0, 500);
+        $window = HistoricalBackfillWindow::withoutGlobalScopes()->where('backfill_id', $backfill->id)
+            ->where('status', HistoricalBackfillWindow::RUNNING)->orderByDesc('window_to')->first();
+
+        if ($window !== null) {
+            $days = (int) $window->window_from->diffInDays($window->window_to) + 1;
+            $tooLong = $exception === null || $exception instanceof TimeoutExceededException || $exception instanceof MaxAttemptsExceededException;
+            if ($tooLong && $days > 1) {
+                $first = $window->window_from->copy();
+                $middle = $first->copy()->addDays(intdiv($days, 2) - 1);
+                // The row moves before its first half is written: one backfill holds one window per start day.
+                $window->forceFill(['window_from' => $middle->copy()->addDay()->toDateString(), 'status' => HistoricalBackfillWindow::PENDING, 'attempts' => 0, 'error' => $error])->save();
+                HistoricalBackfillWindow::withoutGlobalScopes()->create([
+                    'tenant_id' => $window->tenant_id, 'backfill_id' => $backfill->id,
+                    'window_from' => $first->toDateString(), 'window_to' => $middle->toDateString(),
+                ]);
+            } else {
+                $window->forceFill(['status' => HistoricalBackfillWindow::FAILED, 'error' => $error, 'finished_at' => now()])->save();
+            }
+        }
+
+        // Past the overlap lock the dead delivery may still hold, or the successor would be dropped as its twin.
+        self::dispatch((string) $backfill->id)->delay(now()->addSeconds(self::LOCK_SECONDS + 30));
     }
 
     /** A provider that rejects the start date as too old is saying «not available», which is not «zero». */

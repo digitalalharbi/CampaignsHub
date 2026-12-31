@@ -10,6 +10,7 @@ use App\Domains\Integrations\Support\ProviderRateBudget;
 use App\Domains\Metrics\Enums\SyncRunStatus;
 use App\Domains\Metrics\Exceptions\TransientSyncFailure;
 use App\Domains\Metrics\Services\AccountMetricsSyncer;
+use App\Domains\Metrics\Services\HistoricalBackfillPlanner;
 use App\Domains\Metrics\Services\SyncCheckpoints;
 use App\Domains\Metrics\Services\SyncDeadLetters;
 use App\Domains\Tenancy\Context\TenantContext;
@@ -48,6 +49,17 @@ final class SyncAccountMetricsJob implements ShouldBeUnique, ShouldQueue
     public int $tries = 8;
 
     public int $maxExceptions = 3;
+
+    /**
+     * HISTORY-YEAR-001 — a read that ran out the worker's fifteen minutes is not repeated whole.
+     *
+     * The sync queue has ONE worker for every client. A nine-month read timed out three times in a row on 2026-12-31 and each
+     * time held every other account's figures back for a quarter of an hour, to end exactly where it started.
+     */
+    public bool $failOnTimeout = true;
+
+    /** The longest window this queue reads: the first sync's thirty days back, today included. Longer is history. */
+    public const MAX_WINDOW_DAYS = 31;
 
     /**
      * How long a duplicate is refused for (INTEG-SYNC-001).
@@ -133,6 +145,12 @@ final class SyncAccountMetricsJob implements ShouldBeUnique, ShouldQueue
         $this->meta['queued_at'] ??= Carbon::now()->toIso8601String();
     }
 
+    /** Whether a window is longer than the periodic queue reads in one go. Both ends count. */
+    public static function isHistory(Carbon $from, Carbon $to): bool
+    {
+        return (int) $from->copy()->startOfDay()->diffInDays($to->copy()->startOfDay()) + 1 > self::MAX_WINDOW_DAYS;
+    }
+
     public function handle(
         AccountMetricsSyncer $syncer,
         TenantContext $tenant,
@@ -160,6 +178,21 @@ final class SyncAccountMetricsJob implements ShouldBeUnique, ShouldQueue
         }
 
         $tenant->setTenantId($account->tenant_id);
+
+        /*
+         * HISTORY-YEAR-001 — a long window is history, whoever queued it: it goes to the history queue in pieces the provider
+         * accepts (TikTok refuses a daily report over 30 days outright). Guarded HERE, the one door every dispatcher uses.
+         */
+        $home = $assignment->projectIdFor($account);
+        if ($home !== null && self::isHistory(Carbon::parse($this->from), Carbon::parse($this->to))) {
+            $by = $this->meta['triggered_by'] ?? null;
+            $asked = app(HistoricalBackfillPlanner::class)->request($account, $home, Carbon::parse($this->from), Carbon::parse($this->to), is_int($by) ? $by : null);
+            if ($asked !== null && $asked['dispatch']) {
+                HistoricalBackfillJob::dispatch((string) $asked['backfill']->id);
+            }
+
+            return;
+        }
 
         $budget = app(ProviderRateBudget::class);
         $checkpoints = app(SyncCheckpoints::class);

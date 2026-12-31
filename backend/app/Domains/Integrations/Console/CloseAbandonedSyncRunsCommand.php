@@ -6,6 +6,7 @@ namespace App\Domains\Integrations\Console;
 
 use App\Domains\Integrations\Models\IntegrationSyncRun;
 use App\Domains\Metrics\Enums\SyncRunStatus;
+use App\Domains\Metrics\Models\MetricSyncRun;
 use App\Domains\Ops\Services\ScheduledRunRows;
 use Carbon\CarbonImmutable;
 use Illuminate\Console\Command;
@@ -51,6 +52,7 @@ final class CloseAbandonedSyncRunsCommand extends Command
     {
         $minutes = max(30, (int) $this->option('minutes'));
         $cutoff = CarbonImmutable::now()->subMinutes($minutes);
+        $metrics = $this->closeMetricRuns($cutoff, (bool) $this->option('apply'));
 
         $abandoned = IntegrationSyncRun::withoutGlobalScopes()
             ->where('status', SyncRunStatus::Running->value)
@@ -59,7 +61,10 @@ final class CloseAbandonedSyncRunsCommand extends Command
             ->get();
 
         if ($abandoned->isEmpty()) {
-            $this->info("No run has been open longer than {$minutes} minutes.");
+            $this->info("No structure run has been open longer than {$minutes} minutes.");
+            if ($metrics > 0 && $this->option('apply')) {
+                app(ScheduledRunRows::class)->report($metrics);
+            }
 
             return self::SUCCESS;
         }
@@ -105,10 +110,35 @@ final class CloseAbandonedSyncRunsCommand extends Command
          * `scheduled_runs.rows_affected` stayed null — so the ops page could say SUCCEEDED without
          * being able to say whether the run did anything.
          */
-        app(ScheduledRunRows::class)->report($closed);
+        app(ScheduledRunRows::class)->report($closed + $metrics);
 
         $this->info("Closed {$closed} abandoned run(s).");
 
         return self::SUCCESS;
+    }
+
+    /**
+     * HISTORY-YEAR-001 — the metrics ledger has the same lie in it.
+     *
+     * A timed-out delivery that the queue redelivers opens a NEW run, and only the last one is closed by `failed()`: on
+     * 2026-12-31 one nine-month read left two rows «running» behind it. Same cutoff, same sentence.
+     */
+    private function closeMetricRuns(CarbonImmutable $cutoff, bool $apply): int
+    {
+        $abandoned = MetricSyncRun::withoutGlobalScopes()
+            ->where('status', SyncRunStatus::Running->value)
+            ->where('started_at', '<', $cutoff);
+
+        $count = (clone $abandoned)->count();
+        if ($count === 0) {
+            return 0;
+        }
+        $this->warn("{$count} metrics run(s) left «running» by a worker that went away.");
+
+        return $apply ? $abandoned->update([
+            'status' => SyncRunStatus::Failed->value,
+            'finished_at' => now(),
+            'error' => 'The sync did not finish: the worker stopped it (timeout, memory, or a restart).',
+        ]) : 0;
     }
 }
