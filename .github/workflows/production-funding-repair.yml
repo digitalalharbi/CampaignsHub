@@ -1,0 +1,74 @@
+name: Production Funding Repair
+
+# HISTORY-FLOOR-PROJECT-001 / FUNDING-MONTH-RESTATE-001 — read, correct or put back a budget's start or one fixed month.
+#
+# Manual only: no push trigger, no schedule. Dry run BY DEFAULT: without `mode: apply` the command prints ids, dates and SAR figures and
+# writes nothing. `apply` and `revert` act on ONE named project; the commands refuse what the stored figures do not prove, audit every
+# write, and keep the fixed month's own row untouched. Inputs are VALUES passed to a fixed command.
+
+on:
+  workflow_dispatch:
+    inputs:
+      repair:
+        description: 'floor: a budget start moved by a backfill; month: a fixed month that counted an account twice'
+        type: choice
+        required: true
+        default: floor
+        options: [floor, month]
+      mode:
+        description: 'dry-run writes nothing; apply and revert need a project'
+        type: choice
+        required: true
+        default: dry-run
+        options: [dry-run, apply, revert]
+      project:
+        description: 'The project (uuid, ours); empty reads every project'
+        required: false
+        default: ''
+      month:
+        description: 'month repair: YYYY-MM'
+        required: false
+        default: ''
+
+concurrency:
+  group: production-funding-repair
+  cancel-in-progress: false
+
+jobs:
+  repair:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Funding repair on VPS
+        uses: appleboy/ssh-action@v1.2.2
+        env:
+          REPAIR: ${{ inputs.repair }}
+          MODE: ${{ inputs.mode }}
+          PROJECT: ${{ inputs.project }}
+          MONTH: ${{ inputs.month }}
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          port: ${{ secrets.VPS_PORT || 22 }}
+          envs: REPAIR,MODE,PROJECT,MONTH
+          command_timeout: 15m
+          script: |
+            set -Eeuo pipefail
+            cd /opt/campaignshub
+            case "${REPAIR}" in
+              floor) args=(funding:history-floor) ;;
+              month) args=(funding:restate-month "--month=${MONTH}") ;;
+              *) echo "Unknown repair"; exit 1 ;;
+            esac
+            if [ -n "${PROJECT}" ]; then args+=("--project=${PROJECT}"); fi
+            case "${MODE}" in
+              dry-run) ;;
+              apply) args+=(--apply) ;;
+              revert) args+=(--revert) ;;
+              *) echo "Unknown mode"; exit 1 ;;
+            esac
+            docker compose \
+              --env-file deploy/backend.production.env \
+              -f deploy/docker-compose.production.yml \
+              exec -T backend php artisan "${args[@]}"

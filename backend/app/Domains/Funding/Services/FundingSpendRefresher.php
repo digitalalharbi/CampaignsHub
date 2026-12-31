@@ -184,18 +184,10 @@ final class FundingSpendRefresher
             return Carbon::parse($funding->starts_on->toDateString());
         }
 
-        $spend = DB::table('daily_metrics')
-            ->where('daily_metrics.project_id', $funding->project_id)
-            ->where('daily_metrics.metric_key', 'spend')
-            ->whereNotIn('daily_metrics.source_type', ['estimated', 'modeled'])
-            // PROJECT-LIFECYCLE-001 §7 — the first day of REAL spend, converted or not: a day withheld for want of a rate is still
-            // spend, so an open-ended budget counts from it (and names it as excluded) instead of silently starting later.
-            ->whereRaw('COALESCE(daily_metrics.original_amount, daily_metrics.value) > 0');
-        BoundAccountVisibility::apply($spend, 'daily_metrics');
-        $firstSpend = $spend->min('daily_metrics.metric_date');
+        $firstSpend = self::firstRealSpend((string) $funding->project_id);
         // HISTORY-FLOOR-001 — an open budget never counts spend that a historical backfill stored from before it was first counted.
         $firstSpend = ProjectHistoryFloor::clamp(
-            $firstSpend === null ? null : (string) $firstSpend,
+            $firstSpend,
             app(ProjectHistoryFloor::class)->forProjects([(string) $funding->project_id])[(string) $funding->project_id] ?? null,
         );
 
@@ -204,6 +196,29 @@ final class FundingSpendRefresher
         $days = array_filter([$firstSpend, $firstPaid], static fn ($d): bool => $d !== null);
 
         return $days === [] ? null : Carbon::parse((string) min(array_map(static fn ($d): string => Carbon::parse((string) $d)->toDateString(), $days)));
+    }
+
+    /**
+     * The first day of REAL spend over ALL of the project's selected accounts, before any floor. The one answer for a budget with
+     * no stated start, and for the floor a historical backfill writes (HISTORY-FLOOR-PROJECT-001): the floor belongs to the
+     * project, so it is read from the project and never from the one account being backfilled.
+     *
+     * @param  string|null  $storedBefore  only rows first stored by this moment
+     */
+    public static function firstRealSpend(string $projectId, ?string $storedBefore = null): ?string
+    {
+        $spend = DB::table('daily_metrics')
+            ->when($storedBefore !== null, static fn ($q) => $q->where('daily_metrics.created_at', '<=', $storedBefore))
+            ->where('daily_metrics.project_id', $projectId)
+            ->where('daily_metrics.metric_key', 'spend')
+            ->whereNotIn('daily_metrics.source_type', ['estimated', 'modeled'])
+            // PROJECT-LIFECYCLE-001 §7 — the first day of REAL spend, converted or not: a day withheld for want of a rate is still
+            // spend, so an open-ended budget counts from it (and names it as excluded) instead of silently starting later.
+            ->whereRaw('COALESCE(daily_metrics.original_amount, daily_metrics.value) > 0');
+        BoundAccountVisibility::apply($spend, 'daily_metrics');
+        $first = $spend->min('daily_metrics.metric_date');
+
+        return $first === null ? null : substr((string) $first, 0, 10);
     }
 
     /** The last day whose spend counts; null while the period is open. */

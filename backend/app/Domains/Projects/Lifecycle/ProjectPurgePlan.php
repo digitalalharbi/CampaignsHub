@@ -104,6 +104,7 @@ final class ProjectPurgePlan
         'spend_limits' => self::PURGE,
         'funding_spend_days' => self::PURGE,
         'funding_month_summaries' => self::PURGE,
+        'funding_month_restatements' => self::PURGE,
         'funding_payments' => self::PURGE,
         'project_funding' => self::PURGE,
         // Store and tracking data collected for the project.

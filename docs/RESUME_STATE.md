@@ -1,3 +1,10 @@
+# CURRENT STATE — 2027-01-01 — two budget figures that disagreed between months, on `fix/funding-year-history-and-fixed-months`
+
+- **Owner 2027-01-01:** the budgets export is an approved financial reference; NASEL's Meta spend had read double; verify 100% and give him the PR to merge.
+- **Read on Production (read only, every SMARTCODE budget, November's remaining against December's carried in):** all agree but four. NASEL 3,287.72 ر.س (November fixed before TWIN-SPEND-ONCE-001). Karam Alnakhil 2,777.63 ر.س (the year backfill moved its start from 4 to 8 November). Ettifaq and Qatra carry a start of 1 December stated by finance: not a defect.
+- **Built (HISTORY-FLOOR-PROJECT-001, FUNDING-MONTH-RESTATE-001):** the floor is the project's, not one account's; two repair commands, dry run by default, one project a time, audited and reversible, through `production-funding-repair.yml`. IMPLEMENTED_NOT_VERIFIED.
+- **After deploy, before 2027-01-06 (December is fixed then):** floor repair on Karam, month repair 2026-11 on NASEL, each dry run first.
+
 # CURRENT STATE — 2026-12-31 — a whole year of history for every client, read beside the daily sync, on `feat/history-year-and-verify`
 
 - **Owner 14:52 and 14:58:** any period of 2026 for every client, a link over the whole year, figures matching the platforms 100%.

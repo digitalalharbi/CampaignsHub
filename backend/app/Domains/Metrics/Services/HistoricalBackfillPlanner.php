@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Metrics\Services;
 
+use App\Domains\Funding\Services\FundingSpendRefresher;
 use App\Domains\Funding\Services\ProjectHistoryFloor;
 use App\Domains\Integrations\Models\ExternalAccount;
 use App\Domains\Integrations\Services\AccountAssignment;
@@ -127,7 +128,7 @@ final class HistoricalBackfillPlanner
             }
 
             // The project's budgets count from where they always counted: older days fetched now are history, not new spend.
-            app(ProjectHistoryFloor::class)->ensure((string) $account->tenant_id, $projectId, $plan['stored_first'] ?? Carbon::today('Asia/Riyadh')->toDateString());
+            $this->ensureFloor($account, $projectId, $plan['stored_first']);
 
             $backfill = HistoricalBackfill::withoutGlobalScopes()->create([
                 'tenant_id' => $account->tenant_id, 'project_id' => $projectId, 'external_account_id' => $account->getKey(),
@@ -178,7 +179,7 @@ final class HistoricalBackfillPlanner
                 static fn (HistoricalBackfillWindow $q): bool => $q->window_from->toDateString() <= $w[0] && $q->window_to->toDateString() >= $w[1],
             )));
 
-            app(ProjectHistoryFloor::class)->ensure((string) $account->tenant_id, $projectId, $plan['stored_first'] ?? Carbon::today('Asia/Riyadh')->toDateString());
+            $this->ensureFloor($account, $projectId, $plan['stored_first']);
 
             $wasPaused = $open?->status === 'paused';
             $backfill = $open ?? HistoricalBackfill::withoutGlobalScopes()->create([
@@ -201,6 +202,17 @@ final class HistoricalBackfillPlanner
             // An open backfill already has its job on the queue; a second chain would only read the same windows beside it.
             return ['backfill' => $backfill, 'windows' => count($todo), 'dispatch' => $open === null || $wasPaused];
         });
+    }
+
+    /**
+     * HISTORY-FLOOR-PROJECT-001 — the floor is where the PROJECT's budget has counted from until now: the first day of real spend
+     * over all its accounts. It used to be the first stored day of the account being backfilled, so on a project of several
+     * accounts whichever was planned first set it, and real spend other accounts had before that day fell out of the budget.
+     */
+    private function ensureFloor(ExternalAccount $account, string $projectId, ?string $storedFirst): void
+    {
+        app(ProjectHistoryFloor::class)->ensure((string) $account->tenant_id, $projectId,
+            FundingSpendRefresher::firstRealSpend($projectId) ?? $storedFirst ?? Carbon::today('Asia/Riyadh')->toDateString());
     }
 
     /**
