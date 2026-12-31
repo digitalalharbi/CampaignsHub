@@ -64,6 +64,9 @@ final class BoundAccountVisibilitySourceGuardTest extends TestCase
         'Domains/Metrics/Support/NoDataReading.php' => 'the last stored day of the syncing account, for its own run record; a date, never a figure',
         // HISTORY-BACKFILL-001 — when a backfill finishes it records the first and last day now stored for ITS project and account.
         'Domains/Metrics/Jobs/HistoricalBackfillJob.php' => 'the first and last stored day of the account it backfilled, on its own run record; dates, never a figure',
+        // HISTORY-VERIFY-001 — compares ONE account's stored totals with that account's whole answer from the platform. A narrower read would
+        // report a gap that is only the narrowing. Read-only, printed by an operator's console command; no route or project viewer reaches it.
+        'Domains/Metrics/Services/HistoryVerifier.php' => 'one account\'s stored totals against the platform\'s whole answer for it; read-only operator console, serves no reader',
         'Domains/Campaigns/Console/ReconcileContentMetricsCommand.php' => 'walks one creative through the product\'s own services, which apply the rule',
         'Domains/Campaigns/Console/ContentDefectCensusCommand.php' => 'lists through CreativeRows::present(), which applies the rule',
         'Domains/Campaigns/Console/SnapchatLpvProvenanceCommand.php' => 'counts stored rows by provenance',
