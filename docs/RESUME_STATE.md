@@ -1,3 +1,9 @@
+# CURRENT STATE — 2027-01-01 — a report's budget cards state the period's spend, on `fix/report-budget-period-spend`
+
+- **Owner 02:17 (1kcoffee yearly link):** «حالة الميزانية» read 402.71 for Snapchat while the platform spent 44.8K in the period.
+- **Cause:** the card's spend was that of the campaigns running now only (BUDGET-PLATFORM-LIFETIME-002); TikTok and Meta set a plan covering some campaigns beside the whole spend.
+- **Built (REPORT-BUDGET-PERIOD-SPEND-001):** the period spend from the platform table leads each card; the active limit is a box of its own. IMPLEMENTED_NOT_VERIFIED.
+
 # CURRENT STATE — 2026-12-31 — a whole year of history for every client, read beside the daily sync, on `feat/history-year-and-verify`
 
 - **Owner 14:52 and 14:58:** any period of 2026 for every client, a link over the whole year, figures matching the platforms 100%.

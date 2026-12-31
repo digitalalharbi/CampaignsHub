@@ -22,6 +22,7 @@ use App\Domains\Metrics\Services\ObjectivePerformance;
 use App\Domains\Metrics\Services\PeriodReachReader;
 use App\Domains\Metrics\Services\ReportingCurrency;
 use App\Domains\Metrics\Settings\AttributionWindowPolicy;
+use App\Domains\Metrics\ValueObjects\MoneyScope;
 use App\Domains\Projects\Context\ProjectContext;
 use App\Domains\Projects\Models\Project;
 use App\Domains\Reports\Analytics\ObjectiveAnalyticsInput;
@@ -1071,7 +1072,7 @@ final class LiveReportService
                 static fn (array $rows): array => $window['kind'] === 'daily' ? $rows : ReportPeriod::bucket($rows, $window['grain']),
                 $engine->timeseriesByProvider($window['kind'] === 'daily' ? $to->copy()->subDays(6) : $from, $to),
             ),
-            'platforms' => $this->platformsWithMovement($engine, $from, $to, $comparison['comparable']),
+            'platforms' => $platformRows = $this->platformsWithMovement($engine, $from, $to, $comparison['comparable']),
             /*
              * CLIENT-REPORT-ENTITY-BOUNDARY-001 — a shared link carries PERFORMANCE, not the campaign
              * plan that produced it.
@@ -1159,7 +1160,7 @@ final class LiveReportService
              * chose to withhold.
              */
             // BUDGET-PLATFORM-LIFETIME-001 — a platform's own lifetime caps lead; a platform with none keeps its plan row.
-            'budget' => $share->hide_spend ? [] : $this->budgetRows($engine, $from, $to, $currency),
+            'budget' => $share->hide_spend ? [] : $this->budgetRows($engine, $from, $to, $currency, $platformRows),
             /*
              * FUNNEL-001 in a client link — the same section the operator reads, for the same project.
              *
@@ -2111,8 +2112,18 @@ final class LiveReportService
         return app(AttributionWindowPolicy::class)->forReport($project, $providers);
     }
 
-    /** @return list<array<string, mixed>> */
-    private function budgetRows(MetricsAggregator $engine, Carbon $from, Carbon $to, ?string $currency): array
+    /**
+     * REPORT-BUDGET-PERIOD-SPEND-001 — Owner 2027-01-01: «على الاقل الانفاق يوضح مطابق للفترة نفسها».
+     *
+     * A limit covers the campaigns running NOW, so its spend is theirs alone: over a year, 402.71 stood under «الإنفاق» for a platform
+     * that had spent 44.8K. Every row therefore carries `period_spent`, read from the SAME platform rows the page's own table prints
+     * (no second sum, no query), beside the limit's figures, which are unchanged. A platform with no limit and no plan joins with its
+     * spend alone, so the cards add up to the report's total; where no platform has either there is still no block.
+     *
+     * @param  array<int, array<string, mixed>>  $platforms
+     * @return list<array<string, mixed>>
+     */
+    private function budgetRows(MetricsAggregator $engine, Carbon $from, Carbon $to, ?string $currency, array $platforms): array
     {
         $caps = $engine->platformLifetimeCaps($from, $to, Carbon::now(), $currency);
         $capped = array_column($caps, 'provider');
@@ -2120,8 +2131,36 @@ final class LiveReportService
             $engine->budgetPacingByProvider($from, $to, Carbon::now(), oneUnit: 'plan'),
             static fn (array $row): bool => ! in_array((string) ($row['provider'] ?? ''), $capped, true),
         ));
+        $rows = array_column([...$caps, ...$planned], null, 'provider');
+        if (array_filter($rows, static fn (array $row): bool => (float) ($row['budget'] ?? 0) > 0) === []) {
+            return array_values($rows);
+        }
 
-        return [...$caps, ...$planned];
+        foreach ($platforms as $platform) {
+            $provider = (string) ($platform['provider'] ?? '');
+            $scope = MoneyScope::of(
+                (float) ($platform['spend'] ?? 0),
+                (int) ($platform['spend_withheld_rows'] ?? 0),
+                (float) ($platform['spend_original'] ?? 0),
+                (int) ($platform['money_original_currencies'] ?? 0),
+                $platform['money_original_currency'] ?? null,
+            );
+            $spent = $scope->amount();
+            if ($provider === '' || (! isset($rows[$provider]) && ! ($spent > 0))) {
+                continue;
+            }
+            $rows[$provider] ??= [
+                'provider' => $provider, 'basis' => 'spend_only', 'budget' => null, 'budget_currency' => null, 'spent' => $spent, 'spent_currency' => $scope->currency($currency),
+                'spend_withheld' => false, 'remaining' => null, 'consumed_pct' => null, 'pace' => null, 'projected_spend' => null, 'pacing_basis' => 'no_budget',
+            ];
+            $rows[$provider]['period_spent'] = $spent === null ? null : round($spent, 2);
+            $rows[$provider]['period_spent_currency'] = $scope->currency($currency);
+        }
+
+        $rows = array_values($rows);
+        usort($rows, static fn (array $a, array $b): int => ($b['period_spent'] ?? 0) <=> ($a['period_spent'] ?? 0));
+
+        return $rows;
     }
 
     private function platformsWithMovement(MetricsAggregator $engine, Carbon $from, Carbon $to, bool $comparable = true): array

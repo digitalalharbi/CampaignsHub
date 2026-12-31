@@ -73,9 +73,14 @@ export function ClientAttention({
   locale: Locale
 }) {
   const ar = locale === 'ar'
-  const rows = (payload.budget ?? []).filter((r) => r.budget !== null && r.budget > 0)
+  const all = payload.budget ?? []
+  /** The rows with a limit or a plan: the only ones a finding, a share or a remaining can be read from. */
+  const rows = all.filter((r) => r.budget !== null && r.budget > 0)
 
   if (rows.length === 0) return null
+
+  /** Every platform that spent, so the cards add up to the report's own total. */
+  const cards = all.filter((r) => (r.budget !== null && r.budget > 0) || (r.period_spent ?? 0) > 0)
 
   const name = (r: BudgetRow): string => providerLabel(r.provider ?? '', locale)
 
@@ -147,56 +152,68 @@ export function ClientAttention({
 
   const shown = findings.slice(0, SHOWN)
   const rest = findings.length - shown.length
+  /** «Within its plan» is said only where every platform drawn was measured against one. */
+  const judged = cards.every((r) => r.pace !== null)
 
   return (
     <section className="mt-6 flex flex-col gap-4" data-testid="live-attention">
       <div>
         <h3 className="text-base font-bold text-text-primary">{ar ? 'حالة الميزانية' : 'Budget status'}</h3>
         {/*
-          BUDGET-PLATFORM-LIFETIME-001 — Owner 2026-12-03: one card per platform — its own lifetime limit, what it spent against it,
-          what remains and the pace. Owner 2026-12-30: the spend and the remaining each on a line of its own, out of the limit.
+          REPORT-BUDGET-PERIOD-SPEND-001 — Owner 2027-01-01: each card leads with what the platform spent in the report's period, the
+          same figure as the platform table. The limit is a second, separate reading: it belongs to the campaigns running now, says so,
+          and carries its own spend and remaining. A plan that covers only some of the campaigns is not set beside the whole spend.
         */}
-        <ul data-testid="live-budget-platforms" className="mt-3 grid grid-cols-1 gap-3 md:grid-cols-2">
-          {rows.map((r) => {
+        <ul data-testid="live-budget-platforms" className="mt-3 flex flex-col gap-3">
+          {cards.map((r) => {
             const used = r.consumed_pct === null ? null : Math.max(0, r.consumed_pct)
             const over = used !== null && used > 1
             const tone = r.pace === null ? '' : r.pace > AHEAD ? 'text-warning bg-warning/15' : r.pace < BEHIND ? 'text-info bg-info/15' : 'text-success bg-success/15'
-            const colour = platformColor(canonicalPlatform(r.provider))
+            const running = r.basis === 'lifetime_cap'
+            const stated = r.period_spent !== undefined
+            const limited = r.budget !== null && r.budget > 0 && (running || used !== null || !stated)
             return (
               <li key={r.provider} data-testid={`live-budget-${r.provider}`} className="flex min-w-0 flex-col gap-3 rounded-2xl border border-border bg-surface p-4">
-                <div className="flex items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
                   <span className="flex min-w-0 items-center gap-2 font-bold text-text-primary">
                     <ProviderMark provider={r.provider} size={20} bare />
                     <span className="truncate">{name(r)}</span>
+                    {r.pace !== null && (
+                      <span className={`tnum shrink-0 rounded-full px-2.5 py-0.5 text-xs font-bold ${tone}`} title={ar ? 'الوتيرة' : 'Pace'}>
+                        {ar ? 'الوتيرة' : 'Pace'} <Num>{`${r.pace.toFixed(2)}×`}</Num>
+                      </span>
+                    )}
                   </span>
-                  {r.pace !== null && (
-                    <span className={`tnum shrink-0 rounded-full px-2.5 py-0.5 text-xs font-bold ${tone}`} title={ar ? 'الوتيرة' : 'Pace'}>
-                      {ar ? 'الوتيرة' : 'Pace'} <Num>{`${r.pace.toFixed(2)}×`}</Num>
-                    </span>
+                  {stated && (
+                    <dl>
+                      <div data-testid="live-budget-period-spent">
+                        <dt className="text-xs text-text-muted">{ar ? 'الإنفاق في الفترة' : 'Spent in the period'}</dt>
+                        <dd className="tnum text-xl font-extrabold text-text-primary"><Num>{moneyExact(r.period_spent ?? null, r.period_spent_currency ?? currency)}</Num></dd>
+                      </div>
+                    </dl>
                   )}
                 </div>
-                <div className="flex items-baseline justify-between gap-2 rounded-lg bg-surface-secondary px-3 py-2">
-                  <span className="text-xs text-text-muted">{r.basis === 'lifetime_cap' ? (ar ? 'حد المنصة' : 'Platform limit') : (ar ? 'الميزانية' : 'Budget')}</span>
-                  <span className="tnum text-lg font-extrabold text-text-primary"><Num>{moneyExact(r.budget, limitUnit(r))}</Num></span>
-                </div>
-                <dl className="flex flex-col gap-3">
-                  <BudgetLine
-                    id="spent"
-                    label={ar ? 'الإنفاق' : 'Spent'}
-                    amount={moneyExact(r.spent, spentUnit(r))}
-                    share={used}
-                    colour={over ? 'var(--danger)' : colour}
-                    danger={over}
-                  />
-                  <BudgetLine
-                    id="remaining"
-                    label={ar ? 'المتبقي من الحد' : 'Remaining'}
-                    amount={moneyExact(r.remaining, limitUnit(r))}
-                    share={used === null ? null : 1 - used}
-                    colour="var(--brand-500)"
-                    danger={over}
-                  />
-                </dl>
+                {limited && (
+                  <div data-testid="live-budget-limit" className="flex flex-col gap-3 rounded-xl bg-surface-secondary p-3">
+                    {used !== null && (
+                      <span className="block h-2.5 w-full overflow-hidden rounded-full bg-border" aria-hidden>
+                        <span
+                          data-testid="live-budget-bar"
+                          className="block h-full rounded-full transition-[width] duration-500"
+                          style={{ width: `${Math.min(100, Math.round(used * 100))}%`, background: over ? 'var(--danger)' : platformColor(canonicalPlatform(r.provider)) }}
+                        />
+                      </span>
+                    )}
+                    <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                      <div className="col-span-2 min-w-0 sm:col-span-1">
+                        <dt className="text-xs text-text-muted">{running ? (ar ? 'حد الحملات النشطة' : 'Active campaigns’ limit') : (ar ? 'الميزانية' : 'Budget')}</dt>
+                        <dd className="tnum font-extrabold text-text-primary"><Num>{moneyExact(r.budget, limitUnit(r))}</Num></dd>
+                      </div>
+                      <BudgetFigure id="spent" label={ar ? 'الإنفاق من الحد' : 'Spent of it'} amount={moneyExact(r.spent, spentUnit(r))} share={used} danger={over} />
+                      <BudgetFigure id="remaining" label={ar ? 'المتبقي من الحد' : 'Remaining'} amount={moneyExact(r.remaining, limitUnit(r))} share={used === null ? null : 1 - used} danger={over} />
+                    </dl>
+                  </div>
+                )}
               </li>
             )
           })}
@@ -214,8 +231,8 @@ export function ClientAttention({
         {findings.length === 0 ? (
           <p className="mt-1 text-sm text-text-secondary" data-testid="live-attention-clear">
             {ar
-              ? 'لا شيء يستدعي قرارًا الآن — كل منصة ضمن خطة إنفاقها.'
-              : 'Nothing needs a decision right now — every platform is within its spending plan.'}
+              ? judged ? 'لا شيء يستدعي قرارًا الآن — كل منصة ضمن خطة إنفاقها.' : 'لا شيء يستدعي قرارًا الآن.'
+              : judged ? 'Nothing needs a decision right now — every platform is within its spending plan.' : 'Nothing needs a decision right now.'}
           </p>
         ) : (
           <ul className="mt-2 flex flex-col gap-2">
@@ -246,22 +263,14 @@ export function ClientAttention({
   )
 }
 
-/** One figure of the limit: its amount, its share of the limit and that share drawn. No share stated means no bar drawn. */
-function BudgetLine({ id, label, amount, share, colour, danger }: { id: string; label: string; amount: string; share: number | null; colour: string; danger: boolean }) {
-  const percent = share === null ? null : Math.round(share * 100)
+/** One figure of the limit: its amount and its share of the limit. */
+function BudgetFigure({ id, label, amount, share, danger }: { id: string; label: string; amount: string; share: number | null; danger: boolean }) {
   return (
-    <div data-testid={`live-budget-line-${id}`}>
+    <div data-testid={`live-budget-line-${id}`} className="min-w-0">
       <dt className="text-xs text-text-muted">{label}</dt>
-      <dd className="flex flex-col gap-1.5">
-        <span className="flex items-baseline justify-between gap-2">
-          <span className={`tnum text-lg font-extrabold ${danger ? 'text-danger' : 'text-text-primary'}`}><Num>{amount}</Num></span>
-          {percent !== null && <span className={`tnum shrink-0 text-sm font-bold ${danger ? 'text-danger' : 'text-text-secondary'}`}><Num>{`${percent}%`}</Num></span>}
-        </span>
-        {percent !== null && (
-          <span className="block h-2.5 w-full overflow-hidden rounded-full bg-surface-secondary" aria-hidden>
-            <span className="block h-full rounded-full transition-[width] duration-500" style={{ width: `${Math.min(100, Math.max(0, percent))}%`, background: colour }} />
-          </span>
-        )}
+      <dd className="flex flex-wrap items-baseline gap-x-2">
+        <span className={`tnum font-extrabold ${danger ? 'text-danger' : 'text-text-primary'}`}><Num>{amount}</Num></span>
+        {share !== null && <span className={`tnum text-xs font-bold ${danger ? 'text-danger' : 'text-text-secondary'}`}><Num>{`${Math.round(share * 100)}%`}</Num></span>}
       </dd>
     </div>
   )

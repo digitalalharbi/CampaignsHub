@@ -982,6 +982,9 @@ export interface LivePayload {
     /** BUDGET-PLATFORM-LIFETIME-001 — `lifetime_cap`: the platform's own lifetime limits on the delivering campaigns. */
     basis?: string
     campaigns?: number
+    /** REPORT-BUDGET-PERIOD-SPEND-001 — the platform's whole spend in the report's period, the figure the platform table prints. */
+    period_spent?: number | null
+    period_spent_currency?: string | null
   }>
   /**
    * CLIENT-DIAGNOSTIC-SEPARATION-001 — what a client is told about a platform, and nothing more.
