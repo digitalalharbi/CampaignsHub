@@ -6,6 +6,7 @@ namespace App\Domains\Integrations\Measurement;
 
 use App\Domains\Integrations\Models\ExternalAccount;
 use App\Domains\Integrations\Models\ProjectIntegrationBinding;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
@@ -38,6 +39,8 @@ final class Ga4SiteAnalytics
 
     private const TOP = 25;
 
+    private const BREAKDOWNS = ['source_medium', 'campaign', 'landing_page', 'campaign_landing', 'device', 'country', 'user_type', 'event'];
+
     /** @return array<string, mixed> */
     public function build(string $tenantId, string $projectId, Carbon $from, Carbon $to): array
     {
@@ -48,20 +51,20 @@ final class Ga4SiteAnalytics
             return ['state' => $connected ? 'not_selected' : 'not_connected', 'period' => $this->period($from, $to)];
         }
 
-        $rows = DB::table('measurement_dimension_rows')
-            ->where('tenant_id', $tenantId)
-            ->where('project_id', $projectId)
-            ->where('external_account_id', $property->getKey())
-            ->whereBetween('metric_date', [$from->toDateString(), $to->toDateString()])
-            ->get(['metric_date', 'breakdown', 'dimension_1', 'dimension_2', 'metrics', 'currency'])
-            ->map(fn (object $r) => [
-                'date' => substr((string) $r->metric_date, 0, 10),
-                'breakdown' => (string) $r->breakdown,
-                'd1' => (string) $r->dimension_1,
-                'd2' => (string) $r->dimension_2,
-                'm' => (array) json_decode((string) $r->metrics, true),
-                'currency' => $r->currency,
-            ])->all();
+        /*
+         * GA4-SITE-YEAR-READ-001 — summed in the database, one row per dimension value.
+         *
+         * Every stored row of every breakdown used to be read into memory first: a busy store's year is hundreds of thousands of
+         * them, and the page died on it. The sums are the same; only where they are made moved.
+         */
+        $accountId = (string) $property->getKey();
+        $by = [];
+        foreach (self::BREAKDOWNS as $breakdown) {
+            $found = $this->summed($tenantId, $projectId, $accountId, $breakdown, $from, $to);
+            if ($found !== []) {
+                $by[$breakdown] = $found;
+            }
+        }
 
         $base = [
             'property' => ['id' => (string) $property->external_id, 'name' => $property->name, 'timezone' => $property->timezone],
@@ -72,16 +75,13 @@ final class Ga4SiteAnalytics
         $kpis = (new Ga4Kpis)->build($tenantId, $projectId, (string) $property->getKey(), $from, $to, $property->last_synced_at, $property->currency);
 
         // Empty only when neither the breakdowns nor the daily figures hold anything for the window.
-        if ($rows === [] && collect($kpis['kpis'])->every(static fn (array $k): bool => $k['current'] === null)) {
+        if ($by === [] && collect($kpis['kpis'])->every(static fn (array $k): bool => $k['current'] === null)) {
             return ['state' => 'empty'] + $base;
         }
 
-        $by = [];
-        foreach ($rows as $row) {
-            $by[$row['breakdown']][] = $row;
-        }
-        $currency = collect($rows)->pluck('currency')->filter()->first();
-        $totalsSource = $by['device'] ?? $by['source_medium'] ?? $by['landing_page'] ?? [];
+        $currency = $this->stored($tenantId, $projectId, $accountId, $from, $to)->whereNotNull('currency')->value('currency');
+        $totalsOf = collect(['device', 'source_medium', 'landing_page'])->first(static fn (string $b): bool => isset($by[$b]));
+        $totalsSource = $totalsOf === null ? [] : $by[$totalsOf];
         $totals = $this->sum($totalsSource);
         $totals['engagement_rate'] = ($totals['sessions'] ?? 0) > 0 ? round(($totals['engaged_sessions'] ?? 0) / $totals['sessions'], 4) : null;
         $totals['users_daily_sum'] = $this->dailyUsers($tenantId, $projectId, (string) $property->getKey(), $from, $to);
@@ -89,7 +89,7 @@ final class Ga4SiteAnalytics
         return ['state' => 'ready'] + $base + $kpis + [
             'currency' => $currency,
             'totals' => $totals,
-            'trend' => $this->trend($totalsSource),
+            'trend' => $totalsOf === null ? [] : $this->trend($tenantId, $projectId, $accountId, $totalsOf, $from, $to),
             'funnel' => $this->funnel($totals),
             'paid' => $this->paid($by['source_medium'] ?? [], $totals),
             'breakdowns' => [
@@ -235,23 +235,71 @@ final class Ga4SiteAnalytics
         return $sum > 0 ? (float) $sum : null;
     }
 
-    /**
-     * @param  list<array{date: string, m: array<string, mixed>}>  $rows
-     * @return list<array<string, mixed>>
-     */
-    private function trend(array $rows): array
+    /** The window's stored breakdown rows of one property. */
+    private function stored(string $tenantId, string $projectId, string $accountId, Carbon $from, Carbon $to): Builder
     {
-        $days = [];
-        foreach ($rows as $row) {
-            $day = $days[$row['date']] ?? ['date' => $row['date'], 'sessions' => 0.0, 'engaged_sessions' => 0.0, 'purchases' => 0.0, 'revenue' => 0.0];
-            foreach (['sessions', 'engaged_sessions', 'purchases', 'revenue'] as $k) {
-                $day[$k] += (float) ($row['m'][$k] ?? 0);
-            }
-            $days[$row['date']] = $day;
-        }
-        ksort($days);
+        return DB::table('measurement_dimension_rows')
+            ->where('tenant_id', $tenantId)->where('project_id', $projectId)->where('external_account_id', $accountId)
+            ->whereBetween('metric_date', [$from->toDateString(), $to->toDateString()]);
+    }
 
-        return array_values($days);
+    /**
+     * One breakdown over the window, a row per dimension value. A figure no row carried is left out, never written as 0.
+     *
+     * @return list<array{d1: string, d2: string, m: array<string, float>}>
+     */
+    private function summed(string $tenantId, string $projectId, string $accountId, string $breakdown, Carbon $from, Carbon $to): array
+    {
+        $keys = [...Ga4Breakdowns::ADDITIVE, 'event_count'];
+
+        return $this->stored($tenantId, $projectId, $accountId, $from, $to)
+            ->where('breakdown', $breakdown)
+            ->groupBy('dimension_1', 'dimension_2')
+            ->select(['dimension_1', 'dimension_2'])
+            ->selectRaw(self::sums($keys))
+            ->orderBy('dimension_1')->orderBy('dimension_2')
+            ->get()
+            ->map(static fn (object $r): array => [
+                'd1' => (string) $r->dimension_1,
+                'd2' => (string) $r->dimension_2,
+                'm' => self::figures($r, $keys),
+            ])->values()->all();
+    }
+
+    /** @return list<array<string, mixed>> */
+    private function trend(string $tenantId, string $projectId, string $accountId, string $breakdown, Carbon $from, Carbon $to): array
+    {
+        $keys = ['sessions', 'engaged_sessions', 'purchases', 'revenue'];
+
+        return $this->stored($tenantId, $projectId, $accountId, $from, $to)
+            ->where('breakdown', $breakdown)
+            ->groupBy('metric_date')->select('metric_date')->selectRaw(self::sums($keys))->orderBy('metric_date')
+            ->get()
+            ->map(static fn (object $r): array => ['date' => substr((string) $r->metric_date, 0, 10)]
+                + self::figures($r, $keys) + array_fill_keys($keys, 0.0))
+            ->values()->all();
+    }
+
+    /** @param list<string> $keys names from this class and {@see Ga4Breakdowns} only, never input */
+    private static function sums(array $keys): string
+    {
+        return implode(', ', array_map(static fn (string $k): string => "SUM(NULLIF(metrics->>'{$k}', '')::float8) AS {$k}", $keys));
+    }
+
+    /**
+     * @param  list<string>  $keys
+     * @return array<string, float>
+     */
+    private static function figures(object $row, array $keys): array
+    {
+        $out = [];
+        foreach ($keys as $key) {
+            if ($row->{$key} !== null) {
+                $out[$key] = (float) $row->{$key};
+            }
+        }
+
+        return $out;
     }
 
     /**

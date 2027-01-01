@@ -175,6 +175,41 @@ final class Ga4SiteAnalyticsTest extends TestCase
             ->assertOk()->assertJsonPath('data.state', 'not_connected');
     }
 
+    /** GA4-SITE-YEAR-READ-001 — a year is summed in the database: the page reads one row per value, never one per day. */
+    public function test_a_long_period_is_summed_in_the_database(): void
+    {
+        $property = $this->property();
+        $days = 120;
+        $rows = [];
+        for ($i = 0; $i < $days; $i++) {
+            foreach ([['device', 'mobile', ''], ['source_medium', 'google', 'cpc'], ['landing_page', '/p'.($i % 3), '']] as [$breakdown, $d1, $d2]) {
+                $rows[] = [
+                    'id' => (string) Str::uuid(), 'tenant_id' => $this->tenant->id, 'project_id' => $this->project->id,
+                    'external_account_id' => $property->id, 'property_id' => (string) $property->external_id,
+                    'metric_date' => Carbon::parse('2026-01-01')->addDays($i)->toDateString(), 'breakdown' => $breakdown, 'dimension_1' => $d1, 'dimension_2' => $d2,
+                    'metrics' => json_encode(['sessions' => 10, 'purchases' => 1, 'revenue' => 2.5]), 'currency' => 'SAR', 'timezone' => 'Asia/Riyadh',
+                    'created_at' => now(), 'updated_at' => now(),
+                ];
+            }
+        }
+        DB::table('measurement_dimension_rows')->insert($rows);
+
+        DB::enableQueryLog();
+        $out = app(Ga4SiteAnalytics::class)->build((string) $this->tenant->id, (string) $this->project->id, Carbon::parse('2026-01-01'), Carbon::parse('2026-12-31'));
+        $reads = array_filter(array_column(DB::getQueryLog(), 'query'), static fn (string $q): bool => str_contains($q, 'measurement_dimension_rows'));
+        DB::disableQueryLog();
+
+        $this->assertSame([1200.0, 120.0, 300.0], [$out['totals']['sessions'], $out['totals']['purchases'], $out['totals']['revenue']]);
+        $this->assertCount($days, $out['trend']);
+        $this->assertSame(['2026-01-01', 10.0], [$out['trend'][0]['date'], $out['trend'][0]['sessions']]);
+        $this->assertSame(400.0, $out['breakdowns']['landing_page']['rows'][0]['sessions']);
+        $this->assertArrayNotHasKey('checkouts', $out['totals'], 'a figure nobody reported is not a zero');
+        $this->assertNull($out['breakdowns']['country']);
+        foreach ($reads as $q) {
+            $this->assertMatchesRegularExpression('/group by|limit 1/', $q, 'every stored day of a breakdown was read into memory');
+        }
+    }
+
     private function property(): ExternalAccount
     {
         $connection = app(TokenVault::class)->open(tenantId: $this->tenant->id, provider: 'ga4', tokens: new OAuthTokens('AT', 'RT', Carbon::now()->addDays(30)), connectionName: 'GA4');

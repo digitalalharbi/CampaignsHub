@@ -1,3 +1,10 @@
+# CURRENT STATE — 2027-01-01 — the website page over a whole year, on `fix/ga4-site-year-read`
+
+- **#2054 merged `e6d9b557b`, deployed, CI green.** Razzah Avenue's 2026 read in 25 windows; GA4-YEAR-HISTORY-001 VERIFIED on the client link (365 days, 13,630 orders, breakdowns agree).
+- **Found right after:** the internal website page over the same year answered 502: it read every stored row into memory.
+- **Built (GA4-SITE-YEAR-READ-001):** the sums are made in the database. IMPLEMENTED_NOT_VERIFIED.
+- **Left:** ReSano and Karam Alnakhil hold website history from October only; ReSano has yearly links.
+
 # CURRENT STATE — 2027-01-01 — a whole year of website history, read in windows, on `fix/ga4-year-history`
 
 - **Owner 03:18 (Razzah Avenue yearly link):** the website tab said 2,120 orders for the whole of 2026. It held 81 days of 365.
