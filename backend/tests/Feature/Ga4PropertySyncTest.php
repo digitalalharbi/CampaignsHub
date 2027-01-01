@@ -9,6 +9,8 @@ use App\Domains\Integrations\Measurement\Ga4NotSelected;
 use App\Domains\Integrations\Measurement\Ga4PropertyDiscovery;
 use App\Domains\Integrations\Measurement\Ga4PropertySync;
 use App\Domains\Integrations\Measurement\Ga4ReportFailed;
+use App\Domains\Integrations\Measurement\Jobs\BackfillMeasurementWindowJob;
+use App\Domains\Integrations\Measurement\Jobs\SyncMeasurementPropertyJob;
 use App\Domains\Integrations\Measurement\MeasurementDailyMetric;
 use App\Domains\Integrations\Models\ExternalAccount;
 use App\Domains\Integrations\Models\IntegrationSyncRun;
@@ -25,6 +27,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Queue;
 use Tests\TestCase;
 
 /**
@@ -427,6 +430,59 @@ final class Ga4PropertySyncTest extends TestCase
 
         $this->assertSame('no_data', $run->status);
         $this->assertSame(0, (int) $run->records);
+    }
+
+    // ── GA4-YEAR-HISTORY-001 — a past period, in windows ────────────────────────────────────
+
+    public function test_a_past_window_asks_for_exactly_its_days_and_does_not_claim_a_fresh_read(): void
+    {
+        $property = $this->property(selected: true);
+        $this->fakeGoogle();
+
+        $out = app(Ga4PropertySync::class)->syncWindow($property, Carbon::parse('2026-01-01'), Carbon::parse('2026-01-15'));
+
+        $this->assertSame(['2026-01-01', '2026-01-15'], [$out['from'], $out['to']]);
+        Http::assertSent(static fn ($r): bool => str_contains($r->url(), ':runReport')
+            && $r['dateRanges'] === [['startDate' => '2026-01-01', 'endDate' => '2026-01-15']]);
+        Http::assertNotSent(static fn ($r): bool => str_contains($r->url(), ':runReport')
+            && $r['dateRanges'] !== [['startDate' => '2026-01-01', 'endDate' => '2026-01-15']]);
+        $this->assertNull($property->fresh()->last_synced_at);
+    }
+
+    public function test_a_year_is_queued_in_windows_that_cover_every_day_once(): void
+    {
+        Queue::fake();
+        $property = $this->property(selected: true);
+
+        $this->artisan('measurement:sync', ['--from' => '2026-01-01', '--to' => '2026-12-31'])->assertSuccessful();
+
+        $days = [];
+        Queue::assertPushed(BackfillMeasurementWindowJob::class, function (BackfillMeasurementWindowJob $job) use (&$days, $property): bool {
+            [, $account, $from, $to] = explode(':', $job->uniqueId());
+            $this->assertSame((string) $property->getKey(), $account);
+            $this->assertSame('backfill', $job->queue);
+            for ($d = Carbon::parse($from); $d->lessThanOrEqualTo(Carbon::parse($to)); $d->addDay()) {
+                $days[] = $d->toDateString();
+            }
+
+            return true;
+        });
+        Queue::assertNotPushed(SyncMeasurementPropertyJob::class);
+
+        $this->assertCount(365, $days);
+        $this->assertCount(365, array_unique($days));
+        $this->assertSame(['2026-01-01', '2026-12-31'], [min($days), max($days)]);
+    }
+
+    public function test_a_window_of_a_property_detached_since_it_was_queued_reads_nothing(): void
+    {
+        $property = $this->property(selected: false);
+        $this->fakeGoogle();
+
+        BackfillMeasurementWindowJob::dispatchSync((string) $property->getKey(), '2026-01-01', '2026-01-15');
+
+        Http::assertNothingSent();
+        $this->assertSame(0, MeasurementDailyMetric::withoutGlobalScopes()->count());
     }
 
     // ── Fixtures ──────────────────────────────────────────────────────────────────────────────

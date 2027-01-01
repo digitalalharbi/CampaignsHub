@@ -11,10 +11,12 @@ use App\Domains\Integrations\Measurement\Ga4NotSelected;
 use App\Domains\Integrations\Measurement\Ga4PropertyDiscovery;
 use App\Domains\Integrations\Measurement\Ga4PropertySync;
 use App\Domains\Integrations\Measurement\Ga4ReportFailed;
+use App\Domains\Integrations\Measurement\Jobs\BackfillMeasurementWindowJob;
 use App\Domains\Integrations\Models\ExternalAccount;
 use App\Domains\Integrations\Models\ProjectIntegrationBinding;
 use App\Domains\Integrations\Models\ProviderConnection;
 use App\Domains\Integrations\OAuth\PlatformCredentials;
+use App\Domains\Integrations\Services\AccountAssignment;
 use App\Domains\Integrations\Support\ProviderErrorText;
 use App\Domains\Projects\Models\Project;
 use App\Domains\Tenancy\Context\TenantContext;
@@ -23,6 +25,7 @@ use App\Support\ApiResponse;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 
 /**
  * GA4-INTEGRATION-001 — the properties this tenant's identities can see, and pulling one on demand.
@@ -39,6 +42,9 @@ use Illuminate\Http\Request;
  */
 final class MeasurementPropertyController extends Controller
 {
+    /** GA4-YEAR-HISTORY-001 — the longest period read while the person waits; a longer one is queued in windows. */
+    private const MAX_DAYS_IN_REQUEST = 31;
+
     public function __construct(
         private readonly TenantContext $tenant,
         private readonly ProviderConfigurationService $settings,
@@ -187,7 +193,7 @@ final class MeasurementPropertyController extends Controller
     }
 
     /** POST /measurement/properties/{account}/sync — pull a selected property's days now. */
-    public function sync(Request $request, string $account, Ga4PropertySync $sync): JsonResponse
+    public function sync(Request $request, string $account, Ga4PropertySync $sync, AccountAssignment $assignment): JsonResponse
     {
         /*
          * `integrations.view`, which is what the product's other two on-demand syncs ask for —
@@ -210,6 +216,9 @@ final class MeasurementPropertyController extends Controller
              * every sync on that property, including the scheduled ones, is refused until midnight.
              */
             'days' => ['sometimes', 'integer', 'min:1', 'max:365'],
+            // GA4-YEAR-HISTORY-001 — a stated past period, read in windows on the history queue.
+            'from' => ['required_with:to', 'date_format:Y-m-d', 'after_or_equal:2015-08-14'],
+            'to' => ['required_with:from', 'date_format:Y-m-d', 'after_or_equal:from', 'before_or_equal:tomorrow'],
         ]);
 
         $model = ExternalAccount::withoutGlobalScopes()
@@ -218,6 +227,31 @@ final class MeasurementPropertyController extends Controller
             ->find($account);
 
         abort_if($model === null, 404);
+
+        /*
+         * GA4-YEAR-HISTORY-001 — anything longer than one window leaves the request. A year read here died half way: the daily
+         * figures arrived and the devices, countries and products did not.
+         */
+        $days = (int) ($validated['days'] ?? 0);
+        if (isset($validated['from']) || $days > self::MAX_DAYS_IN_REQUEST) {
+            if (! $assignment->isActivelyAssigned($model)) {
+                return ApiResponse::error('This property is not connected to a project yet. Select it for a project first.', status: 422);
+            }
+
+            $today = Carbon::now($model->timezone ?: 'Asia/Riyadh');
+            $from = isset($validated['from']) ? Carbon::parse($validated['from']) : $today->copy()->subDays($days - 1);
+            $to = isset($validated['to']) ? Carbon::parse($validated['to']) : $today;
+            if ($from->diffInDays($to) > 1100) {
+                return ApiResponse::error('Ask for three years at most.', ['from' => ['Ask for three years at most.']], status: 422);
+            }
+            $windows = BackfillMeasurementWindowJob::plan($model, $from, $to);
+
+            return ApiResponse::success(
+                ['queued' => true, 'windows' => $windows, 'from' => $from->toDateString(), 'to' => $to->toDateString()],
+                'The period is being read in the background.',
+                status: 202,
+            );
+        }
 
         try {
             $result = $sync->sync($model, $validated['days'] ?? null);
