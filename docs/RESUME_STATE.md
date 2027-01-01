@@ -1,3 +1,10 @@
+# CURRENT STATE — 2027-01-01 — a whole year of website history, read in windows, on `fix/ga4-year-history`
+
+- **Owner 03:18 (Razzah Avenue yearly link):** the website tab said 2,120 orders for the whole of 2026. It held 81 days of 365.
+- **Production now:** a 365-day read through the sync button died half way: the daily figures cover 364 days (13,584 orders); devices, countries, products and the funnel still cover 81.
+- **Built (GA4-YEAR-HISTORY-001):** past periods are queued in 15-day windows on the history queue, from the button or `measurement:sync --from --to`. IMPLEMENTED_NOT_VERIFIED.
+- **After deploy:** queue each linked property from 2026-01-01, then compare the breakdown totals with the daily total on the link.
+
 # CURRENT STATE — 2027-01-01 — a report's budget cards state the period's spend, on `fix/report-budget-period-spend`
 
 - **Owner 02:17 (1kcoffee yearly link):** «حالة الميزانية» read 402.71 for Snapchat while the platform spent 44.8K in the period.

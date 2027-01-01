@@ -6,12 +6,14 @@ namespace App\Domains\Integrations\Measurement\Console;
 
 use App\Domains\Integrations\Measurement\Ga4PropertyDiscovery;
 use App\Domains\Integrations\Measurement\Ga4PropertySync;
+use App\Domains\Integrations\Measurement\Jobs\BackfillMeasurementWindowJob;
 use App\Domains\Integrations\Measurement\Jobs\SyncMeasurementPropertyJob;
 use App\Domains\Integrations\Models\ExternalAccount;
 use App\Domains\Integrations\Models\ProviderConnection;
 use App\Domains\Integrations\Services\AccountAssignment;
 use App\Domains\Ops\Services\ScheduledRunRows;
 use Illuminate\Console\Command;
+use Illuminate\Support\Carbon;
 
 /**
  * GA4-INTEGRATION-001 — the sweep that keeps a SELECTED property current.
@@ -37,7 +39,9 @@ final class SyncMeasurementCommand extends Command
 {
     protected $signature = 'measurement:sync
         {--days= : How many days back to re-ask for; defaults to the restatement window}
-        {--property= : Limit the sweep to one property id}';
+        {--property= : Limit the sweep to one property id}
+        {--from= : Read a past period instead, from this day (YYYY-MM-DD), in windows on the history queue}
+        {--to= : Last day of the period; default yesterday}';
 
     protected $description = 'Queue a website sync for every property selected for a project.';
 
@@ -45,6 +49,14 @@ final class SyncMeasurementCommand extends Command
     {
         $days = (int) ($this->option('days') ?? Ga4PropertySync::RESTATEMENT_DAYS);
         $days = max(1, min(365, $days));
+
+        $from = $this->day('from');
+        if ($this->option('from') !== null && $from === null) {
+            $this->error('--from is a day, as YYYY-MM-DD.');
+
+            return self::FAILURE;
+        }
+        $to = $this->day('to') ?? Carbon::yesterday('Asia/Riyadh');
 
         $connections = ProviderConnection::withoutGlobalScopes()
             ->where('status', 'connected')
@@ -68,8 +80,13 @@ final class SyncMeasurementCommand extends Command
             ->when($this->option('property'), fn ($q, $property) => $q->where('external_id', $property))
             ->orderBy('id')
             ->tap(fn ($q) => app(AccountAssignment::class)->scopeToAssigned($q))
-            ->chunkById(200, function ($properties) use ($days, &$queued): void {
+            ->chunkById(200, function ($properties) use ($days, $from, $to, &$queued): void {
                 foreach ($properties as $property) {
+                    if ($from !== null) {
+                        $queued += BackfillMeasurementWindowJob::plan($property, $from, $to);
+
+                        continue;
+                    }
                     SyncMeasurementPropertyJob::dispatch((string) $property->id, $days);
                     $queued++;
                 }
@@ -81,8 +98,21 @@ final class SyncMeasurementCommand extends Command
          */
         app(ScheduledRunRows::class)->report($queued);
 
+        if ($from !== null) {
+            $this->info("Queued {$queued} window(s) from {$from->toDateString()} to {$to->toDateString()}.");
+
+            return self::SUCCESS;
+        }
+
         $this->info("Queued {$queued} Analytics property sync(s) over the last {$days} day(s).");
 
         return self::SUCCESS;
+    }
+
+    private function day(string $option): ?Carbon
+    {
+        $value = $this->option($option);
+
+        return is_string($value) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $value) === 1 ? Carbon::parse($value) : null;
     }
 }
