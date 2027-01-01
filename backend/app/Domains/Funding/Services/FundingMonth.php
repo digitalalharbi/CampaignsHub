@@ -172,6 +172,14 @@ final class FundingMonth
         // BUDGET-MONTH-STATEMENT-001 — the day a closed month becomes «معتمد» (until then it is «مبدئي»).
         $settles = Carbon::createFromFormat('Y-m-d', $month.'-01')->endOfMonth()->startOfDay()->addDays(self::SETTLE_DAYS + 1)->toDateString();
 
+        // FUNDING-MONTH-RESTATE-001 — a proven correction is stored beside the fixed month and read in its place, and says so.
+        $restated = $fixed === null ? null : DB::table('funding_month_restatements')
+            ->where('project_id', $funding->project_id)->where('month', $month)->whereNull('reverted_at')->first(['figures', 'created_at']);
+        if ($restated !== null) {
+            return (array) json_decode((string) $restated->figures, true) + ['fixed' => true, 'fixed_at' => $fixed->created_at->toIso8601String(), 'settles_on' => $settles,
+                'restated_at' => Carbon::parse((string) $restated->created_at)->toIso8601String()];
+        }
+
         return $fixed !== null
             ? $fixed->figures + ['fixed' => true, 'fixed_at' => $fixed->created_at->toIso8601String(), 'settles_on' => $settles]
             : $this->figures($funding, $month) + ['fixed' => false, 'fixed_at' => null, 'settles_on' => $settles];
