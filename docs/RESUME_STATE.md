@@ -1,9 +1,9 @@
-# CURRENT STATE — 2027-01-01 — two budget figures that disagreed between months, on `fix/funding-year-history-and-fixed-months`
+# CURRENT STATE — 2027-01-01 — a whole year of website history, read in windows, on `fix/ga4-year-history`
 
-- **Owner 2027-01-01:** the budgets export is an approved financial reference; NASEL's Meta spend had read double; verify 100% and give him the PR to merge.
-- **Read on Production (read only, every SMARTCODE budget, November's remaining against December's carried in):** all agree but four. NASEL 3,287.72 ر.س (November fixed before TWIN-SPEND-ONCE-001). Karam Alnakhil 2,777.63 ر.س (the year backfill moved its start from 4 to 8 November). Ettifaq and Qatra carry a start of 1 December stated by finance: not a defect.
-- **Built (HISTORY-FLOOR-PROJECT-001, FUNDING-MONTH-RESTATE-001):** the floor is the project's, not one account's; two repair commands, dry run by default, one project a time, audited and reversible, through `production-funding-repair.yml`. IMPLEMENTED_NOT_VERIFIED.
-- **After deploy, before 2027-01-06 (December is fixed then):** floor repair on Karam, month repair 2026-11 on NASEL, each dry run first.
+- **Owner 03:18 (Razzah Avenue yearly link):** the website tab said 2,120 orders for the whole of 2026. It held 81 days of 365.
+- **Production now:** a 365-day read through the sync button died half way: the daily figures cover 364 days (13,584 orders); devices, countries, products and the funnel still cover 81.
+- **Built (GA4-YEAR-HISTORY-001):** past periods are queued in 15-day windows on the history queue, from the button or `measurement:sync --from --to`. IMPLEMENTED_NOT_VERIFIED.
+- **After deploy:** queue each linked property from 2026-01-01, then compare the breakdown totals with the daily total on the link.
 
 # CURRENT STATE — 2027-01-01 — a report's budget cards state the period's spend, on `fix/report-budget-period-spend`
 
@@ -23,6 +23,13 @@
 - **Owner 2027-01-01:** «احتاج من كامبينز هب! من خلال mcp», «التصدير كامل سوا pdf او اكسل او اي صيغة متاحة اخرى», by each member's permissions, checked because it is a financial reference.
 - **Built (MCP-EXPORT-001):** `get_export_file` runs the page's own export route as the person and answers with a 30-minute link; the budgets file comes with a check against the board and the month before. IMPLEMENTED_NOT_VERIFIED.
 - **After deploy:** refresh the connector in Claude and ChatGPT; compare one PDF and one XLSX with the page's own. The figures' two repairs are in the separate `fix/funding-year-history-and-fixed-months`.
+
+# CURRENT STATE — 2027-01-01 — two budget figures that disagreed between months, on `fix/funding-year-history-and-fixed-months`
+
+- **Owner 2027-01-01:** the budgets export is an approved financial reference; NASEL's Meta spend had read double; verify 100% and give him the PR to merge.
+- **Read on Production (read only, every SMARTCODE budget, November's remaining against December's carried in):** all agree but four. NASEL 3,287.72 ر.س (November fixed before TWIN-SPEND-ONCE-001). Karam Alnakhil 2,777.63 ر.س (the year backfill moved its start from 4 to 8 November). Ettifaq and Qatra carry a start of 1 December stated by finance: not a defect.
+- **Built (HISTORY-FLOOR-PROJECT-001, FUNDING-MONTH-RESTATE-001):** the floor is the project's, not one account's; two repair commands, dry run by default, one project a time, audited and reversible, through `production-funding-repair.yml`. IMPLEMENTED_NOT_VERIFIED.
+- **After deploy, before 2027-01-06 (December is fixed then):** floor repair on Karam, month repair 2026-11 on NASEL, each dry run first.
 
 # CURRENT STATE — 2026-12-30 — a report's budget and its spend in one currency, on `fix/report-budget-one-currency`
 

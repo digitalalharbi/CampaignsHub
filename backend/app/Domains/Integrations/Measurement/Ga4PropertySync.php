@@ -63,6 +63,30 @@ final class Ga4PropertySync
      */
     public function sync(ExternalAccount $account, ?int $days = null): array
     {
+        return $this->read($account, $days, null);
+    }
+
+    /**
+     * GA4-YEAR-HISTORY-001 — the same read over a stated past window, in the property's own calendar.
+     *
+     * It does not move `last_synced_at`: a page would otherwise say «read just now» because a day of last spring was.
+     *
+     * @return array{property_id: string, project_id: string, timezone: string, from: string, to: string, days: int, figures: int}
+     *
+     * @throws Ga4NotSelected when the property is not bound to a project
+     * @throws Ga4ReportFailed when Google refuses
+     */
+    public function syncWindow(ExternalAccount $account, Carbon $from, Carbon $to): array
+    {
+        return $this->read($account, null, [$from->toDateString(), $to->toDateString()]);
+    }
+
+    /**
+     * @param  array{0: string, 1: string}|null  $window  a stated past window; null reads back from today
+     * @return array{property_id: string, project_id: string, timezone: string, from: string, to: string, days: int, figures: int}
+     */
+    private function read(ExternalAccount $account, ?int $days, ?array $window): array
+    {
         if ($account->account_type !== Ga4PropertyDiscovery::ACCOUNT_TYPE) {
             throw new Ga4NotSelected('That account is not an Analytics property.');
         }
@@ -149,11 +173,16 @@ final class Ga4PropertySync
         $account->forceFill([
             'timezone' => $settings['timezone'],
             'currency' => $settings['currency'],
-            'last_sync_attempt_at' => Carbon::now(),
+            ...($window === null ? ['last_sync_attempt_at' => Carbon::now()] : []),
         ])->save();
 
-        $to = Carbon::now($settings['timezone']);
-        $from = $to->copy()->subDays(max(1, $days ?? self::RESTATEMENT_DAYS) - 1);
+        if ($window !== null) {
+            $from = Carbon::parse($window[0], $settings['timezone']);
+            $to = Carbon::parse($window[1], $settings['timezone']);
+        } else {
+            $to = Carbon::now($settings['timezone']);
+            $from = $to->copy()->subDays(max(1, $days ?? self::RESTATEMENT_DAYS) - 1);
+        }
 
         try {
             $rows = $this->reporting->dailyRows($connection, (string) $account->external_id, $from, $to);
@@ -205,7 +234,9 @@ final class Ga4PropertySync
             }
         }
 
-        $account->forceFill(['last_synced_at' => Carbon::now(), 'last_sync_error_category' => null])->save();
+        if ($window === null) {
+            $account->forceFill(['last_synced_at' => Carbon::now(), 'last_sync_error_category' => null])->save();
+        }
 
         /*
          * `no_data` when the property answered with nothing, and that is not a failure.

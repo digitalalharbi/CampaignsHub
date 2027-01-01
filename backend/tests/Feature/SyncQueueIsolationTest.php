@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use App\Domains\Commerce\Jobs\WarmStoreAnswerJob;
+use App\Domains\Integrations\Measurement\Jobs\BackfillMeasurementWindowJob;
 use App\Domains\Metrics\Jobs\FetchPeriodReachJob;
 use App\Domains\Metrics\Jobs\HistoricalBackfillJob;
 use App\Support\Queue\QueueContract;
@@ -42,7 +43,8 @@ final class SyncQueueIsolationTest extends TestCase
             $job = $this->instantiate($class);
             // HISTORY-BACKFILL-001 — the one provider job that is deliberately NOT on `sync`: history runs on its own niced `backfill`
             // queue so it can never delay the periodic sync. It is named here so nothing else slips off `sync` unnoticed.
-            if ($class === HistoricalBackfillJob::class) {
+            // GA4-YEAR-HISTORY-001 — and the website's own past windows, for the same reason.
+            if (in_array($class, [HistoricalBackfillJob::class, BackfillMeasurementWindowJob::class], true)) {
                 $this->assertSame('backfill', $job->queue);
 
                 continue;

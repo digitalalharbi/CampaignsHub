@@ -8,6 +8,7 @@ use App\Domains\Access\Models\Permission;
 use App\Domains\Access\Models\Role;
 use App\Domains\ClientWorkspaces\Models\ClientWorkspace;
 use App\Domains\Integrations\Measurement\Ga4PropertyDiscovery;
+use App\Domains\Integrations\Measurement\Jobs\BackfillMeasurementWindowJob;
 use App\Domains\Integrations\Measurement\MeasurementDailyMetric;
 use App\Domains\Integrations\Models\ExternalAccount;
 use App\Domains\Integrations\Models\ProjectIntegrationBinding;
@@ -23,6 +24,7 @@ use Database\Seeders\PermissionSeeder;
 use GuzzleHttp\Promise\PromiseInterface;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Queue;
 use Tests\TestCase;
 
 /**
@@ -350,6 +352,32 @@ final class MeasurementConnectionFlowTest extends TestCase
         $this->assertSame(1, $data['days']);
         $this->assertSame(2, $data['figures']);
         $this->assertSame(2, MeasurementDailyMetric::withoutGlobalScopes()->count());
+    }
+
+    /** GA4-YEAR-HISTORY-001 — a year leaves the request: it is queued in windows, and Google is not called while the person waits. */
+    public function test_a_long_period_is_queued_rather_than_read_in_the_request(): void
+    {
+        Queue::fake();
+        Http::fake();
+        $connection = $this->connection();
+        $property = $this->property($connection, '111', 'Acme Store', selected: true);
+        $url = "/api/v1/measurement/properties/{$property->getKey()}/sync";
+
+        $data = $this->actingAs($this->owner, 'sanctum')
+            ->postJson($url, ['from' => '2026-01-01', 'to' => '2026-12-31'])
+            ->assertStatus(202)->json('data');
+        $this->assertSame([true, 25, '2026-01-01', '2026-12-31'], [$data['queued'], $data['windows'], $data['from'], $data['to']]);
+        Queue::assertPushed(BackfillMeasurementWindowJob::class, 25);
+
+        $this->actingAs($this->owner, 'sanctum')->postJson($url, ['days' => 365])->assertStatus(202);
+        $this->actingAs($this->owner, 'sanctum')->postJson($url, ['from' => '2026-01-01'])->assertStatus(422);
+
+        $unselected = $this->property($connection, '222', 'Not Chosen', selected: false);
+        $this->actingAs($this->owner, 'sanctum')
+            ->postJson("/api/v1/measurement/properties/{$unselected->getKey()}/sync", ['from' => '2026-01-01', 'to' => '2026-12-31'])
+            ->assertStatus(422);
+
+        Http::assertNothingSent();
     }
 
     // ── Fixtures ──────────────────────────────────────────────────────────────────────────────
