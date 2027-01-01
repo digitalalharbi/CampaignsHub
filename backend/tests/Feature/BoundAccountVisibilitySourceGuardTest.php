@@ -67,6 +67,10 @@ final class BoundAccountVisibilitySourceGuardTest extends TestCase
         // HISTORY-VERIFY-001 — compares ONE account's stored totals with that account's whole answer from the platform. A narrower read would
         // report a gap that is only the narrowing. Read-only, printed by an operator's console command; no route or project viewer reaches it.
         'Domains/Metrics/Services/HistoryVerifier.php' => 'one account\'s stored totals against the platform\'s whole answer for it; read-only operator console, serves no reader',
+        // FUNDING-MONTH-RESTATE-001 — proves a fixed month counted one platform account twice by comparing the account's two rows, and the
+        // re-linked one's older row is by definition no longer selected. One named project, operator console only; the figures a corrected
+        // month shows come from the budget ledger, never from this read.
+        'Domains/Funding/Services/FundingMonthRestater.php' => 'compares a re-linked account\'s two rows, one of them deselected; operator console, serves no reader',
         'Domains/Campaigns/Console/ReconcileContentMetricsCommand.php' => 'walks one creative through the product\'s own services, which apply the rule',
         'Domains/Campaigns/Console/ContentDefectCensusCommand.php' => 'lists through CreativeRows::present(), which applies the rule',
         'Domains/Campaigns/Console/SnapchatLpvProvenanceCommand.php' => 'counts stored rows by provenance',
