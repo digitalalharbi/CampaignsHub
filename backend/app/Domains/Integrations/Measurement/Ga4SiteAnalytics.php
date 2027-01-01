@@ -329,7 +329,7 @@ final class Ga4SiteAnalytics
     }
 
     /**
-     * @param  list<array{d1: string, d2: string, m: array<string, mixed>, currency: ?string}>  $rows
+     * @param  list<array{d1: string, d2: string, m: array<string, mixed>}>  $rows
      * @param  array<string, float>  $totals
      * @return array<string, mixed>
      */
